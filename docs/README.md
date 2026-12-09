@@ -17,6 +17,7 @@
 | 11 | [engineering/CODING-STANDARDS.md](engineering/CODING-STANDARDS.md) | Viết code trong một file thế nào | Dev | Đồng thuận mới |
 | 12 | [engineering/TESTING-STRATEGY.md](engineering/TESTING-STRATEGY.md) | Test gì, ở tầng nào, ngưỡng nào | Dev/QA | Đổi cổng chất lượng |
 | 13 | [roadmap/ROADMAP.md](roadmap/ROADMAP.md) | Làm gì tiếp; mỗi mốc áp dụng kiến thức gì, chứng minh gì | Bạn | Mỗi mốc |
+| 13b | [roadmap/BACKLOG.md](roadmap/BACKLOG.md) | Mỗi mốc gồm những story nào, lớn bao nhiêu (story point) | Bạn | Planning đầu mốc, khi story xong |
 | 14 | [engineering/LOCAL-SETUP.md](engineering/LOCAL-SETUP.md) | Chạy dự án ở máy, kiểm tra trước khi tạo PR | Dev | Đổi cách chạy |
 | 15 | [architecture/FRONTEND-STRUCTURE.md](architecture/FRONTEND-STRUCTURE.md) | Cấu trúc thư mục, luật phụ thuộc, đặt tên của Next.js | Dev | Thêm tính năng mới |
 | 16 | [interview/README.md](interview/README.md) | Bản đồ phỏng vấn: câu hỏi hay gặp → code STRIDE → mốc | Dev | Sau mỗi mốc |
