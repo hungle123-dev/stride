@@ -82,7 +82,7 @@
 | Framework | Next.js App Router (Server Components, SSR/ISR) | SEO cho PLP/PDP (NFR-07), LCP tốt |
 | Ngôn ngữ | TypeScript strict | — |
 | UI | Tailwind CSS + shadcn/ui (Radix) | Dựng nhanh giao diện kiểu "flat, đen trắng, chữ in hoa" giống phong cách tham khảo; component có sẵn accessibility |
-| Gọi API | Client sinh từ OpenAPI (`openapi-typescript` + `openapi-fetch`) | Kiểu dữ liệu FE luôn khớp hợp đồng BE |
+| Gọi API | Client sinh từ OpenAPI (`openapi-typescript` 7 + `openapi-fetch`, ghim phiên bản; từ M2-02a). Không dùng Axios: `fetch` có sẵn và cache của Next.js xoay quanh `fetch` | Kiểu dữ liệu FE luôn khớp hợp đồng BE |
 | State phía client | URL search params (bộ lọc), TanStack Query (giỏ hàng, wishlist) | Bộ lọc nằm trên URL (PLP-10) |
 | Form | React Hook Form + Zod | Kiểm dữ liệu checkout |
 | Ảnh | `next/image` qua CDN | NFR-08 |

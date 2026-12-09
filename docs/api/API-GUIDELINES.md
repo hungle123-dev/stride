@@ -104,7 +104,8 @@ Content-Type: application/problem+json
 
 ## 10. Hợp đồng OpenAPI và kiểm tra tự động
 - **Một file**, [`openapi.yaml`](openapi.yaml), OpenAPI **3.1.0** (G4.02 §11.1). `info.version` là phiên bản của hợp đồng: MAJOR theo URL (`/api/v1`), MINOR tăng khi thêm endpoint hoặc field tùy chọn.
-- **Thứ tự làm một endpoint** (G4.02 §5.3): sửa spec trước → commit riêng để review ở vai người dùng API → code → contract test (từ M2-02).
+- **Thứ tự làm một endpoint** (G4.02 §5.3): sửa spec trước → commit riêng để review ở vai người dùng API → `cd frontend && npm run api:types` (sinh lại `src/shared/api/schema.d.ts`) → code → contract test (từ M2-02b).
+- **Frontend** gọi API qua `api` trong `shared/api/http.ts` (`openapi-fetch`), kiểu lấy từ `schema.d.ts`: gọi sai path hay đọc field không có trong spec thì `npm run typecheck` đỏ. `schema.d.ts` được commit (image frontend chỉ thấy thư mục `frontend/`); CI sinh lại và báo đỏ nếu khác.
 - **Lint** bằng Spectral với bộ luật [`.spectral.yaml`](.spectral.yaml): luật OpenAPI có sẵn + luật của tài liệu này. Cảnh báo cũng làm CI đỏ.
 
 | Luật | Kiểm gì | Mục |

@@ -19,6 +19,7 @@ STRIDE là website thương mại điện tử (lấy cảm hứng từ adidas.c
 | Kiểm tra backend (chạy giống CI) | `cd backend && ./mvnw verify`: Spotless, Checkstyle, unit, ArchUnit, Modulith, Testcontainers, JaCoCo |
 | Tự format Java | `cd backend && ./mvnw spotless:apply` |
 | Kiểm tra frontend | `cd frontend && npm run format:check && npm run lint && npm run typecheck && npm run build` |
+| Sinh kiểu TS từ spec (sau mỗi lần sửa `openapi.yaml`) | `cd frontend && npm run api:types` |
 | Lint spec API | `npx --yes @stoplight/spectral-cli@6.17.1 lint docs/api/openapi.yaml --ruleset docs/api/.spectral.yaml --fail-severity=warn` |
 | Database cho dev | `docker compose -f deploy/compose.yaml up -d` (cần `deploy/.env`, chép từ `.env.example`) |
 | Cả hệ thống qua Nginx | `docker compose -f deploy/compose.yaml --profile full up -d --build` → http://localhost:8000 |

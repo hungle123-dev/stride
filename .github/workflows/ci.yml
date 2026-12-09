@@ -103,6 +103,12 @@ jobs:
           cache: npm # ~/.npm, keyed on the hash of package-lock.json
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Generated API types match the spec
+        # schema.d.ts is committed (the image build only sees frontend/). Regenerate it from docs/api/openapi.yaml:
+        # any diff means the spec changed without `npm run api:types`.
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/shared/api/schema.d.ts
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
