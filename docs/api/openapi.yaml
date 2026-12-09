@@ -5,7 +5,7 @@ info:
   title: STRIDE API
   # Version of this contract, not of OpenAPI. MAJOR follows the URL (/api/v1); MINOR grows when an endpoint or an
   # optional field is added; a breaking change needs /api/v2 (API-GUIDELINES §1).
-  version: 1.0.0
+  version: 1.1.0
   description: |
     API REST của STRIDE. Trình duyệt và Next.js gọi qua Nginx trên cùng domain với web (ADR-0010).
     Thành công trả `{"data": ...}`; lỗi trả RFC 9457 Problem Details có `code` ổn định và `traceId`.
@@ -15,6 +15,10 @@ servers:
 tags:
   - name: catalog
     description: Danh mục, sản phẩm, tìm kiếm
+  - name: admin-catalog
+    description: |
+      Quản trị sản phẩm (ADM-01). Trước khi có đăng nhập (M2–M3), Nginx chặn `/api/v1/admin/` bằng basic auth
+      (ADM-15): sai hoặc thiếu mật khẩu thì Nginx trả 401 trước khi request tới API, nên 401 không nằm trong hợp đồng này.
 paths:
   /categories/tree:
     get:
@@ -59,7 +63,85 @@ paths:
                             children: []
         '500':
           $ref: '#/components/responses/InternalError'
+  /admin/products:
+    post:
+      operationId: createDraftProduct
+      summary: Tạo sản phẩm nháp
+      description: |
+        ADM-01. Tạo một ProductModel ở trạng thái `DRAFT`, chưa có Article nào (thêm Article ở M2-03b).
+        Sản phẩm nháp không hiện ở trang bán hàng.
+      tags: [admin-catalog]
+      security:
+        - adminBasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDraftProductRequest'
+            example:
+              name: Samba OG
+              line: ORIGINALS
+              gender: UNISEX
+              type: SHOES
+      responses:
+        '201':
+          description: Đã tạo; `Location` trỏ tới sản phẩm vừa tạo
+          headers:
+            Location:
+              description: URL của sản phẩm vừa tạo
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+                examples: [/api/v1/admin/products/0193a5c2-7d4e-7b1a-9f3e-2c8d4b6a1e90]
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/products/{productId}:
+    get:
+      operationId: getAdminProduct
+      summary: Xem một sản phẩm (mọi trạng thái)
+      description: ADM-01. Khác trang bán hàng, admin thấy cả sản phẩm `DRAFT` và `ARCHIVED`.
+      tags: [admin-catalog]
+      security:
+        - adminBasicAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Sản phẩm
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
+  securitySchemes:
+    adminBasicAuth:
+      type: http
+      scheme: basic
+      description: Basic auth ở Nginx cho `/api/v1/admin/` (ADM-15, M2–M3). Thay bằng phiên đăng nhập vai trò `ADMIN` ở M4.
   headers:
     XRequestId:
       description: Id của request (lấy từ Nginx nếu có), cũng là `traceId` trong lỗi; dùng để dò log
@@ -104,6 +186,66 @@ components:
           description: Danh mục con đã sắp xếp; nút lá có `[]`
           items:
             $ref: '#/components/schemas/CategoryNode'
+    CreateDraftProductRequest:
+      type: object
+      required: [name, line, gender, type]
+      properties:
+        name:
+          type: string
+          description: Tên hiển thị; khoảng trắng ở hai đầu bị bỏ
+          minLength: 1
+          maxLength: 120
+          pattern: '\S'
+          examples: [Samba OG]
+        line:
+          $ref: '#/components/schemas/ProductLine'
+        gender:
+          $ref: '#/components/schemas/Gender'
+        type:
+          $ref: '#/components/schemas/ProductType'
+    AdminProductResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminProduct'
+    AdminProduct:
+      type: object
+      description: Một ProductModel nhìn từ trang quản trị
+      required: [id, name, line, gender, type, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        line:
+          $ref: '#/components/schemas/ProductLine'
+        gender:
+          $ref: '#/components/schemas/Gender'
+        type:
+          $ref: '#/components/schemas/ProductType'
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        createdAt:
+          type: string
+          format: date-time
+          examples: ['2026-12-10T08:30:00Z']
+    ProductLine:
+      type: string
+      description: Dòng sản phẩm (GLOSSARY)
+      enum: [ORIGINALS, PERFORMANCE, SPORTSWEAR]
+    Gender:
+      type: string
+      enum: [MEN, WOMEN, KIDS, UNISEX]
+    ProductType:
+      type: string
+      enum: [SHOES, CLOTHING, ACCESSORIES]
+    ProductStatus:
+      type: string
+      description: '`DRAFT` → `PUBLISHED` → `ARCHIVED` (GLOSSARY). Chỉ `DRAFT` mới đăng bán được.'
+      enum: [DRAFT, PUBLISHED, ARCHIVED]
     Problem:
       type: object
       description: RFC 9457 Problem Details (API-GUIDELINES §4). Client rẽ nhánh theo `code`, không theo `detail`.
@@ -144,6 +286,40 @@ components:
               reason:
                 type: string
   responses:
+    ValidationError:
+      description: Sai hình dạng dữ liệu (thiếu field, sai định dạng, JSON hỏng); `invalidParams` chỉ ra từng field sai
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://docs.stride.example/errors/validation-error
+            title: Bad Request
+            status: 400
+            detail: Invalid request content.
+            code: VALIDATION_ERROR
+            traceId: d1390f5e8321cb0947feeeec42723ace
+            invalidParams:
+              - name: line
+                reason: must not be null
+    ProductNotFound:
+      description: Không có sản phẩm với id này
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://docs.stride.example/errors/catalog-product-not-found
+            title: Không tìm thấy sản phẩm
+            status: 404
+            code: CATALOG_PRODUCT_NOT_FOUND
+            traceId: d1390f5e8321cb0947feeeec42723ace
     InternalError:
       description: Lỗi không mong đợi; không lộ chi tiết bên trong, stack trace chỉ nằm trong log
       headers:
