@@ -41,7 +41,8 @@
 ### Test với Spring  ·  ✅ M1
 - Unit test lõi không cần Spring (nhanh, ms).
 - Integration test: `@SpringBootTest` + **Testcontainers** PostgreSQL thật (không dùng H2: khác cú pháp, khác hành vi khóa).
-- Context được cache giữa các test cùng cấu hình → khởi động container một lần.
+- Context được cache giữa các test **cùng cấu hình**; cấu hình khác một chút (class có `@AutoConfigureMockMvc`, class không) là thêm một context. Nếu container là bean thì mỗi context bật thêm một container.
+- Vì vậy dùng **singleton container** (G5.03 §6.2): một PostgreSQL cho cả JVM test, khai báo ngoài Spring (field `static`, nối vào bằng `DynamicPropertyRegistrar`) để `@DirtiesContext` hay việc cache loại context không tắt mất container của test khác. Đã đo: từ 2 container xuống 1.
 - **Trong STRIDE:** [TestcontainersConfiguration.java](../../backend/src/test/java/com/stride/TestcontainersConfiguration.java), `CategoryControllerIT`, `CategoryTreeJdbcReadModelIT` (`@Transactional` để rollback sau mỗi test).
 
 ### Dirty checking là gì? Vì sao có thể làm chậm?  ·  ⏳ M2
