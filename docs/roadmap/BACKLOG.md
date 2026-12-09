@@ -57,6 +57,7 @@ M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2
 **Mục tiêu:** Mọi endpoint có spec trong `openapi.yaml` viết **trước** code; CI chặn spec sai và API lệch spec.
 **Demo khi xong:** Sửa một field trong spec mà không sửa code → contract test đỏ; frontend dùng kiểu TS sinh từ spec.
 **Ghi chú:** Làm trước tiên vì từ đây mọi endpoint mới đều đi theo quy trình API-first (ADR-0006).
+**Tiến độ:** M2-01 ✅ (bắt đầu và xong 09/12/2026).
 
 | ID | Story | SRS / bài | SP |
 |---|---|---|---|

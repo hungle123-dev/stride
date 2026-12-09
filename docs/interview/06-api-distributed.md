@@ -1,10 +1,17 @@
 # 6. API & hệ phân tán
 
-> Lesson: G4.01 REST · G4.10 Cache · G4.11 Message queue · G4.12 Idempotency · G9 System design · [← Bản đồ](README.md)
+> Lesson: G4.01 REST · G4.02 OpenAPI · G4.10 Cache · G4.11 Message queue · G4.12 Idempotency · G9 System design · [← Bản đồ](README.md)
 
 ### REST thiết kế tốt trông thế nào?  ·  ✅ M1
 - Danh từ số nhiều, kebab-case, version trên URL; đúng phương thức và mã trạng thái; lỗi cùng một hình dạng có `code` ổn định.
 - **Trong STRIDE:** [API-GUIDELINES](../api/API-GUIDELINES.md); `GET /api/v1/categories/tree` có `Cache-Control: max-age=60, public`; mọi lỗi là Problem Details có `code` + `traceId`.
+
+### API-first là gì? Đổi API thế nào để không làm hỏng client?  ·  ✅ M2
+**Ý trả lời**
+- Code-first: viết controller rồi để công cụ sinh spec, spec thiếu status, header, lỗi, ràng buộc. API-first: viết hợp đồng OpenAPI trước, review ở vai người dùng API, rồi mới code; viết spec buộc nghĩ hết các trường hợp lỗi.
+- Spec chỉ có giá trị khi **máy** kiểm nó: lint quy ước, so với bản trên `main` để chặn thay đổi phá vỡ, và contract test kiểm code thật khớp spec. Thiếu bước cuối thì spec thành wiki bị bỏ quên.
+- Thay đổi tương thích: thêm endpoint, thêm field response, thêm tham số tùy chọn. Phá vỡ: xóa/đổi tên field, đổi kiểu, thêm field request bắt buộc → làm version mới (`/v2`) và cho client thời gian chuyển. Client phải là "tolerant reader": bỏ qua field lạ.
+- **Trong STRIDE:** [`openapi.yaml`](../api/openapi.yaml) + bộ luật Spectral cho quy ước riêng (envelope `data`, lỗi `problem+json`) + oasdiff trong CI ([API-GUIDELINES §10](../api/API-GUIDELINES.md), ADR-0006). Lesson: G4.02 §5.
 
 ### Idempotency là gì? Làm thế nào cho `POST`?  ·  ⏳ M4
 **Ý trả lời**

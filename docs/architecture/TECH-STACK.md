@@ -22,7 +22,8 @@
 | Vector (AI) | **pgvector** | M10 |
 | Lưu ảnh | Port `MediaStorage`: thư mục local (dev) → S3-compatible (Cloudflare R2 / AWS S3) + CDN | M2 |
 | Bảo mật | Spring Security 7, OAuth2 Resource Server (JWT), OAuth2 Client (Google OIDC) | M4 → M7 |
-| API docs | **springdoc-openapi** | M1 |
+| Hợp đồng API | `docs/api/openapi.yaml` (OpenAPI 3.1, viết trước code) · lint **Spectral** · chặn thay đổi phá vỡ **oasdiff** | M2 ([ADR-0006](adr/0006-api-first-nextjs.md)) |
+| API docs | **springdoc-openapi** (chỉ để xem nhanh ở dev, không phải hợp đồng) | M1 |
 | Resilience | **Resilience4j** | M5 (VNPay) |
 | Quan sát | Micrometer + **OpenTelemetry** → Grafana LGTM (Loki, Grafana, Tempo, Prometheus) | M6 |
 | Edge | **Nginx** (reverse proxy, TLS, nén, cache tĩnh, rate limit, load balancer) | M1 ([ADR-0010](adr/0010-nginx-edge-reverse-proxy.md)) |
