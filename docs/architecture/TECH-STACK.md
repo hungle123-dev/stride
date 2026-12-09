@@ -23,7 +23,7 @@
 | Lưu ảnh | Port `MediaStorage`: thư mục local (dev) → S3-compatible (Cloudflare R2 / AWS S3) + CDN | M2 |
 | Bảo mật | Spring Security 7, OAuth2 Resource Server (JWT), OAuth2 Client (Google OIDC) | M4 → M7 |
 | Hợp đồng API | `docs/api/openapi.yaml` (OpenAPI 3.1, viết trước code) · lint **Spectral** · chặn thay đổi phá vỡ **oasdiff** | M2 ([ADR-0006](adr/0006-api-first-nextjs.md)) |
-| API docs | **springdoc-openapi** (chỉ để xem nhanh ở dev, không phải hợp đồng) | M1 |
+| API docs | **Swagger UI** (container `swaggerapi/swagger-ui`) hiển thị `openapi.yaml`; chỉ local/staging. springdoc dùng ở M1, bỏ ở M2-02c | M2 |
 | Resilience | **Resilience4j** | M5 (VNPay) |
 | Quan sát | Micrometer + **OpenTelemetry** → Grafana LGTM (Loki, Grafana, Tempo, Prometheus) | M6 |
 | Edge | **Nginx** (reverse proxy, TLS, nén, cache tĩnh, rate limit, load balancer) | M1 ([ADR-0010](adr/0010-nginx-edge-reverse-proxy.md)) |
@@ -58,7 +58,7 @@
 
 | Nhóm | Starter / thư viện | Tầng được dùng |
 |---|---|---|
-| Web | `spring-boot-starter-webmvc`, `spring-boot-starter-validation`, `springdoc-openapi-starter-webmvc-ui` (bản 3.x cho Boot 4) | `adapter.in.web`, `platform.web` |
+| Web | `spring-boot-starter-webmvc`, `spring-boot-starter-validation` | `adapter.in.web`, `platform.web` |
 | JSON | Jackson 3 (mặc định trong Boot 4) | adapter |
 | Persistence | `spring-boot-starter-data-jpa`, `spring-boot-starter-jdbc`, `postgresql`, `spring-boot-starter-flyway` + `flyway-database-postgresql` | `adapter.out.persistence`, `platform.persistence` |
 | Modulith | `spring-modulith-starter-core`, `spring-modulith-starter-jpa` (event registry), `spring-modulith-starter-test` | `config`, test |

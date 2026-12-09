@@ -1,4 +1,4 @@
-# Local development:   docker compose -f deploy/compose.yaml up -d                      → PostgreSQL only
+# Local development:   docker compose -f deploy/compose.yaml up -d                      → PostgreSQL + API docs
 # Whole stack:         docker compose -f deploy/compose.yaml --profile full up -d --build → http://localhost:8000
 name: stride
 
@@ -19,6 +19,18 @@ services:
       timeout: 3s
       retries: 10
 
+  # The API contract (docs/api/openapi.yaml) in Swagger UI, ADR-0006. Reads the file live: edit the spec, refresh.
+  # Local/staging only; production does not run it (M5).
+  api-docs:
+    image: swaggerapi/swagger-ui:v5.36.0
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+      BASE_URL: /docs
+    ports:
+      - "8081:8080"
+    volumes:
+      - ../docs/api:/spec:ro
+
   api:
     profiles: [full]
     image: stride-api:local
@@ -27,7 +39,6 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/stride
       DB_USERNAME: stride
       DB_PASSWORD: ${POSTGRES_PASSWORD:?copy deploy/.env.example to deploy/.env}
-      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
     depends_on:
       postgres:
         condition: service_healthy
@@ -67,6 +78,8 @@ services:
         condition: service_healthy
       api:
         condition: service_healthy
+      api-docs:
+        condition: service_started
 
 volumes:
   pgdata:

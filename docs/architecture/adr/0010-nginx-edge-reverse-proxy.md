@@ -30,7 +30,7 @@ Nginx là **điểm vào duy nhất** ở staging và production từ **M1**:
 | Load balancing (M8) | `upstream api { least_conn; server api-1; server api-2; }`, health check thụ động, `proxy_next_upstream` chỉ cho GET |
 | Chặn trang quản trị tạm thời | M2–M3 (chưa có đăng nhập): basic auth cho `/admin` và `/api/v1/admin/` (ADM-15); bỏ khi có vai trò `ADMIN` ở M4 |
 | Deploy không downtime (M5) | Blue-green: hai container `api-blue`/`api-green`, Nginx trỏ `upstream` vào bản mới sau khi readiness xanh, rồi `nginx -s reload` (NFR-13) |
-| Ẩn tài liệu API | Chặn `/v3/api-docs` và `/swagger-ui` ở production |
+| Tài liệu API | `/docs/` → container Swagger UI (`api-docs`) đọc `openapi.yaml`; chỉ local/staging, production không chạy nó (chốt ở M5) |
 | Không làm | Logic nghiệp vụ, xác thực JWT (app làm), rate limit theo user (app làm bằng Redis) |
 
 Local dev **không bắt buộc** có Nginx (Next.js dev server proxy `/api` sang `localhost:8080`); có profile `edge` trong compose để chạy thử giống production.

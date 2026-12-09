@@ -57,9 +57,9 @@ Chi tiết và lý do từng lựa chọn: [TECH-STACK.md](docs/architecture/TEC
 ## Chạy thử
 Chi tiết: [LOCAL-SETUP.md](docs/engineering/LOCAL-SETUP.md).
 ```bash
-docker compose -f deploy/compose.yaml up -d      # PostgreSQL (thêm --profile full để chạy cả hệ thống sau Nginx)
+docker compose -f deploy/compose.yaml up -d      # PostgreSQL + Swagger UI http://localhost:8081/docs/ (--profile full: cả hệ thống sau Nginx)
 cd backend && ./mvnw verify                      # build + unit + integration + ArchUnit
-./mvnw spring-boot:run                           # API: http://localhost:8080/swagger-ui.html
+./mvnw spring-boot:run                           # API: http://localhost:8080
 cd ../frontend && npm install && npm run dev     # web: http://localhost:3000 (proxy /api → :8080)
 ```
 

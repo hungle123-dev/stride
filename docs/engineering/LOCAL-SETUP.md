@@ -10,11 +10,11 @@
 ## Chạy từng phần (khi đang code)
 
 ```bash
-# 1. Database
+# 1. Database + Swagger UI của hợp đồng API: http://localhost:8081/docs/ (sửa openapi.yaml rồi refresh là thấy)
 cp deploy/.env.example deploy/.env      # một lần; đổi mật khẩu nếu muốn
 docker compose -f deploy/compose.yaml up -d
 
-# 2. API: http://localhost:8080  ·  Swagger UI: http://localhost:8080/swagger-ui.html
+# 2. API: http://localhost:8080
 cd backend
 export DB_PASSWORD=<POSTGRES_PASSWORD trong deploy/.env>   # PowerShell: $env:DB_PASSWORD = "..."
 ./mvnw spring-boot:run
@@ -54,7 +54,6 @@ Báo cáo sau khi chạy `verify`:
 | `DB_URL`, `DB_USERNAME` | `jdbc:postgresql://localhost:5432/stride`, `stride` | API |
 | `DB_PASSWORD` | **không có**: thiếu thì API từ chối khởi động (secret không có mặc định, G6.03) | API |
 | `POSTGRES_PASSWORD` | **không có**: đặt trong `deploy/.env` (chép từ `deploy/.env.example`) | Compose |
-| `API_DOCS_ENABLED` | `true` | API: đặt `false` ở production |
 | `API_INTERNAL_URL` | `http://localhost:8080` | Web: địa chỉ API mà server Next.js gọi tới |
 
 ## Lỗi thường gặp

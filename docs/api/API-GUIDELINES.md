@@ -1,7 +1,7 @@
 # API Guidelines — STRIDE REST API
 
 > Áp dụng cho mọi endpoint. Căn cứ: bài [G4.01 REST](../../../LearningSE/Lessons/gd4-backend/01-rest-api.md), [G4.02 OpenAPI](../../../LearningSE/Lessons/gd4-backend/02-openapi-grpc-graphql.md), [G4.12 Idempotency](../../../LearningSE/Lessons/gd4-backend/12-idempotency-retry.md).
-> Hợp đồng chính thức (từ M2): `docs/api/openapi.yaml`, viết **trước** khi code (API-first, [ADR-0006](../architecture/adr/0006-api-first-nextjs.md)). CI lint spec theo tài liệu này, chặn thay đổi phá tương thích, và chạy contract test để code khớp spec. Frontend sinh kiểu TypeScript từ chính file này. springdoc (`/v3/api-docs`, chặn ở production) chỉ để xem nhanh ở dev.
+> Hợp đồng chính thức (từ M2): `docs/api/openapi.yaml`, viết **trước** khi code (API-first, [ADR-0006](../architecture/adr/0006-api-first-nextjs.md)). CI lint spec theo tài liệu này, chặn thay đổi phá tương thích, và chạy contract test để code khớp spec. Frontend sinh kiểu TypeScript từ chính file này. Swagger UI cũng hiển thị chính file này (`/docs/`), nên chỉ có **một** spec.
 
 ## 1. URL & phiên bản
 - Gốc: `/api/v1/…`. Phiên bản ở URL; chỉ tăng `v2` khi có thay đổi phá tương thích.
@@ -122,4 +122,4 @@ Content-Type: application/problem+json
   - Path hoặc method không có trong spec (404, 405…): phải là lỗi `application/problem+json` khớp schema `Problem`. Trả 2xx ở path chưa có spec là đỏ: viết spec trước.
   - Thư viện: `networknt/json-schema-validator` với dialect OpenAPI 3.1. Lý do không dùng validator MockMvc của Atlassian: [BACKLOG §4.1](../roadmap/BACKLOG.md).
 - **Không** đặt `additionalProperties: false` ở schema response: làm vậy là cấm thêm field về sau (G4.02 §3.2).
-- springdoc (`/v3/api-docs`) vẫn bật ở dev để so sánh, nhưng **không** phải hợp đồng.
+- **Xem spec** bằng Swagger UI (M2-02c), container `api-docs` trong compose đọc thẳng `openapi.yaml`: `http://localhost:8081/docs/` khi dev, `http://localhost:8000/docs/` qua Nginx (cùng origin với `/api/` nên **Try it out** gọi được API thật). Backend không sinh spec (đã bỏ springdoc): spec sinh từ code là code-first và thiếu lỗi, header, ràng buộc (G4.02 §5.2).
