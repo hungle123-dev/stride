@@ -13,9 +13,21 @@ PLP/PDP cần SEO (render phía server) và nhanh. Trọng tâm portfolio là ba
 | **Next.js SSR/ISR gọi REST API** | Thêm một codebase |
 
 ## Quyết định
-Mỗi tính năng thiết kế API trước (springdoc sinh OpenAPI từ code, kiểm tra trong CI), rồi làm giao diện Next.js **trong cùng mốc** (lát cắt dọc, từ M1). Frontend gọi API qua client TypeScript sinh từ OpenAPI. Trình duyệt chỉ thấy một domain nhờ Nginx định tuyến `/` và `/api/` ([ADR-0010](0010-nginx-edge-reverse-proxy.md)), nên không cần CORS.
+Mỗi tính năng thiết kế API trước (API-first, xem mục *API-first từ M2* bên dưới), rồi làm giao diện Next.js **trong cùng mốc** (lát cắt dọc, từ M1). Frontend gọi API qua client TypeScript sinh từ OpenAPI. Trình duyệt chỉ thấy một domain nhờ Nginx định tuyến `/` và `/api/` ([ADR-0010](0010-nginx-edge-reverse-proxy.md)), nên không cần CORS.
 
 *Sửa đổi 09/12/2026:* bản đầu để frontend sau M5; đổi sang làm song song để mỗi mốc ra được website demo.
 
+### API-first từ M2 (sửa đổi 09/12/2026)
+Bản đầu ghi "API-first" nhưng lại để springdoc sinh spec từ code, tức là **code-first** (G4.02 §5). M1 thực tế làm code-first. Từ M2 làm API-first thật, theo quy trình của G4.02 §5.3:
+
+1. Viết/sửa `docs/api/openapi.yaml` trước, trên nhánh của tính năng: đủ status, header (`Location`), lỗi Problem Details, ví dụ.
+2. PR chỉ chứa spec được review trước khi code (tự review ở vai người dùng API: frontend, sau này agent).
+3. CI lint spec theo [API-GUIDELINES](../../api/API-GUIDELINES.md) và chặn thay đổi phá tương thích so với `main`.
+4. Frontend làm song song: sinh kiểu TypeScript từ spec, dùng mock server khi API thật chưa xong.
+5. Viết controller, service, domain.
+6. Contract test trong CI: gọi API thật, kiểm status, header, body khớp spec. Thiếu bước này thì spec lại thành tài liệu bị bỏ quên.
+
+**Không** sinh code server từ spec: code sinh ra đi ngược kiến trúc phân tầng (G3.07). springdoc vẫn bật ở dev để xem nhanh, nhưng không còn là hợp đồng. Công cụ cụ thể (lint, kiểm thay đổi phá vỡ, contract test, mock) chọn và dựng khi bắt đầu M2. Endpoint `GET /api/v1/categories/tree` của M1 được viết spec bù.
+
 ## Hệ quả
-(+) Backend dùng lại được cho mọi kênh; mỗi mốc có demo thật. (−) Hai codebase, hai pipeline; phải giữ version API.
+(+) Backend dùng lại được cho mọi kênh; mỗi mốc có demo thật; viết spec trước buộc nghĩ hết các trường hợp lỗi trước khi code. (−) Hai codebase, hai pipeline; phải giữ version API; phải giữ code khớp spec bằng contract test.

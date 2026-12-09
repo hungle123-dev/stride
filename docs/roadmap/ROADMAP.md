@@ -80,7 +80,8 @@
 | Áp dụng | Ở đâu |
 |---|---|
 | G3.09 Aggregate | `ProductModel` → `Article` → `SizeOption`; `publish()` giữ luật |
-| G4.01 REST · G4.02 OpenAPI | `GET /products` (lọc trên URL), `GET /articles/{code}`; client TS sinh từ OpenAPI |
+| G4.01 REST · G4.02 OpenAPI | Bắt đầu API-first ([ADR-0006](../architecture/adr/0006-api-first-nextjs.md)): `docs/api/openapi.yaml` viết trước (kể cả spec bù cho `/categories/tree`), lint + chặn thay đổi phá vỡ trong CI; `GET /products` (lọc trên URL), `GET /articles/{code}`; kiểu TS sinh từ spec |
+| G5.04 Contract test | Test gọi API thật và kiểm khớp `openapi.yaml`, chạy trong CI |
 | G4.04 SQL · G4.05 Index | Read model `article_tile`, facet `GROUP BY`, index GIN cho FTS/trigram; `EXPLAIN ANALYZE` cho PLP |
 | G4.09 NoSQL | Ghi lý do chưa dùng Mongo/OpenSearch ([ADR-0009](../architecture/adr/0009-search-postgres-first.md)) |
 | G4.10 Redis | Cache-aside PDP và cây danh mục; xóa cache khi `ProductPublished`/`ArticlePriceChanged` |
