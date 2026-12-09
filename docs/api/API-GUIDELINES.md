@@ -104,7 +104,7 @@ Content-Type: application/problem+json
 
 ## 10. Hợp đồng OpenAPI và kiểm tra tự động
 - **Một file**, [`openapi.yaml`](openapi.yaml), OpenAPI **3.1.0** (G4.02 §11.1). `info.version` là phiên bản của hợp đồng: MAJOR theo URL (`/api/v1`), MINOR tăng khi thêm endpoint hoặc field tùy chọn.
-- **Thứ tự làm một endpoint** (G4.02 §5.3): sửa spec trước → commit riêng để review ở vai người dùng API → `cd frontend && npm run api:types` (sinh lại `src/shared/api/schema.d.ts`) → code → contract test (từ M2-02b).
+- **Thứ tự làm một endpoint** (G4.02 §5.3): sửa spec trước → commit riêng để review ở vai người dùng API → `cd frontend && npm run api:types` (sinh lại `src/shared/api/schema.d.ts`) → code → contract test.
 - **Frontend** gọi API qua `api` trong `shared/api/http.ts` (`openapi-fetch`), kiểu lấy từ `schema.d.ts`: gọi sai path hay đọc field không có trong spec thì `npm run typecheck` đỏ. `schema.d.ts` được commit (image frontend chỉ thấy thư mục `frontend/`); CI sinh lại và báo đỏ nếu khác.
 - **Lint** bằng Spectral với bộ luật [`.spectral.yaml`](.spectral.yaml): luật OpenAPI có sẵn + luật của tài liệu này. Cảnh báo cũng làm CI đỏ.
 
@@ -117,5 +117,9 @@ Content-Type: application/problem+json
 | `stride-errors-are-problem-details` | Mọi response 4xx/5xx là `application/problem+json` | §4 |
 
 - **Chặn thay đổi phá vỡ** bằng oasdiff: trên PR, CI so spec của nhánh với spec của nhánh đích; lỗi mức `ERR` (xóa endpoint, xóa field response, thêm field request bắt buộc…) làm CI đỏ. Phá vỡ có chủ đích thì làm `/api/v2`, không sửa `v1`.
+- **Contract test** (M2-02b, G5.04 §7): **mọi** request MockMvc trong mọi test được kiểm theo spec, test không cần gọi gì thêm (`OpenApiContractConfiguration`, nạp qua file `.imports` của `@AutoConfigureMockMvc`). Chỉ kiểm **hình dạng**, giá trị để test gửi request tự kiểm (G5.04 §7.2):
+  - Path và method có trong spec: status phải được khai báo cho operation đó, content type khớp, body khớp JSON Schema (kể cả `format` như `uuid`), header đã khai báo mà có mặt thì khớp schema.
+  - Path hoặc method không có trong spec (404, 405…): phải là lỗi `application/problem+json` khớp schema `Problem`. Trả 2xx ở path chưa có spec là đỏ: viết spec trước.
+  - Thư viện: `networknt/json-schema-validator` với dialect OpenAPI 3.1. Lý do không dùng validator MockMvc của Atlassian: [BACKLOG §4.1](../roadmap/BACKLOG.md).
 - **Không** đặt `additionalProperties: false` ở schema response: làm vậy là cấm thêm field về sau (G4.02 §3.2).
 - springdoc (`/v3/api-docs`) vẫn bật ở dev để so sánh, nhưng **không** phải hợp đồng.

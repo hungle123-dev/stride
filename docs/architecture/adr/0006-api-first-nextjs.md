@@ -31,5 +31,7 @@ Bản đầu ghi "API-first" nhưng lại để springdoc sinh spec từ code, t
 
 *Công cụ (09/12/2026, M2-01):* lint bằng **Spectral** (luật trong `docs/api/.spectral.yaml`), chặn thay đổi phá vỡ bằng **oasdiff** (GitHub Action, ghim theo SHA, tắt upload lên oasdiff.com). Cả hai chạy trong job CI `API spec lint & breaking changes`. Kiểu TypeScript (`openapi-typescript`) và contract test làm ở M2-02. Chi tiết: [API-GUIDELINES §10](../../api/API-GUIDELINES.md).
 
+*Contract test (09/12/2026, M2-02b):* bước 6 dùng `networknt/json-schema-validator` (dialect OpenAPI 3.1), gắn vào **mọi** request MockMvc bằng `MockMvcBuilderCustomizer`. Kiểm trên MockMvc trong `./mvnw verify`, không dựng server riêng: nhanh, và đã chạy hết filter và exception handler thật.
+
 ## Hệ quả
 (+) Backend dùng lại được cho mọi kênh; mỗi mốc có demo thật; viết spec trước buộc nghĩ hết các trường hợp lỗi trước khi code. (−) Hai codebase, hai pipeline; phải giữ version API; phải giữ code khớp spec bằng contract test.

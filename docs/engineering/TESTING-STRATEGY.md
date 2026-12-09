@@ -29,7 +29,15 @@ Vì sao **fake** thay vì mock cho port: fake (ví dụ `InMemoryOrderRepository
 - Integration test dùng **một** PostgreSQL cho cả lần chạy (singleton container trong `TestcontainersConfiguration`, G5.03 §6.2), nên test không được giả định bảng trống: rollback bằng `@Transactional` hoặc tự tạo dữ liệu riêng (G5.03 §6.1). Không bật `testcontainers.reuse` trên CI.
 - Test tồn kho đồng thời: `ExecutorService` + `CountDownLatch` với 100 luồng trên Testcontainers (US-05).
 
-## 3. Contract test giữa domain và SQL
+## 3. Contract test
+
+### 3.1 Code khớp `openapi.yaml`
+Mọi response MockMvc trong mọi test tự được kiểm theo spec (status, content type, body, header), không test nào quên được (G5.04 §7, ADR-0006). Chi tiết luật: [API-GUIDELINES §10](../api/API-GUIDELINES.md). Hệ quả khi viết test:
+- Test vẫn assert **giá trị** (`jsonPath`, header); contract test chỉ lo hình dạng.
+- Test gửi request tới path chưa có spec thì response phải là Problem Details. Endpoint mới: viết spec trước, rồi mới viết test.
+- Bản thân bộ kiểm có unit test riêng với các ca âm (`OpenApiContractTest`): đổi tên field ở node lồng nhau, sai `uuid`, sai content type… đều phải đỏ.
+
+### 3.2 Giữa domain và SQL
 Với luật được thực thi ở hai nơi (ADR-0004), viết một lớp trừu tượng `StockReservationContract` chứa các ca test; `StockItemTest` (domain) và `StockItemRepositoryAdapterIT` (SQL) cùng kế thừa → cùng một bộ ca test chạy trên hai cách cài đặt.
 
 ## 4. Truy vết yêu cầu → test
