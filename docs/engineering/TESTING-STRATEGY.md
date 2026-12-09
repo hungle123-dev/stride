@@ -26,6 +26,7 @@ Vì sao **fake** thay vì mock cho port: fake (ví dụ `InMemoryOrderRepository
 - Thời gian: `Clock.fixed(...)`. ID: sinh cố định trong test.
 - Dữ liệu test: **Test Data Builder** (`anOrder().withStatus(SHIPPED).build()`), không dùng fixture JSON lớn.
 - Không dùng H2 thay PostgreSQL.
+- Integration test dùng **một** PostgreSQL cho cả lần chạy (singleton container trong `TestcontainersConfiguration`, G5.03 §6.2), nên test không được giả định bảng trống: rollback bằng `@Transactional` hoặc tự tạo dữ liệu riêng (G5.03 §6.1). Không bật `testcontainers.reuse` trên CI.
 - Test tồn kho đồng thời: `ExecutorService` + `CountDownLatch` với 100 luồng trên Testcontainers (US-05).
 
 ## 3. Contract test giữa domain và SQL
