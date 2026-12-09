@@ -76,6 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
+      fail-fast: false # one broken image must not cancel (and hide) the other
       matrix:
         service: [backend, frontend]
     steps:
