@@ -29,5 +29,7 @@ Bản đầu ghi "API-first" nhưng lại để springdoc sinh spec từ code, t
 
 **Không** sinh code server từ spec: code sinh ra đi ngược kiến trúc phân tầng (G3.07). springdoc vẫn bật ở dev để xem nhanh, nhưng không còn là hợp đồng. Công cụ cụ thể (lint, kiểm thay đổi phá vỡ, contract test, mock) chọn và dựng khi bắt đầu M2. Endpoint `GET /api/v1/categories/tree` của M1 được viết spec bù.
 
+*Công cụ (09/12/2026, M2-01):* lint bằng **Spectral** (luật trong `docs/api/.spectral.yaml`), chặn thay đổi phá vỡ bằng **oasdiff** (GitHub Action, ghim theo SHA, tắt upload lên oasdiff.com). Cả hai chạy trong job CI `API spec lint & breaking changes`. Kiểu TypeScript (`openapi-typescript`) và contract test làm ở M2-02. Chi tiết: [API-GUIDELINES §10](../../api/API-GUIDELINES.md).
+
 ## Hệ quả
 (+) Backend dùng lại được cho mọi kênh; mỗi mốc có demo thật; viết spec trước buộc nghĩ hết các trường hợp lỗi trước khi code. (−) Hai codebase, hai pipeline; phải giữ version API; phải giữ code khớp spec bằng contract test.

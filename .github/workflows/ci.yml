@@ -1,6 +1,6 @@
 # CI for STRIDE (G1.05, G6.02 §4). Jobs that don't depend on each other run in parallel.
-# PR:        backend ∥ frontend                     (a PR stops after the tests)
-# Push main: backend ∥ frontend → build both images (proves the Dockerfiles; pushing/deploying is CD, from M5)
+# PR:        api-spec ∥ backend ∥ frontend          (a PR stops after the tests)
+# Push main: api-spec ∥ backend ∥ frontend → build both images (proves the Dockerfiles; pushing/deploying is CD, from M5)
 name: CI
 
 on:
@@ -18,6 +18,45 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  api-spec:
+    # API-first contract checks (ADR-0006, G4.02 §5.3 step 3): lint the spec, and on a PR block breaking changes vs base.
+    name: API spec lint & breaking changes # required check in the ruleset
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SPEC: docs/api/openapi.yaml
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Lint (API-GUIDELINES rules in docs/api/.spectral.yaml)
+        # Pinned version: a new Spectral release must not change what passes without a PR.
+        run: npx --yes @stoplight/spectral-cli@6.17.1 lint "$SPEC" --ruleset docs/api/.spectral.yaml --fail-severity=warn
+      - name: Get the spec from the base branch
+        id: base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          mkdir -p .ci
+          if git show FETCH_HEAD:"$SPEC" > .ci/base-openapi.yaml 2>/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No $SPEC on $BASE_REF yet, nothing to compare against."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Block breaking changes vs base
+        if: steps.base.outputs.exists == 'true'
+        uses: oasdiff/oasdiff-action/breaking@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0.2.4
+        with:
+          base: .ci/base-openapi.yaml
+          revision: docs/api/openapi.yaml
+          fail-on: ERR
+          review: "false" # the default uploads both specs to oasdiff.com; keep the contract inside CI
+          github-token: "" # no PR comment, so the job keeps read-only permissions
+
   backend:
     name: Backend build & verify (JDK 25) # required check in the ruleset: renaming it means updating the ruleset too
     runs-on: ubuntu-latest

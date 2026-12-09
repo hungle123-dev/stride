@@ -19,6 +19,7 @@ STRIDE là website thương mại điện tử (lấy cảm hứng từ adidas.c
 | Kiểm tra backend (chạy giống CI) | `cd backend && ./mvnw verify`: Spotless, Checkstyle, unit, ArchUnit, Modulith, Testcontainers, JaCoCo |
 | Tự format Java | `cd backend && ./mvnw spotless:apply` |
 | Kiểm tra frontend | `cd frontend && npm run format:check && npm run lint && npm run typecheck && npm run build` |
+| Lint spec API | `npx --yes @stoplight/spectral-cli@6.17.1 lint docs/api/openapi.yaml --ruleset docs/api/.spectral.yaml --fail-severity=warn` |
 | Database cho dev | `docker compose -f deploy/compose.yaml up -d` (cần `deploy/.env`, chép từ `.env.example`) |
 | Cả hệ thống qua Nginx | `docker compose -f deploy/compose.yaml --profile full up -d --build` → http://localhost:8000 |
 
@@ -44,7 +45,7 @@ Integration test cần Docker Desktop đang chạy. Chi tiết: [LOCAL-SETUP](do
 
 ## Git và PR
 
-- `main` được ruleset `protect-main` bảo vệ: mọi thay đổi đi qua nhánh và PR, chỉ squash merge. Hai check bắt buộc là `Backend build & verify (JDK 25)` và `Frontend lint, typecheck & build`. Đổi `name:` của job thì phải sửa ruleset cùng lúc.
+- `main` được ruleset `protect-main` bảo vệ: mọi thay đổi đi qua nhánh và PR, chỉ squash merge. Ba check bắt buộc là `Backend build & verify (JDK 25)`, `Frontend lint, typecheck & build` và `API spec lint & breaking changes`. Đổi `name:` của job thì phải sửa ruleset cùng lúc.
 - Commit và tiêu đề PR theo Conventional Commits, viết bằng tiếng Anh. Quy trình: [CONTRIBUTING](CONTRIBUTING.md).
 - **Không** thêm `Co-Authored-By: Claude` hay "Generated with Claude Code" vào commit và PR.
 - Chỉ commit, push, merge khi người dùng yêu cầu.

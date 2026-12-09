@@ -1,0 +1,58 @@
+# Lint rules for openapi.yaml (G4.02 §4, §11.1 #6). Built-in OpenAPI rules plus the conventions of API-GUIDELINES.
+# Run locally: npx --yes @stoplight/spectral-cli@6.17.1 lint docs/api/openapi.yaml --ruleset docs/api/.spectral.yaml --fail-severity=warn
+extends: [[spectral:oas, recommended]]
+
+rules:
+  # Generated TS clients use operationId as the function name; tags group the docs.
+  operation-operationId: error
+  operation-tags: error
+  # Contact/licence add nothing for a single-team API.
+  info-contact: "off"
+
+  stride-paths-kebab-case:
+    description: Paths are kebab-case nouns; parameters are {camelCase} (API-GUIDELINES §1)
+    severity: error
+    given: "$.paths"
+    then:
+      field: '@key'
+      function: pattern
+      functionOptions:
+        match: '^(/([a-z0-9]+(-[a-z0-9]+)*|\{[a-z][a-zA-Z0-9]*\}))+$'
+
+  stride-properties-camel-case:
+    description: JSON fields are camelCase (API-GUIDELINES §3)
+    severity: error
+    given: "$..properties"
+    then:
+      field: '@key'
+      function: pattern
+      functionOptions:
+        match: '^[a-z][a-zA-Z0-9]*$'
+
+  stride-errors-are-problem-details:
+    description: Every 4xx/5xx response is application/problem+json (API-GUIDELINES §4, RFC 9457)
+    severity: error
+    given: "$.paths[*][*].responses[?(@property.match(/^[45]/))]"
+    then:
+      field: content
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [application/problem+json]
+
+  stride-success-has-data-envelope:
+    description: 'A JSON success body is wrapped as {"data": ...} (API-GUIDELINES §3)'
+    severity: error
+    given: "$.paths[*][*].responses[?(@property.match(/^2/))].content['application/json'].schema"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [required]
+          properties:
+            required:
+              type: array
+              contains:
+                const: data

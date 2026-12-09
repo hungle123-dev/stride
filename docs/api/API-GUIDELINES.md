@@ -101,3 +101,20 @@ Content-Type: application/problem+json
 | `PUT/DELETE /api/v1/wishlists/me/articles/{code}` | Wishlist | WISH-01 |
 | `POST /api/v1/admin/products` · `POST …/{id}/publication` | Quản trị sản phẩm | ADM-01 |
 | `POST /api/v1/admin/stock-items/{sku}/adjustments` | Điều chỉnh kho | ADM-03 |
+
+## 10. Hợp đồng OpenAPI và kiểm tra tự động
+- **Một file**, [`openapi.yaml`](openapi.yaml), OpenAPI **3.1.0** (G4.02 §11.1). `info.version` là phiên bản của hợp đồng: MAJOR theo URL (`/api/v1`), MINOR tăng khi thêm endpoint hoặc field tùy chọn.
+- **Thứ tự làm một endpoint** (G4.02 §5.3): sửa spec trước → commit riêng để review ở vai người dùng API → code → contract test (từ M2-02).
+- **Lint** bằng Spectral với bộ luật [`.spectral.yaml`](.spectral.yaml): luật OpenAPI có sẵn + luật của tài liệu này. Cảnh báo cũng làm CI đỏ.
+
+| Luật | Kiểm gì | Mục |
+|---|---|---|
+| `operation-operationId`, `operation-tags` | Operation nào cũng có `operationId` (tên hàm của client TS) và `tags` | G4.02 §11.1 #6 |
+| `stride-paths-kebab-case` | Path là kebab-case, tham số `{camelCase}` | §1 |
+| `stride-properties-camel-case` | Field JSON là camelCase | §3 |
+| `stride-success-has-data-envelope` | Body JSON thành công có `data` bắt buộc | §3 |
+| `stride-errors-are-problem-details` | Mọi response 4xx/5xx là `application/problem+json` | §4 |
+
+- **Chặn thay đổi phá vỡ** bằng oasdiff: trên PR, CI so spec của nhánh với spec của nhánh đích; lỗi mức `ERR` (xóa endpoint, xóa field response, thêm field request bắt buộc…) làm CI đỏ. Phá vỡ có chủ đích thì làm `/api/v2`, không sửa `v1`.
+- **Không** đặt `additionalProperties: false` ở schema response: làm vậy là cấm thêm field về sau (G4.02 §3.2).
+- springdoc (`/v3/api-docs`) vẫn bật ở dev để so sánh, nhưng **không** phải hợp đồng.
