@@ -22,7 +22,7 @@ STRIDE là website thương mại điện tử (lấy cảm hứng từ adidas.c
 | Sinh kiểu TS từ spec (sau mỗi lần sửa `openapi.yaml`) | `cd frontend && npm run api:types` |
 | Lint spec API | `npx --yes @stoplight/spectral-cli@6.17.1 lint docs/api/openapi.yaml --ruleset docs/api/.spectral.yaml --fail-severity=warn` |
 | Database cho dev | `docker compose -f deploy/compose.yaml up -d` (cần `deploy/.env`, chép từ `.env.example`) |
-| Cả hệ thống qua Nginx | `docker compose -f deploy/compose.yaml --profile full up -d --build` → http://localhost:8000 |
+| Cả hệ thống qua Nginx | `docker compose -f deploy/compose.yaml --profile full up -d --build` → http://localhost:8000 (Swagger UI: `/docs/`) |
 
 Integration test cần Docker Desktop đang chạy. Chi tiết: [LOCAL-SETUP](docs/engineering/LOCAL-SETUP.md).
 
