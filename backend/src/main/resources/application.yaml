@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: stride
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stride}
+    username: ${DB_USERNAME:stride}
+    password: ${DB_PASSWORD} # secret: no default, startup fails if missing (G6.03)
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      # Problem Details come from com.stride.platform.web.ProblemDetailsHandler; Boot's own handler stays off.
+      enabled: false
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
