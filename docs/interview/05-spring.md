@@ -38,6 +38,14 @@
 - `JdbcClient`: hợp cho đọc (SQL rõ ràng, trả thẳng DTO).
 - **Trong STRIDE:** ghi bằng JPA (từ M2), đọc bằng `JdbcClient` ([CategoryTreeJdbcReadModel.java](../../backend/src/main/java/com/stride/catalog/adapter/out/persistence/CategoryTreeJdbcReadModel.java)).
 
+### Vì sao tách entity JPA khỏi domain model? Có tốn công không?  ·  ✅ M2
+**Ý trả lời**
+- Hai thứ đổi vì hai lý do: bảng đổi vì lưu trữ (cột, `@Version`, index), domain đổi vì luật nghiệp vụ. Gộp làm một thì domain phải có constructor rỗng, setter, annotation JPA, và luật bị kéo theo hình dạng bảng.
+- Hexagonal: domain định nghĩa interface repository, adapter JPA cài nó, nên mũi tên phụ thuộc chỉ vào lõi; test domain không cần Spring hay DB (vài mili giây).
+- Cái giá: thêm entity, mapper, adapter cho mỗi aggregate. Đáng khi có luật thật; với CRUD thuần thì ba tầng Controller → Service → Repository là đủ.
+- Bẫy gặp thật: JPA **ghi trễ**. `save()` chỉ đưa vào persistence context, `INSERT` chạy lúc flush (thường là commit). Test `@Transactional` ghi bằng JPA rồi đọc bằng JDBC thấy bảng trống, phải `flush()` trước.
+- **Trong STRIDE:** `ProductModel` (Java thuần) và `ProductModelJpaEntity` + `ProductModelPersistenceMapper` + `ProductModelRepositoryAdapter` (M2-03a). Lesson: G3.07 §3–4, CODE-STRUCTURE §5.4.
+
 ### Test với Spring  ·  ✅ M1
 - Unit test lõi không cần Spring (nhanh, ms).
 - Integration test: `@SpringBootTest` + **Testcontainers** PostgreSQL thật (không dùng H2: khác cú pháp, khác hành vi khóa).

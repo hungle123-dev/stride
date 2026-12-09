@@ -21,8 +21,7 @@ class ArchitectureTest {
             .doNotHaveSimpleName("package-info")
             .should()
             .onlyDependOnClassesThat()
-            .resideInAnyPackage("java..", "com.stride.sharedkernel..")
-            .allowEmptyShould(true); // added when two modules first share a concept
+            .resideInAnyPackage("java..", "com.stride.sharedkernel..");
 
     @ArchTest
     static final ArchRule DOMAIN_IS_PURE = classes()
@@ -30,8 +29,7 @@ class ArchitectureTest {
             .resideInAPackage("com.stride.*.domain..")
             .should()
             .onlyDependOnClassesThat()
-            .resideInAnyPackage("java..", "com.stride.sharedkernel..", "..domain..")
-            .allowEmptyShould(true); // M1 only reads; the first aggregate arrives with its first write use case
+            .resideInAnyPackage("java..", "com.stride.sharedkernel..", "..domain..");
 
     @ArchTest
     static final ArchRule APPLICATION_IS_FRAMEWORK_FREE = classes()

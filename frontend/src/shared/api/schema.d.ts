@@ -173,7 +173,7 @@ export interface components {
         /**
          * @example {
          *       "type": "https://docs.stride.example/errors/validation-error",
-         *       "title": "Bad Request",
+         *       "title": "Dữ liệu không hợp lệ",
          *       "status": 400,
          *       "detail": "Invalid request content.",
          *       "code": "VALIDATION_ERROR",

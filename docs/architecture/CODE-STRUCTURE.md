@@ -128,7 +128,7 @@ ordering/
 │       │   ├── OrderJpaRepository.java        Spring Data
 │       │   ├── OrderPersistenceMapper.java
 │       │   ├── OrderRepositoryAdapter.java    implements domain OrderRepository
-│       │   ├── OrderReadModelJdbcAdapter.java implements OrderReadModel (SQL tay)
+│       │   ├── OrderJdbcReadModel.java     implements OrderReadModel (SQL tay)
 │       │   └── IdempotencyStoreJdbcAdapter.java
 │       ├── shopping/   CartAdapter.java       implements CartPort → shopping.api.CartApi   (ACL)
 │       ├── catalog/    PricingAdapter.java    implements PricingPort → catalog.api.CatalogApi
@@ -154,7 +154,7 @@ ordering/
 | `application.port.in` | Command/query + result DTO (đầu vào/ra của use case) | `domain` (chỉ để nhận kiểu ID/VO nếu cần), `sharedkernel` | Trả aggregate ra ngoài |
 | `application.port.out` | Interface cổng ra (module khác, hệ ngoài, read model, idempotency) | `domain`, `sharedkernel` | Kiểu của module khác, kiểu JPA/HTTP |
 | `application.service` | Use case, mỗi use case một **class cụ thể** (một cài đặt thì không cần interface, G3.07 §4.4). Điều phối: **tải → gọi domain → lưu → phát event → trả result** | `port.in`, `port.out`, `domain`, `jakarta.transaction` | `if` nghiệp vụ (chuyển vào domain), Spring annotation; `final` khi có `@Transactional` (CGLIB cần tạo lớp con) |
-| `adapter.in.*` | Dịch thế giới ngoài → command → gọi `service` | `application.port.in`, `application.service`, `platform` | Gọi thẳng repository; chứa logic |
+| `adapter.in.*` | Dịch thế giới ngoài → command → gọi `service` | `application.port.in`, `application.service`, `platform`; từ `domain` chỉ typed ID, enum, hằng số (để dựng command và response) | Gọi thẳng repository; gọi method nghiệp vụ của aggregate; chứa logic |
 | `adapter.out.*` | Cài `port.out`/repository bằng công nghệ cụ thể | `application.port.out`, `domain`, `<module khác>.api`, `platform`, Lombok (hạn chế) | Chứa luật nghiệp vụ |
 | `api` | Interface + DTO + integration event công khai | `sharedkernel` | Lộ domain model; thay đổi phá tương thích mà không tăng version |
 | `config` | Nối dây Spring | Mọi thứ trong module | Logic |
@@ -229,6 +229,8 @@ public abstract class DomainException extends RuntimeException {
 ```
 
 **Lỗi lập trình** (truyền `null`, vi phạm điều kiện đầu vào của constructor) ném `IllegalArgumentException` / `NullPointerException`, **không** phải `DomainException`. `DomainException` dành cho **luật nghiệp vụ** mà người dùng có thể vi phạm.
+
+Trong code (từ M2-03a): `sharedkernel` là một module Spring Modulith kiểu **OPEN** (`package-info.java`), để mọi module dùng được các package con của nó. Thứ gì chỉ thêm khi use case đầu tiên cần: M2-03a có `error/`, `Money` tới ở M2-03b, `AggregateRoot` và `DomainEvent` ở M2-04. ID của aggregate hiện là UUIDv4 do use case sinh (`ProductModelId.random()`); `UuidV7Generator` ở cây trên được xét lại cùng phần hiệu năng M2.6.
 
 ## 5. Một use case đi từ đầu đến cuối: **Hủy đơn** (ORD-14, BR-18)
 
@@ -380,6 +382,8 @@ class OrderController {
 ```
 Controller **không có logic**: HTTP → command → service → response. Mỗi endpoint vài dòng.
 
+Kiểu trả về: trả thẳng `ApiResponse<…>` khi là 200 và không có header riêng; bọc `ResponseEntity<ApiResponse<…>>` chỉ khi cần status khác hoặc header (201 + `Location`, `Cache-Control`). Nhìn chữ ký là biết endpoint nào khác mặc định (`AdminProductController`, `CategoryController`).
+
 ### 5.4 Adapter ra (persistence)
 
 ```java
@@ -402,6 +406,8 @@ class OrderRepositoryAdapter implements OrderRepository {
     }
 }
 ```
+Mapper có thể là bean được inject (như trên) hoặc class tĩnh khi không cần phụ thuộc nào (`ProductModelPersistenceMapper`); chiều `toDomain` chỉ thêm khi có use case đầu tiên tải aggregate.
+
 JPA entity là **mô hình lưu trữ**, không phải domain model: hai thứ thay đổi vì hai lý do khác nhau, nên tách và có mapper.
 
 ### 5.5 Adapter ra (gọi module khác — anti-corruption layer)
@@ -471,7 +477,7 @@ port.out ─► adapter.out.<x> ─► <X>Api của module khác (DTO của X �
 | Cách | Khi nào | Port |
 |---|---|---|
 | Tải aggregate → result | Một đối tượng, cần luật domain (ví dụ ẩn đơn của người khác) | `OrderRepository.findById` |
-| Read model: SQL trả thẳng DTO | Danh sách có lọc, sắp xếp, phân trang, JOIN | `port.out.OrderReadModel` → `OrderReadModelJdbcAdapter` |
+| Read model: SQL trả thẳng DTO | Danh sách có lọc, sắp xếp, phân trang, JOIN; màn hình chỉ đọc | `port.out.OrderReadModel` → `OrderJdbcReadModel` |
 
 Ví dụ đã có (M1): menu đọc cây danh mục qua `CategoryTreeReadModel` → `CategoryTreeJdbcReadModel`. Luật cây (`CategoryTree`) chỉ chạy khi ghi, nên dữ liệu xấu không làm hỏng trang của khách bằng lỗi 422.
 
@@ -542,10 +548,9 @@ class ModularityTest {
 | Integration event | `<Event>IntegrationEvent` | `OrderPlacedIntegrationEvent` |
 | Repository | `<Aggregate>Repository` (domain) | `OrderRepository` |
 | Use case | `<Verb><Noun>Service` (class cụ thể), hàm là động từ | `CancelOrderService.cancel(…)` |
-| Query port in | `<Aggregate>Queries` | `OrderQueries.getOrder(…)` |
-| Service | `<Verb><Noun>Service` / `<Aggregate>QueryService` | `CancelOrderService` |
+| Use case đọc | `<Thứ>QueryService` (class cụ thể, không có interface port in, G3.07 §4.4) | `CategoryQueryService.visibleTree()`, `AdminProductQueryService.get(…)` |
 | Port out | `<Thứ cần>Port` / `*ReadModel` / `*Store` | `InventoryPort`, `OrderReadModel` |
-| Adapter | `<Port><Công nghệ>Adapter` hoặc `<Thứ>Adapter` | `OrderRepositoryAdapter`, `GhnShippingAdapter` |
+| Adapter | `<Port>Adapter` / `<Công nghệ><Port>Adapter`; read model: `<Thứ><Công nghệ>ReadModel` | `OrderRepositoryAdapter`, `GhnShippingAdapter`, `CategoryTreeJdbcReadModel` |
 | Module API | `<Context>Api` + `<Context>ApiAdapter` | `InventoryApi` |
 | Error code | `<MODULE>_<TÌNH_HUỐNG>` | `ORDERING_INVALID_TRANSITION` |
 | Test | Câu camelCase mô tả hành vi, không gạch dưới (Checkstyle `MethodName`, G5.01 §6.2); `@DisplayName("[ID] …")` | `cancelByCustomerIsRejectedWhenAlreadyShipped` |

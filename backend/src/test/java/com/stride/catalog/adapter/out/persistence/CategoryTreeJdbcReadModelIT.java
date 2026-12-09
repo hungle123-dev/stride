@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Runs the recursive SQL on real PostgreSQL. Each test rolls back, so the seed stays untouched. */
+/** Runs the flat SQL and the in-memory nesting on real PostgreSQL. Each test rolls back, so the seed stays untouched. */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
