@@ -40,6 +40,7 @@ docker compose -f deploy/compose.yaml --profile full up -d --build
 | `cd backend && ./mvnw verify` | Format (Spotless), Checkstyle (bộ luật G5.05: tên, độ dài, độ phức tạp, lỗi dễ mắc; cấm Lombok ở lõi), unit test, ArchUnit, Spring Modulith, integration test với PostgreSQL thật (Testcontainers), coverage domain ≥ 90% (khi có domain) |
 | `cd backend && ./mvnw spotless:apply` | Tự format code Java |
 | `cd frontend && npm run format:check && npm run lint && npm run typecheck && npm run build` | Prettier, ESLint (gồm luật phụ thuộc), TypeScript, build production. Tự format: `npm run format` |
+| `cd frontend && npm run api:types` | Sinh lại `src/shared/api/schema.d.ts` từ `docs/api/openapi.yaml`; chạy sau mỗi lần sửa spec rồi commit cả hai. CI báo đỏ nếu quên |
 | `npx --yes @stoplight/spectral-cli@6.17.1 lint docs/api/openapi.yaml --ruleset docs/api/.spectral.yaml --fail-severity=warn` | Lint spec API theo [API-GUIDELINES §10](../api/API-GUIDELINES.md#10-hợp-đồng-openapi-và-kiểm-tra-tự-động) (chạy ở gốc repo). Kiểm thay đổi phá vỡ chỉ chạy trong CI |
 
 Báo cáo sau khi chạy `verify`:

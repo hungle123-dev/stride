@@ -1,8 +1,4 @@
-/** Mirrors CategoryNodeResponse of the API. Will be generated from OpenAPI once the API grows (M2). */
-export type CategoryNode = {
-  id: string;
-  slug: string;
-  name: string;
-  path: string;
-  children: CategoryNode[];
-};
+import type { components } from "@/shared/api/schema";
+
+/** A category with its children (NAV-04). Generated from the API contract, never written by hand. */
+export type CategoryNode = components["schemas"]["CategoryNode"];

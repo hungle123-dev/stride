@@ -52,17 +52,20 @@ M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2
    6 SP                  16 SP                     17 SP       15 SP                  14 SP                        10 SP
 ```
 
-### 4.1 M2.1: Hợp đồng API (6 SP)
+### 4.1 M2.1: Hợp đồng API (9 SP, ước lượng lại từ 6)
 
 **Mục tiêu:** Mọi endpoint có spec trong `openapi.yaml` viết **trước** code; CI chặn spec sai và API lệch spec.
 **Demo khi xong:** Sửa một field trong spec mà không sửa code → contract test đỏ; frontend dùng kiểu TS sinh từ spec.
 **Ghi chú:** Làm trước tiên vì từ đây mọi endpoint mới đều đi theo quy trình API-first (ADR-0006).
-**Tiến độ:** M2-01 ✅ (bắt đầu và xong 09/12/2026).
+**Tiến độ:** M2-01 ✅ (bắt đầu và xong 09/12/2026). M2-02a ✅ (09/12/2026).
+**Planning M2-02 (09/12/2026, G2.05 §11.1):** ước lượng lại từ 3 lên ~6 SP: thật ra là hai việc độc lập, và contract test có ẩn số (thư viện kiểm MockMvc phổ biến chủ yếu hỗ trợ OpenAPI 3.0, spec dùng 3.1). Tách theo SPIDR thành 02a (Interfaces), 02b (Spike → Paths), 02c (quyết định Swagger UI còn treo).
 
 | ID | Story | SRS / bài | SP |
 |---|---|---|---|
 | M2-01 | `docs/api/openapi.yaml`, kể cả spec bù cho `/categories/tree`. Lint spec, chặn thay đổi phá vỡ trong CI | G4.02, ADR-0006 | 3 |
-| M2-02 | Sinh kiểu TS từ spec cho frontend; contract test so API thật với spec | G5.04, ADR-0006 | 3 |
+| M2-02a | Frontend gọi API bằng client có kiểu sinh từ spec (`openapi-typescript` + `openapi-fetch`); bỏ kiểu viết tay; CI chặn khi spec đổi mà chưa sinh lại kiểu | G4.02, ADR-0006 | 2 |
+| M2-02b | Spike ≤ 2 giờ chọn thư viện kiểm OpenAPI 3.1, rồi contract test: mọi response trong IT (200 và Problem) được validate theo `openapi.yaml` | G5.04, ADR-0006 | 3 |
+| M2-02c | Swagger UI hiển thị `openapi.yaml` thay cho spec springdoc tự sinh, chỉ còn một spec | G4.02 §5 | 1 |
 
 ### 4.2 M2.2: Admin tạo và đăng bán sản phẩm (lõi domain đầu tiên) (16 SP)
 
@@ -192,7 +195,7 @@ M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2
 | Mốc | Tổng SP | Trạng thái |
 |---|---|---|
 | M1 | 27 | ✅ (không đo velocity) |
-| M2 | 78 (6 phần: 6 + 16 + 17 + 15 + 14 + 10) | Đang làm, bắt đầu từ M2.1 |
+| M2 | 81 (6 phần: 9 + 16 + 17 + 15 + 14 + 10; M2.1 ước lượng lại 6 → 9) | Đang làm, M2.1 |
 | M3 | 31 | Thô |
 | M4 | 55 | Thô |
 | M5 | 69 | Thô |

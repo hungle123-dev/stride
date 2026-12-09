@@ -8,6 +8,7 @@
 3. **Phụ thuộc một chiều:** `app → features → shared`. `shared` không biết gì về `features`; `features` không import `app`. ESLint (`no-restricted-imports`) chặn chiều ngược lại, vai trò giống ArchUnit ở backend.
 4. **Server Component mặc định.** Chỉ thêm `"use client"` cho component cần state, effect hoặc sự kiện trình duyệt (ví dụ `announcement-bar`, `mobile-menu`).
 5. **Dữ liệu gọi từ server** (`import "server-only"`), cache bằng `"use cache"` + `cacheLife`. Trình duyệt không gọi thẳng API cho dữ liệu hiển thị ban đầu.
+6. **Kiểu dữ liệu của API không viết tay.** Mọi kiểu request/response lấy từ `shared/api/schema.d.ts`, sinh từ hợp đồng OpenAPI (ADR-0006); feature chỉ đặt tên gọn cho chúng trong `types.ts`.
 
 ## 2. Cây thư mục
 
@@ -26,7 +27,7 @@ frontend/src/
 ├── features/                          TÍNH NĂNG (đặt tên theo nghiệp vụ, khớp module backend khi có thể)
 │   ├── catalog/
 │   │   ├── api.ts                     getCategoryTree() — server-only, có cache
-│   │   ├── types.ts                   kiểu dữ liệu từ API (M2: sinh từ OpenAPI)
+│   │   ├── types.ts                   tên gọn cho kiểu trong schema.d.ts (CategoryNode = components["schemas"]["CategoryNode"])
 │   │   ├── category-url.ts            luật URL danh mục: categoryHref, findCategoryTrail
 │   │   └── components/category-header.tsx
 │   ├── navigation/                    NAV-01..09
@@ -35,7 +36,8 @@ frontend/src/
 │   └── home/components/hero.tsx
 │
 └── shared/                            DÙNG CHUNG, không biết nghiệp vụ
-    ├── api/http.ts                    apiGet(): base URL, timeout, bóc envelope { data }
+    ├── api/http.ts                    api (openapi-fetch có kiểu): base URL, timeout 3 s; unwrap(): bóc envelope { data }, ném lỗi khi không 2xx
+    ├── api/schema.d.ts                SINH TỪ docs/api/openapi.yaml (npm run api:types), không sửa tay
     ├── config/routes.ts               mọi URL cố định của storefront
     └── ui/icons.tsx                   (M2+) nút, input… của shadcn/ui đặt ở shared/ui
 ```
