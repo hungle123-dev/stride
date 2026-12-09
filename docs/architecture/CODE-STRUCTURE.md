@@ -556,7 +556,7 @@ class ModularityTest {
 
 **Thêm một bounded context:** có trong ARCHITECTURE §5 kèm lý do · tạo `package-info` (`@ApplicationModule`) + `api/package-info` (`@NamedInterface`) · tạo schema + `db/migration/<module>` · tạo `<Module>ErrorCode` · `ArchitectureTest` + `ModularityTest` xanh.
 
-**Thêm một use case:** có ID trong SRS + AC → domain behaviour + test (viết trước) → port.in + command/result → service + test (fake port) → adapter + test tích hợp → `@Bean` trong config → OpenAPI.
+**Thêm một use case:** có ID trong SRS + AC → spec trong `docs/api/openapi.yaml` (nếu có endpoint, API-first) → domain behaviour + test (viết trước) → port.in + command/result → service + test (fake port) → adapter + test tích hợp → `@Bean` trong config → contract test khớp spec.
 
 **Review:** luật nằm trong domain? · domain/application có import framework không? · port có lộ JPA/HTTP không? · có import bên trong module khác không? · một transaction có sửa nhiều aggregate không (nếu có: lý do ở đâu)? · có thêm thứ SRS không đòi không?
 

@@ -1,7 +1,7 @@
 # API Guidelines — STRIDE REST API
 
 > Áp dụng cho mọi endpoint. Căn cứ: bài [G4.01 REST](../../../LearningSE/Lessons/gd4-backend/01-rest-api.md), [G4.02 OpenAPI](../../../LearningSE/Lessons/gd4-backend/02-openapi-grpc-graphql.md), [G4.12 Idempotency](../../../LearningSE/Lessons/gd4-backend/12-idempotency-retry.md).
-> Hợp đồng chính thức: OpenAPI sinh từ code (springdoc, `/v3/api-docs`; chặn ở production), được kiểm tra thay đổi phá tương thích trong CI (từ M2). Frontend sinh client TypeScript từ chính file này.
+> Hợp đồng chính thức (từ M2): `docs/api/openapi.yaml`, viết **trước** khi code (API-first, [ADR-0006](../architecture/adr/0006-api-first-nextjs.md)). CI lint spec theo tài liệu này, chặn thay đổi phá tương thích, và chạy contract test để code khớp spec. Frontend sinh kiểu TypeScript từ chính file này. springdoc (`/v3/api-docs`, chặn ở production) chỉ để xem nhanh ở dev.
 
 ## 1. URL & phiên bản
 - Gốc: `/api/v1/…`. Phiên bản ở URL; chỉ tăng `v2` khi có thay đổi phá tương thích.
