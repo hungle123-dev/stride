@@ -43,13 +43,13 @@ Khi ước lượng một story mới, so nó với một story nhỏ hơn và m
 - Badge giỏ hàng (NAV-07) đang cố định là 0, có số thật khi có giỏ (M3-01).
 - **Velocity:** M1 làm liền một mạch, không chia sprint, nên chưa có velocity. Từ M2 mới bắt đầu đo (mục 8).
 
-## 4. M2: Duyệt sản phẩm (đang làm, 78 SP)
+## 4. M2: Duyệt sản phẩm (đang làm, 89 SP)
 
 M2 lớn gấp ~3 lần M1, nên được chia thành **6 phần**. Mỗi phần là một lát cắt dọc có **mục tiêu** và **demo** riêng: xong phần nào thì CI xanh, chạy được qua Nginx và demo được phần đó, không đợi hết M2 (G2.05 §7.1–7.2). Mỗi story là một nhánh, một PR. Làm theo thứ tự M2.1 → M2.6 vì phần sau dùng dữ liệu hoặc hạ tầng của phần trước.
 
 ```
 M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2.4 PDP + review ─► M2.5 Tìm kiếm + trang chủ ─► M2.6 Hiệu năng ══► v0.2.0
-   6 SP                  16 SP                     17 SP       15 SP                  14 SP                        10 SP
+   9 SP                  24 SP                     17 SP       15 SP                  14 SP                        10 SP
 ```
 
 ### 4.1 M2.1: Hợp đồng API (9 SP, ước lượng lại từ 6)
@@ -68,19 +68,27 @@ M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2
 | M2-02b | Spike ≤ 2 giờ chọn thư viện kiểm OpenAPI 3.1, rồi contract test: mọi response trong IT (200 và Problem) được validate theo `openapi.yaml` | G5.04, ADR-0006 | 3 |
 | M2-02c | Swagger UI hiển thị `openapi.yaml` thay cho spec springdoc tự sinh, chỉ còn một spec | G4.02 §5 | 1 |
 
-### 4.2 M2.2: Admin tạo và đăng bán sản phẩm (lõi domain đầu tiên) (16 SP)
+### 4.2 M2.2: Admin tạo và đăng bán sản phẩm (lõi domain đầu tiên) (24 SP, ước lượng lại từ 16)
 
 **Mục tiêu:** Admin tạo được sản phẩm nháp, đặt giá và lịch sale, đăng bán; sửa được cây danh mục. Có ~120 mẫu sản phẩm seed.
 **Demo khi xong:** Vào `/admin` (basic auth) → tạo "Samba OG" 2 màu, mỗi màu vài size → đăng bán khi chưa có ảnh thì bị từ chối với mã `CATALOG_PRODUCT_NOT_PUBLISHABLE` → thêm ảnh rồi đăng được.
 **Ghi chú:** Nhiều ẩn số nhất: lần đầu có aggregate, JPA, `Money`, `DomainException`, `Clock`, test domain ≥ 90%. Làm sớm để lộ rủi ro sớm.
+**Planning M2.2 (10/12/2026, G2.05 §11.1):**
+- Năng lực: M2.1 (9 SP) xong trong ~2 ngày, nhưng toàn là công cụ và cấu hình. M2.2 có nhiều việc làm lần đầu nên **không** dùng con số đó để dự báo.
+- Ước lượng lại 16 → 24 SP. M2-03 (5 SP) thật ra gồm ba việc: tạo sản phẩm rỗng, thêm Article/SellableUnit, và trang admin (phần bị bỏ sót). Tách theo SPIDR: **D**ata (03a sản phẩm rỗng → 03b có Article), **I**nterfaces (API trước, UI ở 08), **R**ules (06a sửa cây → 06b gán sản phẩm).
+- Từ 03a tới 07 chỉ làm API; admin dùng Swagger UI `/docs/` (Try it out) để demo. Mỗi story bắt đầu bằng PR sửa `openapi.yaml` (G4.02 §5.3).
+- Thứ tự: 03a → 03b → 04 → 05; 06a → 06b → 07 (seed cần danh mục và Article); 08 cuối cùng. Nhánh nào sống quá 3 ngày (ADR-0001) thì báo sớm và tách tiếp.
 
 | ID | Story | SRS / bài | SP |
 |---|---|---|---|
-| M2-03 | Admin tạo sản phẩm nháp: `ProductModel` → `Article` → `SellableUnit`, `Money`, `DomainException` → 404/409/422, `Clock`. Form admin tối giản, chặn bằng Nginx basic auth | ADM-01, ADM-15 | 5 |
+| M2-03a | API tạo sản phẩm nháp `POST /api/v1/admin/products` và xem `GET …/{id}`. Lần đầu có aggregate `ProductModel`, `DomainException` → Problem 404/409/422, `Clock`, entity JPA tách khỏi domain, Flyway `product_model`; Nginx basic auth cho `/api/v1/admin/` | ADM-01, ADM-15 | 5 |
+| M2-03b | Thêm Article (màu, `listPrice` là `Money`, URL ảnh) và SellableUnit (size → `Sku`) vào bản nháp; trùng mã → 409 `CATALOG_DUPLICATE_SKU` | ADM-01, ADR-0007 | 3 |
 | M2-04 | Đăng bán sản phẩm: `ProductModel.publish(now)` giữ luật (đang `DRAFT`, ≥ 1 Article có giá và ≥ 1 ảnh); phát `ProductPublished` | ADM-01 | 3 |
-| M2-05 | Giá niêm yết và lịch giá sale | ADM-04, PRM-01 | 3 |
-| M2-06 | Admin sửa cây danh mục (sắp xếp, ẩn/hiện, tối đa 4 cấp), gán sản phẩm vào danh mục | ADM-02, NAV-05 | 3 |
+| M2-05 | Giá niêm yết và lịch giá sale (`Sale`: `price < listPrice`, `startsAt < endsAt`; `effectivePrice(at)`) | ADM-04, PRM-01 | 3 |
+| M2-06a | Admin sửa cây danh mục: sắp xếp, ẩn/hiện, tối đa 4 cấp, không có vòng (`CategoryTree`) | ADM-02, NAV-05 | 3 |
+| M2-06b | Gán sản phẩm vào danh mục (`product_category`) | ADM-02 | 2 |
 | M2-07 | Seed ~120 mẫu sản phẩm có ảnh (URL ảnh tĩnh; upload ảnh ADM-13 là P1, để sau) | — | 2 |
+| M2-08 | Trang `/admin` tối giản (Next.js, sau basic auth): danh sách, tạo sản phẩm, thêm Article, đăng bán | ADM-01, ADM-15 | 3 |
 
 ### 4.3 M2.3: Trang danh mục (PLP) và Outlet (17 SP)
 
@@ -196,7 +204,7 @@ M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2
 | Mốc | Tổng SP | Trạng thái |
 |---|---|---|
 | M1 | 27 | ✅ (không đo velocity) |
-| M2 | 81 (6 phần: 9 + 16 + 17 + 15 + 14 + 10; M2.1 ước lượng lại 6 → 9) | Đang làm, M2.1 |
+| M2 | 89 (6 phần: 9 + 24 + 17 + 15 + 14 + 10; M2.1 ước lượng lại 6 → 9, M2.2 16 → 24) | Đang làm, M2.1 ✅, M2.2 |
 | M3 | 31 | Thô |
 | M4 | 55 | Thô |
 | M5 | 69 | Thô |

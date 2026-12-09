@@ -77,7 +77,7 @@
 **Website có:** trang chủ (hero, carousel, What's Hot, lối tắt danh mục), trang danh mục có bộ lọc/sắp xếp/phân trang/facet, trang chi tiết sản phẩm (gallery, màu, size, mô tả, gợi ý), tìm kiếm + gợi ý, outlet, review (đọc), admin tạo và đăng sản phẩm. Seed ~120 mẫu sản phẩm.
 **Yêu cầu:** HOME-01..03, 06, 07 · PLP-01..10, 13 · PDP-01..07, 09, 10, 12, 15, 18 · SRCH-01..04 · REV-01, 04..06 · PRM-01, 05 · ADM-01, 02, 04, 13 · ADM-15 (tạm thời: Nginx basic auth) · UTL-01.
 
-**Chia nhỏ:** 6 phần M2.1 → M2.6 (hợp đồng API → admin + lõi domain → PLP → PDP + review → tìm kiếm + trang chủ → hiệu năng), mỗi phần có mục tiêu và demo riêng: xem [BACKLOG §4](BACKLOG.md#4-m2-duyệt-sản-phẩm-đang-làm-78-sp).
+**Chia nhỏ:** 6 phần M2.1 → M2.6 (hợp đồng API → admin + lõi domain → PLP → PDP + review → tìm kiếm + trang chủ → hiệu năng), mỗi phần có mục tiêu và demo riêng: xem [BACKLOG §4](BACKLOG.md#4-m2-duyệt-sản-phẩm-đang-làm-89-sp).
 
 **Lần đầu có lõi domain:** use case ghi đầu tiên (admin tạo/đăng sản phẩm, sửa cây danh mục) mang theo aggregate (`Product`, `Category`), value object `Money`, `DomainException` + `ErrorCode` → Problem Details 404/409/422, `Clock` inject vào use case. Thêm đúng lúc cần, không viết trước (G3.01 YAGNI).
 
