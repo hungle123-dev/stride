@@ -93,6 +93,7 @@
 | Đừng dùng | Dùng | Vì sao |
 |---|---|---|
 | "Product" để chỉ một size cụ thể | `SellableUnit` / `Sku` | Product là mẫu; tồn kho tính theo Sku |
+| "Variant", "SizeOption" | `SellableUnit` (Article + size) | Một khái niệm chỉ có một tên; "variant" ở nơi khác có thể là màu hoặc màu + size, dễ nhầm với `Article` |
 | "Bag" | `Cart` | Chọn một tên duy nhất |
 | "Item" | `CartLine` / `OrderLine` / `Article` | "Item" mơ hồ |
 | "Stock" khi ý là có thể bán | `available` | `onHand` ≠ `available` |

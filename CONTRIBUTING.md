@@ -5,7 +5,7 @@ Quy trình làm việc của dự án (kể cả khi chỉ có một người). 
 ## 1. Từ story đến merge
 
 ```
-Story trong backlog (có ID SRS + AC)
+Story trong backlog (docs/roadmap/BACKLOG.md, có ID SRS + AC)
   → nhánh feat/<ID>-<mô-tả-ngắn>
   → test trước (domain) → code → test tích hợp
   → ./mvnw verify (backend) và npm run lint && npm test (frontend) xanh ở máy

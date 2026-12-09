@@ -4,7 +4,8 @@
 |---|---|---|---|
 | 1.0 | 09/12/2026 | Thay thế | Kiểm kê tính năng từ việc nghiên cứu adidas.com.vn |
 | 1.1 | 09/12/2026 | Thay thế | Rà soát BA: bổ sung mục tiêu, phạm vi, glossary, story/AC, EARS, NFR có số; chốt 10 câu hỏi mở. Xem [BA-REVIEW.md](BA-REVIEW.md) |
-| **1.2** | 09/12/2026 | **Bản hiện hành** | Chia lại mốc theo lát cắt dọc (M1–M5); sửa ước lượng tải; tách ACC-07, ADM-15; PAY-04 lên P0; đổi INV → EINV |
+| 1.2 | 09/12/2026 | Thay thế | Chia lại mốc theo lát cắt dọc (M1–M5); sửa ước lượng tải; tách ACC-07, ADM-15; PAY-04 lên P0; đổi INV → EINV |
+| **1.3** | 09/12/2026 | **Bản hiện hành** | M1 chạy ở máy qua Nginx, không phải staging (khớp ROADMAP: CD từ M5) |
 
 > **Nguồn:** nghiên cứu adidas.com.vn ngày 09/12/2026 (trang chủ, menu, PLP, PDP, tìm kiếm, giỏ hàng, wishlist, theo dõi đơn, cửa hàng, release dates, outlet, help center, adiClub).
 > **Nguyên tắc:** chỉ **lấy cảm hứng** về chức năng và trải nghiệm. Thương hiệu, logo, ảnh, nội dung là của riêng dự án (tên tạm: **STRIDE**).
@@ -483,7 +484,7 @@ PENDING_PAYMENT ──(thanh toán OK)──► CONFIRMED ──► PROCESSING �
 
 | Mốc | Nhóm yêu cầu chính |
 |---|---|
-| M1 | NAV-01..09 (header, menu, footer) chạy trên staging |
+| M1 | NAV-01..09 (header, menu, footer) chạy ở máy qua Nginx (Docker Compose); staging có từ M5 |
 | M2 | HOME, PLP, PDP, SRCH, REV (đọc), outlet, admin sản phẩm |
 | M3 | CART, WISH, PRM (voucher); BR-02, 10, 14; US-01, US-02 |
 | M4 | ACC-01..03, 06; CHK; ORD (đặt, xem, hủy); ADM-03, ADM-15; gộp giỏ/wishlist khi đăng nhập (CART-08, WISH-02); BR-04, 13, 15, 18..20; US-03, US-05 |
@@ -507,6 +508,7 @@ PENDING_PAYMENT ──(thanh toán OK)──► CONFIRMED ──► PROCESSING �
 | R6 | Lộ dữ liệu cá nhân | Thấp | Cao | NFR-06/07, threat model ở M7 |
 
 ## 8. Lịch sử thay đổi
+- **1.3** (09/12/2026): §6 sửa M1 từ "chạy trên staging" thành "chạy ở máy qua Nginx" cho khớp ROADMAP (CD và staging bắt đầu ở M5, G6.02).
 - **1.2** (09/12/2026): ma trận mốc §6 theo roadmap mới (mỗi mốc là một lát cắt dọc có cả backend và frontend); sửa ước lượng tải §5.1 (~4 đơn/giây thực tế, thiết kế cho 30); tách đăng nhập Google thành ACC-07 (P1); ACC-04, ADM-10 xuống P1, thêm ADM-15 (P0) cho quản trị ở MVP; PAY-04 lên P0 kèm US-04 AC6 (IPN đến muộn); đổi mã hóa đơn INV → EINV để không nhầm với Inventory; thống nhất size ví dụ theo UK.
 - **1.1** (09/12/2026): bổ sung theo [BA-REVIEW.md](BA-REVIEW.md) (F01–F24); sửa mô hình địa chỉ 2 cấp; thêm PAY, INV (nay là EINV), LEG, SEO, ANA; chốt Q1–Q10; tách phần thiết kế sang ARCHITECTURE.md.
 - **1.0** (09/12/2026): bản kiểm kê tính năng đầu tiên.

@@ -8,7 +8,7 @@
 ## 0. Tổng quan
 
 ```
- M0 Thiết kế ✅ ─► M1 Khung chạy được ─► M2 Duyệt sản phẩm ─► M3 Giỏ & khuyến mãi ─► M4 Đặt hàng ─► M5 Thanh toán & sau mua ══► MVP v1.0 (production)
+ M0 Thiết kế ✅ ─► M1 Khung chạy được ✅ ─► M2 Duyệt sản phẩm ─► M3 Giỏ & khuyến mãi ─► M4 Đặt hàng ─► M5 Thanh toán & sau mua ══► MVP v1.0 (production)
                                                                                                                   │
    ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    ▼
@@ -19,8 +19,8 @@
 | Mốc | Website có thêm gì | Áp dụng (Lessons) | Góc phỏng vấn ([bản đồ](../interview/README.md)) | Bằng chứng | Trạng thái |
 |---|---|---|---|---|---|
 | **M0** | PRD, SRS, kiến trúc, ADR | G2, G3, G10.01 | Viết tài liệu, ADR, trade-off | Bộ `docs/` | ✅ |
-| **M1** | Header + menu danh mục chạy qua Nginx (local) | G1, G3.07–08, G4.03, G4.08, G5.01, G5.05, G6.01–03 | Record, immutability, `HashMap`, `ThreadLocal`, DI, hexagonal, CQRS, xử lý exception, viết SQL tay | CI xanh, ArchUnit, cả hệ thống chạy bằng một lệnh compose | ⏭️ |
-| **M2** | Trang chủ, danh mục + bộ lọc, chi tiết sản phẩm, tìm kiếm, admin sản phẩm | G3.09, G4.01–02, G4.04–05, G4.09–10, G5.03 | Index, `EXPLAIN ANALYZE`, **N+1**, dirty checking, proxy JPA, cache-aside, phân trang keyset | p95 PLP, query plan, OpenAPI | |
+| **M1** | Header + menu danh mục chạy qua Nginx (local) | G1, G3.07–08, G4.03, G4.08, G5.01, G5.05, G6.01–03 | Record, immutability, `HashMap`, `ThreadLocal`, DI, hexagonal, CQRS, xử lý exception, viết SQL tay | CI xanh, ArchUnit, cả hệ thống chạy bằng một lệnh compose | ✅ `v0.1.0` |
+| **M2** | Trang chủ, danh mục + bộ lọc, chi tiết sản phẩm, tìm kiếm, admin sản phẩm | G3.09, G4.01–02, G4.04–05, G4.09–10, G5.03 | Index, `EXPLAIN ANALYZE`, **N+1**, dirty checking, proxy JPA, cache-aside, phân trang keyset | p95 PLP, query plan, OpenAPI | ⏭️ |
 | **M3** | Giỏ hàng, wishlist, voucher | G3.01, G3.05, G5.02, G1.09 | SOLID, Strategy, `sealed`, TDD | Bảng test US-02 xanh | |
 | **M4** | Tài khoản, checkout COD, tồn kho, đơn hàng | G3.05 (State), G4.06–07, G4.12, G8.02, G8.04, G5.04 | **Transaction, isolation, lost update, optimistic / pessimistic / conditional update, deadlock**, idempotency key | 100 request tranh 1 SKU → 0 bán vượt | |
 | **M5** | VNPay, tra đơn, hủy, trả hàng, trợ giúp, pháp lý → **go-live** | G4.02, G8.05, G9.04, G5.06, G6.02 (CD), G6.04, G6.06, G2.04 | **Webhook idempotent**, job trên nhiều instance (`SKIP LOCKED`), retry, circuit breaker | Production URL, test plan, ma trận truy vết | 🚀 v1.0 |
@@ -44,7 +44,7 @@
 
 ---
 
-## M1 — Khung chạy được (walking skeleton)
+## M1 — Khung chạy được (walking skeleton) ✅
 **Mục tiêu:** một lát mỏng nhất đi qua **mọi tầng và mọi hạ tầng**: trình duyệt → Nginx → Next.js → Spring Boot → PostgreSQL, chạy bằng Docker Compose và kiểm bằng CI. Tính năng duy nhất: **menu danh mục** (NAV-03, NAV-04).
 
 | Phần | Việc |
@@ -61,7 +61,7 @@
 | G1.01–03 Git, trunk-based, Conventional Commits, SemVer | [CONTRIBUTING](../../CONTRIBUTING.md) |
 | G1.04 Maven · G1.05 CI | `pom.xml`, `.github/workflows/ci.yml` |
 | G1.08 Clean code · G5.05 phân tích tĩnh | Spotless, Checkstyle (bộ luật của G5.05 §6.2, áp cả code test), JaCoCo |
-| G2.05 Ước lượng | Backlog M1–M5 chia thành story, có story point |
+| G2.05 Ước lượng | [BACKLOG](BACKLOG.md): M1–M5 chia thành story lát cắt dọc, có story point và story tham chiếu |
 | G3.07–08 Hexagonal, modular monolith | Cấu trúc package, Spring Modulith |
 | G4.03 Spring Boot · G4.08 Migration | `config/`, profile, Flyway `db/migration/catalog` |
 | G5.01 Unit test · G5.03 Integration test | Tên test là câu camelCase; Testcontainers PostgreSQL thật |
@@ -69,17 +69,21 @@
 
 **DoD:** PR chạy CI xanh; `docker compose -f deploy/compose.yaml --profile full up -d --build` → `http://localhost:8000` hiện menu thật. **Tag** `v0.1.0`.
 
+**Kết quả (09/12/2026):** đạt DoD. CI xanh trên `main`; compose `full` lên đủ 4 service healthy; qua Nginx: `/` hiện menu từ API thật, `/api/v1/categories/tree` trả cây, lỗi trả Problem Details có `code` + `traceId`, `/actuator/` bị chặn. 27 SP, chưa đo velocity ([BACKLOG §3](BACKLOG.md#3-m1-khung-chạy-được--27-sp)).
+
 ---
 
 ## M2 — Duyệt sản phẩm (catalog & browse)
 **Website có:** trang chủ (hero, carousel, What's Hot, lối tắt danh mục), trang danh mục có bộ lọc/sắp xếp/phân trang/facet, trang chi tiết sản phẩm (gallery, màu, size, mô tả, gợi ý), tìm kiếm + gợi ý, outlet, review (đọc), admin tạo và đăng sản phẩm. Seed ~120 mẫu sản phẩm.
 **Yêu cầu:** HOME-01..03, 06, 07 · PLP-01..10, 13 · PDP-01..07, 09, 10, 12, 15, 18 · SRCH-01..04 · REV-01, 04..06 · PRM-01, 05 · ADM-01, 02, 04, 13 · ADM-15 (tạm thời: Nginx basic auth) · UTL-01.
 
+**Chia nhỏ:** 6 phần M2.1 → M2.6 (hợp đồng API → admin + lõi domain → PLP → PDP + review → tìm kiếm + trang chủ → hiệu năng), mỗi phần có mục tiêu và demo riêng: xem [BACKLOG §4](BACKLOG.md#4-m2-duyệt-sản-phẩm-đang-làm-78-sp).
+
 **Lần đầu có lõi domain:** use case ghi đầu tiên (admin tạo/đăng sản phẩm, sửa cây danh mục) mang theo aggregate (`Product`, `Category`), value object `Money`, `DomainException` + `ErrorCode` → Problem Details 404/409/422, `Clock` inject vào use case. Thêm đúng lúc cần, không viết trước (G3.01 YAGNI).
 
 | Áp dụng | Ở đâu |
 |---|---|
-| G3.09 Aggregate | `ProductModel` → `Article` → `SizeOption`; `publish()` giữ luật |
+| G3.09 Aggregate | `ProductModel` → `Article` → `SellableUnit`; `publish()` giữ luật |
 | G4.01 REST · G4.02 OpenAPI | Bắt đầu API-first ([ADR-0006](../architecture/adr/0006-api-first-nextjs.md)): `docs/api/openapi.yaml` viết trước (kể cả spec bù cho `/categories/tree`), lint + chặn thay đổi phá vỡ trong CI; `GET /products` (lọc trên URL), `GET /articles/{code}`; kiểu TS sinh từ spec |
 | G5.04 Contract test | Test gọi API thật và kiểm khớp `openapi.yaml`, chạy trong CI |
 | G4.04 SQL · G4.05 Index | Read model `article_tile`, facet `GROUP BY`, index GIN cho FTS/trigram; `EXPLAIN ANALYZE` cho PLP |

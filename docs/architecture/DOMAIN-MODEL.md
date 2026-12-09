@@ -40,14 +40,14 @@ classDiagram
       Sale? sale
       boolean promotionExcluded
       List~Image~ images
-      List~SizeOption~ sizes
+      List~SellableUnit~ sellableUnits
       effectivePrice(at) Money
     }
-    class SizeOption { <<ValueObject>> Sku sku; Size size }
+    class SellableUnit { <<ValueObject>> Sku sku; Size size }
     class Sale { <<ValueObject>> Money price; Instant startsAt; Instant endsAt; isActiveAt(t) }
     class Category { <<AggregateRoot>> CategoryId id; String slug; CategoryId? parent; int depth }
     ProductModel "1" *-- "1..*" Article
-    Article "1" *-- "1..*" SizeOption
+    Article "1" *-- "1..*" SellableUnit
     Article "1" *-- "0..1" Sale
     ProductModel ..> Category : categoryIds
 ```
@@ -306,7 +306,7 @@ stateDiagram-v2
 
 | Schema | Bảng chính |
 |---|---|
-| `catalog` | `product_model`, `article`, `size_option`, `article_image`, `category`, `product_category`, `article_tile` (read model) |
+| `catalog` | `product_model`, `article`, `sellable_unit`, `article_image`, `category`, `product_category`, `article_tile` (read model) |
 | `inventory` | `stock_item`, `reservation`, `reservation_line`, `stock_movement` |
 | `promotion` | `voucher`, `redemption` |
 | `shopping` | `cart`, `cart_line`, `wishlist`, `wishlist_item` |
