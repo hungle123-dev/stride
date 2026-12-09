@@ -70,7 +70,7 @@ jobs:
       - run: npm run build
 
   image:
-    name: Image (${{ matrix.service }})
+    name: Image
     needs: [backend, frontend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' # not a required check (G6.02 §4.3)
     runs-on: ubuntu-latest
