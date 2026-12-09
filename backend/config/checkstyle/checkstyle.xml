@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  Rules on naming, design and easy mistakes (G5.05 §6.2). Formatting belongs to Spotless; architecture belongs to
+  ArchUnit + Spring Modulith. Applies to test code too (includeTestSourceDirectory in pom.xml).
+-->
+<module name="Checker">
+    <property name="severity" value="error"/>
+
+    <!-- The core stays free of Lombok (TECH-STACK §2): IllegalImport only applies to domain, application, api. -->
+    <module name="SuppressionSingleFilter">
+        <property name="files" value="^(?!.*[^A-Za-z0-9_.-](domain|application|api|sharedkernel)[^A-Za-z0-9_.-]).*$"/>
+        <property name="checks" value="IllegalImport"/>
+    </module>
+
+    <!-- Spring needs to instantiate the application class; ArchUnit reads the rules as static fields. -->
+    <module name="SuppressionSingleFilter">
+        <property name="files" value="(StrideApplication|ArchitectureTest)\.java$"/>
+        <property name="checks" value="HideUtilityClassConstructor"/>
+    </module>
+
+    <!-- Size -->
+    <module name="FileLength">
+        <property name="max" value="500"/>
+    </module>
+
+    <module name="TreeWalker">
+        <module name="MethodLength">
+            <property name="max" value="40"/>
+        </module>
+        <module name="ParameterNumber">
+            <property name="max" value="5"/>
+            <property name="ignoreOverriddenMethods" value="true"/>
+        </module>
+
+        <!-- Complexity -->
+        <module name="CyclomaticComplexity">
+            <property name="max" value="10"/>
+        </module>
+        <module name="NestedIfDepth">
+            <property name="max" value="2"/>
+        </module>
+
+        <!-- Easy mistakes -->
+        <module name="IllegalCatch"/>
+        <module name="EmptyCatchBlock"/>
+        <module name="EqualsHashCode"/>
+        <module name="StringLiteralEquality"/>
+        <module name="MissingSwitchDefault"/>
+        <module name="FallThrough"/>
+        <module name="NeedBraces"/>
+
+        <!-- Design -->
+        <module name="FinalClass"/>
+        <module name="HideUtilityClassConstructor"/>
+        <module name="VisibilityModifier"/>
+
+        <!-- Names and imports. MethodName keeps the default ^[a-z][a-zA-Z0-9]*$, so test names are camelCase sentences
+             (G5.01 §6.2). -->
+        <module name="TypeName"/>
+        <module name="MethodName"/>
+        <module name="LocalVariableName"/>
+        <module name="MemberName"/>
+        <module name="ParameterName"/>
+        <module name="ConstantName"/>
+        <module name="AvoidStarImport"/>
+        <module name="UnusedImports"/>
+        <module name="IllegalImport">
+            <property name="illegalPkgs" value="lombok"/>
+        </module>
+    </module>
+</module>

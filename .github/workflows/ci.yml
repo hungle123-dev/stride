@@ -1,0 +1,92 @@
+# CI for STRIDE (G1.05, G6.02 §4). Jobs that don't depend on each other run in parallel.
+# PR:        backend ∥ frontend                     (a PR stops after the tests)
+# Push main: backend ∥ frontend → build both images (proves the Dockerfiles; pushing/deploying is CD, from M5)
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # run by hand from the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer push to the same PR makes the older run useless; runs on main always finish.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  backend:
+    name: Backend build & verify (JDK 25) # required check in the ruleset: renaming it means updating the ruleset too
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven # ~/.m2, keyed on the hash of pom.xml
+      # Same command as on a laptop. Cheapest checks first: Spotless + Checkstyle (validate),
+      # unit + ArchUnit + Modulith (test), Testcontainers ITs (integration-test), JaCoCo gate (verify).
+      - name: Verify (format, lint, compile, test, coverage)
+        run: ./mvnw --batch-mode --no-transfer-progress verify
+      - name: Upload test & coverage reports
+        if: always() # most useful exactly when the build is red
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-reports
+          path: |
+            backend/target/surefire-reports/
+            backend/target/failsafe-reports/
+            backend/target/site/jacoco/
+            backend/target/checkstyle-result.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend lint, typecheck & build # required check in the ruleset
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm # ~/.npm, keyed on the hash of package-lock.json
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  image:
+    name: Image (${{ matrix.service }})
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' # not a required check (G6.02 §4.3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          push: false
+          # Layer cache kept between runs (G6.02): mode=max also stores the deps/build stages, so a code-only
+          # change reuses the layer with the downloaded dependencies.
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
