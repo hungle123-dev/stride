@@ -57,8 +57,9 @@ M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2
 **Mục tiêu:** Mọi endpoint có spec trong `openapi.yaml` viết **trước** code; CI chặn spec sai và API lệch spec.
 **Demo khi xong:** Sửa một field trong spec mà không sửa code → contract test đỏ; frontend dùng kiểu TS sinh từ spec.
 **Ghi chú:** Làm trước tiên vì từ đây mọi endpoint mới đều đi theo quy trình API-first (ADR-0006).
-**Tiến độ:** M2-01 ✅ (bắt đầu và xong 09/12/2026). M2-02a ✅ (09/12/2026).
+**Tiến độ:** M2-01 ✅ (bắt đầu và xong 09/12/2026). M2-02a ✅ (09/12/2026). M2-02b ✅ (09/12/2026).
 **Planning M2-02 (09/12/2026, G2.05 §11.1):** ước lượng lại từ 3 lên ~6 SP: thật ra là hai việc độc lập, và contract test có ẩn số (thư viện kiểm MockMvc phổ biến chủ yếu hỗ trợ OpenAPI 3.0, spec dùng 3.1). Tách theo SPIDR thành 02a (Interfaces), 02b (Spike → Paths), 02c (quyết định Swagger UI còn treo).
+**Kết quả spike M2-02b (09/12/2026):** loại `swagger-request-validator-mockmvc` (Atlassian): nó cần swagger-core 2.x (Jackson 2), còn springdoc 3.x kéo swagger-core 3.0 (Jackson 3), chạy là `NoSuchMethodError`. Chọn `networknt/json-schema-validator` 3.x: có sẵn dialect OpenAPI 3.1 (JSON Schema 2020-12), dựng trên Jackson 3 như Boot 4. Phần tìm operation theo path/method/status (~150 dòng) tự viết. Không vượt 3 SP.
 
 | ID | Story | SRS / bài | SP |
 |---|---|---|---|

@@ -13,6 +13,13 @@
 - Thay đổi tương thích: thêm endpoint, thêm field response, thêm tham số tùy chọn. Phá vỡ: xóa/đổi tên field, đổi kiểu, thêm field request bắt buộc → làm version mới (`/v2`) và cho client thời gian chuyển. Client phải là "tolerant reader": bỏ qua field lạ.
 - **Trong STRIDE:** [`openapi.yaml`](../api/openapi.yaml) + bộ luật Spectral cho quy ước riêng (envelope `data`, lỗi `problem+json`) + oasdiff trong CI ([API-GUIDELINES §10](../api/API-GUIDELINES.md), ADR-0006). Lesson: G4.02 §5.
 
+### Contract test khác E2E và integration test thế nào?  ·  ✅ M2
+**Ý trả lời**
+- Contract test hỏi "hai bên còn hiểu nhau không": kiểm **hình dạng** (status, content type, field, kiểu), không kiểm nghiệp vụ. Integration test kiểm giá trị và luật; E2E chạy cả hệ thống, chậm và dễ flaky nên chỉ giữ vài luồng chính.
+- Hai hướng: consumer-driven (Pact: mỗi client viết cái nó dùng, hợp với các team nội bộ) và provider so với OpenAPI (hợp với API công khai, không biết hết client).
+- Matcher theo kiểu, không theo giá trị cố định; client là tolerant reader nên schema response không cấm field lạ.
+- **Trong STRIDE:** hướng provider. Mọi request MockMvc trong `./mvnw verify` tự được kiểm theo `openapi.yaml` (thêm vào builder bằng `MockMvcBuilderCustomizer`, nên không test nào quên). Đổi tên `name` → `title` trong DTO là 3 test đỏ, chỉ đúng `/data/0/children/1: required property 'name' not found`. Thư viện MockMvc phổ biến (Atlassian) bị loại vì xung đột Jackson 2/3 với springdoc: chọn thư viện cũng là kiểm classpath. Lesson: G5.04 §5–7.
+
 ### Idempotency là gì? Làm thế nào cho `POST`?  ·  ⏳ M4
 **Ý trả lời**
 - Gọi nhiều lần cho cùng kết quả như gọi một lần. `GET`, `PUT`, `DELETE` idempotent theo định nghĩa; `POST` thì không.
