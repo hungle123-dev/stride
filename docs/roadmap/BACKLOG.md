@@ -75,9 +75,11 @@ M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2
 **Ghi chú:** Nhiều ẩn số nhất: lần đầu có aggregate, JPA, `Money`, `DomainException`, `Clock`, test domain ≥ 90%. Làm sớm để lộ rủi ro sớm.
 **Planning M2.2 (10/12/2026, G2.05 §11.1):**
 - Năng lực: M2.1 (9 SP) xong trong ~2 ngày, nhưng toàn là công cụ và cấu hình. M2.2 có nhiều việc làm lần đầu nên **không** dùng con số đó để dự báo.
-- Ước lượng lại 16 → 24 SP. M2-03 (5 SP) thật ra gồm ba việc: tạo sản phẩm rỗng, thêm Article/SellableUnit, và trang admin (phần bị bỏ sót). Tách theo SPIDR: **D**ata (03a sản phẩm rỗng → 03b có Article), **I**nterfaces (API trước, UI ở 08), **R**ules (06a sửa cây → 06b gán sản phẩm).
+- Ước lượng lại 16 → 24 SP. M2-03 (5 SP) thật ra gồm ba việc: tạo sản phẩm rỗng, thêm Article/SellableUnit, và trang admin (phần bị bỏ sót). Tách theo SPIDR: **D**ata (03a sản phẩm rỗng → 03b có Article), **I**nterfaces (API trước, UI ở 23), **R**ules (06a sửa cây → 06b gán sản phẩm).
 - Từ 03a tới 07 chỉ làm API; admin dùng Swagger UI `/docs/` (Try it out) để demo. Mỗi story bắt đầu bằng PR sửa `openapi.yaml` (G4.02 §5.3).
-- Thứ tự: 03a → 03b → 04 → 05; 06a → 06b → 07 (seed cần danh mục và Article); 08 cuối cùng. Nhánh nào sống quá 3 ngày (ADR-0001) thì báo sớm và tách tiếp.
+- Thứ tự: 03a → 03b → 04 → 05; 06a → 06b → 07 (seed cần danh mục và Article); 23 cuối cùng (mã 23 vì M2-08 đã là PLP). Nhánh nào sống quá 3 ngày (ADR-0001) thì báo sớm và tách tiếp.
+
+**Tiến độ:** M2-03a ✅ (10/12/2026).
 
 | ID | Story | SRS / bài | SP |
 |---|---|---|---|
@@ -88,7 +90,7 @@ M2.1 Hợp đồng API ─► M2.2 Admin + lõi domain ─► M2.3 PLP ─► M2
 | M2-06a | Admin sửa cây danh mục: sắp xếp, ẩn/hiện, tối đa 4 cấp, không có vòng (`CategoryTree`) | ADM-02, NAV-05 | 3 |
 | M2-06b | Gán sản phẩm vào danh mục (`product_category`) | ADM-02 | 2 |
 | M2-07 | Seed ~120 mẫu sản phẩm có ảnh (URL ảnh tĩnh; upload ảnh ADM-13 là P1, để sau) | — | 2 |
-| M2-08 | Trang `/admin` tối giản (Next.js, sau basic auth): danh sách, tạo sản phẩm, thêm Article, đăng bán | ADM-01, ADM-15 | 3 |
+| M2-23 | Trang `/admin` tối giản (Next.js, sau basic auth): danh sách, tạo sản phẩm, thêm Article, đăng bán | ADM-01, ADM-15 | 3 |
 
 ### 4.3 M2.3: Trang danh mục (PLP) và Outlet (17 SP)
 

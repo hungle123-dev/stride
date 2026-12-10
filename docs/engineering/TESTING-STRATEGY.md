@@ -27,6 +27,7 @@ Vì sao **fake** thay vì mock cho port: fake (ví dụ `InMemoryOrderRepository
 - Dữ liệu test: **Test Data Builder** (`anOrder().withStatus(SHIPPED).build()`), không dùng fixture JSON lớn.
 - Không dùng H2 thay PostgreSQL.
 - Integration test dùng **một** PostgreSQL cho cả lần chạy (singleton container trong `TestcontainersConfiguration`, G5.03 §6.2), nên test không được giả định bảng trống: rollback bằng `@Transactional` hoặc tự tạo dữ liệu riêng (G5.03 §6.1). Không bật `testcontainers.reuse` trên CI.
+- Test ghi bằng JPA rồi đọc bằng JDBC trong **cùng** transaction (test có `@Transactional`) phải `entityManager.flush()` trước khi đọc: Hibernate chỉ gửi `INSERT` khi flush, mà test rollback nên không bao giờ commit. Ứng dụng thật không cần, vì use case commit trước khi có request đọc (`ProductModelPersistenceIT`).
 - Test tồn kho đồng thời: `ExecutorService` + `CountDownLatch` với 100 luồng trên Testcontainers (US-05).
 
 ## 3. Contract test

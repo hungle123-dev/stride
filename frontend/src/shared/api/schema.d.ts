@@ -26,6 +26,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/products": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Tạo sản phẩm nháp
+     * @description ADM-01. Tạo một ProductModel ở trạng thái `DRAFT`, chưa có Article nào (thêm Article ở M2-03b).
+     *     Sản phẩm nháp không hiện ở trang bán hàng.
+     */
+    post: operations["createDraftProduct"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/products/{productId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Xem một sản phẩm (mọi trạng thái)
+     * @description ADM-01. Khác trang bán hàng, admin thấy cả sản phẩm `DRAFT` và `ARCHIVED`.
+     */
+    get: operations["getAdminProduct"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -52,6 +93,48 @@ export interface components {
       /** @description Danh mục con đã sắp xếp; nút lá có `[]` */
       children: components["schemas"]["CategoryNode"][];
     };
+    CreateDraftProductRequest: {
+      /**
+       * @description Tên hiển thị; khoảng trắng ở hai đầu bị bỏ
+       * @example Samba OG
+       */
+      name: string;
+      line: components["schemas"]["ProductLine"];
+      gender: components["schemas"]["Gender"];
+      type: components["schemas"]["ProductType"];
+    };
+    AdminProductResponse: {
+      data: components["schemas"]["AdminProduct"];
+    };
+    /** @description Một ProductModel nhìn từ trang quản trị */
+    AdminProduct: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      line: components["schemas"]["ProductLine"];
+      gender: components["schemas"]["Gender"];
+      type: components["schemas"]["ProductType"];
+      status: components["schemas"]["ProductStatus"];
+      /**
+       * Format: date-time
+       * @example 2026-12-10T08:30:00Z
+       */
+      createdAt: string;
+    };
+    /**
+     * @description Dòng sản phẩm (GLOSSARY)
+     * @enum {string}
+     */
+    ProductLine: "ORIGINALS" | "PERFORMANCE" | "SPORTSWEAR";
+    /** @enum {string} */
+    Gender: "MEN" | "WOMEN" | "KIDS" | "UNISEX";
+    /** @enum {string} */
+    ProductType: "SHOES" | "CLOTHING" | "ACCESSORIES";
+    /**
+     * @description `DRAFT` → `PUBLISHED` → `ARCHIVED` (GLOSSARY). Chỉ `DRAFT` mới đăng bán được.
+     * @enum {string}
+     */
+    ProductStatus: "DRAFT" | "PUBLISHED" | "ARCHIVED";
     /** @description RFC 9457 Problem Details (API-GUIDELINES §4). Client rẽ nhánh theo `code`, không theo `detail`. */
     Problem: {
       /**
@@ -80,6 +163,51 @@ export interface components {
     };
   };
   responses: {
+    /** @description Sai hình dạng dữ liệu (thiếu field, sai định dạng, JSON hỏng); `invalidParams` chỉ ra từng field sai */
+    ValidationError: {
+      headers: {
+        "X-Request-Id": components["headers"]["XRequestId"];
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "type": "https://docs.stride.example/errors/validation-error",
+         *       "title": "Dữ liệu không hợp lệ",
+         *       "status": 400,
+         *       "detail": "Invalid request content.",
+         *       "code": "VALIDATION_ERROR",
+         *       "traceId": "d1390f5e8321cb0947feeeec42723ace",
+         *       "invalidParams": [
+         *         {
+         *           "name": "line",
+         *           "reason": "must not be null"
+         *         }
+         *       ]
+         *     }
+         */
+        "application/problem+json": components["schemas"]["Problem"];
+      };
+    };
+    /** @description Không có sản phẩm với id này */
+    ProductNotFound: {
+      headers: {
+        "X-Request-Id": components["headers"]["XRequestId"];
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "type": "https://docs.stride.example/errors/catalog-product-not-found",
+         *       "title": "Không tìm thấy sản phẩm",
+         *       "status": 404,
+         *       "code": "CATALOG_PRODUCT_NOT_FOUND",
+         *       "traceId": "d1390f5e8321cb0947feeeec42723ace"
+         *     }
+         */
+        "application/problem+json": components["schemas"]["Problem"];
+      };
+    };
     /** @description Lỗi không mong đợi; không lộ chi tiết bên trong, stack trace chỉ nằm trong log */
     InternalError: {
       headers: {
@@ -161,6 +289,69 @@ export interface operations {
           "application/json": components["schemas"]["CategoryTreeResponse"];
         };
       };
+      500: components["responses"]["InternalError"];
+    };
+  };
+  createDraftProduct: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Samba OG",
+         *       "line": "ORIGINALS",
+         *       "gender": "UNISEX",
+         *       "type": "SHOES"
+         *     }
+         */
+        "application/json": components["schemas"]["CreateDraftProductRequest"];
+      };
+    };
+    responses: {
+      /** @description Đã tạo; `Location` trỏ tới sản phẩm vừa tạo */
+      201: {
+        headers: {
+          /** @description URL của sản phẩm vừa tạo */
+          Location: string;
+          "X-Request-Id": components["headers"]["XRequestId"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminProductResponse"];
+        };
+      };
+      400: components["responses"]["ValidationError"];
+      500: components["responses"]["InternalError"];
+    };
+  };
+  getAdminProduct: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        productId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sản phẩm */
+      200: {
+        headers: {
+          "X-Request-Id": components["headers"]["XRequestId"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminProductResponse"];
+        };
+      };
+      400: components["responses"]["ValidationError"];
+      404: components["responses"]["ProductNotFound"];
       500: components["responses"]["InternalError"];
     };
   };

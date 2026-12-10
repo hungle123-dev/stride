@@ -31,7 +31,17 @@ npm run dev
 docker compose -f deploy/compose.yaml --profile full up -d --build
 # http://localhost:8000          → Next.js
 # http://localhost:8000/api/...  → Spring Boot
+# http://localhost:8000/docs/    → Swagger UI của hợp đồng API
 ```
+
+**Tài khoản admin** (ADM-15): Nginx chặn `/admin` và `/api/v1/admin/` bằng basic auth cho tới khi có đăng nhập (M4). File người dùng là secret nên không nằm trong git; tạo một lần (Git Bash có sẵn `openssl`):
+
+```bash
+printf 'admin:%s\n' "$(openssl passwd -apr1 '<mật khẩu>')" > deploy/nginx/auth/htpasswd
+docker compose -f deploy/compose.yaml --profile full up -d --force-recreate nginx
+```
+
+Thiếu file thì mọi request tới trang admin nhận 500 (log Nginx: `open() "/etc/nginx/auth/htpasswd" failed`). Khi chạy thẳng API ở `:8080` (không qua Nginx) thì không có basic auth.
 
 ## Kiểm tra trước khi tạo PR
 

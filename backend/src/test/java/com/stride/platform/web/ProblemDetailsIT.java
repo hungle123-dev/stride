@@ -39,4 +39,11 @@ class ProblemDetailsIT {
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
     }
+
+    @Test
+    void frameworkErrorsHaveAVietnameseTitleLikeModuleErrors() throws Exception {
+        mvc.perform(get("/api/v1/khong-ton-tai"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Không tìm thấy"));
+    }
 }

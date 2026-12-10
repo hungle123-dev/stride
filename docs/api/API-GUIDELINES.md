@@ -55,6 +55,7 @@ Content-Type: application/problem+json
 }
 ```
 - `code` là ổn định, client rẽ nhánh theo `code`; không rẽ nhánh theo `detail`.
+- `title` luôn là tiếng Việt, hiện được cho người dùng, kể cả lỗi do framework sinh (400, 404 URL lạ, 405…). `detail` của lỗi framework và `invalidParams.reason` là gợi ý kỹ thuật cho lập trình viên, giữ nguyên câu của Spring (tiếng Anh).
 - Lỗi validation có thêm `"invalidParams": [{ "name": "phone", "reason": "phải là số điện thoại Việt Nam" }]`.
 - Bảng `ErrorCategory → HTTP`: VALIDATION→400, NOT_FOUND→404, CONFLICT→409, BUSINESS_RULE→422. Chỉ `platform.web` biết bảng này.
 
