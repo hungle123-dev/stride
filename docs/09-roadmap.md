@@ -133,9 +133,39 @@ Tổng 44 điểm (38 điểm P0). Thứ tự: CART-01 → CART-02 → ORD-01 �
 - Q5 (PRD): có làm giỏ tạm khi chưa đăng nhập ở bản 1 không. **Chưa chốt** khi kết thúc M3: CART-03, WEB-12 dời sang M4, vẫn chờ Q5.
 - `Idempotency-Key`: **đã chốt**. Key gắn với đơn qua UNIQUE `(user_id, idempotency_key)` và không hết hạn, nên vẫn thoả "trong 24 giờ" của FR-ORD-04 mà không cần bảng hay job dọn key ([05. API](05-api.md) mục 4.5).
 
-Backlog M4 được viết ở buổi lập kế hoạch cuối M3.
+## 7. Backlog M4
 
-## 7. Rủi ro tiến độ
+Quản trị và trạng thái đơn; xong mốc này là **bản 1 hoàn chỉnh**. Luật chi tiết: SRS mục 3.1 (máy trạng thái), 4 (FR-ADM-01 → 07), BR-02, BR-09, BR-12, BR-13; [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md) (`version` của SKU). Endpoint: [05. API](05-api.md) mục 4.6. Test case: [07. Test plan](07-test-plan.md) TC-ST-04 → 06, TC-SEC-02, E2E mục 4.5.
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| INF-11 | Playwright: môi trường E2E và hành trình 1 (mua hàng) | 5 | `pnpm e2e` chạy API và web bản build trên PostgreSQL riêng, seed trước mỗi lần chạy; job `e2e` trên CI chạy mỗi PR, lưu trace khi lỗi; hành trình 1 của mục 4.5 đạt |
+| ADM-01 | Router `/admin` chỉ cho `ADMIN`; test TC-SEC-02 | 2 | Khách gọi mọi route `/admin/*` → 403 `FORBIDDEN`, chưa đăng nhập → 401; test đọc danh sách route từ router nên route thêm sau tự được kiểm (FR-AUTH-07) |
+| ADM-02 | `GET, POST /admin/products`, `GET, PATCH /admin/products/{id}` | 5 | Danh sách có cả sản phẩm ẩn, phân trang, tìm theo tên hoặc slug; slug trùng → 409 `SLUG_TAKEN`; ẩn bằng `isActive = false`, không có endpoint xoá; sản phẩm ẩn biến khỏi trang khách nhưng đơn cũ vẫn xem được (FR-ADM-01, 02; BR-13) |
+| ADM-03 | `POST /admin/products/{id}/colorways`, `PATCH /admin/colorways/{id}`, `POST /admin/colorways/{id}/skus` | 5 | Mã style trùng → 409 `STYLE_CODE_TAKEN`; `salePrice` sai BR-02 → 400; ảnh có `url`, `alt` bắt buộc, thứ tự theo vị trí trong mảng; size trùng trong cùng phối màu → 409 `SIZE_TAKEN`; đổi giá không đổi đơn cũ (FR-ADM-01, 02) |
+| ADM-04 | `PUT /admin/skus/{id}/stock`, `GET /admin/skus/low-stock` | 3 | `version` cũ (người khác sửa hoặc có đơn vừa trừ kho) → 409 `VERSION_CONFLICT` kèm `stock`, `version` hiện tại; tồn âm → 400; danh sách sắp hết lấy tồn ≤ `threshold` (mặc định 3), ít nhất trước (FR-ADM-03, 04) |
+| ADM-05 | `GET /admin/orders`, `GET /admin/orders/{code}` | 3 | Lọc theo trạng thái, khoảng ngày (theo giờ Việt Nam, có cả ngày `to`), `q` khớp mã đơn hoặc email khách; mới nhất trước, phân trang; chi tiết có thông tin khách, lịch sử và `allowedTransitions` để web không phải chép máy trạng thái (FR-ADM-05) |
+| ADM-06 | `POST /admin/orders/{code}/transitions` `{ to, reason?, version }` | 5 | TC-ST-04, 05, 06 đạt; chuyển sai bảng 3.1 → 409 `INVALID_TRANSITION`; `version` cũ → 409 `VERSION_CONFLICT`; huỷ trả kho trong cùng transaction (BR-09); `DELIVERED` đặt `paymentStatus = PAID` (BR-12); dùng chung bước chuyển trạng thái với huỷ đơn của khách (FR-ADM-06, 07) |
+| WEB-13 | Khung trang quản trị `/admin` | 2 | Tải riêng (lazy) nên bundle trang khách không lớn thêm; chưa đăng nhập → đăng nhập rồi quay lại; khách → trang 403; menu tài khoản có mục "Quản trị" chỉ khi là `ADMIN` |
+| WEB-14 | Danh sách và form sản phẩm | 5 | Tìm, phân trang, nhãn "Đang ẩn"; form tạo và sửa, ẩn hoặc hiện; lỗi `SLUG_TAKEN` và lỗi kiểm tra hiện đúng ô |
+| WEB-15 | Phối màu, ảnh, size và tồn kho; trang sắp hết hàng | 5 | Sửa giá và giá sale, danh sách ảnh (thêm, đổi thứ tự, alt), thêm size; sửa tồn từng size, `VERSION_CONFLICT` hiện giá trị mới để nhân viên nhập lại; tách đôi nếu quá 400 dòng |
+| WEB-16 | Danh sách và chi tiết đơn cho nhân viên | 5 | Bộ lọc nằm trên URL; nút chuyển trạng thái lấy từ `allowedTransitions`; huỷ từ `CONFIRMED` phải nhập lý do; lỗi 409 thì tải lại đơn và báo rõ |
+| INF-12 | E2E hành trình 2 (xử lý đơn) và 3 (huỷ đơn) | 3 | Hai hành trình của mục 4.5 đạt trên CI; **hành trình 1 và 2 đạt là điều kiện đóng mốc** |
+| WEB-17 | Rà NFR-06, NFR-07 trên các trang khách | 3 | Lighthouse Accessibility ≥ 90 ở trang chủ, danh sách, chi tiết, giỏ, thanh toán; dùng được ở 360 px; mua hàng được chỉ bằng bàn phím; LCP trang chủ và danh sách ≤ 2,5 s ở chế độ 4G giả lập; ghi số đo vào PR |
+| CART-03 | *(P1, từ M3)* `POST /cart/merge` | 3 | Như ở backlog M3. Làm sau khi chốt Q5 |
+| WEB-12 | *(P1, từ M3)* Giỏ tạm khi chưa đăng nhập | 3 | Như ở backlog M3. Làm sau khi chốt Q5 |
+
+Tổng 57 điểm (51 điểm P0). Thứ tự: INF-11 trước, để có test trình duyệt thật cho luồng mua hàng ngay từ đầu mốc; rồi ADM-01 → ADM-06, WEB-13 → WEB-16, INF-12, WEB-17; CART-03 và WEB-12 để cuối. M3 làm được 38 điểm, nên nếu M4 vượt 150% ước lượng thì dời phần NFR-07 của WEB-17 sang M4.5 (mốc đó đã lấy LCP làm điều kiện), hành trình 3 của INF-12 sang M5, CART-03 và WEB-12 sang M5.
+
+**Cần chốt trong M4:**
+
+- Q5 (PRD): có làm giỏ tạm khi chưa đăng nhập ở bản 1 không. Chưa chốt thì CART-03, WEB-12 chưa làm.
+- Môi trường E2E. Đề xuất: ở M4, Playwright tự chạy API và web bản build, CI dùng PostgreSQL service; Docker Compose cho cả hệ thống làm ở M5 cùng staging. INF-11 sửa [07. Test plan](07-test-plan.md) mục 1 cho khớp.
+- Ảnh sản phẩm. Đề xuất: bản 1 nhập URL và alt, chưa có upload; upload lên kho file xét lại ở M5.
+- Ngừng bán một size. Đề xuất: SKU không có cờ ẩn, đặt tồn về 0 là đủ. Size đã có trong đơn không xoá được (FR-ADM-01).
+- Mã lỗi mới `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN` (409): thêm vào [05. API](05-api.md) mục 3 trong ADM-02, ADM-03.
+
+## 8. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.
 - Nếu M1 vượt 150% ước lượng thì cắt CAT-07 (facets) và WEB-04 sang M4.
