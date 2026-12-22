@@ -33,7 +33,7 @@ export interface ClientInfo {
   ip: string | null
 }
 
-const toPublicUser = ({ id, email, fullName, role }: UserRow): PublicUser => ({
+export const toPublicUser = ({ id, email, fullName, role }: UserRow): PublicUser => ({
   id,
   email,
   fullName,

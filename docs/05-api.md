@@ -232,6 +232,8 @@ kèm header `Set-Cookie: stride_rt=…; Path=/api/v1/auth; Expires=…; HttpOnly
 - Mọi 401 của refresh đều xoá cookie.
 - Logout → 204 và xoá cookie, kể cả khi không có cookie.
 
+Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <token>`, không đọc từ cookie. Thiếu, sai hoặc hết hạn → 401 `UNAUTHENTICATED` kèm `WWW-Authenticate: Bearer`; client gọi `/auth/refresh` rồi thử lại một lần. Route 🛡️ mà người gọi không phải `ADMIN` → 403 `FORBIDDEN`. `GET /me` trả `{ id, email, fullName, role }`; tài khoản đã bị xoá thì 401 dù token còn hạn.
+
 ### 4.4. Giỏ hàng
 
 | Method | Path | | Mô tả | FR |
