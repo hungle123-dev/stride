@@ -2,7 +2,7 @@
 
 Cửa hàng đồ thể thao trực tuyến: giày, quần áo, phụ kiện. Khách lọc theo giới tính, môn, size, màu, giá; chọn phối màu và size; đặt hàng COD. Nhân viên quản lý tồn kho và xử lý đơn. Thiết kế để **không bao giờ bán quá số hàng đang có**, kể cả khi nhiều người cùng mua món cuối cùng.
 
-> **Trạng thái:** M1 đã xong: danh mục, lọc, tìm kiếm, facets, trang danh sách và chi tiết chạy được với dữ liệu seed. Tiếp theo: M2 (tài khoản).
+> **Trạng thái:** M2 đã xong: đăng ký, đăng nhập, xoay vòng refresh token, rate limit, sổ địa chỉ và các trang tương ứng. Đang làm: M3 (giỏ hàng và đặt hàng).
 
 ## Công nghệ
 
