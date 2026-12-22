@@ -125,7 +125,7 @@ export function milestoneRank(milestone: string): number {
 
 export interface TraceReport {
   covered: Requirement[]
-  /** P0 của mốc hiện tại hoặc mốc trước mà chưa có test: làm mốc chưa xong. */
+  /** P0 tới hạn mà chưa có test (mốc trước, và mốc hiện tại nếu includeCurrent). */
   blocking: Requirement[]
   /** Chưa có test nhưng chưa tới hạn (mốc sau, P1, hoặc BR). */
   pending: Requirement[]
@@ -133,11 +133,21 @@ export interface TraceReport {
   measuredElsewhere: Requirement[]
 }
 
+export interface ReportOptions {
+  /**
+   * false: chỉ chặn mốc đã qua; mốc đang làm thì liệt kê ở `pending`.
+   * CI dùng false, để PR giữa mốc không bị đỏ vì những story chưa tới lượt.
+   */
+  includeCurrent: boolean
+}
+
 export function buildReport(
   requirements: readonly Requirement[],
   tested: ReadonlySet<string>,
   currentMilestone: string,
+  options: ReportOptions = { includeCurrent: true },
 ): TraceReport {
+  const limit = milestoneRank(currentMilestone)
   const report: TraceReport = { covered: [], blocking: [], pending: [], measuredElsewhere: [] }
   for (const requirement of requirements) {
     if (tested.has(requirement.id)) {
@@ -151,7 +161,9 @@ export function buildReport(
     const due =
       requirement.priority === 'P0' &&
       requirement.milestone !== undefined &&
-      milestoneRank(requirement.milestone) <= milestoneRank(currentMilestone)
+      (options.includeCurrent
+        ? milestoneRank(requirement.milestone) <= limit
+        : milestoneRank(requirement.milestone) < limit)
     ;(due ? report.blocking : report.pending).push(requirement)
   }
   return report
