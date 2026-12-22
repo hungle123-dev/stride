@@ -18,3 +18,14 @@ export const registerSchema = z.strictObject({
 })
 
 export type RegisterInput = z.output<typeof registerSchema>
+
+/**
+ * Đăng nhập không kiểm độ mạnh mật khẩu, chỉ chặn chuỗi quá dài để không phải băm dữ liệu lớn.
+ * Mật khẩu dài hơn 72 ký tự không thể khớp vì đăng ký đã giới hạn 72.
+ */
+export const loginSchema = z.strictObject({
+  email,
+  password: z.string().min(1, 'Nhập mật khẩu').max(72, 'Mật khẩu tối đa 72 ký tự'),
+})
+
+export type LoginInput = z.output<typeof loginSchema>

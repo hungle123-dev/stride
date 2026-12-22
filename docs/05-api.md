@@ -222,6 +222,8 @@ Ví dụ một thẻ trong `GET /products`:
 
 kèm header `Set-Cookie: stride_rt=…; Path=/api/v1/auth; Expires=…; HttpOnly; Secure; SameSite=Strict`. Refresh token không bao giờ nằm trong body.
 
+`POST /auth/login` nhận `{ email, password }` và trả 200 cùng định dạng, cùng cookie. Sai email hay sai mật khẩu đều trả 401 `INVALID_CREDENTIALS` với cùng `detail`. Khi email không tồn tại, server vẫn kiểm một chuỗi băm giả để thời gian phản hồi không lộ email nào đã đăng ký. Mỗi lần đăng nhập mở một family refresh token mới.
+
 ### 4.4. Giỏ hàng
 
 | Method | Path | | Mô tả | FR |
