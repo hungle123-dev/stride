@@ -23,6 +23,10 @@ export async function findUserByEmail(email: string): Promise<UserRow | null> {
   return prisma.user.findUnique({ where: { email }, select: USER_SELECT })
 }
 
+export async function findUserById(id: string): Promise<UserRow | null> {
+  return prisma.user.findUnique({ where: { id }, select: USER_SELECT })
+}
+
 /** Tạo người dùng; null nếu email đã có (kể cả khi hai request đăng ký cùng lúc). */
 export async function insertUser(data: {
   email: string
