@@ -15,6 +15,8 @@ const envSchema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'phải là URL postgresql://' }),
+    // Số kết nối tối đa tới PostgreSQL của một tiến trình API (08-operations)
+    DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
     JWT_SECRET: z.string().refine((value) => Buffer.byteLength(value) >= MIN_SECRET_BYTES, {
       error: `phải dài ít nhất ${MIN_SECRET_BYTES} byte`,
     }),

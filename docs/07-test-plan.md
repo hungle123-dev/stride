@@ -119,7 +119,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | BR-05 | TC-ORD-02 | Đã viết |
 | BR-07 | TC-ORD-09 | Đã viết (`models/cart.test.ts`, `cart.int.test.ts`) |
 | BR-08, BR-09 | TC-ST-02, 03 | Chưa viết |
-| NFR-02 | TC-ORD-04, 05 | Chưa viết |
+| NFR-02 | TC-ORD-04, 05 | Đã viết |
 | NFR-03 | TC-ORD-06 | Đã viết |
 | NFR-04 | TC-SEC-06 | Đã viết (`log-redaction.int.test.ts`) |
 | NFR-05 | TC-SEC-05 | Đã viết (`auth-rate-limit.int.test.ts`) |
