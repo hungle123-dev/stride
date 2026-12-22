@@ -1,5 +1,12 @@
 import { toProductCard, type ProductCard } from '../models/product-card.ts'
-import { countProducts, findProductCards } from '../repositories/product.repository.ts'
+import { categoryPath, toProductDetail, type ProductDetail } from '../models/product-detail.ts'
+import { findAllCategories } from '../repositories/category.repository.ts'
+import {
+  countProducts,
+  findActiveProductBySlug,
+  findProductCards,
+} from '../repositories/product.repository.ts'
+import { AppError } from '../utils/app-error.ts'
 import type { ProductListQuery } from '../validators/product.schema.ts'
 
 export interface Page<T> {
@@ -20,4 +27,20 @@ export async function listProducts(
     data: rows.map((row) => toProductCard(row, now)),
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
   }
+}
+
+/**
+ * Chi tiết sản phẩm (FR-CAT-07). Sản phẩm đã ẩn hoặc không còn phối màu đang bán thì coi như
+ * không tồn tại (BR-13), để khách không mở được trang không mua được gì.
+ */
+export async function getProductDetail(
+  slug: string,
+  now: Date = new Date(),
+): Promise<ProductDetail> {
+  const product = await findActiveProductBySlug(slug)
+  if (product === null || product.colorways.length === 0) {
+    throw new AppError('NOT_FOUND', 404, { detail: `Không có sản phẩm "${slug}"` })
+  }
+  const path = categoryPath(await findAllCategories(), product.categoryId)
+  return toProductDetail(product, path, now)
 }

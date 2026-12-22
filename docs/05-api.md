@@ -130,6 +130,36 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 - Tham số lạ hoặc sai kiểu: 400 `VALIDATION_ERROR`, `errors[].path` là tên tham số (`limit`, `gender.0`).
 - Chỉ trả hàng đang bán (BR-13). `image` là `null` nếu phối màu chưa có ảnh.
 
+`GET /products/{slug}` *(CAT-06)*: `{ "data": chi tiết }`. Sản phẩm đã ẩn hoặc không còn phối màu đang bán trả 404 `NOT_FOUND` (BR-13); slug sai định dạng trả 400. Không có trường số tồn nào (FR-CAT-08).
+
+```json
+{
+  "slug": "stride-pace-runner-2-men",
+  "name": "Stride Pace Runner 2",
+  "description": "…",
+  "gender": "MEN",
+  "attributes": { "shoeHeight": "LOW" },
+  "categoryPath": [{ "name": "Giày", "slug": "giay" }, { "name": "Chạy bộ", "slug": "giay-chay-bo" }],
+  "sports": [{ "name": "Chạy bộ", "slug": "chay-bo" }],
+  "colorways": [
+    {
+      "styleCode": "SR2-001",
+      "name": "Đen/Trắng",
+      "colors": ["BLACK", "WHITE"],
+      "price": 3290000,
+      "salePrice": null,
+      "discountPercent": null,
+      "badges": ["NEW"],
+      "isSoldOut": false,
+      "images": [{ "url": "https://…", "alt": "…" }],
+      "sizes": [{ "skuId": "…", "size": "42", "stockStatus": "LOW_STOCK" }]
+    }
+  ]
+}
+```
+
+Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`.
+
 Ví dụ một thẻ trong `GET /products`:
 
 ```json

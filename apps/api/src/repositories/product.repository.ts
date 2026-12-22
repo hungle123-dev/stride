@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { ProductFilters, ProductSort } from '../models/catalog.ts'
 import type { ProductCardRow } from '../models/product-card.ts'
+import type { ProductDetailRow } from '../models/product-detail.ts'
 import { escapeLikePattern } from '../models/search.ts'
 import { prisma } from '../utils/prisma.ts'
 
@@ -109,4 +110,40 @@ export async function findProductCards(
     WHERE ${filterSql(filters)}
     ORDER BY ${ORDER_BY[sort]}
     LIMIT ${limit} OFFSET ${offset}`
+}
+
+/** Sản phẩm đang bán theo slug, kèm phối màu đang bán, ảnh và SKU theo thứ tự hiển thị. */
+export async function findActiveProductBySlug(slug: string): Promise<ProductDetailRow | null> {
+  const product = await prisma.product.findFirst({
+    where: { slug, isActive: true },
+    select: {
+      slug: true,
+      name: true,
+      description: true,
+      gender: true,
+      attributes: true,
+      categoryId: true,
+      sports: {
+        select: { sport: { select: { name: true, slug: true } } },
+        orderBy: { sport: { position: 'asc' } },
+      },
+      colorways: {
+        // BR-13: phối màu đã ẩn không hiện
+        where: { isActive: true },
+        orderBy: [{ position: 'asc' }, { styleCode: 'asc' }],
+        select: {
+          styleCode: true,
+          name: true,
+          colors: true,
+          price: true,
+          salePrice: true,
+          releasedAt: true,
+          images: { orderBy: { position: 'asc' }, select: { url: true, alt: true } },
+          skus: { orderBy: { sizeOrder: 'asc' }, select: { id: true, size: true, stock: true } },
+        },
+      },
+    },
+  })
+  if (product === null) return null
+  return { ...product, sports: product.sports.map(({ sport }) => sport) }
 }

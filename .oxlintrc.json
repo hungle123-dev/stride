@@ -9,9 +9,43 @@
     "no-console": "error",
     "eqeqeq": "error",
     "import/no-cycle": "error",
-    "unicorn/filename-case": ["error", { "case": "kebabCase" }],
+    "unicorn/filename-case": [
+      "error",
+      {
+        "case": "kebabCase"
+      }
+    ],
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "property": "$queryRawUnsafe",
+        "message": "SQL phải tham số hoá: dùng tagged template $queryRaw`...` hoặc Prisma.sql (06-security, A03)."
+      },
+      {
+        "property": "$executeRawUnsafe",
+        "message": "SQL phải tham số hoá: dùng tagged template $queryRaw`...` hoặc Prisma.sql (06-security, A03)."
+      },
+      {
+        "object": "Prisma",
+        "property": "raw",
+        "message": "SQL phải tham số hoá: dùng tagged template $queryRaw`...` hoặc Prisma.sql (06-security, A03)."
+      }
+    ]
   },
-  "ignorePatterns": ["**/dist/**", "**/coverage/**", "**/generated/**"]
+  "ignorePatterns": ["**/dist/**", "**/coverage/**", "**/generated/**"],
+  "overrides": [
+    {
+      "files": ["apps/api/prisma/seed/upsert.ts", "apps/api/tests/support/database.ts"],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    }
+  ]
 }
