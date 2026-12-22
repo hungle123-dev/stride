@@ -304,6 +304,15 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `maxQuantity` là số lượng tối đa đặt được lúc này (≤ 5); không có số tồn chính xác (FR-CAT-08).
 - `subtotal` bỏ các dòng `UNAVAILABLE` và `OUT_OF_STOCK`. `shippingFee` theo BR-07; giỏ rỗng thì 0. `canCheckout` chỉ `true` khi giỏ không rỗng và không dòng nào có `issue`.
 
+`PUT /cart/items/{skuId}` nhận `{ quantity }` (số nguyên) và trả lại cả giỏ như `GET /cart`. Gửi lại cùng số lượng cho cùng kết quả. Thêm vào giỏ **không giữ hàng** (BR-04): tồn kho chỉ được kiểm tra.
+
+- `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY`.
+- Giỏ đã có 20 dòng mà SKU chưa có trong giỏ → 422 `CART_FULL`. Đổi số lượng của dòng đã có vẫn được.
+- `quantity` lớn hơn tồn kho → 409 `INSUFFICIENT_STOCK`, `errors: [{ skuId, maxQuantity }]` (`maxQuantity` = 0 khi hết hàng).
+- Sản phẩm hoặc phối màu ngừng bán → 422 `ITEM_UNAVAILABLE`. SKU không tồn tại → 404.
+
+`DELETE /cart/items/{skuId}` và `DELETE /cart` trả 204, kể cả khi dòng hoặc giỏ đã rỗng.
+
 ### 4.5. Đơn hàng
 
 | Method | Path | | Mô tả | FR |

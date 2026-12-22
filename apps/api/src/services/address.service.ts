@@ -9,10 +9,10 @@ import {
   updateAddressById,
   type AddressRow,
 } from '../repositories/address.repository.ts'
-import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
-import { lockUser } from '../repositories/user.repository.ts'
+import type { Db } from '../repositories/transaction.repository.ts'
 import { AppError } from '../utils/app-error.ts'
 import type { CreateAddressInput, UpdateAddressInput } from '../validators/address.schema.ts'
+import { withUserLock } from './user-lock.service.ts'
 
 /** FR-AUTH-06 */
 export const MAX_ADDRESSES = 10
@@ -21,17 +21,6 @@ export type Address = AddressRow
 
 export function listAddresses(userId: string): Promise<Address[]> {
   return findAddresses(userId)
-}
-
-/**
- * Mọi thao tác ghi khoá dòng user trước (lockUser), nên các request của cùng một người chạy
- * lần lượt: không vượt 10 địa chỉ, không có hai địa chỉ mặc định.
- */
-function withUserLock<T>(userId: string, work: (tx: Db) => Promise<T>): Promise<T> {
-  return runInTransaction(async (tx) => {
-    await lockUser(userId, tx)
-    return work(tx)
-  })
 }
 
 /** Địa chỉ đầu tiên luôn là mặc định, để khách có địa chỉ giao hàng ngay khi đặt đơn. */

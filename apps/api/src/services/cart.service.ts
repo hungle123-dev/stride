@@ -1,8 +1,26 @@
 import { config } from '../config.ts'
-import { cartTotals, priceLine, type CartLineIssue, type CartTotals } from '../models/cart.ts'
+import {
+  cartTotals,
+  MAX_CART_LINES,
+  MAX_LINE_QUANTITY,
+  priceLine,
+  type CartLineIssue,
+  type CartTotals,
+} from '../models/cart.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { stockStatus, type StockStatus } from '../models/stock-status.ts'
-import { findCartLines, type CartLineRow } from '../repositories/cart.repository.ts'
+import {
+  cartLineState,
+  deleteCartLine,
+  deleteCartLines,
+  ensureCart,
+  findCartLines,
+  findSkuForCart,
+  upsertCartLine,
+  type CartLineRow,
+} from '../repositories/cart.repository.ts'
+import { AppError } from '../utils/app-error.ts'
+import { withUserLock } from './user-lock.service.ts'
 
 export interface CartLine {
   skuId: string
@@ -66,4 +84,52 @@ export async function getCart(userId: string): Promise<Cart> {
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
     ...cartTotals(items, SHIPPING),
   }
+}
+
+/** BR-10: kiểm trước khi mở transaction, vì không cần đọc gì từ database. */
+function assertQuantity(quantity: number): void {
+  if (quantity < 1 || quantity > MAX_LINE_QUANTITY) {
+    throw new AppError('INVALID_QUANTITY', 422, {
+      detail: `Số lượng mỗi sản phẩm từ 1 tới ${MAX_LINE_QUANTITY}`,
+    })
+  }
+}
+
+/**
+ * FR-CART-02, 03: đặt số lượng cho một SKU (tạo dòng hoặc thay số lượng, gửi lại cho cùng kết
+ * quả). Chạy trong khoá dòng user nên hai request thêm cùng lúc không vượt được 20 dòng.
+ * Thêm vào giỏ không giữ hàng (BR-04): tồn kho chỉ được kiểm, không bị trừ.
+ */
+export async function setCartItem(userId: string, skuId: string, quantity: number): Promise<Cart> {
+  assertQuantity(quantity)
+  await withUserLock(userId, async (tx) => {
+    const sku = await findSkuForCart(skuId, tx)
+    if (sku === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy sản phẩm' })
+    if (!sku.isActive) {
+      throw new AppError('ITEM_UNAVAILABLE', 422, { detail: 'Sản phẩm này đã ngừng bán' })
+    }
+    if (quantity > sku.stock) {
+      const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, sku.stock))
+      throw new AppError('INSUFFICIENT_STOCK', 409, {
+        detail: maxQuantity === 0 ? 'Size này đã hết hàng' : `Chỉ còn ${maxQuantity} sản phẩm`,
+        errors: [{ skuId, maxQuantity }],
+      })
+    }
+    const cartId = await ensureCart(userId, tx)
+    const { lines, hasLine } = await cartLineState(cartId, skuId, tx)
+    if (!hasLine && lines >= MAX_CART_LINES) {
+      throw new AppError('CART_FULL', 422, { detail: `Giỏ hàng tối đa ${MAX_CART_LINES} sản phẩm` })
+    }
+    await upsertCartLine(cartId, skuId, quantity, tx)
+  })
+  return getCart(userId)
+}
+
+/** FR-CART-05: không có dòng đó cũng coi như đã xoá. */
+export async function removeCartItem(userId: string, skuId: string): Promise<void> {
+  await deleteCartLine(userId, skuId)
+}
+
+export async function clearCart(userId: string): Promise<void> {
+  await deleteCartLines(userId)
 }
