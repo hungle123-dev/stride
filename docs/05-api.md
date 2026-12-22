@@ -322,6 +322,55 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
 | POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
 
+`POST /orders` đặt **toàn bộ** giỏ thành một đơn COD:
+
+```http
+POST /api/v1/orders
+Authorization: Bearer …
+Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
+
+{ "addressId": "0190f0e0-…", "note": "Giao giờ hành chính", "expectedTotal": 5264000 }
+```
+
+201:
+
+```json
+{
+  "code": "STR-261222-7KQ2MX",
+  "status": "PENDING",
+  "paymentMethod": "COD",
+  "paymentStatus": "UNPAID",
+  "subtotal": 5264000,
+  "shippingFee": 0,
+  "total": 5264000,
+  "shippingAddress": {
+    "recipientName": "Lê Hùng", "phone": "0901234567", "province": "TP. Hồ Chí Minh",
+    "district": "Quận 1", "ward": "Phường Bến Nghé", "street": "12 Lê Lợi"
+  },
+  "note": "Giao giờ hành chính",
+  "items": [
+    {
+      "skuId": "0190f0e0-…", "productName": "Pegasus 41", "colorwayName": "Đen",
+      "styleCode": "PG-001", "size": "42", "imageUrl": "https://…",
+      "unitPrice": 2632000, "quantity": 2, "lineTotal": 5264000
+    }
+  ],
+  "history": [
+    { "fromStatus": null, "toStatus": "PENDING", "reason": null, "createdAt": "2026-12-22T08:00:00.000Z" }
+  ],
+  "cancelledAt": null,
+  "cancelReason": null,
+  "createdAt": "2026-12-22T08:00:00.000Z"
+}
+```
+
+- `Idempotency-Key`: 8–100 ký tự chữ, số, `_`, `-` (thường là UUID). Thiếu hoặc sai dạng → 400 `VALIDATION_ERROR` với `path: "idempotency-key"`.
+- `expectedTotal` là tổng khách đã thấy ở giỏ. Server tự tính giá (BR-06); khác → 409 `PRICE_CHANGED`, `errors: [{ expectedTotal, total }]`, không trừ kho.
+- Giỏ rỗng → 422 `CART_EMPTY`. Có dòng ngừng bán → 422 `ITEM_UNAVAILABLE`, `errors: [{ skuId }]`. Địa chỉ không phải của khách → 404.
+- Thiếu hàng ở bất kỳ dòng nào → 409 `OUT_OF_STOCK`, `errors: [{ skuId, requested, available }]` liệt kê **mọi** dòng thiếu; không dòng nào bị trừ kho (BR-05).
+- Thành công thì tồn kho giảm, các dòng đã đặt rời khỏi giỏ và đơn có dòng lịch sử `→ PENDING`, tất cả trong một transaction.
+- `items` và `shippingAddress` là **bản chụp** lúc đặt (BR-11).
+
 ### 4.6. Quản trị
 
 | Method | Path | | Mô tả | FR |

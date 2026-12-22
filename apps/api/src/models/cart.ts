@@ -64,6 +64,19 @@ export function shippingFee(subtotal: Money, rule: ShippingRule): Money {
 }
 
 /**
+ * Tổng của đơn nếu đặt toàn bộ các dòng (ORD-02). Khác `cartTotals` ở chỗ cộng mọi dòng:
+ * dòng nào không đặt được thì đơn đã bị từ chối trước khi dùng tới con số này.
+ */
+export function orderTotals(
+  lines: readonly Pick<PricedLine, 'lineTotal'>[],
+  rule: ShippingRule,
+): Omit<CartTotals, 'canCheckout'> {
+  const subtotal = toMoney(lines.reduce((sum, line) => sum + line.lineTotal, 0))
+  const fee = shippingFee(subtotal, rule)
+  return { subtotal, shippingFee: fee, total: toMoney(subtotal + fee) }
+}
+
+/**
  * Tạm tính gồm các dòng còn bán và còn hàng; dòng ngừng bán hay hết hàng không mua được
  * nên không cộng vào. Dòng không đủ hàng vẫn tính theo số khách chọn, kèm cảnh báo.
  */
