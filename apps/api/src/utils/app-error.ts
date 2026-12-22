@@ -7,6 +7,7 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'EMAIL_TAKEN'
+  | 'SLUG_TAKEN'
   | 'INSUFFICIENT_STOCK'
   | 'OUT_OF_STOCK'
   | 'PRICE_CHANGED'
@@ -32,6 +33,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này',
   NOT_FOUND: 'Không tìm thấy',
   EMAIL_TAKEN: 'Email đã được dùng',
+  SLUG_TAKEN: 'Slug đã được dùng',
   INSUFFICIENT_STOCK: 'Không đủ hàng',
   OUT_OF_STOCK: 'Một số sản phẩm không đủ hàng',
   PRICE_CHANGED: 'Giá đã thay đổi',

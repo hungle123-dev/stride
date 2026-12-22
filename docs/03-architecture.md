@@ -106,9 +106,9 @@ apps/api/
 │   ├── app.ts                   createApp(): lắp middleware và routes, không listen
 │   ├── server.ts                Đọc config, listen, tắt êm (graceful shutdown)
 │   ├── config.ts                Đọc và kiểm tra biến môi trường bằng Zod, fail-fast
-│   ├── routes/                  index.ts, product.routes.ts, cart.routes.ts, order.routes.ts, auth.routes.ts, admin/*.routes.ts
+│   ├── routes/                  index.ts, product.routes.ts, cart.routes.ts, order.routes.ts, auth.routes.ts, admin.routes.ts (mọi route /admin, chặn quyền một lần cho cả nhánh)
 │   ├── controllers/             product.controller.ts ...
-│   ├── services/                product.service.ts, cart.service.ts, order.service.ts, auth.service.ts, inventory.service.ts
+│   ├── services/                product.service.ts, cart.service.ts, order.service.ts, auth.service.ts, product-admin.service.ts, inventory.service.ts
 │   ├── repositories/            product.repository.ts, sku.repository.ts, order.repository.ts ... (truy vấn Prisma, SQL)
 │   ├── models/                  money.ts, order-status.ts, pricing.ts, order-code.ts, types.ts
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)

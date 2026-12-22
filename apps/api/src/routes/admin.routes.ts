@@ -1,0 +1,20 @@
+import { Router } from 'express'
+import { authenticate, requireRole } from '../middlewares/authenticate.ts'
+import {
+  getAdminProductById,
+  getAdminProducts,
+  patchAdminProduct,
+  postAdminProduct,
+} from '../controllers/product-admin.controller.ts'
+
+/** Mọi route quản trị (05-api mục 4.6). */
+export const adminRouter: Router = Router()
+
+// Chặn cả nhánh /admin trước mọi route con: không route nào quên được kiểm tra quyền, và path
+// không tồn tại cũng 401/403 chứ không 404, nên người ngoài không dò được route nào có thật.
+adminRouter.use('/admin', authenticate, requireRole('ADMIN'))
+
+adminRouter.get('/admin/products', getAdminProducts)
+adminRouter.post('/admin/products', postAdminProduct)
+adminRouter.get('/admin/products/:id', getAdminProductById)
+adminRouter.patch('/admin/products/:id', patchAdminProduct)
