@@ -117,7 +117,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | FR-ORD-10 | TC-ST-02 | Chưa viết |
 | FR-ADM-07 | TC-ST-04 | Chưa viết |
 | BR-05 | TC-ORD-02 | Chưa viết |
-| BR-07 | TC-ORD-09 | Chưa viết |
+| BR-07 | TC-ORD-09 | Đã viết (`models/cart.test.ts`, `cart.int.test.ts`) |
 | BR-08, BR-09 | TC-ST-02, 03 | Chưa viết |
 | NFR-02 | TC-ORD-04, 05 | Chưa viết |
 | NFR-03 | TC-ORD-06 | Chưa viết |

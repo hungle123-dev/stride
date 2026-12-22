@@ -269,6 +269,41 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | DELETE | `/api/v1/cart` | 🔑 | Xoá cả giỏ → 204 | CART-05 |
 | POST | `/api/v1/cart/merge` | 🔑 | *(P1)* `{ items: [{ skuId, quantity }] }` | CART-06 |
 
+`GET /cart` (chưa có giỏ thì trả giỏ rỗng):
+
+```json
+{
+  "items": [
+    {
+      "skuId": "0190f0e0-…",
+      "size": "42",
+      "quantity": 2,
+      "productName": "Pegasus 41",
+      "productSlug": "pegasus-41",
+      "colorwayName": "Đen",
+      "styleCode": "PG-001",
+      "image": { "url": "https://…", "alt": "Pegasus đen" },
+      "unitPrice": 2632000,
+      "originalPrice": 3290000,
+      "lineTotal": 5264000,
+      "stockStatus": "IN_STOCK",
+      "issue": null,
+      "maxQuantity": 5
+    }
+  ],
+  "itemCount": 2,
+  "subtotal": 5264000,
+  "shippingFee": 0,
+  "total": 5264000,
+  "canCheckout": true
+}
+```
+
+- `unitPrice` là giá bán **hiện tại** (BR-02). `originalPrice` là giá gốc khi đang sale, không sale thì `null`.
+- `issue` là `UNAVAILABLE` (sản phẩm hoặc phối màu ngừng bán), `OUT_OF_STOCK`, `INSUFFICIENT_STOCK` hoặc `null`.
+- `maxQuantity` là số lượng tối đa đặt được lúc này (≤ 5); không có số tồn chính xác (FR-CAT-08).
+- `subtotal` bỏ các dòng `UNAVAILABLE` và `OUT_OF_STOCK`. `shippingFee` theo BR-07; giỏ rỗng thì 0. `canCheckout` chỉ `true` khi giỏ không rỗng và không dòng nào có `issue`.
+
 ### 4.5. Đơn hàng
 
 | Method | Path | | Mô tả | FR |
