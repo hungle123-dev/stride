@@ -1,5 +1,6 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import { prisma } from '../utils/prisma.ts'
+import type { OrderStatus } from '../models/order-status.ts'
 import type { Db } from './transaction.repository.ts'
 
 export interface NewOrderLine {
@@ -180,4 +181,76 @@ export async function findOrderSummaries(
     take: limit,
     select: SUMMARY_SELECT,
   })
+}
+
+export interface OrderForTransition {
+  id: string
+  status: OrderStatus
+  version: number
+  items: { skuId: string; quantity: number }[]
+}
+
+/** Đơn của `userId` theo mã, đủ để đổi trạng thái; đơn của người khác coi như không có. */
+export async function findOwnedOrderForTransition(
+  userId: string,
+  code: string,
+  db: Db,
+): Promise<OrderForTransition | null> {
+  return db.order.findFirst({
+    where: { code, userId },
+    select: {
+      id: true,
+      status: true,
+      version: true,
+      items: { select: { skuId: true, quantity: true } },
+    },
+  })
+}
+
+export interface StatusChange {
+  orderId: string
+  from: OrderStatus
+  to: OrderStatus
+  version: number
+  changedByUserId: string
+  reason: string | null
+  /** Có khi `to` là CANCELLED (CHECK `orders_cancelled_at_matches_status`). */
+  cancelledAt: Date | null
+}
+
+/**
+ * Đổi trạng thái nếu đơn vẫn đúng trạng thái và `version` đã đọc (khoá lạc quan, FR-ADM-07).
+ * Hai yêu cầu cùng lúc: yêu cầu sau chờ khoá dòng, rồi PostgreSQL kiểm lại WHERE trên bản đã
+ * commit, thấy không còn khớp nên không sửa gì. false khi đơn đã đổi trước đó.
+ */
+export async function changeOrderStatus(change: StatusChange, db: Db): Promise<boolean> {
+  const { count } = await db.order.updateMany({
+    where: { id: change.orderId, status: change.from, version: change.version },
+    data: {
+      status: change.to,
+      version: { increment: 1 },
+      cancelledAt: change.cancelledAt,
+      cancelReason: change.cancelledAt === null ? null : change.reason,
+    },
+  })
+  if (count === 0) return false
+  await db.orderStatusHistory.create({
+    data: {
+      orderId: change.orderId,
+      fromStatus: change.from,
+      toStatus: change.to,
+      changedByUserId: change.changedByUserId,
+      reason: change.reason,
+    },
+  })
+  return true
+}
+
+/** Cộng trả kho khi huỷ đơn (BR-09). */
+export async function restock(skuId: string, quantity: number, db: Db): Promise<void> {
+  await db.$executeRaw`
+    UPDATE skus
+    SET stock = stock + ${quantity}, version = version + 1, updated_at = now()
+    WHERE id = ${skuId}::uuid
+  `
 }
