@@ -4,7 +4,7 @@
 |---|---|
 | Đã duyệt | 2026-12-22 |
 
-**Mốc hiện tại:** M1
+**Mốc hiện tại:** M2
 
 Đổi dòng trên khi bắt đầu mốc mới. `pnpm trace` dựa vào nó để biết yêu cầu nào đã tới hạn phải có test.
 
@@ -85,10 +85,10 @@ Luật chi tiết: [06. Bảo mật, mục 3](06-security.md#3-xác-thực), [AD
 
 Tổng 31 điểm (25 điểm P0). Nếu M2 vượt 150% ước lượng thì dời AUTH-08 và WEB-07 (P1) sang M3, trước giỏ hàng.
 
-**Chốt đầu M2:**
+**Đã chốt đầu M2** (AUTH-01):
 
-- SRS FR-AUTH-04 ghi "thu hồi **mọi** refresh token của người dùng" khi token bị dùng lại, còn 06-security và TC-SEC-04 ghi "thu hồi cả family". Đề xuất: **cả family** (chỉ phiên của thiết bị bị lộ), sửa SRS cho khớp.
-- ADR-0007 chuyển từ "Đề xuất" sang "Chấp nhận".
+- Refresh token đã thu hồi bị dùng lại thì thu hồi **cả family** (mọi token sinh ra từ cùng lần đăng nhập đó), không phải mọi phiên của người dùng: chỉ phiên trên thiết bị bị lộ mất, các thiết bị khác không bị đăng xuất. SRS FR-AUTH-04 đã sửa cho khớp 06-security và TC-SEC-04.
+- ADR-0007: Chấp nhận.
 
 Backlog M3–M4 được viết ở buổi lập kế hoạch cuối M2.
 

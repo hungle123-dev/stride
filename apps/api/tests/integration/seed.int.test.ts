@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '../../src/utils/prisma.ts'
+import { seedAccounts, seedUsers } from '../../prisma/seed/accounts.ts'
 import { buildCatalog, seedCatalog } from '../../prisma/seed/catalog.ts'
+import { verifyPassword } from '../../src/utils/password.ts'
 import { resetDatabase } from '../support/database.ts'
 
 beforeEach(resetDatabase)
@@ -66,5 +68,45 @@ describe('buildCatalog', () => {
       if (colorway['sale_price'] === null) continue
       expect(colorway['sale_price']).toBeLessThan(colorway['price'] as number)
     }
+  })
+})
+
+describe('seedUsers', () => {
+  const accounts = seedAccounts({
+    SEED_ADMIN_PASSWORD: 'Admin-pw-1',
+    SEED_CUSTOMER_PASSWORD: 'Cust-pw-1',
+  })
+
+  it('creates the admin and customer accounts with hashed passwords', async () => {
+    await seedUsers(prisma, accounts)
+
+    const users = await prisma.user.findMany({ orderBy: { email: 'asc' } })
+    expect(users.map((u) => [u.email, u.role])).toEqual([
+      ['admin@stride.local', 'ADMIN'],
+      ['customer@stride.local', 'CUSTOMER'],
+    ])
+    expect(await verifyPassword(users[0]!.passwordHash, 'Admin-pw-1')).toBe(true)
+  })
+
+  it('keeps the same data when run twice, and rehashes only a changed password', async () => {
+    await seedUsers(prisma, accounts)
+    const first = await prisma.user.findMany({ orderBy: { email: 'asc' } })
+    await seedUsers(prisma, accounts)
+    const second = await prisma.user.findMany({ orderBy: { email: 'asc' } })
+    expect(second.map((u) => [u.id, u.passwordHash])).toEqual(
+      first.map((u) => [u.id, u.passwordHash]),
+    )
+
+    const changed = seedAccounts({
+      SEED_ADMIN_PASSWORD: 'Admin-pw-2',
+      SEED_CUSTOMER_PASSWORD: 'Cust-pw-1',
+    })
+    await seedUsers(prisma, changed)
+    const admin = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@stride.local' } })
+    expect(await verifyPassword(admin.passwordHash, 'Admin-pw-2')).toBe(true)
+  })
+
+  it('fails clearly when a seed password is missing', () => {
+    expect(() => seedAccounts({ SEED_ADMIN_PASSWORD: 'x' })).toThrow(/SEED_CUSTOMER_PASSWORD/)
   })
 })
