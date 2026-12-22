@@ -23,7 +23,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 |---|---|---|---|
 | `NODE_ENV` | | `development` | `production` tắt lỗi chi tiết |
 | `PORT` | | `3000` | |
-| `DATABASE_URL` | ✅ | `postgresql://stride:stride@localhost:5432/stride` | |
+| `DATABASE_URL` | ✅ | `postgresql://stride:stride@localhost:55432/stride` | Cổng 55432 để không đụng PostgreSQL cài sẵn trên máy |
 | `JWT_SECRET` | ✅ | (chuỗi ngẫu nhiên ≥ 32 byte) | Sinh bằng `openssl rand -base64 48` |
 | `ACCESS_TOKEN_TTL` | | `15m` | |
 | `REFRESH_TOKEN_TTL` | | `7d` | |
@@ -31,6 +31,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `FREE_SHIPPING_THRESHOLD` | | `2000000` | BR-07 |
 | `LOG_LEVEL` | | `debug` | `info` ở staging |
 | `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*` |
+| `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ `pnpm db:seed` đọc; không dùng ở staging |
 
 `apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).
 
