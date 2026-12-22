@@ -115,7 +115,31 @@ module.exports = {
       severity: 'error',
       comment: 'lib/ là hàm tiện ích thuần, không phụ thuộc giao diện hay API.',
       from: { path: `${WEB}lib/` },
-      to: { path: `${WEB}(components|pages|hooks|api)/` },
+      to: { path: `${WEB}(components|pages|hooks|api|messages)/` },
+    },
+    {
+      name: 'web-hooks-no-ui',
+      severity: 'error',
+      comment:
+        'hooks/ nối API với giao diện qua TanStack Query; không phụ thuộc component hay trang.',
+      from: { path: `${WEB}hooks/` },
+      to: { path: `${WEB}(components|pages)/` },
+    },
+    {
+      name: 'web-api-no-ui',
+      severity: 'error',
+      comment:
+        'api/ chỉ gọi server và mô tả dữ liệu; câu chữ hiển thị nằm ở messages/, giao diện ở components/.',
+      from: { path: `${WEB}api/` },
+      to: { path: `${WEB}(components|pages|hooks|messages)/` },
+    },
+    {
+      name: 'web-messages-no-ui',
+      severity: 'error',
+      comment:
+        'messages/ đổi lỗi API thành câu báo; chỉ dùng api/ (ApiError) và lib/, không phụ thuộc giao diện.',
+      from: { path: `${WEB}messages/` },
+      to: { path: `${WEB}(components|pages|hooks)/` },
     },
     {
       name: 'not-to-unresolvable',

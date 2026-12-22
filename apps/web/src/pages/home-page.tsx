@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ProductCard } from '../components/product-card.tsx'
+import { ProductCard } from '../components/catalog/product-card.tsx'
 import { useProducts } from '../hooks/use-products.ts'
 import { useSports } from '../hooks/use-sports.ts'
 import { GENDER_MENU, productListPath } from '../lib/catalog-links.ts'

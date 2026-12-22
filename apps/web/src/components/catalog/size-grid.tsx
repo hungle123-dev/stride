@@ -1,4 +1,4 @@
-import type { ProductDetail } from '../api/products.ts'
+import type { ProductDetail } from '../../api/products.ts'
 
 type Size = ProductDetail['colorways'][number]['sizes'][number]
 

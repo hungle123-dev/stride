@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { useCart } from '../hooks/use-cart.ts'
+import { useCart } from '../../hooks/use-cart.ts'
 
 /** Liên kết giỏ trên header kèm số món (FR-CART-04); chưa đăng nhập thì không có số. */
 export function CartLink() {

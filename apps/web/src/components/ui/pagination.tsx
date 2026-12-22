@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { withParam } from '../lib/listing-params.ts'
+import { withParam } from '../../lib/listing-params.ts'
 
 /** Phân trang bằng liên kết thật, để mở tab mới và nút Back hoạt động. */
 export function Pagination({

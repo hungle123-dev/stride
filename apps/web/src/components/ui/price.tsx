@@ -1,4 +1,4 @@
-import { formatVnd } from '../lib/format-vnd.ts'
+import { formatVnd } from '../../lib/format-vnd.ts'
 
 /** Giá bán; có giá sale thì gạch giá gốc và ghi % giảm (FR-CAT-09). */
 export function Price({

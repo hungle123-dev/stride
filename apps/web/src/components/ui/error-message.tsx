@@ -1,4 +1,4 @@
-import { ApiError } from '../api/client.ts'
+import { ApiError } from '../../api/client.ts'
 
 /** Thông báo lỗi kèm mã lỗi và mã tra cứu, để khách báo lại được cho cửa hàng. */
 export function ErrorMessage({ what, error }: { what: string; error: Error }) {

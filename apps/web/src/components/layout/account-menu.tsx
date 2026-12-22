@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link, useLocation } from 'react-router'
-import { useLogout, useSession } from '../hooks/use-session.ts'
+import { useLogout, useSession } from '../../hooks/use-session.ts'
 
 /** Chưa đăng nhập: liên kết "Đăng nhập" kèm trang đang xem để quay lại. Đã đăng nhập: tên và menu. */
 export function AccountMenu() {

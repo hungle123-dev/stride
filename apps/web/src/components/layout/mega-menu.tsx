@@ -1,8 +1,8 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
-import type { CategoryNode } from '../api/categories.ts'
-import type { Sport } from '../api/sports.ts'
-import { GENDER_MENU, productListPath } from '../lib/catalog-links.ts'
+import type { CategoryNode } from '../../api/categories.ts'
+import type { Sport } from '../../api/sports.ts'
+import { GENDER_MENU, productListPath } from '../../lib/catalog-links.ts'
 
 interface MenuData {
   categories: CategoryNode[]

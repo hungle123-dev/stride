@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { ErrorMessage } from '../components/error-message.tsx'
-import { FilterSidebar } from '../components/filter-sidebar.tsx'
-import { Pagination } from '../components/pagination.tsx'
-import { ProductCard } from '../components/product-card.tsx'
+import { ErrorMessage } from '../components/ui/error-message.tsx'
+import { FilterSidebar } from '../components/catalog/filter-sidebar.tsx'
+import { Pagination } from '../components/ui/pagination.tsx'
+import { ProductCard } from '../components/catalog/product-card.tsx'
 import { useFacets, useProducts } from '../hooks/use-products.ts'
 import { SORT_OPTIONS } from '../lib/labels.ts'
 import {

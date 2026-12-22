@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
-import { useCategories } from '../hooks/use-categories.ts'
-import { useSports } from '../hooks/use-sports.ts'
+import { useCategories } from '../../hooks/use-categories.ts'
+import { useSports } from '../../hooks/use-sports.ts'
 import { AccountMenu } from './account-menu.tsx'
 import { CartLink } from './cart-link.tsx'
 import { MegaMenu } from './mega-menu.tsx'

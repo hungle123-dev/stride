@@ -1,6 +1,6 @@
 import { formatVnd } from '../lib/format-vnd.ts'
-import type { CartLine } from './cart.ts'
-import { ApiError } from './client.ts'
+import type { CartLine } from '../api/cart.ts'
+import { ApiError } from '../api/client.ts'
 
 function shortLines(error: ApiError, lines: readonly CartLine[]): string {
   return error.details

@@ -122,12 +122,21 @@ apps/api/
 
 apps/web/src/
 ├── main.tsx, router.tsx
-├── pages/                       home-page.tsx, product-list-page.tsx, product-detail-page.tsx, cart-page.tsx, checkout-page.tsx, orders-page.tsx, admin/*
-├── components/                  product-card.tsx, filter-sidebar.tsx, size-grid.tsx, colorway-picker.tsx, mega-menu.tsx ...
-├── api/                         client.ts (fetch + tự refresh token), auth.ts, products.ts, cart.ts, orders.ts
-├── hooks/                       use-session.ts, use-cart.ts ...
-└── lib/                         format-vnd.ts, ...
+├── pages/                       *-page.tsx, mỗi route một trang (home, product-list, cart, checkout…); test của trang nằm cạnh
+├── components/                  component dùng ở nhiều trang, chia theo vùng
+│   ├── layout/                  site-layout, site-header, mega-menu, mobile-menu, account-menu, cart-link, site-footer
+│   ├── catalog/                 product-card, colorway-picker, size-grid, size-guide, filter-sidebar
+│   ├── cart/                    add-to-cart, cart-line, order-summary
+│   ├── account/                 address-form, address-card, address-choice, auth-form-shell
+│   └── ui/                      mảnh giao diện chung, không gắn với nghiệp vụ: text-field, price, pagination, error-message
+├── api/                         gọi server và kiểu dữ liệu: client.ts (fetch, ApiError, tự refresh token), auth, products, cart, orders…
+├── messages/                    đổi lỗi API thành câu báo theo `code`: form-errors, cart-errors, checkout-errors
+├── hooks/                       TanStack Query: use-session, use-cart, use-orders…
+├── lib/                         hàm thuần: format-vnd, catalog-links, safe-redirect…
+└── test/                        render.tsx, mock-api.ts, fake-store.ts (server giả có giỏ, địa chỉ, đơn)
 ```
+
+Hướng phụ thuộc trên web (`.dependency-cruiser.cjs`): `pages → components → hooks → api`, cả bốn dùng `lib/`. Component không import trang. `api/` không import giao diện hay `messages/`. `messages/` chỉ dùng `api/` (để nhận `ApiError`) và `lib/`. `lib/` không import gì trong `src/`. Admin (M4) sẽ có `pages/admin/` và `components/admin/`.
 
 **Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `api/client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.
 

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { MAX_ADDRESSES, type Address } from '../api/addresses.ts'
-import { AddressCard } from '../components/address-card.tsx'
-import { AddressForm } from '../components/address-form.tsx'
-import { ErrorMessage } from '../components/error-message.tsx'
+import { AddressCard } from '../components/account/address-card.tsx'
+import { AddressForm } from '../components/account/address-form.tsx'
+import { ErrorMessage } from '../components/ui/error-message.tsx'
 import { useAddresses, useAddressMutations } from '../hooks/use-addresses.ts'
 import { useSession } from '../hooks/use-session.ts'
 
