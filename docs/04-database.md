@@ -91,7 +91,9 @@ erDiagram
 
 ## 3. Bảng
 
-Quy ước chung: khoá chính `id uuid` (sinh bằng UUIDv7 để sắp xếp được theo thời gian); mọi bảng có `created_at`, `updated_at` kiểu `timestamptz`; tên bảng và cột dạng `snake_case` (Prisma map sang `camelCase` bằng `@map`).
+Quy ước chung: khoá chính `id uuid` (sinh bằng UUIDv7 để sắp xếp được theo thời gian; PostgreSQL 17 chưa có hàm `uuidv7()`, nên Prisma Client sinh bằng `@default(uuid(7))`); mọi bảng có `created_at`, `updated_at` kiểu `timestamptz` (cả hai mặc định `now()`, để câu SQL thô cũng chèn được); tên bảng và cột dạng `snake_case` (Prisma map sang `camelCase` bằng `@map`).
+
+Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_stock_non_negative`, `skus_version_non_negative`, `colorways_price_positive`, `colorways_sale_price_valid`, `colorways_colors_not_empty`.
 
 ### 3.1. Danh mục
 
@@ -195,11 +197,14 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 
 | Bảng | Index | Phục vụ |
 |---|---|---|
+| `categories` | `(parent_id)` | Dựng cây, lấy danh mục con (FR-CAT-02) |
+| `product_sports` | `(sport_id)` | Lọc theo môn |
+| `product_images` | `(colorway_id, position)` | Ảnh theo thứ tự của một phối màu |
 | `colorways` | `(product_id)` | Trang chi tiết |
 | `colorways` | `(is_active, released_at DESC)` | Danh sách sắp theo mới nhất |
 | `colorways` | GIN `(colors)` | Lọc theo màu (`colors && $1`) |
 | `products` | `(category_id, gender) WHERE is_active` | Lọc theo danh mục và giới tính |
-| `skus` | `(colorway_id)` | Trang chi tiết, tính "hết hàng" |
+| `skus` | UNIQUE `(colorway_id, size)` | Trang chi tiết, tính "hết hàng". Cột đầu là `colorway_id` nên không cần index riêng |
 | `skus` | `(size, colorway_id) WHERE stock > 0` | FR-CAT-04: lọc size còn hàng |
 | `orders` | `(user_id, created_at DESC)` | Lịch sử đơn của khách |
 | `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
@@ -241,7 +246,8 @@ Prisma: dùng `updateMany` với điều kiện trong `where` rồi kiểm tra `
 ## 6. Migration
 
 - Dùng `prisma migrate`. Mỗi thay đổi schema là một migration trong `prisma/migrations/`, **được commit**, và không sửa migration đã gộp vào `main`.
-- `pnpm db:migrate` (dev: tạo và chạy migration) · `prisma migrate deploy` (CI, staging: chỉ chạy).
+- `pnpm db:migrate` (dev: tạo và chạy migration, rồi sinh lại Prisma Client; Prisma 7 không tự sinh) · `prisma migrate deploy` (CI, staging, integration test: chỉ chạy).
+- Muốn chỉ tạo file migration để thêm SQL tay: `pnpm --filter api exec prisma migrate dev --create-only --name <tên>`.
 - Ràng buộc Prisma không biểu diễn được (CHECK, partial index, GIN, citext) viết bằng SQL trong file migration, kèm comment trỏ về tài liệu này.
 - Thay đổi phá vỡ tương thích (đổi tên hoặc xoá cột) làm theo kiểu **expand → migrate → contract**, qua ít nhất 2 lần deploy (bài G4.08).
 

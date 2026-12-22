@@ -1,0 +1,42 @@
+import type { Prisma } from '../../src/generated/prisma/client.ts'
+import { prisma } from '../../src/utils/prisma.ts'
+
+// Factory tạo dữ liệu test tối thiểu; không phụ thuộc seed (07-test-plan mục 3).
+let sequence = 0
+const next = () => ++sequence
+
+export async function makeCategory(data: Partial<Prisma.CategoryUncheckedCreateInput> = {}) {
+  const n = next()
+  return prisma.category.create({ data: { name: `Danh mục ${n}`, slug: `danh-muc-${n}`, ...data } })
+}
+
+export async function makeProduct(data: Partial<Prisma.ProductUncheckedCreateInput> = {}) {
+  const n = next()
+  const categoryId = data.categoryId ?? (await makeCategory()).id
+  return prisma.product.create({
+    data: { name: `Sản phẩm ${n}`, slug: `san-pham-${n}`, gender: 'MEN', ...data, categoryId },
+  })
+}
+
+export async function makeColorway(data: Partial<Prisma.ColorwayUncheckedCreateInput> = {}) {
+  const n = next()
+  const productId = data.productId ?? (await makeProduct()).id
+  return prisma.colorway.create({
+    data: {
+      styleCode: `TST-${String(n).padStart(3, '0')}`,
+      name: 'Đen/Trắng',
+      colors: ['BLACK', 'WHITE'],
+      price: 3_290_000,
+      releasedAt: new Date('2026-12-01T00:00:00.000Z'),
+      ...data,
+      productId,
+    },
+  })
+}
+
+export async function makeSku(data: Partial<Prisma.SkuUncheckedCreateInput> = {}) {
+  const colorwayId = data.colorwayId ?? (await makeColorway()).id
+  return prisma.sku.create({
+    data: { size: '42', sizeOrder: 420, stock: 5, ...data, colorwayId },
+  })
+}
