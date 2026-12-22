@@ -8,6 +8,7 @@ import {
   makeColorway,
   makeImage,
   makeProduct,
+  makeSku,
   makeSport,
 } from '../support/factories.ts'
 
@@ -18,11 +19,13 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
-async function styleCodes(query: string): Promise<string[]> {
+async function orderedStyleCodes(query: string): Promise<string[]> {
   const res = await request(app).get(`/api/v1/products${query}`)
   expect(res.status).toBe(200)
-  return (res.body.data as { styleCode: string }[]).map((card) => card.styleCode).sort()
+  return (res.body.data as { styleCode: string }[]).map((card) => card.styleCode)
 }
+
+const styleCodes = async (query: string) => (await orderedStyleCodes(query)).sort()
 
 describe('GET /api/v1/products', () => {
   it('FR-CAT-03: TC-CAT-02 combines values with OR and filters with AND', async () => {
@@ -130,5 +133,43 @@ describe('GET /api/v1/products', () => {
       }),
     ])
     expect(res.body.data[0]).not.toHaveProperty('stock')
+  })
+
+  it('FR-CAT-04: TC-CAT-01 size filter skips a colorway whose size is out of stock', async () => {
+    const inStock = await makeColorway({ styleCode: 'IN' })
+    const soldOut = await makeColorway({ styleCode: 'OUT' })
+    const otherSize = await makeColorway({ styleCode: 'OTHER' })
+    await makeSku({ colorwayId: inStock.id, size: '42', stock: 1 })
+    await makeSku({ colorwayId: soldOut.id, size: '42', stock: 0 })
+    await makeSku({ colorwayId: soldOut.id, size: '43', stock: 9 })
+    await makeSku({ colorwayId: otherSize.id, size: '44', stock: 9 })
+
+    expect(await styleCodes('?size=42')).toEqual(['IN'])
+    expect(await styleCodes('?size=42,44')).toEqual(['IN', 'OTHER'])
+  })
+
+  it('FR-CAT-05: featured puts a NULL featured_rank last', async () => {
+    const day = (d: number) => new Date(`2026-11-${String(d).padStart(2, '0')}T00:00:00.000Z`)
+    await makeColorway({ styleCode: 'PLAIN-NEW', releasedAt: day(20) })
+    await makeColorway({ styleCode: 'RANK-2', featuredRank: 2, releasedAt: day(1) })
+    await makeColorway({ styleCode: 'PLAIN-OLD', releasedAt: day(2) })
+    await makeColorway({ styleCode: 'RANK-1', featuredRank: 1, releasedAt: day(3) })
+
+    expect(await orderedStyleCodes('')).toEqual(['RANK-1', 'RANK-2', 'PLAIN-NEW', 'PLAIN-OLD'])
+    expect(await orderedStyleCodes('?sort=newest')).toEqual([
+      'PLAIN-NEW',
+      'RANK-1',
+      'PLAIN-OLD',
+      'RANK-2',
+    ])
+  })
+
+  it('FR-CAT-05: sorts by the sale price when there is one', async () => {
+    await makeColorway({ styleCode: 'A', price: 3_000_000, salePrice: 1_000_000 })
+    await makeColorway({ styleCode: 'B', price: 2_000_000 })
+    await makeColorway({ styleCode: 'C', price: 1_500_000 })
+
+    expect(await orderedStyleCodes('?sort=price_asc')).toEqual(['A', 'C', 'B'])
+    expect(await orderedStyleCodes('?sort=price_desc')).toEqual(['B', 'C', 'A'])
   })
 })

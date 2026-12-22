@@ -16,7 +16,7 @@ function errorOf(query: Record<string, unknown>): AppError {
 
 describe('product list query', () => {
   it('FR-CAT-05: defaults to page 1 and 24 items', () => {
-    expect(parse({})).toMatchObject({ page: 1, limit: 24, gender: [], color: [] })
+    expect(parse({})).toMatchObject({ page: 1, limit: 24, sort: 'featured', gender: [], size: [] })
   })
 
   it('FR-CAT-05: rejects limit=100 with VALIDATION_ERROR', () => {
@@ -28,6 +28,16 @@ describe('product list query', () => {
   it('FR-CAT-03: accepts comma separated and repeated values', () => {
     expect(parse({ color: 'BLACK,WHITE' }).color).toEqual(['BLACK', 'WHITE'])
     expect(parse({ color: ['BLACK', 'RED,BLUE'] }).color).toEqual(['BLACK', 'RED', 'BLUE'])
+  })
+
+  it('FR-CAT-04: accepts shoe, apparel and one-size sizes', () => {
+    expect(parse({ size: '42,42.5,XL,ONE_SIZE' }).size).toEqual(['42', '42.5', 'XL', 'ONE_SIZE'])
+  })
+
+  it('FR-CAT-05: accepts the four sorts', () => {
+    for (const sort of ['featured', 'newest', 'price_asc', 'price_desc']) {
+      expect(parse({ sort }).sort).toBe(sort)
+    }
   })
 
   it('FR-CAT-03: parses prices and onSale', () => {
@@ -45,6 +55,8 @@ describe('product list query', () => {
     [{ minPrice: '500', maxPrice: '100' }, 'minPrice'],
     [{ category: 'Giày' }, 'category.0'],
     [{ page: '0' }, 'page'],
+    [{ sort: 'cheapest' }, 'sort'],
+    [{ size: '42;DROP' }, 'size.0'],
     [{ foo: '1' }, 'foo'],
   ])('rejects %o at %s', (query, path) => {
     expect(errorOf(query).errors).toContainEqual({ path, message: expect.any(String) })
