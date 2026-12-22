@@ -1,20 +1,26 @@
 import express from 'express'
+import { pinoHttp } from 'pino-http'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { errorHandler } from '../../src/middlewares/error-handler.ts'
 import { ipRateLimit } from '../../src/middlewares/ip-rate-limit.ts'
 import { requestId } from '../../src/middlewares/request-id.ts'
 import { retryAfterSeconds } from '../../src/models/rate-limit.ts'
+import { createLogger } from '../../src/utils/logger.ts'
 
 function appWithClock(clock: { now: Date }) {
-  return express()
-    .set('trust proxy', 1)
-    .use(requestId)
-    .use(ipRateLimit({ max: 3, windowMs: 60_000 }, () => clock.now))
-    .get('/', (_req, res) => {
-      res.json({ ok: true })
-    })
-    .use(errorHandler)
+  return (
+    express()
+      .set('trust proxy', 1)
+      .use(requestId)
+      // errorHandler ghi log qua req.log như app thật
+      .use(pinoHttp({ logger: createLogger(undefined, 'silent') }))
+      .use(ipRateLimit({ max: 3, windowMs: 60_000 }, () => clock.now))
+      .get('/', (_req, res) => {
+        res.json({ ok: true })
+      })
+      .use(errorHandler)
+  )
 }
 
 const from = (app: express.Express, ip: string) => request(app).get('/').set('X-Forwarded-For', ip)

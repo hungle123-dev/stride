@@ -73,7 +73,7 @@ Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01
 - pino, định dạng **JSON một dòng** ở mọi môi trường trừ `local` (ở `local` dùng `pino-pretty`).
 - Mỗi dòng log của một request có `requestId`, `method`, `url`, `statusCode`, `responseTime`, `userId` (nếu có).
 - Mức log: `error` cho lỗi 5xx và lỗi không lường trước; `warn` cho đăng nhập thất bại, `TOKEN_REUSED`, `VERSION_CONFLICT`; `info` cho mỗi request và mỗi đơn được tạo hoặc đổi trạng thái; `debug` chỉ dùng ở dev.
-- `redact`: `req.headers.authorization`, `req.headers.cookie`, `*.password`, `*.token`, `*.refreshToken`.
+- `redact`: `req.headers.authorization`, `req.headers.cookie`, `res.headers["set-cookie"]`, `*.password`, `*.token`, `*.refreshToken`, `*.accessToken`. Body của request không được ghi. Test `log-redaction.int.test.ts` chạy cả luồng đăng ký → đăng xuất và kiểm tra log (TC-SEC-06).
 
 ## 5. Health check
 
