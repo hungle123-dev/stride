@@ -29,6 +29,13 @@ export function AccountMenu() {
       </summary>
       <div className="absolute right-0 z-20 mt-2 w-44 rounded border border-neutral-200 bg-white py-1 shadow-lg">
         <Link
+          to="/tai-khoan/don-hang"
+          className="block px-4 py-2 text-sm hover:bg-neutral-100"
+          onClick={() => details.current?.removeAttribute('open')}
+        >
+          Đơn của tôi
+        </Link>
+        <Link
           to="/tai-khoan/dia-chi"
           className="block px-4 py-2 text-sm hover:bg-neutral-100"
           onClick={() => details.current?.removeAttribute('open')}
