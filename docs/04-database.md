@@ -209,7 +209,9 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `orders` | `(user_id, created_at DESC)` | Lịch sử đơn của khách |
 | `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
 | `refresh_tokens` | `(user_id) WHERE revoked_at IS NULL` | Thu hồi mọi phiên |
-| *(M7)* `products` | GIN trigram `unaccent(lower(name))` | Tìm kiếm, nếu `ILIKE` không đạt NFR-01 (Q4) |
+| *(M7)* `products`, `colorways` | GIN trigram trên `unaccent(lower(name))` (cần hàm bọc `unaccent` khai báo IMMUTABLE) | Tìm kiếm, nếu quét tuần tự không còn đạt NFR-01 (Q4) |
+
+Extension: `unaccent` (migration `search_unaccent`, CAT-05) cho tìm kiếm không dấu.
 
 Trước khi gộp PR thêm truy vấn mới vào luồng nóng, chạy `EXPLAIN ANALYZE` với dữ liệu seed lớn và dán kết quả vào PR.
 

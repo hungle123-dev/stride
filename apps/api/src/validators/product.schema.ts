@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { COLOR_FAMILIES, GENDERS, PRODUCT_SORTS } from '../models/catalog.ts'
+import { normalizeSearchTerm, SEARCH_MAX_LENGTH, SEARCH_MIN_LENGTH } from '../models/search.ts'
 
 /** Giá trần hợp lý cho bộ lọc; chặn số quá lớn trước khi tới PostgreSQL (INTEGER). */
 const MAX_PRICE = 1_000_000_000
@@ -42,6 +43,11 @@ export const productListQuerySchema = z
     onSale: z
       .enum(['true', 'false'])
       .transform((v) => v === 'true')
+      .optional(),
+    q: z
+      .string()
+      .transform(normalizeSearchTerm)
+      .pipe(z.string().min(SEARCH_MIN_LENGTH).max(SEARCH_MAX_LENGTH))
       .optional(),
     sort: z.enum(PRODUCT_SORTS).default('featured'),
     page: int(1, 10_000).default(1),

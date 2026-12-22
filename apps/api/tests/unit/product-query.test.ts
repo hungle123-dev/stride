@@ -34,6 +34,15 @@ describe('product list query', () => {
     expect(parse({ size: '42,42.5,XL,ONE_SIZE' }).size).toEqual(['42', '42.5', 'XL', 'ONE_SIZE'])
   })
 
+  it('FR-CAT-06: normalizes the search term and checks its length', () => {
+    expect(parse({ q: '  giay   chay ' }).q).toBe('giay chay')
+    expect(errorOf({ q: ' a ' }).errors).toContainEqual({ path: 'q', message: expect.any(String) })
+    expect(errorOf({ q: 'x'.repeat(101) }).errors).toContainEqual({
+      path: 'q',
+      message: expect.any(String),
+    })
+  })
+
   it('FR-CAT-05: accepts the four sorts', () => {
     for (const sort of ['featured', 'newest', 'price_asc', 'price_desc']) {
       expect(parse({ sort }).sort).toBe(sort)
