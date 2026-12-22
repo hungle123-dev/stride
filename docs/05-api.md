@@ -454,6 +454,19 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - `stock` mặc định 0;
   - size xếp theo `sizeOrder` chung với seed.
 - SKU không có cờ ẩn: muốn ngừng bán một size thì đặt tồn về 0.
+
+**Tồn kho.**
+- `PUT /admin/skus/{id}/stock` nhận `{ stock, version }`:
+  - `stock` là số nguyên 0–100.000;
+  - `version` là giá trị nhân viên đang thấy;
+  - đúng `version` thì trả 200 `{ id, size, stock, version }`, `version` tăng 1.
+- `version` đã cũ → 409 `VERSION_CONFLICT`, `errors: [{ stock, version }]` là số hiện tại ([ADR-0005](adr/0005-chong-ban-qua-ton-kho.md)):
+  - cũ vì nhân viên khác vừa sửa;
+  - hoặc vì một đơn vừa trừ kho, do trừ kho cũng tăng `version`.
+- `GET /admin/skus/low-stock?threshold&page&limit`:
+  - SKU của sản phẩm và phối màu đang bán, có tồn ≤ `threshold` (mặc định 3);
+  - ít nhất trước;
+  - mỗi dòng `{ id, size, stock, version, colorway: { id, styleCode, name, product: { id, name } } }`.
 - Lỗi:
   - mã style trùng → 409 `STYLE_CODE_TAKEN`;
   - size đã có trong phối màu → 409 `SIZE_TAKEN`;

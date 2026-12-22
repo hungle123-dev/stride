@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { authenticate, requireRole } from '../middlewares/authenticate.ts'
+import { getLowStock, putSkuStock } from '../controllers/inventory.controller.ts'
 import {
   getAdminProductById,
   getAdminProducts,
@@ -24,3 +25,5 @@ adminRouter.patch('/admin/products/:id', patchAdminProduct)
 adminRouter.post('/admin/products/:id/colorways', postAdminColorway)
 adminRouter.patch('/admin/colorways/:id', patchAdminColorway)
 adminRouter.post('/admin/colorways/:id/skus', postAdminSku)
+adminRouter.put('/admin/skus/:id/stock', putSkuStock)
+adminRouter.get('/admin/skus/low-stock', getLowStock)
