@@ -1,4 +1,5 @@
 import { Prisma } from '../generated/prisma/client.ts'
+import { prisma } from '../utils/prisma.ts'
 import type { Db } from './transaction.repository.ts'
 
 export interface NewOrderLine {
@@ -139,4 +140,44 @@ export type OrderDetailRow = Prisma.OrderGetPayload<{ select: typeof DETAIL_SELE
 
 export async function findOrderDetailById(id: string, db: Db): Promise<OrderDetailRow | null> {
   return db.order.findUnique({ where: { id }, select: DETAIL_SELECT })
+}
+
+/** Chỉ tìm trong đơn của `userId`: đơn của người khác coi như không tồn tại (FR-ORD-09). */
+export async function findOwnedOrderDetail(
+  userId: string,
+  code: string,
+  db: Db = prisma,
+): Promise<OrderDetailRow | null> {
+  return db.order.findFirst({ where: { code, userId }, select: DETAIL_SELECT })
+}
+
+const SUMMARY_SELECT = {
+  code: true,
+  status: true,
+  total: true,
+  createdAt: true,
+  items: {
+    orderBy: { id: 'asc' },
+    select: { productName: true, imageUrl: true, quantity: true },
+  },
+} as const satisfies Prisma.OrderSelect
+
+export type OrderSummaryRow = Prisma.OrderGetPayload<{ select: typeof SUMMARY_SELECT }>
+
+export async function countOrders(userId: string): Promise<number> {
+  return prisma.order.count({ where: { userId } })
+}
+
+/** Mới nhất trước; `id` (UUIDv7) phân xử khi hai đơn cùng thời điểm. */
+export async function findOrderSummaries(
+  userId: string,
+  { offset, limit }: { offset: number; limit: number },
+): Promise<OrderSummaryRow[]> {
+  return prisma.order.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    skip: offset,
+    take: limit,
+    select: SUMMARY_SELECT,
+  })
 }

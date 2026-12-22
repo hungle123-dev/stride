@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { COLOR_FAMILIES, GENDERS, PRODUCT_SORTS } from '../models/catalog.ts'
 import { normalizeSearchTerm, SEARCH_MAX_LENGTH, SEARCH_MIN_LENGTH } from '../models/search.ts'
+import { pagingShape, queryInt } from './query.schema.ts'
 
 /** Giá trần hợp lý cho bộ lọc; chặn số quá lớn trước khi tới PostgreSQL (INTEGER). */
 const MAX_PRICE = 1_000_000_000
@@ -22,15 +23,6 @@ function list<T extends z.ZodType>(item: T) {
   )
 }
 
-/** Số nguyên viết bằng chữ số; không dùng z.coerce vì nó biến "" thành 0. */
-function int(min: number, max: number) {
-  return z
-    .string()
-    .regex(/^\d{1,10}$/, 'Phải là số nguyên')
-    .transform(Number)
-    .pipe(z.number().int().min(min).max(max))
-}
-
 /** Bộ lọc dùng chung cho danh sách và facets (FR-CAT-03, 04, 06). */
 const filterShape = {
   gender: list(z.enum(GENDERS)),
@@ -38,8 +30,8 @@ const filterShape = {
   sport: list(slug),
   color: list(z.enum(COLOR_FAMILIES)),
   size: list(size),
-  minPrice: int(0, MAX_PRICE).optional(),
-  maxPrice: int(0, MAX_PRICE).optional(),
+  minPrice: queryInt(0, MAX_PRICE).optional(),
+  maxPrice: queryInt(0, MAX_PRICE).optional(),
   onSale: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
@@ -61,9 +53,8 @@ export const productListQuerySchema = z
   .strictObject({
     ...filterShape,
     sort: z.enum(PRODUCT_SORTS).default('featured'),
-    page: int(1, 10_000).default(1),
     // FR-CAT-05: mặc định 24, tối đa 48
-    limit: int(1, 48).default(24),
+    ...pagingShape,
   })
   .refine(priceRangeIsOrdered.check, priceRangeIsOrdered.params)
 

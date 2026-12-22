@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { orderTotals, priceLine } from '../models/cart.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { orderCode } from '../models/order-code.ts'
+import { toPage, type Page } from '../models/page.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import { findOwnedAddress, type AddressRow } from '../repositories/address.repository.ts'
 import {
@@ -13,15 +14,19 @@ import {
   decrementStock,
   DuplicateOrderError,
   findOrderByIdempotencyKey,
+  countOrders,
   findOrderDetailById,
+  findOrderSummaries,
+  findOwnedOrderDetail,
   findStocks,
   insertOrder,
   type NewOrderLine,
   type OrderDetailRow,
+  type OrderSummaryRow,
 } from '../repositories/order.repository.ts'
 import type { Db } from '../repositories/transaction.repository.ts'
 import { AppError } from '../utils/app-error.ts'
-import type { PlaceOrderInput } from '../validators/order.schema.ts'
+import type { OrderListQuery, PlaceOrderInput } from '../validators/order.schema.ts'
 import { lineInput, SHIPPING_RULE } from './cart.service.ts'
 import { withUserLock } from './user-lock.service.ts'
 
@@ -60,6 +65,18 @@ export interface OrderDetailItem {
   unitPrice: Money
   quantity: number
   lineTotal: Money
+}
+
+/** Một dòng trong "Đơn của tôi" (FR-ORD-08). */
+export interface OrderSummary {
+  code: string
+  status: OrderStatus
+  total: Money
+  /** Tổng số món trong đơn. */
+  itemCount: number
+  /** Món đầu tiên, để danh sách có tên và ảnh. */
+  firstItem: { productName: string; imageUrl: string | null }
+  createdAt: Date
 }
 
 export interface PlaceOrderRequest {
@@ -252,6 +269,42 @@ export function toOrderDetail(row: OrderDetailRow): OrderDetail {
     history: row.history,
     cancelledAt: row.cancelledAt,
     cancelReason: row.cancelReason,
+    createdAt: row.createdAt,
+  }
+}
+
+/** Đơn của khách, mới nhất trước (FR-ORD-08). */
+export async function listMyOrders(
+  userId: string,
+  { page, limit }: OrderListQuery,
+): Promise<Page<OrderSummary>> {
+  const [total, rows] = await Promise.all([
+    countOrders(userId),
+    findOrderSummaries(userId, { offset: (page - 1) * limit, limit }),
+  ])
+  return toPage(rows.map(toOrderSummary), { page, limit }, total)
+}
+
+/**
+ * Chi tiết một đơn của khách (FR-ORD-08, 11). Đơn của người khác trả 404 chứ không 403, để
+ * không lộ việc mã đơn đó tồn tại (FR-ORD-09). Đơn đọc từ bản chụp nên sản phẩm đã ẩn vẫn
+ * hiện bình thường (BR-13).
+ */
+export async function getMyOrder(userId: string, code: string): Promise<OrderDetail> {
+  const row = await findOwnedOrderDetail(userId, code)
+  if (row === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy đơn hàng.' })
+  return toOrderDetail(row)
+}
+
+function toOrderSummary(row: OrderSummaryRow): OrderSummary {
+  const [first] = row.items
+  return {
+    code: row.code,
+    status: row.status,
+    total: toMoney(row.total),
+    itemCount: row.items.reduce((sum, item) => sum + item.quantity, 0),
+    // Đơn luôn có ít nhất một dòng: đặt hàng từ chối giỏ rỗng (FR-ORD-07).
+    firstItem: { productName: first?.productName ?? '', imageUrl: first?.imageUrl ?? null },
     createdAt: row.createdAt,
   }
 }

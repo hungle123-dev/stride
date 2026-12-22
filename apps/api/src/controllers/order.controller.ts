@@ -1,8 +1,13 @@
 import type { RequestHandler } from 'express'
 import { authOf } from '../middlewares/authenticate.ts'
-import { placeOrder } from '../services/order.service.ts'
+import { getMyOrder, listMyOrders, placeOrder } from '../services/order.service.ts'
 import { parseInput } from '../utils/validate.ts'
-import { orderHeadersSchema, placeOrderSchema } from '../validators/order.schema.ts'
+import {
+  orderCodeParamsSchema,
+  orderHeadersSchema,
+  orderListQuerySchema,
+  placeOrderSchema,
+} from '../validators/order.schema.ts'
 
 export const postOrder: RequestHandler = async (req, res) => {
   const headers = parseInput(orderHeadersSchema, req.headers)
@@ -15,4 +20,14 @@ export const postOrder: RequestHandler = async (req, res) => {
     now: new Date(),
   })
   res.status(replayed ? 200 : 201).json(order)
+}
+
+export const getMyOrders: RequestHandler = async (req, res) => {
+  const query = parseInput(orderListQuerySchema, req.query)
+  res.json(await listMyOrders(authOf(req).userId, query))
+}
+
+export const getMyOrderByCode: RequestHandler = async (req, res) => {
+  const { code } = parseInput(orderCodeParamsSchema, req.params)
+  res.json(await getMyOrder(authOf(req).userId, code))
 }

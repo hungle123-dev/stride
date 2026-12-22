@@ -1,5 +1,6 @@
 import type { ProductFilters } from '../models/catalog.ts'
 import { rollUpCategoryCounts, type CategoryFacet, type FacetCount } from '../models/facets.ts'
+import { toPage, type Page } from '../models/page.ts'
 import { toProductCard, type ProductCard } from '../models/product-card.ts'
 import { categoryPath, toProductDetail, type ProductDetail } from '../models/product-detail.ts'
 import { findAllCategories } from '../repositories/category.repository.ts'
@@ -14,11 +15,6 @@ import { findAllSports } from '../repositories/sport.repository.ts'
 import { AppError } from '../utils/app-error.ts'
 import type { ProductListQuery } from '../validators/product.schema.ts'
 
-export interface Page<T> {
-  data: T[]
-  meta: { page: number; limit: number; total: number; totalPages: number }
-}
-
 /** Danh sách thẻ sản phẩm, mỗi thẻ là một Colorway (FR-CAT-02 → 05, 09). */
 export async function listProducts(
   { page, limit, sort, ...filters }: ProductListQuery,
@@ -28,10 +24,11 @@ export async function listProducts(
     countProducts(filters),
     findProductCards(filters, { offset: (page - 1) * limit, limit, sort }),
   ])
-  return {
-    data: rows.map((row) => toProductCard(row, now)),
-    meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
-  }
+  return toPage(
+    rows.map((row) => toProductCard(row, now)),
+    { page, limit },
+    total,
+  )
 }
 
 /**

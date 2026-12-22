@@ -373,6 +373,26 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 - Thành công thì tồn kho giảm, các dòng đã đặt rời khỏi giỏ và đơn có dòng lịch sử `→ PENDING`, tất cả trong một transaction.
 - `items` và `shippingAddress` là **bản chụp** lúc đặt (BR-11).
 
+`GET /orders?page=1&limit=24` trả đơn của khách, mới nhất trước, theo định dạng phân trang chung:
+
+```json
+{
+  "data": [
+    {
+      "code": "STR-261222-7KQ2MX",
+      "status": "PENDING",
+      "total": 5264000,
+      "itemCount": 2,
+      "firstItem": { "productName": "Pegasus 41", "imageUrl": "https://…" },
+      "createdAt": "2026-12-22T08:00:00.000Z"
+    }
+  ],
+  "meta": { "page": 1, "limit": 24, "total": 1, "totalPages": 1 }
+}
+```
+
+`GET /orders/{code}` trả chi tiết giống phản hồi đặt hàng, `history` xếp theo thời gian. Mã đơn không phân biệt hoa thường; sai định dạng → 400. Đơn của khách khác → 404, không phải 403 (FR-ORD-09). Đơn đọc từ bản chụp nên sản phẩm đã ẩn vẫn xem được (BR-13).
+
 ### 4.6. Quản trị
 
 | Method | Path | | Mô tả | FR |

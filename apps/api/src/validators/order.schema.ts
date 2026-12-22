@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pagingShape } from './query.schema.ts'
 
 /**
  * Client tự sinh, thường là UUID (FR-ORD-04). Giới hạn ký tự để key an toàn khi ghi log và
@@ -24,3 +25,16 @@ export const placeOrderSchema = z.strictObject({
 })
 
 export type PlaceOrderInput = z.output<typeof placeOrderSchema>
+
+export const orderListQuerySchema = z.strictObject(pagingShape)
+
+export type OrderListQuery = z.output<typeof orderListQuerySchema>
+
+/** Mã đơn khách gõ hay dán có thể là chữ thường; định dạng ở FR-ORD-06. */
+export const orderCodeParamsSchema = z.strictObject({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^STR-\d{6}-[2-9A-HJ-NP-Z]{6}$/, 'Mã đơn không hợp lệ'),
+})
