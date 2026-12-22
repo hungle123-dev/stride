@@ -12,6 +12,7 @@ import {
 import {
   decrementStock,
   DuplicateOrderError,
+  findOrderByIdempotencyKey,
   findOrderDetailById,
   findStocks,
   insertOrder,
@@ -24,8 +25,8 @@ import type { PlaceOrderInput } from '../validators/order.schema.ts'
 import { lineInput, SHIPPING_RULE } from './cart.service.ts'
 import { withUserLock } from './user-lock.service.ts'
 
-/** Mã đơn trùng (xác suất ~1/32⁶ mỗi ngày) thì sinh mã khác, tối đa từng này lần. */
-const CODE_ATTEMPTS = 3
+/** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
+const WRITE_ATTEMPTS = 3
 
 export interface OrderDetail {
   code: string
@@ -68,28 +69,46 @@ export interface PlaceOrderRequest {
   now: Date
 }
 
+export interface PlacedOrder {
+  order: OrderDetail
+  /** true khi trả lại đơn đã tạo bằng cùng Idempotency-Key (200 thay vì 201). */
+  replayed: boolean
+}
+
 /**
  * Đặt toàn bộ giỏ thành một đơn COD (FR-ORD-01 → 07). Mọi bước nằm trong một transaction đã
  * khoá user: hoặc trừ kho mọi dòng, ghi đơn và xoá giỏ, hoặc không có gì thay đổi (BR-05).
  */
-export async function placeOrder(request: PlaceOrderRequest): Promise<OrderDetail> {
+export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrder> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await withUserLock(request.userId, (tx) => placeOrderIn(tx, request))
     } catch (error) {
       // Lỗi unique làm PostgreSQL huỷ cả transaction, nên phải thử lại từ đầu ở bên ngoài.
-      if (!(error instanceof DuplicateOrderError)) throw error
-      if (error.field === 'idempotencyKey') {
-        throw new AppError('IDEMPOTENCY_KEY_REUSED', 409, {
-          detail: 'Idempotency-Key này đã dùng cho một đơn khác.',
-        })
-      }
-      if (attempt >= CODE_ATTEMPTS) throw error
+      // Trùng mã đơn thì lần sau sinh mã khác; trùng key thì lần sau rơi vào nhánh replay.
+      if (!(error instanceof DuplicateOrderError) || attempt >= WRITE_ATTEMPTS) throw error
     }
   }
 }
 
-async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<OrderDetail> {
+/**
+ * Tra key trước mọi kiểm tra khác (FR-ORD-04): sau lần đặt đầu giỏ đã rỗng, nên gửi lại phải
+ * trả đơn cũ chứ không báo CART_EMPTY. Khoá user làm các request cùng key chạy lần lượt, nên
+ * request đến sau luôn thấy đơn mà request trước đã ghi (NFR-03). Lỗi nghiệp vụ làm
+ * transaction rollback nên không giữ key: gửi lại thì chạy lại.
+ */
+async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedOrder> {
+  const existing = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey, tx)
+  if (existing === null) return { order: await createOrder(tx, request), replayed: false }
+  if (existing.requestHash !== requestHash(request.input)) {
+    throw new AppError('IDEMPOTENCY_KEY_REUSED', 409, {
+      detail: 'Idempotency-Key này đã dùng cho một yêu cầu đặt hàng khác.',
+    })
+  }
+  return { order: await getOrderDetail(existing.id, tx), replayed: true }
+}
+
+async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<OrderDetail> {
   const { userId, input } = request
   const rows = await findCartLines(userId, tx)
   assertOrderable(rows)
@@ -194,7 +213,7 @@ async function takeStock(lines: NewOrderLine[], tx: Db): Promise<void> {
 
 /**
  * Dấu vân tay của nội dung yêu cầu, để ORD-03 phân biệt gửi lại cùng đơn với dùng lại key cho
- * đơn khác (FR-ORD-04). Khoá được sắp cố định nên thứ tự trường trong JSON không ảnh hưởng.
+ * đơn khác (FR-ORD-04). Các trường đặt theo thứ tự cố định nên thứ tự trong JSON khách gửi không ảnh hưởng.
  */
 export function requestHash(input: PlaceOrderInput): string {
   const canonical = JSON.stringify([input.addressId, input.note ?? null, input.expectedTotal])

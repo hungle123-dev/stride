@@ -365,6 +365,8 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 ```
 
 - `Idempotency-Key`: 8–100 ký tự chữ, số, `_`, `-` (thường là UUID). Thiếu hoặc sai dạng → 400 `VALIDATION_ERROR` với `path: "idempotency-key"`.
+- Gửi lại cùng key với cùng body → **200** với đúng đơn đã tạo, không trừ kho thêm (FR-ORD-04). Cùng key, body khác → 409 `IDEMPOTENCY_KEY_REUSED`. Key tính riêng cho từng khách; key gắn với đơn nên không hết hạn sau 24 giờ.
+- Yêu cầu bị lỗi nghiệp vụ không giữ key: sửa lại rồi gửi cùng key thì server chạy lại từ đầu. Client sinh một key cho mỗi lần bấm "Đặt hàng" và dùng lại key đó khi thử lại vì lỗi mạng.
 - `expectedTotal` là tổng khách đã thấy ở giỏ. Server tự tính giá (BR-06); khác → 409 `PRICE_CHANGED`, `errors: [{ expectedTotal, total }]`, không trừ kho.
 - Giỏ rỗng → 422 `CART_EMPTY`. Có dòng ngừng bán → 422 `ITEM_UNAVAILABLE`, `errors: [{ skuId }]`. Địa chỉ không phải của khách → 404.
 - Thiếu hàng ở bất kỳ dòng nào → 409 `OUT_OF_STOCK`, `errors: [{ skuId, requested, available }]` liệt kê **mọi** dòng thiếu; không dòng nào bị trừ kho (BR-05).
