@@ -1,7 +1,9 @@
 import type { RequestHandler } from 'express'
+import { authOf } from '../middlewares/authenticate.ts'
+import { transitionOrder } from '../services/order-admin-transition.service.ts'
 import { getAdminOrder, listAdminOrders } from '../services/order-admin.service.ts'
 import { parseInput } from '../utils/validate.ts'
-import { adminOrderListQuerySchema } from '../validators/order-admin.schema.ts'
+import { adminOrderListQuerySchema, transitionSchema } from '../validators/order-admin.schema.ts'
 import { orderCodeParamsSchema } from '../validators/order.schema.ts'
 
 export const getAdminOrders: RequestHandler = async (req, res) => {
@@ -11,4 +13,10 @@ export const getAdminOrders: RequestHandler = async (req, res) => {
 export const getAdminOrderByCode: RequestHandler = async (req, res) => {
   const { code } = parseInput(orderCodeParamsSchema, req.params)
   res.json(await getAdminOrder(code))
+}
+
+export const postAdminTransition: RequestHandler = async (req, res) => {
+  const { code } = parseInput(orderCodeParamsSchema, req.params)
+  const input = parseInput(transitionSchema, req.body)
+  res.json(await transitionOrder({ code, input, userId: authOf(req).userId, now: new Date() }))
 }
