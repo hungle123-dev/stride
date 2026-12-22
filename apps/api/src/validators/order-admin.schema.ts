@@ -1,0 +1,22 @@
+import { z } from 'zod'
+import { ORDER_STATUSES } from '../models/order-status.ts'
+import { pagingShape } from './query.schema.ts'
+
+const day = z.iso.date('Ngày phải có dạng YYYY-MM-DD')
+
+export const adminOrderListQuerySchema = z
+  .strictObject({
+    status: z.enum(ORDER_STATUSES).optional(),
+    from: day.optional(),
+    to: day.optional(),
+    /** Một phần mã đơn hoặc email khách */
+    q: z.string().trim().max(100).optional(),
+    ...pagingShape,
+  })
+  // Chuỗi YYYY-MM-DD so sánh theo thứ tự chữ cũng là thứ tự ngày
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    path: ['to'],
+    message: 'Ngày kết thúc phải từ ngày bắt đầu trở đi',
+  })
+
+export type AdminOrderListQuery = z.output<typeof adminOrderListQuerySchema>

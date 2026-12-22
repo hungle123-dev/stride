@@ -467,6 +467,17 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - SKU của sản phẩm và phối màu đang bán, có tồn ≤ `threshold` (mặc định 3);
   - ít nhất trước;
   - mỗi dòng `{ id, size, stock, version, colorway: { id, styleCode, name, product: { id, name } } }`.
+
+**Đơn hàng.**
+- `GET /admin/orders?status&from&to&q&page&limit`:
+  - có đơn của mọi khách, mới nhất trước;
+  - `from`, `to` là ngày `YYYY-MM-DD` theo giờ Việt Nam, có cả ngày `to`; `to` trước `from` → 400;
+  - `q` khớp một phần mã đơn hoặc email khách, không phân biệt hoa thường;
+  - mỗi dòng `{ code, status, total, itemCount, customer: { email, fullName }, createdAt }`.
+- `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:
+  - `version` (gửi lại khi chuyển trạng thái);
+  - `customer`;
+  - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng.
 - Lỗi:
   - mã style trùng → 409 `STYLE_CODE_TAKEN`;
   - size đã có trong phối màu → 409 `SIZE_TAKEN`;

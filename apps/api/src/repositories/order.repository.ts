@@ -98,7 +98,7 @@ export async function insertOrder(order: NewOrder, db: Db): Promise<{ id: string
   }
 }
 
-const DETAIL_SELECT = {
+export const ORDER_DETAIL_SELECT = {
   id: true,
   code: true,
   status: true,
@@ -137,10 +137,10 @@ const DETAIL_SELECT = {
   },
 } as const satisfies Prisma.OrderSelect
 
-export type OrderDetailRow = Prisma.OrderGetPayload<{ select: typeof DETAIL_SELECT }>
+export type OrderDetailRow = Prisma.OrderGetPayload<{ select: typeof ORDER_DETAIL_SELECT }>
 
 export async function findOrderDetailById(id: string, db: Db): Promise<OrderDetailRow | null> {
-  return db.order.findUnique({ where: { id }, select: DETAIL_SELECT })
+  return db.order.findUnique({ where: { id }, select: ORDER_DETAIL_SELECT })
 }
 
 /** Chỉ tìm trong đơn của `userId`: đơn của người khác coi như không tồn tại (FR-ORD-09). */
@@ -149,7 +149,7 @@ export async function findOwnedOrderDetail(
   code: string,
   db: Db = prisma,
 ): Promise<OrderDetailRow | null> {
-  return db.order.findFirst({ where: { code, userId }, select: DETAIL_SELECT })
+  return db.order.findFirst({ where: { code, userId }, select: ORDER_DETAIL_SELECT })
 }
 
 const SUMMARY_SELECT = {
