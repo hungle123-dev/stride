@@ -109,7 +109,7 @@ apps/api/
 │   ├── routes/                  index.ts, product.routes.ts, cart.routes.ts, order.routes.ts, auth.routes.ts, admin.routes.ts (mọi route /admin, chặn quyền một lần cho cả nhánh)
 │   ├── controllers/             product.controller.ts ...
 │   ├── services/                product.service.ts, cart.service.ts, order.service.ts, auth.service.ts, product-admin.service.ts, colorway-admin.service.ts, inventory.service.ts
-│   ├── repositories/            product.repository.ts, sku.repository.ts, order.repository.ts ... (truy vấn Prisma, SQL)
+│   ├── repositories/            product.repository.ts, sku.repository.ts (tồn kho), order.repository.ts ... (truy vấn Prisma, SQL)
 │   ├── models/                  money.ts, order-status.ts, pricing.ts, order-code.ts, types.ts
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
 │   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts

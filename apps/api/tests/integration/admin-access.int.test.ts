@@ -40,6 +40,8 @@ describe('/api/v1/admin/*', () => {
         { method: 'post', path: '/admin/products/:id/colorways' },
         { method: 'patch', path: '/admin/colorways/:id' },
         { method: 'post', path: '/admin/colorways/:id/skus' },
+        { method: 'put', path: '/admin/skus/:id/stock' },
+        { method: 'get', path: '/admin/skus/low-stock' },
       ]),
     )
   })
