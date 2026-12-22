@@ -11,6 +11,7 @@
     "build": "pnpm --filter \"./apps/*\" build",
     "typecheck": "pnpm --filter \"./apps/*\" typecheck",
     "lint": "oxlint",
+    "boundaries": "depcruise apps/api/src apps/web/src && ls-lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm --filter \"./apps/*\" test",
@@ -21,6 +22,8 @@
     "db:studio": "pnpm --filter api db:studio"
   },
   "devDependencies": {
+    "@ls-lint/ls-lint": "^2.3.2",
+    "dependency-cruiser": "^18.9.1",
     "oxlint": "^1.99.0",
     "prettier": "^3.10.3"
   }
