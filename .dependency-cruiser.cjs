@@ -21,13 +21,13 @@ module.exports = {
       severity: 'error',
       comment: 'routes/ chỉ nối URL với middleware và controller; không gọi service hay database.',
       from: { path: `${API}routes/` },
-      to: { path: `${API}(services|models|utils/prisma|generated)/?` },
+      to: { path: `${API}(services|repositories|models|utils/prisma|generated)/?` },
     },
     {
       name: 'controllers-no-database',
       severity: 'error',
       comment:
-        'Controller mỏng: đọc req, gọi service, trả res. Truy vấn database thuộc về service.',
+        'Controller mỏng: đọc req, gọi service, trả res. Truy vấn database thuộc về repositories/.',
       from: { path: `${API}controllers/` },
       to: { path: `${API}(utils/prisma|generated/|routes/)` },
     },
@@ -42,6 +42,34 @@ module.exports = {
           '(^|/)node_modules/(express|pino-http|helmet)/',
         ],
         dependencyTypesNot: ['type-only'],
+      },
+    },
+    {
+      name: 'services-no-database',
+      severity: 'error',
+      comment:
+        'Service điều phối và giữ luật nghiệp vụ; truy vấn database nằm ở repositories/ (ADR-0008).',
+      from: { path: `${API}services/` },
+      to: { path: `${API}(utils/prisma|generated/)` },
+    },
+    {
+      name: 'only-services-use-repositories',
+      severity: 'error',
+      comment: 'Chỉ service gọi repository; controller và route đi qua service.',
+      from: { path: API, pathNot: `${API}(services|repositories)/` },
+      to: { path: `${API}repositories/` },
+    },
+    {
+      name: 'repositories-data-only',
+      severity: 'error',
+      comment:
+        'Repository chỉ đọc ghi dữ liệu: không gọi service, không biết HTTP, không có luật nghiệp vụ.',
+      from: { path: `${API}repositories/` },
+      to: {
+        path: [
+          `${API}(routes|controllers|middlewares|services|validators)/`,
+          '(^|/)node_modules/(@types/)?(express|pino-http|helmet)/',
+        ],
       },
     },
     {
@@ -64,8 +92,8 @@ module.exports = {
     {
       name: 'generated-client-via-utils',
       severity: 'error',
-      comment: 'Prisma Client chỉ được tạo ở utils/prisma.ts; service dùng thêm kiểu sinh ra.',
-      from: { path: API, pathNot: `${API}(utils/prisma\\.ts|services/|generated/)` },
+      comment: 'Prisma Client chỉ được tạo ở utils/prisma.ts và chỉ repositories/ dùng nó.',
+      from: { path: API, pathNot: `${API}(utils/prisma\\.ts|repositories/|generated/)` },
       to: { path: `${API}generated/` },
     },
     {

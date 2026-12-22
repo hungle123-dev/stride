@@ -1,6 +1,6 @@
 # ADR-0002: Kiến trúc API theo MVC + Service, chia thư mục theo tầng
 
-- **Trạng thái:** Chấp nhận
+- **Trạng thái:** Chấp nhận; điểm "chưa thêm tầng Repository" được thay bởi [ADR-0008](0008-tang-repository.md)
 - **Ngày:** 2026-12-22
 - **Story:** INF-03
 

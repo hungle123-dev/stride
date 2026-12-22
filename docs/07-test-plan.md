@@ -90,7 +90,7 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 |---|---|
 | Typecheck (`tsc`), lint (`oxlint`) | 0 lỗi |
 | Unit + integration | 100% đạt; **không có test bị `skip`** khi chưa có issue đi kèm |
-| Coverage `services/`, `models/` | ≥ 80% dòng và nhánh (NFR-08) |
+| Coverage `services/`, `repositories/`, `models/` | ≥ 80% dòng và nhánh (NFR-08) |
 | Định dạng (`prettier --check`) | 0 file lệch |
 | Quy tắc phụ thuộc giữa các tầng (`dependency-cruiser`), tên và vị trí file (`ls-lint`) | 0 vi phạm |
 | Tiêu đề PR theo Conventional Commits | Đạt |

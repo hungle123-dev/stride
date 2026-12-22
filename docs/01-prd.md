@@ -89,7 +89,7 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 | NFR-03 | Một yêu cầu đặt hàng gửi lại nhiều lần chỉ tạo tối đa một đơn | M3 |
 | NFR-04 | Mật khẩu băm bằng thuật toán chuyên dụng; không có lỗ hổng mức cao trong OWASP Top 10 | M2, M5 |
 | NFR-05 | Dùng tốt trên màn hình từ 360 px; đạt WCAG 2.1 AA ở các luồng chính | M4 |
-| NFR-06 | Phần nghiệp vụ (`services`, `models`) có coverage ≥ 80%; mỗi quyết định lớn có ADR | CI, từ M1 |
+| NFR-06 | Phần nghiệp vụ (`services`, `repositories`, `models`) có coverage ≥ 80%; mỗi quyết định lớn có ADR | CI, từ M1 |
 
 ## 8. Ràng buộc và phụ thuộc
 

@@ -47,7 +47,7 @@ flowchart LR
 
 **Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M5):** API phục vụ luôn file tĩnh của web, hoặc đặt cả hai sau một reverse proxy cùng domain ([08. Vận hành](08-operations.md)).
 
-## 3. Mức 3: thành phần bên trong API (MVC + Service)
+## 3. Mức 3: thành phần bên trong API (MVC + Service + Repository)
 
 ```mermaid
 flowchart TB
@@ -57,14 +57,17 @@ flowchart TB
         routes["<b>routes/</b><br/>URL → middleware → controller"]
         mw2["Middleware theo route<br/>authenticate · requireRole · validate(zod)"]
         ctrl["<b>controllers/</b><br/>đọc req → gọi service → trả res"]
-        svc["<b>services/</b><br/>luật nghiệp vụ, transaction"]
+        svc["<b>services/</b><br/>điều phối, luật nghiệp vụ,<br/>ranh giới transaction"]
+        repo["<b>repositories/</b><br/>truy vấn database có tên"]
         models["<b>models/</b><br/>kiểu dữ liệu, máy trạng thái,<br/>Money, hàm thuần"]
         err["errorHandler<br/>AppError → problem+json"]
     end
     prisma["Prisma Client"] --> db[("PostgreSQL")]
     mw1 --> routes --> mw2 --> ctrl --> svc
     svc --> models
-    svc --> prisma
+    svc --> repo
+    repo --> models
+    repo --> prisma
     ctrl -. lỗi .-> err
     svc -. throw AppError .-> err
 ```
@@ -74,19 +77,20 @@ flowchart TB
 Mũi tên chỉ được đi **một chiều**:
 
 ```
-routes → middlewares, controllers → services → models
-                                       ↓
-                                  utils/prisma
+routes → middlewares, controllers → services → repositories → utils/prisma
+                                          ↘           ↙
+                                            models
 ```
 
 | Tầng | Được import | Không được import | Lý do |
 |---|---|---|---|
 | `routes/` | controllers, middlewares, validators | services, prisma | Route chỉ là bảng nối dây |
-| `controllers/` | services, validators (kiểu), utils | **prisma**, `models` có side effect | Controller mỏng: không có luật nghiệp vụ |
-| `services/` | models, utils/prisma, services khác | **express** (`Request`, `Response`) | Nghiệp vụ không biết HTTP, nên test và tái dùng được |
+| `controllers/` | services, validators (kiểu), utils | **prisma**, **repositories**, `models` có side effect | Controller mỏng: không có luật nghiệp vụ |
+| `services/` | repositories, models, validators (kiểu), utils, services khác | **express** (`Request`, `Response`), **prisma** | Điều phối và luật nghiệp vụ, không biết HTTP lẫn cách đọc bảng ([ADR-0008](adr/0008-tang-repository.md)) |
+| `repositories/` | utils/prisma, `generated/`, models (kiểu) | services, validators, express | Chỉ đọc ghi dữ liệu: mỗi hàm một truy vấn có tên, không có luật nghiệp vụ |
 | `models/` | không import tầng nào khác | prisma, express | Hàm thuần, unit test không cần database |
 
-Ngoài bảng trên còn bốn quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `services/`; chỉ `app.ts` được import `routes/`; ở web, `components/` không import `pages/` và `lib/` không import tầng nào.
+Ngoài bảng trên còn năm quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; chỉ `app.ts` được import `routes/`; ở web, `components/` không import `pages/` và `lib/` không import tầng nào.
 
 Mọi quy tắc nằm trong `.dependency-cruiser.cjs`, được kiểm tra bằng `pnpm boundaries` trên CI (INF-05). Muốn nới một quy tắc thì sửa cả file đó và bảng này trong cùng PR.
 
@@ -105,6 +109,7 @@ apps/api/
 │   ├── routes/                  index.ts, product.routes.ts, cart.routes.ts, order.routes.ts, auth.routes.ts, admin/*.routes.ts
 │   ├── controllers/             product.controller.ts ...
 │   ├── services/                product.service.ts, cart.service.ts, order.service.ts, auth.service.ts, inventory.service.ts
+│   ├── repositories/            product.repository.ts, sku.repository.ts, order.repository.ts ... (truy vấn Prisma, SQL)
 │   ├── models/                  money.ts, order-status.ts, pricing.ts, order-code.ts, types.ts
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
 │   ├── middlewares/             authenticate.ts, require-role.ts, validate.ts, idempotency.ts, error-handler.ts, request-id.ts
@@ -112,7 +117,7 @@ apps/api/
 │   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
 │   └── utils/                   app-error.ts, logger.ts, prisma.ts
 └── tests/
-    ├── unit/                    models/, services/ (database giả lập)
+    ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
 
 apps/web/src/
