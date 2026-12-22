@@ -107,7 +107,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | FR-CAT-03 | TC-CAT-02, 03 | Đã viết (`products.int.test.ts`) |
 | FR-CAT-04 | TC-CAT-01 | Đã viết (`products.int.test.ts`) |
 | FR-CAT-06 | TC-CAT-04 | Đã viết (`products.int.test.ts`) |
-| FR-CAT-08 | TC-CAT-05 | Chưa viết |
+| FR-CAT-08 | TC-CAT-05 | Đã viết (`product-detail.int.test.ts`) |
 | FR-AUTH-04 | TC-SEC-04 | Chưa viết |
 | FR-AUTH-07 | TC-SEC-03 | Chưa viết |
 | FR-ORD-02 | TC-ORD-01, 02 | Chưa viết |

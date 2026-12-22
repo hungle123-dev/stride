@@ -57,7 +57,7 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 |---|---|---|---|
 | A01 | Broken Access Control | IDOR đơn hàng, `/admin` | Mục 4; test "khách A xem đơn khách B → 404" |
 | A02 | Cryptographic Failures | Mật khẩu, token | argon2id; HTTPS bắt buộc từ staging (HSTS) |
-| A03 | Injection | Tìm kiếm, bộ lọc | Prisma tham số hoá; `$queryRaw` chỉ dùng dạng tagged template, **cấm** `$queryRawUnsafe` (lint rule) |
+| A03 | Injection | Tìm kiếm, bộ lọc | Prisma tham số hoá; SQL thô chỉ dùng `$queryRaw` dạng tagged template và `Prisma.sql`. oxlint `no-restricted-properties` **cấm** `$queryRawUnsafe`, `$executeRawUnsafe`, `Prisma.raw`; chỉ miễn `prisma/seed/upsert.ts` và `tests/support/database.ts` (tên bảng lấy từ code, không từ người dùng). `ORDER BY` chọn từ bảng cố định theo enum. Test: `sql-injection.int.test.ts` |
 | A04 | Insecure Design | Giá từ client, bán quá tồn kho | BR-06; ADR-0005 |
 | A05 | Security Misconfiguration | Header, CORS, thông báo lỗi | `helmet`; cùng origin nên không bật CORS; `NODE_ENV=production` tắt lỗi chi tiết |
 | A06 | Vulnerable Components | Thư viện npm | `pnpm audit` trên CI (chặn mức high); Dependabot; khoá phiên bản bằng `pnpm-lock.yaml` |

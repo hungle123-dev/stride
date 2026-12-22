@@ -59,4 +59,6 @@ export const productListQuerySchema = z
     message: 'minPrice phải nhỏ hơn hoặc bằng maxPrice',
   })
 
+export const productSlugParamsSchema = z.strictObject({ slug })
+
 export type ProductListQuery = z.output<typeof productListQuerySchema>
