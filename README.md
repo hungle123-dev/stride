@@ -2,7 +2,7 @@
 
 Cửa hàng đồ thể thao trực tuyến: giày, quần áo, phụ kiện. Khách lọc theo giới tính, môn, size, màu, giá; chọn phối màu và size; đặt hàng COD. Nhân viên quản lý tồn kho và xử lý đơn. Thiết kế để **không bao giờ bán quá số hàng đang có**, kể cả khi nhiều người cùng mua món cuối cùng.
 
-> **Trạng thái:** M3 đã xong: giỏ hàng; đặt hàng trong một transaction, có `Idempotency-Key`; chống bán quá tồn kho (50 người tranh món cuối: đúng 1 đơn); xem và huỷ đơn; các trang giỏ, thanh toán, đơn của tôi. Mốc tiếp theo: M4 (quản trị và trạng thái đơn).
+> **Trạng thái:** M4 đã xong, đây là bản 1 hoàn chỉnh. Trang quản trị `/admin` có sản phẩm, phối màu, ảnh, size, tồn kho theo `version` và danh sách sắp hết hàng; nhân viên chuyển trạng thái đơn theo máy trạng thái, có khoá lạc quan. Ba hành trình E2E (mua hàng, xử lý đơn, huỷ đơn) chạy trên mỗi PR. Mốc tiếp theo: M4.5 (trang chủ có hiệu ứng).
 
 ## Công nghệ
 

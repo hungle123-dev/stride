@@ -2,9 +2,9 @@
 
 | Trạng thái | Cập nhật |
 |---|---|
-| Đã duyệt | 2026-12-22 |
+| Đã duyệt | 2026-12-23 |
 
-**Mốc hiện tại:** M4
+**Mốc hiện tại:** M4.5
 
 Đổi dòng trên khi bắt đầu mốc mới. `pnpm trace` dựa vào nó để biết yêu cầu nào đã tới hạn phải có test.
 
@@ -157,9 +157,22 @@ Quản trị và trạng thái đơn; xong mốc này là **bản 1 hoàn chỉn
 
 Tổng 57 điểm (51 điểm P0). Thứ tự: INF-11 trước, để có test trình duyệt thật cho luồng mua hàng ngay từ đầu mốc; rồi ADM-01 → ADM-06, WEB-13 → WEB-16, INF-12, WEB-17; CART-03 và WEB-12 để cuối. M3 làm được 38 điểm, nên nếu M4 vượt 150% ước lượng thì dời phần NFR-07 của WEB-17 sang M4.5 (mốc đó đã lấy LCP làm điều kiện), hành trình 3 của INF-12 sang M5, CART-03 và WEB-12 sang M5.
 
+**Tốc độ thực tế M4:** 51/57 điểm, gồm đủ 51/51 điểm P0. Đây là **bản 1 hoàn chỉnh**.
+- 13 story, 15 PR: 13 story (ADM-01 gộp với ADM-02; WEB-15, WEB-16 mỗi story tách 2 PR), 1 backlog.
+- CART-03 và WEB-12 (P1, 6 điểm) chưa làm vì Q5 chưa chốt; dời sang M5.
+- Ba hành trình E2E đạt trên CI; job `e2e` chặn gộp PR từ INF-11. Thêm một spec NFR-06: mua hàng chỉ bằng bàn phím, không cuộn ngang ở 360 px.
+- Sáu PR vượt 400 dòng: INF-11, ADM-02, ADM-03, WEB-14, và cả hai PR của WEB-15. Phần chênh chủ yếu là test và server giả cho test web. Từ WEB-16 tách PR ngay khi diff vượt ngưỡng.
+- NFR-06, NFR-07 đo bằng Lighthouse (số liệu trong PR của WEB-17): Accessibility 100 ở năm trang khách; LCP trang chủ 1,5–2,1 s, trang danh sách 2,2–2,3 s. Trang chi tiết có LCP 2,5–2,7 s và CLS 0,10; để lại cho M4.5.
+- Thêm ngoài kế hoạch:
+  - bảng size dùng chung giữa `models/size.ts` và seed;
+  - `TextField` lấy id bằng `useId` (hai form cùng trang có ô trùng tên thì nhãn trỏ nhầm ô);
+  - `features/orders/index.ts` cho trang quản trị dùng lại component đơn hàng;
+  - bộ lọc trang danh sách gập lại ở màn hẹp (CLS 0,72 → 0);
+  - sửa lỗi bước chuyển trạng thái cuối mất câu báo; lỗi này do E2E hành trình 2 tìm ra.
+
 **Cần chốt trong M4:**
 
-- Q5 (PRD): có làm giỏ tạm khi chưa đăng nhập ở bản 1 không. Chưa chốt thì CART-03, WEB-12 chưa làm.
+- Q5 (PRD): có làm giỏ tạm khi chưa đăng nhập ở bản 1 không. **Chưa chốt** khi kết thúc M4: CART-03, WEB-12 dời sang M5, vẫn chờ Q5.
 - Môi trường E2E: **đã chốt**. Ở M4, `e2e/run.ts` dựng PostgreSQL mới bằng Testcontainers, chạy API và web bản build; Docker Compose cho cả hệ thống làm ở M5 cùng staging ([07. Test plan](07-test-plan.md) mục 1).
 - Ảnh sản phẩm: **đã chốt**. Bản 1 nhập URL và alt, chưa có upload; upload lên kho file xét lại ở M5.
 - Ngừng bán một size: **đã chốt**. SKU không có cờ ẩn, đặt tồn về 0 là đủ. Size đã có trong đơn không xoá được (FR-ADM-01).
