@@ -20,6 +20,8 @@ export interface FakeSku {
   unitPrice: number
   /** Số có thể đặt (≤ 5); 0 là hết hàng. */
   maxQuantity: number
+  /** Sản phẩm hoặc phối màu đã ngừng bán. */
+  unavailable?: boolean
 }
 
 export interface Request {
@@ -39,7 +41,9 @@ export function problem(status: number, code: string, errors: unknown[] = []) {
 
 /** BR-07 như cấu hình mặc định của API: 30.000 đ, miễn phí từ 2 triệu. */
 function totals(items: CartLine[]): Omit<Cart, 'items'> {
-  const subtotal = items.reduce((sum, line) => sum + line.lineTotal, 0)
+  // Như API: dòng ngừng bán hay hết hàng không tính vào tạm tính
+  const counted = items.filter((line) => line.issue === null || line.issue === 'INSUFFICIENT_STOCK')
+  const subtotal = counted.reduce((sum, line) => sum + line.lineTotal, 0)
   const shippingFee = subtotal === 0 || subtotal >= 2_000_000 ? 0 : 30_000
   return {
     itemCount: items.reduce((sum, line) => sum + line.quantity, 0),
@@ -50,8 +54,14 @@ function totals(items: CartLine[]): Omit<Cart, 'items'> {
   }
 }
 
+function lineIssue(sku: FakeSku, quantity: number): CartLine['issue'] {
+  if (sku.unavailable === true) return 'UNAVAILABLE'
+  if (sku.maxQuantity === 0) return 'OUT_OF_STOCK'
+  return sku.maxQuantity < quantity ? 'INSUFFICIENT_STOCK' : null
+}
+
 function toLine(sku: FakeSku, quantity: number): CartLine {
-  const { maxQuantity, ...rest } = sku
+  const { maxQuantity, unavailable: _unavailable, ...rest } = sku
   return {
     ...rest,
     quantity,
@@ -59,8 +69,7 @@ function toLine(sku: FakeSku, quantity: number): CartLine {
     originalPrice: null,
     lineTotal: sku.unitPrice * quantity,
     stockStatus: maxQuantity === 0 ? 'OUT_OF_STOCK' : 'IN_STOCK',
-    issue:
-      maxQuantity === 0 ? 'OUT_OF_STOCK' : maxQuantity < quantity ? 'INSUFFICIENT_STOCK' : null,
+    issue: lineIssue(sku, quantity),
     maxQuantity,
   }
 }

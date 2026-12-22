@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from './components/site-layout.tsx'
 import { AddressBookPage } from './pages/address-book-page.tsx'
+import { CartPage } from './pages/cart-page.tsx'
 import { HomePage } from './pages/home-page.tsx'
 import { LoginPage } from './pages/login-page.tsx'
 import { NotFoundPage } from './pages/not-found-page.tsx'
@@ -18,6 +19,7 @@ export const routes = [
       { path: '/dang-nhap', element: <LoginPage /> },
       { path: '/dang-ky', element: <RegisterPage /> },
       { path: '/tai-khoan/dia-chi', element: <AddressBookPage /> },
+      { path: '/gio-hang', element: <CartPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

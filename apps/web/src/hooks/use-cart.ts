@@ -27,6 +27,8 @@ export function useCartMutations() {
       mutationFn: ({ skuId, quantity }: { skuId: string; quantity: number }) =>
         setCartItem(skuId, quantity),
       onSuccess: (cart: Cart) => queryClient.setQueryData(CART_KEY, cart),
+      // Bị từ chối (thường vì tồn kho vừa đổi): tải lại để thấy số còn đặt được mới
+      onError: refetch,
     }),
     remove: useMutation({ mutationFn: removeCartItem, onSuccess: refetch }),
     clear: useMutation({ mutationFn: clearCart, onSuccess: refetch }),
