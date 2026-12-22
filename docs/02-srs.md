@@ -146,7 +146,7 @@ Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác 
 | NFR-05 | Đăng nhập sai quá 5 lần trong 15 phút từ cùng email và IP thì bị chặn tạm thời (`429 TOO_MANY_REQUESTS`) | Integration test | M2 |
 | NFR-06 | Giao diện dùng được từ 360 px; các luồng chính dùng được bằng bàn phím, độ tương phản đạt WCAG 2.1 AA | Lighthouse Accessibility ≥ 90; thử thủ công | M4 |
 | NFR-07 | Trang chủ và trang danh sách: LCP ≤ 2,5 s ở chế độ giả lập 4G | Lighthouse | M4, M7 |
-| NFR-08 | Coverage của `services/` và `models/` ≥ 80% (dòng và nhánh) | Vitest coverage trên CI | M1 trở đi |
+| NFR-08 | Coverage của `services/`, `repositories/` và `models/` ≥ 80% (dòng và nhánh) | Vitest coverage trên CI | M1 trở đi |
 | NFR-09 | Mọi request có `requestId` xuyên suốt log; log dạng JSON | Kiểm tra log | M1 |
 | NFR-10 | Cấu hình hoàn toàn qua biến môi trường; không có secret trong repo | Review; secret scanning trên CI | M0, M5 |
 
