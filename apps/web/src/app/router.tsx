@@ -75,6 +75,12 @@ export const routes = [
           Component: (await import('../features/admin/admin-orders-page.tsx')).AdminOrdersPage,
         }),
       },
+      {
+        path: 'don-hang/:code',
+        lazy: async () => ({
+          Component: (await import('../features/admin/admin-order-page.tsx')).AdminOrderPage,
+        }),
+      },
     ],
   },
 ]
