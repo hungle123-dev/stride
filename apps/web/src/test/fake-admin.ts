@@ -6,6 +6,7 @@ import type {
   ColorwayInput,
   ProductInput,
 } from '../features/admin/admin-products-api.ts'
+import { changeStock, inventoryRoute } from './fake-inventory.ts'
 import { json, problem, type Request } from './fake-store.ts'
 import { CATEGORY_TREE, SPORTS } from './mock-api.ts'
 
@@ -216,6 +217,7 @@ export function fakeAdmin({ products = [] as AdminProduct[] } = {}) {
     return (
       productRoute(state.products, request, url) ??
       colorwayRoute(state.products, request) ??
+      inventoryRoute(state.products, request, url) ??
       problem(404, 'NOT_FOUND')
     )
   })
@@ -223,5 +225,7 @@ export function fakeAdmin({ products = [] as AdminProduct[] } = {}) {
     state,
     requests,
     writes: () => requests.filter((r) => r.method !== 'GET' && r.path !== '/auth/refresh'),
+    /** Người khác (hoặc một đơn) vừa đổi tồn kho SKU này. */
+    changeStock: (skuId: string, stock: number) => changeStock(state.products, skuId, stock),
   }
 }

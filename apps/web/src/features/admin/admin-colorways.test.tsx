@@ -80,7 +80,7 @@ describe('admin colorways', () => {
 
     await ui.type(within(card).getByLabelText('Thêm size'), '43')
     await ui.click(within(card).getByRole('button', { name: 'Thêm' }))
-    expect(await within(sizes()).findByText('43 · tồn 0')).toBeInTheDocument()
+    expect(await within(sizes()).findByLabelText('Tồn size 43')).toHaveValue(0)
 
     await ui.type(within(card).getByLabelText('Thêm size'), '42')
     await ui.click(within(card).getByRole('button', { name: 'Thêm' }))
