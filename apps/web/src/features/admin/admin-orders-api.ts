@@ -1,0 +1,46 @@
+import type { Paged } from './admin-products-api.ts'
+import { apiRequest } from '../../shared/api-client.ts'
+import type { OrderDetail, OrderStatus } from '../orders/index.ts'
+
+// Định dạng ở docs/05-api.md mục 4.6, phần "Đơn hàng"
+export interface Customer {
+  email: string
+  fullName: string
+}
+
+export interface AdminOrderSummary {
+  code: string
+  status: OrderStatus
+  total: number
+  itemCount: number
+  customer: Customer
+  createdAt: string
+}
+
+export interface AdminOrderDetail extends OrderDetail {
+  /** Gửi lại khi chuyển trạng thái (FR-ADM-07) */
+  version: number
+  customer: Customer
+  /** Trạng thái chuyển tới được theo SRS mục 3.1, để web không phải chép bảng */
+  allowedTransitions: OrderStatus[]
+}
+
+/** Bộ lọc trên URL; chuỗi rỗng là không lọc. `from`, `to` là ngày giờ Việt Nam, có cả `to`. */
+export interface AdminOrderFilters {
+  status: string
+  from: string
+  to: string
+  q: string
+  page: number
+}
+
+export const ADMIN_ORDERS_PER_PAGE = 20
+
+export function fetchAdminOrders(
+  { page, ...filters }: AdminOrderFilters,
+  signal?: AbortSignal,
+): Promise<Paged<AdminOrderSummary>> {
+  const params = new URLSearchParams({ page: String(page), limit: String(ADMIN_ORDERS_PER_PAGE) })
+  for (const [key, value] of Object.entries(filters)) if (value !== '') params.set(key, value)
+  return apiRequest(`/admin/orders?${params}`, signal ? { signal } : {})
+}

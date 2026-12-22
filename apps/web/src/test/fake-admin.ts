@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { AdminOrderDetail } from '../features/admin/admin-orders-api.ts'
 import type {
   AdminColorway,
   AdminProduct,
@@ -6,6 +7,7 @@ import type {
   ColorwayInput,
   ProductInput,
 } from '../features/admin/admin-products-api.ts'
+import { adminOrderRoute } from './fake-admin-orders.ts'
 import { changeStock, inventoryRoute } from './fake-inventory.ts'
 import { json, problem, type Request } from './fake-store.ts'
 import { CATEGORY_TREE, SPORTS } from './mock-api.ts'
@@ -204,8 +206,14 @@ function readRequest(input: unknown, init: RequestInit | undefined): Request {
 }
 
 /** Server giả của trang quản trị, đăng nhập sẵn bằng nhân viên; dữ liệu nằm trong bộ nhớ. */
-export function fakeAdmin({ products = [] as AdminProduct[] } = {}) {
-  const state = { products: new Map(products.map((p) => [p.id, p])) }
+export function fakeAdmin({
+  products = [] as AdminProduct[],
+  orders = [] as AdminOrderDetail[],
+} = {}) {
+  const state = {
+    products: new Map(products.map((p) => [p.id, p])),
+    orders: new Map(orders.map((o) => [o.code, o])),
+  }
   const requests: Request[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const request = readRequest(input, init)
@@ -218,6 +226,7 @@ export function fakeAdmin({ products = [] as AdminProduct[] } = {}) {
       productRoute(state.products, request, url) ??
       colorwayRoute(state.products, request) ??
       inventoryRoute(state.products, request, url) ??
+      adminOrderRoute(state.orders, request, url) ??
       problem(404, 'NOT_FOUND')
     )
   })
