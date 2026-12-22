@@ -1,0 +1,133 @@
+# 07. Test plan
+
+| Trạng thái | Cập nhật | Bài học |
+|---|---|---|
+| Đã duyệt | 2026-12-22 | G5.01 → G5.06 |
+
+## 1. Mục tiêu
+
+Chứng minh bằng test tự động rằng các **rào chắn** trong PRD luôn đúng: không bán quá tồn kho, không tạo đơn trùng, huỷ đơn thì trả hàng về kho. Mọi thứ khác phục vụ mục tiêu đó.
+
+## 2. Kim tự tháp kiểm thử
+
+| Tầng | Kiểm cái gì | Công cụ | Database | Chạy khi | Tỉ lệ |
+|---|---|---|---|---|---|
+| **Unit** | `models/` (Money, pricing, máy trạng thái, mã đơn), service có logic rẽ nhánh | Vitest | Không | Mỗi lần lưu file, mỗi PR | ~70% |
+| **Integration** | Route → controller → service → PostgreSQL thật: transaction, ràng buộc, đồng thời, phân quyền | Vitest + Supertest + Testcontainers (PostgreSQL 17) | Container riêng cho mỗi lần chạy | Mỗi PR (CI) | ~25% |
+| **E2E** | 3 hành trình chính trên trình duyệt thật | Playwright | Môi trường chạy bằng Docker Compose | Trước khi gộp vào `main` từ M4, hằng đêm | ~5% |
+| **Load** | NFR-01, đợt drop (M8) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
+
+Component React có logic (bộ lọc, chọn size) được test bằng Vitest + Testing Library. Không viết snapshot test cho giao diện.
+
+## 3. Quy ước
+
+- File: `*.test.ts` (unit), `*.int.test.ts` (integration), `e2e/*.spec.ts`.
+- Mẫu **AAA** (Arrange, Act, Assert); một hành vi một test.
+- **Tên test ghi ID yêu cầu**: `it('FR-ORD-02: rolls back every line when one SKU is short')`. Ma trận truy vết (mục 6) được sinh bằng script grep các ID này.
+- Integration test **không mock database**. Mỗi file test làm sạch dữ liệu bằng `TRUNCATE … CASCADE` trong `beforeEach`.
+- Dữ liệu test tạo bằng factory (`makeProduct()`, `makeSku({ stock: 1 })`), không phụ thuộc seed.
+- Không dùng `sleep`. Thời gian được tiêm vào qua tham số `now` hoặc `vi.useFakeTimers()`.
+
+## 4. Test case then chốt
+
+### 4.1. Đặt hàng và tồn kho
+
+| ID | Kịch bản (Given / When / Then) | Yêu cầu |
+|---|---|---|
+| TC-ORD-01 | Giỏ có 2 SKU đủ hàng / đặt hàng / 201, tồn kho mỗi SKU giảm đúng số lượng, giỏ rỗng, có 1 dòng lịch sử `→ PENDING` | FR-ORD-01, 02, 05, 11 |
+| TC-ORD-02 | SKU A đủ hàng, SKU B còn 1 mà đặt 2 / đặt hàng / 409 `OUT_OF_STOCK` chỉ ra B; tồn kho A **không đổi**; không có đơn | FR-ORD-02, BR-05 |
+| TC-ORD-03 | Giá đổi sau khi khách xem giỏ / đặt hàng với `expectedTotal` cũ / 409 `PRICE_CHANGED` kèm tổng mới; không trừ kho | FR-ORD-03 |
+| TC-ORD-04 | **50 khách**, mỗi người có SKU X (còn 1) trong giỏ / cùng đặt hàng song song (`Promise.all`) / đúng 1 đơn 201, 49 lỗi 409, `stock = 0`. Lặp 20 lần | **NFR-02** |
+| TC-ORD-05 | Khách 1 đặt [A, B], khách 2 đặt [B, A] song song, mỗi SKU đủ hàng cho cả hai / cả hai thành công, không deadlock, tồn kho đúng | ADR-0005 |
+| TC-ORD-06 | Cùng `Idempotency-Key` gửi 10 lần song song / đúng 1 đơn; mọi phản hồi trả cùng `code` | **NFR-03**, FR-ORD-04 |
+| TC-ORD-07 | Cùng key, body khác / 409 `IDEMPOTENCY_KEY_REUSED` | FR-ORD-04 |
+| TC-ORD-08 | Thiếu header `Idempotency-Key` / 400 | FR-ORD-04 |
+| TC-ORD-09 | Tạm tính 1.999.999₫ → phí ship 30.000₫; tạm tính 2.000.000₫ → 0₫ | BR-07 |
+| TC-ORD-10 | Sửa giá sản phẩm sau khi đặt / xem đơn cũ / vẫn hiện giá lúc đặt | BR-11 |
+
+### 4.2. Trạng thái đơn
+
+| ID | Kịch bản | Yêu cầu |
+|---|---|---|
+| TC-ST-01 | Unit test **toàn bộ bảng chuyển trạng thái** (5 × 5 ô × 2 vai trò), dạng `it.each` | SRS 3.1 |
+| TC-ST-02 | Khách huỷ đơn `PENDING` / tồn kho được trả đủ, `CANCELLED`, có lịch sử | FR-ORD-10, BR-09 |
+| TC-ST-03 | Khách huỷ đơn `CONFIRMED` / 409 `INVALID_TRANSITION`; tồn kho không đổi | BR-08 |
+| TC-ST-04 | Hai nhân viên cùng chuyển `PENDING → CONFIRMED` / 1 thành công, 1 lỗi 409; chỉ 1 dòng lịch sử | FR-ADM-07 |
+| TC-ST-05 | Huỷ từ `CONFIRMED` mà không có lý do / 400 | FR-ADM-06 |
+| TC-ST-06 | `SHIPPING → DELIVERED` / `paymentStatus = PAID` | BR-12 |
+
+### 4.3. Bảo mật và phân quyền
+
+| ID | Kịch bản | Yêu cầu |
+|---|---|---|
+| TC-SEC-01 | Khách A gọi `GET /orders/{mã đơn của B}` / 404 | FR-ORD-09 |
+| TC-SEC-02 | Khách gọi mọi route `/admin/*` / 403 (test lặp qua toàn bộ router) | FR-ADM |
+| TC-SEC-03 | Đăng ký kèm `"role":"ADMIN"` / 400 (trường lạ) hoặc tạo `CUSTOMER` | FR-AUTH-07 |
+| TC-SEC-04 | Dùng lại refresh token đã xoay / 401 `TOKEN_REUSED`; token mới nhất của cùng family cũng bị thu hồi | FR-AUTH-04 |
+| TC-SEC-05 | Đăng nhập sai lần thứ 6 trong 15 phút / 429 | NFR-05 |
+| TC-SEC-06 | Log của request đăng nhập không chứa mật khẩu và token | NFR-04 |
+
+### 4.4. Danh mục
+
+| ID | Kịch bản | Yêu cầu |
+|---|---|---|
+| TC-CAT-01 | Lọc `size=42`, phối màu P có size 42 nhưng `stock = 0` / P **không** có trong kết quả | FR-CAT-04 |
+| TC-CAT-02 | `color=BLACK,WHITE&gender=MEN` / kết quả là (đen HOẶC trắng) VÀ nam | FR-CAT-03 |
+| TC-CAT-03 | Lọc giá theo giá sale, không theo giá gốc | FR-CAT-03, BR-02 |
+| TC-CAT-04 | Tìm "giay chay" khớp "Giày chạy" | FR-CAT-06 |
+| TC-CAT-05 | Phản hồi chi tiết không chứa trường `stock` | FR-CAT-08 |
+| TC-CAT-06 | Mở danh mục cha "Giày" / có cả sản phẩm của danh mục con | FR-CAT-02 |
+
+### 4.5. E2E (Playwright)
+
+1. **Mua hàng:** trang chủ → lọc giày chạy nam size 42 → chọn phối màu → thêm vào giỏ → đăng nhập → đặt hàng → thấy mã đơn → đơn có trong "Đơn của tôi".
+2. **Xử lý đơn:** nhân viên đăng nhập → thấy đơn mới → xác nhận → đang giao → đã giao.
+3. **Huỷ đơn:** khách huỷ đơn `PENDING` → trang chi tiết sản phẩm hiện lại size đó còn hàng.
+
+## 5. Ngưỡng chất lượng (chạy trên CI, chặn gộp PR)
+
+| Kiểm tra | Ngưỡng |
+|---|---|
+| Typecheck (`tsc`), lint (`oxlint`) | 0 lỗi |
+| Unit + integration | 100% đạt; **không có test bị `skip`** khi chưa có issue đi kèm |
+| Coverage `services/`, `models/` | ≥ 80% dòng và nhánh (NFR-08) |
+| Quy tắc phụ thuộc giữa các tầng (`dependency-cruiser`) | 0 vi phạm |
+| `pnpm audit --audit-level high` | 0 lỗ hổng |
+| *(Từ M5)* Mutation testing (Stryker) trên `models/` | Điểm ≥ 70%, chạy hằng tuần, không chặn PR |
+
+## 6. Ma trận truy vết
+
+Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không có test thì mốc đó chưa xong.
+
+| Yêu cầu | Test | Trạng thái |
+|---|---|---|
+| FR-CAT-02 | TC-CAT-06 | Chưa viết |
+| FR-CAT-03 | TC-CAT-02, 03 | Chưa viết |
+| FR-CAT-04 | TC-CAT-01 | Chưa viết |
+| FR-CAT-06 | TC-CAT-04 | Chưa viết |
+| FR-CAT-08 | TC-CAT-05 | Chưa viết |
+| FR-AUTH-04 | TC-SEC-04 | Chưa viết |
+| FR-AUTH-07 | TC-SEC-03 | Chưa viết |
+| FR-ORD-02 | TC-ORD-01, 02 | Chưa viết |
+| FR-ORD-03 | TC-ORD-03 | Chưa viết |
+| FR-ORD-04 | TC-ORD-06, 07, 08 | Chưa viết |
+| FR-ORD-09 | TC-SEC-01 | Chưa viết |
+| FR-ORD-10 | TC-ST-02 | Chưa viết |
+| FR-ADM-07 | TC-ST-04 | Chưa viết |
+| BR-05 | TC-ORD-02 | Chưa viết |
+| BR-07 | TC-ORD-09 | Chưa viết |
+| BR-08, BR-09 | TC-ST-02, 03 | Chưa viết |
+| NFR-02 | TC-ORD-04, 05 | Chưa viết |
+| NFR-03 | TC-ORD-06 | Chưa viết |
+| NFR-05 | TC-SEC-05 | Chưa viết |
+
+Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong tên test nào.
+
+## 7. Definition of Done (cho mỗi story)
+
+- [ ] Mọi acceptance criteria của story có test tự động, tên test ghi ID yêu cầu
+- [ ] CI xanh (mục 5)
+- [ ] Đã tự review theo checklist ở [10. Đóng góp](10-contributing.md#5-checklist-review); nếu đụng bảo mật thì theo cả checklist ở [06](06-security.md#7-checklist-cho-mỗi-pr)
+- [ ] Tài liệu liên quan đã cập nhật trong cùng PR (API, database, ADR nếu có quyết định mới)
+- [ ] Chạy thử trên máy: thao tác bằng tay đúng luồng của story ít nhất một lần
+- [ ] Gộp vào `main` bằng squash merge, commit theo Conventional Commits

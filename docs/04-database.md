@@ -1,0 +1,254 @@
+# 04. Database
+
+| Trạng thái | Cập nhật | Quyết định liên quan |
+|---|---|---|
+| Đã duyệt | 2026-12-22 | [ADR-0003](adr/0003-product-colorway-sku.md), [ADR-0004](adr/0004-tien-la-so-nguyen-vnd.md), [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md) |
+
+PostgreSQL 17. Schema được định nghĩa trong `apps/api/prisma/schema.prisma`; tài liệu này là bản mô tả cho người đọc. **Khi hai bên lệch nhau thì `schema.prisma` đúng**, và phải sửa tài liệu trong cùng PR.
+
+## 1. ERD
+
+```mermaid
+erDiagram
+    categories ||--o{ categories : "cha - con"
+    categories ||--o{ products : chứa
+    products ||--o{ product_sports : ""
+    sports ||--o{ product_sports : ""
+    products ||--|{ colorways : "có"
+    colorways ||--|{ product_images : "có"
+    colorways ||--|{ skus : "có"
+
+    users ||--o{ addresses : "có"
+    users ||--o{ refresh_tokens : "có"
+    users ||--o| carts : "có"
+    carts ||--o{ cart_items : "chứa"
+    skus ||--o{ cart_items : ""
+
+    users ||--o{ orders : "đặt"
+    orders ||--|{ order_items : "gồm"
+    skus ||--o{ order_items : ""
+    orders ||--|{ order_status_history : "ghi"
+
+    products {
+        uuid id PK
+        uuid category_id FK
+        text name
+        text slug UK
+        text description
+        gender gender
+        jsonb attributes
+        bool is_active
+    }
+    colorways {
+        uuid id PK
+        uuid product_id FK
+        text style_code UK
+        text name
+        color_family[] colors
+        int price
+        int sale_price
+        timestamptz released_at
+        bool is_active
+    }
+    skus {
+        uuid id PK
+        uuid colorway_id FK
+        text size
+        int size_order
+        int stock
+        int version
+    }
+    orders {
+        uuid id PK
+        text code UK
+        uuid user_id FK
+        order_status status
+        int subtotal
+        int shipping_fee
+        int total
+        text idempotency_key
+    }
+    order_items {
+        uuid id PK
+        uuid order_id FK
+        uuid sku_id FK
+        text product_name
+        int unit_price
+        int quantity
+    }
+```
+
+## 2. Kiểu liệt kê (enum)
+
+| Enum | Giá trị |
+|---|---|
+| `gender` | `MEN`, `WOMEN`, `KIDS`, `UNISEX` |
+| `role` | `CUSTOMER`, `ADMIN` |
+| `color_family` | `BLACK`, `WHITE`, `GREY`, `RED`, `BLUE`, `GREEN`, `YELLOW`, `ORANGE`, `PINK`, `PURPLE`, `BROWN`, `MULTI` |
+| `order_status` | `PENDING`, `CONFIRMED`, `SHIPPING`, `DELIVERED`, `CANCELLED` |
+| `payment_method` | `COD` (thêm `ONLINE` ở M6) |
+| `payment_status` | `UNPAID`, `PAID` (thêm `REFUNDED` ở bản 2) |
+
+## 3. Bảng
+
+Quy ước chung: khoá chính `id uuid` (sinh bằng UUIDv7 để sắp xếp được theo thời gian); mọi bảng có `created_at`, `updated_at` kiểu `timestamptz`; tên bảng và cột dạng `snake_case` (Prisma map sang `camelCase` bằng `@map`).
+
+### 3.1. Danh mục
+
+**`categories`**: cây danh mục, tối đa 3 tầng (Giày › Chạy bộ).
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| `parent_id` | uuid | FK → categories, NULL = gốc | |
+| `name` | text | NOT NULL | "Chạy bộ" |
+| `slug` | text | UNIQUE | `giay-chay-bo` |
+| `position` | int | default 0 | Thứ tự trong menu |
+
+**`sports`**: `name`, `slug` UNIQUE, `position`. **`product_sports`**: `(product_id, sport_id)` là khoá chính.
+
+**`products`**
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| `category_id` | uuid | FK, NOT NULL | Phải là nút lá |
+| `name` | text | NOT NULL | "Stride Pace Runner 2" |
+| `slug` | text | UNIQUE | |
+| `description` | text | | |
+| `gender` | gender | NOT NULL | |
+| `attributes` | jsonb | default `{}` | Thuộc tính theo loại, ví dụ `{"shoeHeight":"LOW"}`. Chỉ dùng cho hiển thị và lọc phụ |
+| `is_active` | bool | default true | BR-13 |
+
+**`colorways`**: một phối màu, đơn vị hiển thị trên trang danh sách.
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| `product_id` | uuid | FK, NOT NULL | |
+| `style_code` | text | UNIQUE | `SR2-001`; dùng trong URL `/p/{slug}/{styleCode}` |
+| `name` | text | NOT NULL | "Đen/Trắng" |
+| `colors` | color_family[] | NOT NULL, ≥ 1 phần tử | Để lọc theo màu |
+| `price` | int | `CHECK (price > 0)` | VND |
+| `sale_price` | int | `CHECK (sale_price IS NULL OR (sale_price > 0 AND sale_price < price))` | BR-02 |
+| `released_at` | timestamptz | NOT NULL | Nhãn "Mới", sắp xếp "mới nhất" |
+| `featured_rank` | int | NULL | Sắp xếp "nổi bật"; NULL xếp cuối |
+| `is_active` | bool | default true | |
+| `position` | int | | Thứ tự phối màu trong trang chi tiết |
+
+**`product_images`**: `colorway_id` FK, `url`, `alt` NOT NULL (WCAG), `position`.
+
+**`skus`**
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| `colorway_id` | uuid | FK, NOT NULL | |
+| `size` | text | NOT NULL; UNIQUE `(colorway_id, size)` | `"42"`, `"42.5"`, `"M"`, `"ONE_SIZE"` |
+| `size_order` | int | NOT NULL | Để sắp xếp: "S" < "M" < "L"; "40" < "40.5" |
+| `stock` | int | `CHECK (stock >= 0)` | **BR-03 được database bảo vệ**, không chỉ code |
+| `version` | int | default 0 | Tăng mỗi lần `stock` đổi (ADR-0005) |
+
+Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ kiện `ONE_SIZE`. Bảng quy đổi size là nội dung tĩnh của web.
+
+### 3.2. Người dùng
+
+**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `phone` NULL, `role` default `CUSTOMER`.
+
+**`refresh_tokens`**
+
+| Cột | Ghi chú |
+|---|---|
+| `user_id` | FK |
+| `token_hash` | UNIQUE. SHA-256 của token; **không lưu token gốc** |
+| `family_id` | uuid. Các token sinh ra từ cùng một lần đăng nhập; phát hiện dùng lại thì thu hồi cả family (FR-AUTH-04) |
+| `expires_at`, `revoked_at`, `replaced_by_id` | |
+| `user_agent`, `ip` | Để người dùng xem phiên đăng nhập (sau) |
+
+**`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index.
+
+### 3.3. Giỏ hàng
+
+**`carts`**: `user_id` UNIQUE. **`cart_items`**: khoá chính `(cart_id, sku_id)`, `quantity` `CHECK (quantity BETWEEN 1 AND 5)`. Không lưu giá: giá luôn tính lại (FR-CART-04).
+
+### 3.4. Đơn hàng
+
+**`orders`**
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| `code` | text UNIQUE | `STR-261222-7KQ2MX` (FR-ORD-06) |
+| `user_id` | uuid FK | |
+| `status` | order_status | default `PENDING` |
+| `payment_method`, `payment_status` | enum | |
+| `subtotal`, `shipping_fee`, `total` | int | `CHECK (total = subtotal + shipping_fee)` |
+| `ship_recipient_name`, `ship_phone`, `ship_province`, `ship_district`, `ship_ward`, `ship_street` | text | **Bản chụp** địa chỉ (BR-11) |
+| `note` | text | ≤ 500 ký tự |
+| `idempotency_key` | text | UNIQUE `(user_id, idempotency_key)` (FR-ORD-04) |
+| `request_hash` | text | SHA-256 của body; khác thì trả `IDEMPOTENCY_KEY_REUSED` |
+| `version` | int | Chống hai nhân viên cùng chuyển trạng thái (FR-ADM-07) |
+| `cancelled_at`, `cancel_reason` | | |
+
+**`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total` `CHECK (line_total = unit_price * quantity)`.
+
+**`order_status_history`**: `order_id`, `from_status` NULL, `to_status`, `changed_by_user_id`, `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá.
+
+## 4. Index
+
+Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng khi cần" (bài G4.05).
+
+| Bảng | Index | Phục vụ |
+|---|---|---|
+| `colorways` | `(product_id)` | Trang chi tiết |
+| `colorways` | `(is_active, released_at DESC)` | Danh sách sắp theo mới nhất |
+| `colorways` | GIN `(colors)` | Lọc theo màu (`colors && $1`) |
+| `products` | `(category_id, gender) WHERE is_active` | Lọc theo danh mục và giới tính |
+| `skus` | `(colorway_id)` | Trang chi tiết, tính "hết hàng" |
+| `skus` | `(size, colorway_id) WHERE stock > 0` | FR-CAT-04: lọc size còn hàng |
+| `orders` | `(user_id, created_at DESC)` | Lịch sử đơn của khách |
+| `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
+| `refresh_tokens` | `(user_id) WHERE revoked_at IS NULL` | Thu hồi mọi phiên |
+| *(M7)* `products` | GIN trigram `unaccent(lower(name))` | Tìm kiếm, nếu `ILIKE` không đạt NFR-01 (Q4) |
+
+Trước khi gộp PR thêm truy vấn mới vào luồng nóng, chạy `EXPLAIN ANALYZE` với dữ liệu seed lớn và dán kết quả vào PR.
+
+## 5. Truy vấn then chốt
+
+**Trừ kho khi đặt hàng** (FR-ORD-02). Mỗi SKU một câu, theo thứ tự `id` tăng dần, trong một transaction:
+
+```sql
+UPDATE skus
+SET    stock = stock - $qty, version = version + 1, updated_at = now()
+WHERE  id = $skuId AND stock >= $qty;
+-- 0 dòng bị ảnh hưởng ⇒ không đủ hàng ⇒ ROLLBACK cả đơn
+```
+
+**Nhân viên chỉnh tồn kho** (FR-ADM-03), khoá lạc quan (optimistic locking):
+
+```sql
+UPDATE skus
+SET    stock = $newStock, version = version + 1, updated_at = now()
+WHERE  id = $skuId AND version = $expectedVersion;
+-- 0 dòng ⇒ VERSION_CONFLICT
+```
+
+**Chuyển trạng thái đơn** (FR-ADM-06, 07):
+
+```sql
+UPDATE orders
+SET    status = $to, version = version + 1, updated_at = now()
+WHERE  id = $id AND status = $from;
+```
+
+Prisma: dùng `updateMany` với điều kiện trong `where` rồi kiểm tra `count`, hoặc `$executeRaw` cho câu có `stock >= $qty`.
+
+## 6. Migration
+
+- Dùng `prisma migrate`. Mỗi thay đổi schema là một migration trong `prisma/migrations/`, **được commit**, và không sửa migration đã gộp vào `main`.
+- `pnpm db:migrate` (dev: tạo và chạy migration) · `prisma migrate deploy` (CI, staging: chỉ chạy).
+- Ràng buộc Prisma không biểu diễn được (CHECK, partial index, GIN, citext) viết bằng SQL trong file migration, kèm comment trỏ về tài liệu này.
+- Thay đổi phá vỡ tương thích (đổi tên hoặc xoá cột) làm theo kiểu **expand → migrate → contract**, qua ít nhất 2 lần deploy (bài G4.08).
+
+## 7. Dữ liệu mẫu (seed)
+
+`pnpm db:seed` tạo dữ liệu **cố định** (không ngẫu nhiên, để chạy lại cho ra cùng kết quả):
+- Cây danh mục: Giày (Lifestyle, Chạy bộ, Bóng đá, Bóng rổ, Tập luyện) · Quần áo (Áo, Quần short, Quần dài & legging, Áo khoác, Hoodie) · Phụ kiện (Balo & túi, Tất, Mũ).
+- 6 môn thể thao. Khoảng 50 sản phẩm, 150 phối màu, đủ size; có hàng sale, hàng hết size, hàng mới.
+- Tài khoản `admin@stride.local` và `customer@stride.local` (mật khẩu chỉ dùng ở máy dev, ghi trong `.env.example`).
+- Tuỳ chọn `SEED_SCALE=large` sinh 2.000 phối màu / 25.000 SKU để đo NFR-01.

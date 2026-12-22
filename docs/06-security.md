@@ -1,0 +1,82 @@
+# 06. Bảo mật
+
+| Trạng thái | Cập nhật | Bài học |
+|---|---|---|
+| Đã duyệt | 2026-12-22 | G8.01 → G8.06 |
+
+## 1. Tài sản cần bảo vệ
+
+| Tài sản | Vì sao quan trọng |
+|---|---|
+| Tài khoản khách (email, mật khẩu, địa chỉ, số điện thoại) | Dữ liệu cá nhân. Lộ ra là mất uy tín và vi phạm Nghị định 13/2023 về bảo vệ dữ liệu cá nhân |
+| Tài khoản `ADMIN` | Sửa giá, tồn kho, huỷ đơn của mọi khách |
+| Tồn kho và giá | Bị sửa trái phép thì bán lỗ hoặc bán quá số hàng |
+| Đơn hàng | Lộ địa chỉ, lịch sử mua của khách |
+
+## 2. Mô hình đe doạ (STRIDE)
+
+Phạm vi: trình duyệt ↔ API ↔ PostgreSQL ([03. Kiến trúc](03-architecture.md#2-mức-2-container)). Ranh giới tin cậy: **mọi thứ đến từ trình duyệt đều không đáng tin**, kể cả giá, tổng tiền, vai trò.
+
+| Loại | Đe doạ cụ thể | Biện pháp | Trạng thái |
+|---|---|---|---|
+| **S**poofing (giả danh) | Dò mật khẩu (brute force, credential stuffing) | Rate limit đăng nhập (NFR-05); cùng một thông báo lỗi (FR-AUTH-03) | M2 |
+| | Đánh cắp refresh token | Cookie `httpOnly`, `Secure`, `SameSite=Strict`; xoay vòng và phát hiện dùng lại (FR-AUTH-04) | M2 |
+| **T**ampering (sửa dữ liệu) | Client gửi giá thấp hơn | Server **không nhận giá từ client**; chỉ nhận `expectedTotal` để so sánh (BR-06) | M3 |
+| | Đổi `skuId` hoặc số lượng âm | Zod: số nguyên 1–5; `CHECK` ở database | M3 |
+| **R**epudiation (chối bỏ) | Nhân viên huỷ đơn rồi chối | `order_status_history` lưu ai đổi, lúc nào, lý do; chỉ thêm, không sửa (FR-ORD-11) | M4 |
+| **I**nformation disclosure (lộ thông tin) | Xem đơn của người khác bằng cách đoán mã (IDOR) | Mã đơn ngẫu nhiên; mọi truy vấn lọc theo `user_id`; trả 404 (FR-ORD-09) | M3 |
+| | Lộ tồn kho chính xác cho đối thủ | Chỉ trả trạng thái kho (FR-CAT-08) | M1 |
+| | Lộ stack trace, câu SQL | `errorHandler` chỉ trả `INTERNAL_ERROR` kèm `requestId` | M1 |
+| | Dò xem email đã đăng ký chưa | Chấp nhận rủi ro ở bản 1: đăng ký trả `EMAIL_TAKEN` để dễ dùng. Xem lại nếu bị lạm dụng | Chấp nhận |
+| **D**enial of service (từ chối dịch vụ) | Spam API danh sách với `limit` lớn | `limit ≤ 48`; giới hạn độ dài `q`; rate limit chung theo IP | M2 |
+| | Body JSON khổng lồ | `express.json({ limit: '100kb' })` | M1 |
+| **E**levation of privilege (leo quyền) | Gửi `"role": "ADMIN"` khi đăng ký | Zod `strict()`, bỏ trường lạ; role luôn là `CUSTOMER` (FR-AUTH-07) | M2 |
+| | Gọi API `/admin` bằng tài khoản khách | `requireRole('ADMIN')` ở **router `/admin`**, không gắn từng route lẻ | M4 |
+
+## 3. Xác thực
+
+Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
+
+| Thành phần | Quyết định |
+|---|---|
+| Mật khẩu | argon2id (`@node-rs/argon2`), tham số theo khuyến nghị OWASP (m = 19 MiB, t = 2, p = 1); 8–72 ký tự; chặn 1.000 mật khẩu phổ biến nhất |
+| Access token | JWT HS256, hạn 15 phút, chứa `sub` (userId), `role`; **chỉ giữ trong bộ nhớ** ở web (không dùng `localStorage`) |
+| Refresh token | Chuỗi ngẫu nhiên 256 bit; DB lưu SHA-256; cookie `stride_rt`, `httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, hạn 7 ngày |
+| Xoay vòng | Mỗi lần refresh: thu hồi token cũ, cấp token mới cùng `family_id`. Token đã thu hồi mà bị dùng lại → thu hồi cả family, trả `TOKEN_REUSED` |
+| CSRF | API chỉ đọc access token từ header (cookie không tự gửi được header) → miễn nhiễm CSRF. Endpoint dùng cookie (`/auth/refresh`, `/auth/logout`) được bảo vệ bằng `SameSite=Strict` và kiểm tra header `Origin` |
+
+## 4. Phân quyền
+
+- **RBAC** hai vai trò: `CUSTOMER`, `ADMIN` (sau: `STAFF` chỉ xử lý đơn, không sửa giá).
+- **Kiểm tra sở hữu** trong service: `where: { code, userId }`, không phải "tìm theo code rồi so `userId` trong controller". Như vậy không thể quên kiểm tra ở một nhánh nào đó.
+- Web ẩn menu `/admin` với khách chỉ để **trải nghiệm** dễ chịu hơn. Quyền thật luôn được kiểm tra ở API.
+
+## 5. Đối chiếu OWASP Top 10 (2021)
+
+| # | Rủi ro | Ở Stride | Biện pháp chính |
+|---|---|---|---|
+| A01 | Broken Access Control | IDOR đơn hàng, `/admin` | Mục 4; test "khách A xem đơn khách B → 404" |
+| A02 | Cryptographic Failures | Mật khẩu, token | argon2id; HTTPS bắt buộc từ staging (HSTS) |
+| A03 | Injection | Tìm kiếm, bộ lọc | Prisma tham số hoá; `$queryRaw` chỉ dùng dạng tagged template, **cấm** `$queryRawUnsafe` (lint rule) |
+| A04 | Insecure Design | Giá từ client, bán quá tồn kho | BR-06; ADR-0005 |
+| A05 | Security Misconfiguration | Header, CORS, thông báo lỗi | `helmet`; cùng origin nên không bật CORS; `NODE_ENV=production` tắt lỗi chi tiết |
+| A06 | Vulnerable Components | Thư viện npm | `pnpm audit` trên CI (chặn mức high); Dependabot; khoá phiên bản bằng `pnpm-lock.yaml` |
+| A07 | Identification & Authentication Failures | Đăng nhập | Mục 3; rate limit |
+| A08 | Software & Data Integrity Failures | Pipeline CI | GitHub Actions pin theo SHA; `pnpm install --frozen-lockfile` |
+| A09 | Logging & Monitoring Failures | Không biết bị tấn công | Log đăng nhập thất bại, `TOKEN_REUSED`, `403` kèm `userId`, `ip`; **không** log mật khẩu, token, header `Authorization`, cookie (pino `redact`) |
+| A10 | SSRF | URL ảnh do admin nhập | Server không tải URL ảnh; chỉ lưu và trả về. Kiểm tra URL phải là `https://` |
+
+## 6. Secret và cấu hình
+
+- Secret (`JWT_SECRET`, `DATABASE_URL`) chỉ nằm trong biến môi trường. `.env` có trong `.gitignore`; `.env.example` chỉ chứa giá trị cho máy dev.
+- `config.ts` từ chối khởi động nếu `JWT_SECRET` ngắn hơn 32 byte, hoặc vẫn là giá trị mẫu khi `NODE_ENV=production`.
+- CI bật GitHub secret scanning và push protection.
+- Xoay vòng `JWT_SECRET`: hỗ trợ hai khoá (`kid`) trong một khoảng chuyển tiếp (làm ở M7).
+
+## 7. Checklist cho mỗi PR
+
+- [ ] Endpoint mới có Zod schema cho mọi đầu vào, và dùng `.strict()`
+- [ ] Endpoint mới đã chọn đúng mức 🔓 / 🔑 / 🛡️; có test cho trường hợp không đủ quyền
+- [ ] Truy vấn dữ liệu của người dùng có lọc theo `userId`
+- [ ] Không log dữ liệu nhạy cảm
+- [ ] Không có secret trong diff

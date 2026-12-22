@@ -1,0 +1,191 @@
+# 03. Kiến trúc
+
+| Trạng thái | Cập nhật | Quyết định liên quan |
+|---|---|---|
+| Đã duyệt | 2026-12-22 | [ADR-0001](adr/0001-technology-stack.md), [ADR-0002](adr/0002-mvc-service.md), [ADR-0006](adr/0006-monorepo-pnpm.md) |
+
+Tài liệu này mô tả hệ thống **gồm những phần nào và chúng nói chuyện với nhau thế nào**, theo mô hình C4 (bài G3.06). Lý do của từng lựa chọn nằm trong ADR.
+
+## 1. Mức 1: ngữ cảnh hệ thống
+
+```mermaid
+flowchart LR
+    customer["👤 Khách hàng<br/>Duyệt, mua hàng"]
+    admin["👤 Nhân viên<br/>Quản lý hàng, xử lý đơn"]
+    stride["🟦 Stride<br/>Website bán đồ thể thao"]
+    email["⬜ Dịch vụ email<br/>(M6)"]
+    pay["⬜ Cổng thanh toán giả lập<br/>(M6)"]
+
+    customer -- HTTPS --> stride
+    admin -- HTTPS --> stride
+    stride -. gửi email xác nhận .-> email
+    stride -. tạo giao dịch / nhận webhook .-> pay
+```
+
+Bản 1 không phụ thuộc hệ thống bên ngoài nào. Đường chấm là phần làm ở mốc sau.
+
+## 2. Mức 2: container
+
+```mermaid
+flowchart LR
+    browser["Trình duyệt"]
+    subgraph stride [Stride]
+        web["<b>Web app</b><br/>React + Vite (SPA)<br/>Trang khách + /admin"]
+        api["<b>API</b><br/>Node.js + Express 5<br/>REST JSON /api/v1"]
+        db[("<b>PostgreSQL 17</b><br/>Sản phẩm, tồn kho,<br/>giỏ, đơn, người dùng")]
+    end
+    browser -- tải HTML/JS/CSS --> web
+    browser -- "fetch JSON (access token)<br/>cookie refresh token" --> api
+    api -- "Prisma (SQL)" --> db
+```
+
+| Container | Công nghệ | Trách nhiệm | Không làm |
+|---|---|---|---|
+| Web app | React 19, Vite, React Router, TanStack Query, Tailwind | Hiển thị, điều hướng, giữ trạng thái giao diện, cache dữ liệu đọc | Tính giá, kiểm tra quyền (chỉ ẩn nút cho dễ dùng) |
+| API | Express 5, TypeScript, Zod, Prisma, pino | Mọi luật nghiệp vụ, xác thực, phân quyền, transaction | Render HTML |
+| PostgreSQL | PostgreSQL 17 | Nguồn sự thật duy nhất; ràng buộc toàn vẹn (`CHECK stock >= 0`, unique) | |
+
+**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M5):** API phục vụ luôn file tĩnh của web, hoặc đặt cả hai sau một reverse proxy cùng domain ([08. Vận hành](08-operations.md)).
+
+## 3. Mức 3: thành phần bên trong API (MVC + Service)
+
+```mermaid
+flowchart TB
+    req(["HTTP request"]) --> mw1
+    subgraph express [Express app]
+        mw1["Middleware chung<br/>requestId · pino-http · helmet · json · cookie"]
+        routes["<b>routes/</b><br/>URL → middleware → controller"]
+        mw2["Middleware theo route<br/>authenticate · requireRole · validate(zod)"]
+        ctrl["<b>controllers/</b><br/>đọc req → gọi service → trả res"]
+        svc["<b>services/</b><br/>luật nghiệp vụ, transaction"]
+        models["<b>models/</b><br/>kiểu dữ liệu, máy trạng thái,<br/>Money, hàm thuần"]
+        err["errorHandler<br/>AppError → problem+json"]
+    end
+    prisma["Prisma Client"] --> db[("PostgreSQL")]
+    mw1 --> routes --> mw2 --> ctrl --> svc
+    svc --> models
+    svc --> prisma
+    ctrl -. lỗi .-> err
+    svc -. throw AppError .-> err
+```
+
+### 3.1. Quy tắc phụ thuộc
+
+Mũi tên chỉ được đi **một chiều**:
+
+```
+routes → middlewares, controllers → services → models
+                                       ↓
+                                  utils/prisma
+```
+
+| Tầng | Được import | Không được import | Lý do |
+|---|---|---|---|
+| `routes/` | controllers, middlewares, validators | services, prisma | Route chỉ là bảng nối dây |
+| `controllers/` | services, validators (kiểu), utils | **prisma**, `models` có side effect | Controller mỏng: không có luật nghiệp vụ |
+| `services/` | models, utils/prisma, services khác | **express** (`Request`, `Response`) | Nghiệp vụ không biết HTTP, nên test và tái dùng được |
+| `models/` | không import tầng nào khác | prisma, express | Hàm thuần, unit test không cần database |
+
+Quy tắc được kiểm tra tự động trên CI bằng `dependency-cruiser` (story INF-05).
+
+### 3.2. Cấu trúc thư mục
+
+```
+apps/api/
+├── prisma/
+│   ├── schema.prisma            Model dữ liệu (nguồn sinh migration)
+│   ├── migrations/
+│   └── seed.ts                  Dữ liệu mẫu: danh mục, ~50 sản phẩm
+├── src/
+│   ├── app.ts                   createApp(): lắp middleware và routes, không listen
+│   ├── server.ts                Đọc config, listen, tắt êm (graceful shutdown)
+│   ├── config.ts                Đọc và kiểm tra biến môi trường bằng Zod, fail-fast
+│   ├── routes/                  index.ts, product.routes.ts, cart.routes.ts, order.routes.ts, auth.routes.ts, admin/*.routes.ts
+│   ├── controllers/             product.controller.ts ...
+│   ├── services/                product.service.ts, cart.service.ts, order.service.ts, auth.service.ts, inventory.service.ts
+│   ├── models/                  money.ts, order-status.ts, pricing.ts, order-code.ts, types.ts
+│   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
+│   ├── middlewares/             authenticate.ts, require-role.ts, validate.ts, idempotency.ts, error-handler.ts, request-id.ts
+│   └── utils/                   app-error.ts, logger.ts, prisma.ts, async-handler.ts
+└── tests/
+    ├── unit/                    models/, services/ (database giả lập)
+    └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
+
+apps/web/src/
+├── main.tsx, router.tsx
+├── pages/                       View: HomePage, ProductListPage, ProductDetailPage, CartPage, CheckoutPage, OrdersPage, admin/*
+├── components/                  ProductCard, FilterSidebar, SizeGrid, ColorwayPicker, MegaMenu ...
+├── api/                         client.ts (fetch + tự refresh token), products.ts, cart.ts, orders.ts
+├── hooks/                       useAuth, useCart ...
+└── lib/                         formatVnd, ...
+```
+
+## 4. Luồng chính: đặt hàng
+
+Đây là luồng khó nhất và quan trọng nhất của hệ thống (NFR-02, NFR-03).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Trình duyệt
+    participant R as routes + middlewares
+    participant C as order.controller
+    participant S as order.service
+    participant DB as PostgreSQL
+
+    B->>R: POST /api/v1/orders<br/>Idempotency-Key: 7f3c…<br/>{ addressId, expectedTotal }
+    R->>R: authenticate → validate(body)
+    R->>C: req.user, req.body, key
+    C->>S: placeOrder(userId, input, key)
+    S->>DB: Tìm đơn theo (userId, key)
+    alt Đã có đơn với key này
+        DB-->>S: order
+        S-->>C: order (replay)
+        C-->>B: 200 OK + đơn cũ
+    else Chưa có
+        S->>DB: BEGIN
+        S->>DB: Đọc giỏ, SKU, giá hiện tại
+        S->>S: Tính tổng (models/pricing)<br/>so với expectedTotal
+        loop Mỗi SKU, theo thứ tự id tăng dần
+            S->>DB: UPDATE sku SET stock = stock - q, version = version + 1<br/>WHERE id = ? AND stock >= q
+            DB-->>S: số dòng bị ảnh hưởng (0 hoặc 1)
+        end
+        alt Có SKU trả về 0 dòng
+            S->>DB: ROLLBACK
+            S-->>C: throw AppError(OUT_OF_STOCK)
+            C-->>B: 409 problem+json
+        else Đủ hàng
+            S->>DB: INSERT order, order_items, status_history<br/>DELETE cart_items
+            S->>DB: COMMIT
+            S-->>C: order
+            C-->>B: 201 Created
+        end
+    end
+```
+
+Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md):
+- **Trừ kho có điều kiện** (`WHERE stock >= q`): database tự đảm bảo không âm, không cần đọc rồi mới ghi.
+- **Khoá theo thứ tự id tăng dần** để hai đơn cùng chứa SKU A và B không chờ nhau mãi (deadlock, bài G0.15).
+- **Idempotency key có unique constraint** `(user_id, idempotency_key)` trên bảng `orders`. Nếu hai yêu cầu cùng key chạy song song, yêu cầu thứ hai vi phạm unique, rollback, rồi đọc lại đơn đã tạo.
+
+## 5. Vấn đề xuyên suốt
+
+| Vấn đề | Cách làm | Chi tiết |
+|---|---|---|
+| Kiểm tra đầu vào | Zod schema cho `body`, `query`, `params` trong middleware `validate`; controller nhận dữ liệu đã đúng kiểu | [05. API](05-api.md) |
+| Lỗi | Service `throw new AppError(code, status, detail)`; `errorHandler` chuyển thành `application/problem+json`. Lỗi không lường trước → 500, log đầy đủ, không lộ stack | [05. API, mục 3](05-api.md#3-phản-hồi-lỗi) |
+| Xác thực | JWT access token ở header `Authorization: Bearer`; refresh token ở cookie `httpOnly` | [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md), [06. Bảo mật](06-security.md) |
+| Phân quyền | `requireRole('ADMIN')` ở route; kiểm tra quyền sở hữu (đơn của ai) trong service | [06. Bảo mật](06-security.md) |
+| Transaction | `prisma.$transaction(async (tx) => …)` **chỉ trong service**; service nhận `tx` khi cần gọi lồng | |
+| Log | pino JSON, mỗi request một `requestId` (lấy từ header `X-Request-Id` hoặc tự sinh), trả lại trong header phản hồi | [08. Vận hành](08-operations.md) |
+| Cấu hình | `config.ts` đọc `process.env` qua Zod; thiếu biến bắt buộc thì không khởi động | 12-Factor (bài G6.03) |
+| Thời gian | Lưu UTC (`timestamptz`); hiển thị theo `Asia/Ho_Chi_Minh` ở web | |
+
+## 6. Hướng phát triển đã tính trước
+
+| Khi nào | Thay đổi | Phần không phải sửa |
+|---|---|---|
+| Có trên ~10 nhóm tính năng | Xếp lại thư mục theo module (`modules/order/…`), vẫn MVC + Service | Toàn bộ service và model |
+| M6: email | Thêm hàng đợi (BullMQ + Redis); service đặt hàng ghi sự kiện vào bảng outbox | Luồng đặt hàng |
+| M7: listing chậm | Thêm index trigram, cache Redis cho cây danh mục và trang danh sách | Controller, API contract |
+| M8: drop | Hàng đợi vào cửa, rate limit theo người dùng | Trừ kho có điều kiện |

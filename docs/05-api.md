@@ -1,0 +1,163 @@
+# 05. API
+
+| Trạng thái | Cập nhật |
+|---|---|
+| Đã duyệt | 2026-12-22 |
+
+REST, JSON, tiền tố `/api/v1`. Từ M1, tài liệu chi tiết từng endpoint được **sinh từ Zod schema** thành OpenAPI và xem tại `/api/docs` (story INF-06). Tài liệu này giữ **quy ước** và **danh sách endpoint**, là thứ không nên đổi tuỳ tiện.
+
+## 1. Quy ước
+
+| Chủ đề | Quy ước |
+|---|---|
+| URL | Danh từ số nhiều, `kebab-case`: `/products`, `/order-items`. Hành động không phải CRUD dùng danh từ con: `POST /orders/{code}/cancellation` |
+| Trường JSON | `camelCase` |
+| Định danh trong URL | Dùng định danh "người đọc được" khi có: `slug`, `styleCode`, mã đơn `code`. Trang quản trị dùng `id` |
+| Tiền | Số nguyên VND: `"price": 3290000` (BR-01). Không gửi chuỗi đã định dạng |
+| Thời gian | ISO 8601 UTC: `"2026-12-22T08:30:00.000Z"` |
+| Phân trang | `?page=1&limit=24` (limit tối đa 48). Phản hồi: `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }` |
+| Lọc nhiều giá trị | Lặp tham số, giá trị cách nhau bằng dấu phẩy: `?color=BLACK,WHITE&size=42,42.5` |
+| Sắp xếp | `?sort=featured|newest|price_asc|price_desc` |
+| Xác thực | `Authorization: Bearer <accessToken>`; refresh token chỉ nằm trong cookie `stride_rt` (path `/api/v1/auth`) |
+| Idempotency | `POST /orders` **bắt buộc** header `Idempotency-Key` (UUID do client sinh mỗi lần mở trang thanh toán) |
+| Truy vết | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id` |
+| Phiên bản | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ |
+
+## 2. Mã trạng thái HTTP
+
+| Mã | Khi nào |
+|---|---|
+| 200 | Đọc, cập nhật thành công; replay idempotency |
+| 201 | Tạo mới (kèm header `Location`) |
+| 204 | Xoá thành công, không có nội dung |
+| 400 | Dữ liệu sai định dạng (`VALIDATION_ERROR`) |
+| 401 | Chưa đăng nhập, token hết hạn hoặc không hợp lệ (`UNAUTHENTICATED`) |
+| 403 | Đã đăng nhập nhưng không đủ quyền (`FORBIDDEN`) |
+| 404 | Không có, hoặc không thuộc về bạn (FR-ORD-09) |
+| 409 | Xung đột với trạng thái hiện tại: hết hàng, đổi giá, sai trạng thái, sai version |
+| 422 | Đúng định dạng nhưng vi phạm luật nghiệp vụ (ví dụ `CART_FULL`, `INVALID_QUANTITY`) |
+| 429 | Quá giới hạn tần suất |
+| 500 | Lỗi không lường trước. Không trả chi tiết; tra theo `requestId` |
+
+## 3. Phản hồi lỗi
+
+Theo **RFC 9457 Problem Details**, `Content-Type: application/problem+json`:
+
+```json
+{
+  "type": "https://stride.local/errors/out-of-stock",
+  "title": "Một số sản phẩm không đủ hàng",
+  "status": 409,
+  "code": "OUT_OF_STOCK",
+  "detail": "Size 42 của Stride Pace Runner 2 (Đen/Trắng) chỉ còn 1.",
+  "requestId": "01JFX3…",
+  "errors": [
+    { "skuId": "…", "requested": 2, "available": 1 }
+  ]
+}
+```
+
+Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trường này để hiển thị, có thể đổi câu chữ).
+
+| `code` | HTTP | Nguồn |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | Zod; `errors[]` gồm `{ path, message }` |
+| `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `TOKEN_REUSED` | 401 | FR-AUTH-03, 04 |
+| `FORBIDDEN` | 403 | FR-ADM |
+| `NOT_FOUND` | 404 | |
+| `EMAIL_TAKEN` | 409 | FR-AUTH-01 |
+| `INSUFFICIENT_STOCK` | 409 | FR-CART-03 |
+| `OUT_OF_STOCK` | 409 | FR-ORD-02 |
+| `PRICE_CHANGED` | 409 | FR-ORD-03 |
+| `IDEMPOTENCY_KEY_REUSED` | 409 | FR-ORD-04 |
+| `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
+| `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
+| `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
+| `TOO_MANY_REQUESTS` | 429 | NFR-05; kèm header `Retry-After` |
+| `INTERNAL_ERROR` | 500 | |
+
+## 4. Danh sách endpoint
+
+🔓 công khai · 🔑 cần đăng nhập · 🛡️ chỉ `ADMIN`
+
+### 4.1. Hệ thống
+
+| Method | Path | | Mô tả |
+|---|---|---|---|
+| GET | `/healthz` | 🔓 | Tiến trình còn sống (không chạm database) |
+| GET | `/readyz` | 🔓 | Sẵn sàng nhận request (đã kết nối database) |
+
+### 4.2. Danh mục
+
+| Method | Path | | Mô tả | FR |
+|---|---|---|---|---|
+| GET | `/api/v1/categories` | 🔓 | Cây danh mục | CAT-01 |
+| GET | `/api/v1/sports` | 🔓 | Danh sách môn | CAT-01 |
+| GET | `/api/v1/products` | 🔓 | Danh sách thẻ (mỗi thẻ là một Colorway). Query: `gender, category, sport, size, color, minPrice, maxPrice, onSale, q, sort, page, limit` | CAT-02 → 06, 09 |
+| GET | `/api/v1/products/{slug}` | 🔓 | Chi tiết sản phẩm, mọi phối màu, size và trạng thái kho | CAT-07, 08 |
+| GET | `/api/v1/products/facets` | 🔓 | Số lượng theo từng giá trị bộ lọc cho bộ lọc hiện tại (để hiện "Đen (24)") | CAT-03 |
+
+Ví dụ một thẻ trong `GET /products`:
+
+```json
+{
+  "productSlug": "stride-pace-runner-2",
+  "styleCode": "SR2-001",
+  "name": "Stride Pace Runner 2",
+  "colorwayName": "Đen/Trắng",
+  "subtitle": "Giày chạy bộ nam",
+  "image": { "url": "https://…", "alt": "Giày Stride Pace Runner 2 màu đen, nhìn nghiêng" },
+  "price": 3290000,
+  "salePrice": 2632000,
+  "discountPercent": 20,
+  "colorwayCount": 4,
+  "badges": ["SALE"],
+  "isSoldOut": false
+}
+```
+
+### 4.3. Tài khoản
+
+| Method | Path | | Mô tả | FR |
+|---|---|---|---|---|
+| POST | `/api/v1/auth/register` | 🔓 | Đăng ký → 201, tự đăng nhập | AUTH-01 |
+| POST | `/api/v1/auth/login` | 🔓 | → `{ accessToken, user }` + cookie | AUTH-02, 03 |
+| POST | `/api/v1/auth/refresh` | 🔓 (cookie) | Xoay vòng token | AUTH-04 |
+| POST | `/api/v1/auth/logout` | 🔓 (cookie) | → 204 | AUTH-05 |
+| GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
+| GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |
+| PATCH, DELETE | `/api/v1/me/addresses/{id}` | 🔑 | | AUTH-06 |
+
+### 4.4. Giỏ hàng
+
+| Method | Path | | Mô tả | FR |
+|---|---|---|---|---|
+| GET | `/api/v1/cart` | 🔑 | Giỏ, giá hiện tại, cảnh báo từng dòng, tạm tính, phí ship, tổng | CART-04 |
+| PUT | `/api/v1/cart/items/{skuId}` | 🔑 | `{ quantity }`: tạo hoặc thay số lượng (idempotent) | CART-02, 03 |
+| DELETE | `/api/v1/cart/items/{skuId}` | 🔑 | → 204 | CART-05 |
+| DELETE | `/api/v1/cart` | 🔑 | Xoá cả giỏ → 204 | CART-05 |
+| POST | `/api/v1/cart/merge` | 🔑 | *(P1)* `{ items: [{ skuId, quantity }] }` | CART-06 |
+
+### 4.5. Đơn hàng
+
+| Method | Path | | Mô tả | FR |
+|---|---|---|---|---|
+| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07 |
+| GET | `/api/v1/orders` | 🔑 | Đơn của tôi | ORD-08 |
+| GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
+| POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
+
+### 4.6. Quản trị
+
+| Method | Path | | Mô tả | FR |
+|---|---|---|---|---|
+| GET, POST | `/api/v1/admin/products` | 🛡️ | Danh sách (kể cả đã ẩn), tạo | ADM-01, 02 |
+| GET, PATCH | `/api/v1/admin/products/{id}` | 🛡️ | Xem, sửa, ẩn hoặc hiện (`isActive`) | ADM-01 |
+| POST | `/api/v1/admin/products/{id}/colorways` | 🛡️ | Thêm phối màu | ADM-01 |
+| PATCH | `/api/v1/admin/colorways/{id}` | 🛡️ | Sửa giá, tên, màu, ảnh | ADM-01, 02 |
+| POST | `/api/v1/admin/colorways/{id}/skus` | 🛡️ | Thêm size | ADM-01 |
+| PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
+| GET | `/api/v1/admin/skus/low-stock` | 🛡️ | `?threshold=3` | ADM-04 |
+| GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q` | ADM-05 |
+| GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
+| POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |

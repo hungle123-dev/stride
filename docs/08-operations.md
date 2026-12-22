@@ -1,0 +1,79 @@
+# 08. Vận hành
+
+| Trạng thái | Cập nhật | Bài học |
+|---|---|---|
+| Đã duyệt | 2026-12-22 | G6.01 → G6.06, G7.01 → G7.05 |
+
+Bản 1 chỉ chạy trên máy dev. Các mục có ghi mốc là kế hoạch, sẽ được viết chi tiết khi tới mốc đó.
+
+## 1. Môi trường
+
+| Môi trường | Ở đâu | Database | Dùng để | Từ mốc |
+|---|---|---|---|---|
+| `local` | Máy dev | PostgreSQL trong Docker Compose | Phát triển | M0 |
+| `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test | M1 |
+| `staging` | Cloud, gói miễn phí (ví dụ Render, Railway hoặc Fly.io; chốt bằng ADR ở M5) | PostgreSQL managed | Demo, E2E, load test | M5 |
+| `production` | Không có ở bản 1 | | | |
+
+Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở biến môi trường** (12-Factor, bài G6.03).
+
+## 2. Biến môi trường
+
+| Biến | Bắt buộc | Ví dụ (dev) | Ghi chú |
+|---|---|---|---|
+| `NODE_ENV` | | `development` | `production` tắt lỗi chi tiết |
+| `PORT` | | `3000` | |
+| `DATABASE_URL` | ✅ | `postgresql://stride:stride@localhost:5432/stride` | |
+| `JWT_SECRET` | ✅ | (chuỗi ngẫu nhiên ≥ 32 byte) | Sinh bằng `openssl rand -base64 48` |
+| `ACCESS_TOKEN_TTL` | | `15m` | |
+| `REFRESH_TOKEN_TTL` | | `7d` | |
+| `SHIPPING_FEE` | | `30000` | BR-07 |
+| `FREE_SHIPPING_THRESHOLD` | | `2000000` | BR-07 |
+| `LOG_LEVEL` | | `debug` | `info` ở staging |
+| `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*` |
+
+`apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).
+
+## 3. Chạy trên máy
+
+```sh
+pnpm install
+cp .env.example .env
+pnpm infra:up        # PostgreSQL (Docker), đợi healthcheck
+pnpm db:migrate      # tạo bảng
+pnpm db:seed         # dữ liệu mẫu
+pnpm dev             # API :3000 + web :5173
+```
+
+Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá sạch dữ liệu: `docker compose down -v`.
+
+## 4. Log
+
+- pino, định dạng **JSON một dòng** ở mọi môi trường trừ `local` (ở `local` dùng `pino-pretty`).
+- Mỗi dòng log của một request có `requestId`, `method`, `url`, `statusCode`, `responseTime`, `userId` (nếu có).
+- Mức log: `error` cho lỗi 5xx và lỗi không lường trước; `warn` cho đăng nhập thất bại, `TOKEN_REUSED`, `VERSION_CONFLICT`; `info` cho mỗi request và mỗi đơn được tạo hoặc đổi trạng thái; `debug` chỉ dùng ở dev.
+- `redact`: `req.headers.authorization`, `req.headers.cookie`, `*.password`, `*.token`, `*.refreshToken`.
+
+## 5. Health check
+
+| Endpoint | Trả 200 khi | Dùng cho |
+|---|---|---|
+| `GET /healthz` | Tiến trình đang chạy | Liveness: nền tảng khởi động lại nếu lỗi |
+| `GET /readyz` | `SELECT 1` tới database thành công trong 1 giây | Readiness: chỉ đưa traffic vào khi sẵn sàng |
+
+## 6. Tắt êm (graceful shutdown)
+
+Khi nhận `SIGTERM`: ngừng nhận kết nối mới → đợi request đang chạy (tối đa 10 giây) → đóng Prisma → thoát mã 0. Nhờ vậy transaction đặt hàng không bị cắt ngang khi deploy.
+
+## 7. Kế hoạch theo mốc
+
+| Mốc | Việc |
+|---|---|
+| M5 | Dockerfile nhiều tầng (multi-stage) cho API, phục vụ luôn file tĩnh của web; CI/CD: build → test → scan → push image → deploy staging → chạy `prisma migrate deploy` → smoke test `/readyz` |
+| M6 | Metrics (thời gian phản hồi theo route, số đơn tạo mới, số lỗi `OUT_OF_STOCK`); SLO sơ bộ: 99% request `GET /products` < 500 ms trong 28 ngày |
+| M6 | Runbook: "Database đầy kết nối", "Deploy lỗi, cần rollback", "Phát hiện tồn kho âm" |
+| M9 | Diễn tập sự cố và viết postmortem theo mẫu blameless (bài G7.05) |
+
+## 8. Sao lưu
+
+Ở `local` không cần. Ở `staging` (M5) dùng tính năng backup hằng ngày của nhà cung cấp, và **thử khôi phục một lần** để chắc chắn backup dùng được.

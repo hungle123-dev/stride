@@ -1,0 +1,15 @@
+# Architecture Decision Records
+
+Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đó, các lựa chọn đã cân nhắc, quyết định và cái giá phải trả. ADR đã "Chấp nhận" thì không sửa nội dung; muốn đổi quyết định thì viết ADR mới thay thế nó. Mẫu: [0000-template.md](0000-template.md).
+
+| ADR | Quyết định | Trạng thái |
+|---|---|---|
+| [0001](0001-technology-stack.md) | Express + React + TypeScript + Prisma + PostgreSQL | Chấp nhận |
+| [0002](0002-mvc-service.md) | MVC + Service, chia thư mục theo tầng | Chấp nhận |
+| [0003](0003-product-colorway-sku.md) | Sản phẩm ba tầng: Product → Colorway → Sku | Chấp nhận |
+| [0004](0004-tien-la-so-nguyen-vnd.md) | Tiền là số nguyên VND | Chấp nhận |
+| [0005](0005-chong-ban-qua-ton-kho.md) | Chống bán quá tồn kho bằng UPDATE có điều kiện | Đề xuất (kiểm chứng ở M3) |
+| [0006](0006-monorepo-pnpm.md) | Monorepo pnpm workspace | Chấp nhận |
+| [0007](0007-xac-thuc-jwt-refresh-token.md) | JWT ngắn hạn + refresh token xoay vòng | Đề xuất (chốt đầu M2) |
+
+**Dự kiến:** chọn nền tảng staging (M5) · hàng đợi và outbox cho email (M6) · chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).

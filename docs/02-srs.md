@@ -1,0 +1,162 @@
+# SRS: Đặc tả yêu cầu Stride, bản 1
+
+| Trạng thái | Phiên bản | Cập nhật | Nguồn |
+|---|---|---|---|
+| Đã duyệt | 0.1 | 2026-12-22 | [01. PRD](01-prd.md) v0.1 |
+
+## 1. Quy ước
+
+- **phải**: bắt buộc. Không đạt thì story chưa xong. **nên**: khuyến nghị mạnh, bỏ qua phải ghi lý do trong PR. **có thể**: tuỳ chọn.
+- Câu yêu cầu viết theo mẫu **EARS**: *Hệ thống phải…* / *Khi…* / *Trong khi…* / *Nếu… thì…*.
+- Mỗi yêu cầu có ID cố định, **không đánh số lại**. Yêu cầu bị bỏ thì gạch đi và ghi lý do, không xoá.
+- Mã lỗi trong ngoặc, ví dụ `OUT_OF_STOCK`, là giá trị trường `code` trong phản hồi lỗi ([05. API](05-api.md#3-phản-hồi-lỗi)).
+- Thuật ngữ: [glossary.md](glossary.md).
+
+## 2. Mô hình nghiệp vụ tóm tắt
+
+```
+Product (mẫu: "Stride Pace Runner 2")
+ ├─ gender: MEN | WOMEN | KIDS | UNISEX
+ ├─ category: một nút lá trong cây danh mục (Giày › Chạy bộ)
+ ├─ sports: nhiều môn (Chạy bộ, Gym)
+ └─ Colorway (phối màu, mã style "SR2-001")   ← có giá, giá sale, ảnh
+     └─ Sku (size "42")                        ← có tồn kho
+```
+
+Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ là một Colorway**, giống cách Nike hiển thị.
+
+## 3. Luật nghiệp vụ (Business Rules)
+
+| ID | Luật |
+|---|---|
+| BR-01 | Mọi số tiền là **số nguyên VND**, không có phần lẻ ([ADR-0004](adr/0004-tien-la-so-nguyen-vnd.md)). |
+| BR-02 | Giá bán của một Colorway là `salePrice` nếu có, ngược lại là `price`. Nếu có `salePrice` thì phải thoả `0 < salePrice < price`. |
+| BR-03 | Tồn kho của SKU là số nguyên ≥ 0 tại **mọi thời điểm**. |
+| BR-04 | Tồn kho bị trừ **khi đơn được tạo**. Thêm vào giỏ **không** giữ hàng. |
+| BR-05 | Một đơn được tạo khi **mọi** dòng đều đủ hàng, nếu không thì không tạo gì (all-or-nothing). |
+| BR-06 | Giá trong đơn là giá **tại thời điểm đặt**, do server tính. Nếu tổng server tính khác tổng khách đã thấy (`expectedTotal`) thì không tạo đơn. |
+| BR-07 | Phí giao hàng = 30.000₫; miễn phí khi tạm tính ≥ 2.000.000₫. Hai con số này là cấu hình, không viết cứng trong code. |
+| BR-08 | Khách chỉ được huỷ đơn của chính mình, khi đơn ở trạng thái `PENDING`. |
+| BR-09 | Khi một đơn chuyển sang `CANCELLED`, toàn bộ số lượng trong đơn được cộng trả về đúng SKU, trong **cùng một transaction** với việc đổi trạng thái. |
+| BR-10 | Mỗi dòng (SKU) trong giỏ và trong đơn có số lượng từ 1 tới 5. Mỗi giỏ có tối đa 20 dòng. |
+| BR-11 | Đơn lưu **bản chụp** (snapshot) của tên sản phẩm, phối màu, size, mã style, ảnh, đơn giá. Sửa sản phẩm sau đó không làm đổi đơn cũ. |
+| BR-12 | Với đơn COD, `paymentStatus` chuyển `UNPAID → PAID` khi đơn chuyển sang `DELIVERED`. |
+| BR-13 | Sản phẩm hoặc phối màu `isActive = false` không hiện với khách và không đặt được, nhưng đơn cũ vẫn xem được. |
+
+### 3.1. Máy trạng thái đơn hàng
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: Khách đặt hàng
+    PENDING --> CONFIRMED: Nhân viên xác nhận
+    PENDING --> CANCELLED: Khách hoặc nhân viên huỷ
+    CONFIRMED --> SHIPPING: Nhân viên giao cho vận chuyển
+    CONFIRMED --> CANCELLED: Nhân viên huỷ (kèm lý do)
+    SHIPPING --> DELIVERED: Giao thành công
+    DELIVERED --> [*]
+    CANCELLED --> [*]
+```
+
+| Từ \ Tới | CONFIRMED | SHIPPING | DELIVERED | CANCELLED |
+|---|---|---|---|---|
+| PENDING | Nhân viên | ✗ | ✗ | Khách, nhân viên |
+| CONFIRMED | ✗ | Nhân viên | ✗ | Nhân viên |
+| SHIPPING | ✗ | ✗ | Nhân viên | ✗ (bản 2: hoàn hàng) |
+| DELIVERED, CANCELLED | ✗ | ✗ | ✗ | ✗ |
+
+Mọi ô ✗ là **chuyển không hợp lệ** (`INVALID_TRANSITION`).
+
+## 4. Yêu cầu chức năng
+
+### 4.1. Danh mục (CAT)
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-CAT-01 | Hệ thống phải trả về cây danh mục (tối đa 3 tầng) kèm danh sách môn thể thao, để dựng menu. | US-01 |
+| FR-CAT-02 | Khi khách mở một danh mục, hệ thống phải trả về các Colorway đang bán thuộc danh mục đó **và mọi danh mục con** của nó. | US-01 |
+| FR-CAT-03 | Hệ thống phải cho lọc theo: giới tính, danh mục, môn, size, màu, khoảng giá (theo giá bán, BR-02), chỉ hàng sale. Các bộ lọc khác loại kết hợp bằng **VÀ**; nhiều giá trị trong cùng một bộ lọc kết hợp bằng **HOẶC**. | US-02 |
+| FR-CAT-04 | Khi khách lọc theo size, hệ thống phải chỉ trả về Colorway có **ít nhất một SKU đúng size đó còn hàng**. | US-02 |
+| FR-CAT-05 | Hệ thống phải cho sắp xếp theo: nổi bật (mặc định), mới nhất, giá tăng, giá giảm; phân trang mặc định 24, tối đa 48 mục mỗi trang, kèm tổng số kết quả. | US-02 |
+| FR-CAT-06 | Khi khách tìm với từ khoá dài 2–100 ký tự, hệ thống phải trả về Colorway có tên sản phẩm hoặc tên phối màu chứa từ khoá, không phân biệt hoa thường và dấu. | US-03 |
+| FR-CAT-07 | Hệ thống phải trả về chi tiết sản phẩm gồm: mô tả, mọi phối màu đang bán (giá, ảnh theo thứ tự), mọi size của từng phối màu với trạng thái `IN_STOCK`, `LOW_STOCK` (1–3 cái) hoặc `OUT_OF_STOCK`. | US-04 |
+| FR-CAT-08 | Hệ thống **không** được trả số tồn kho chính xác cho khách, chỉ trả trạng thái như ở FR-CAT-07. | US-04 |
+| FR-CAT-09 | Mỗi thẻ sản phẩm phải có nhãn: *Mới* (phát hành ≤ 30 ngày), *Sale* (có giá sale, kèm % giảm làm tròn xuống), *Hết hàng* (mọi SKU hết hàng). | US-04 |
+
+### 4.2. Tài khoản (AUTH)
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-AUTH-01 | Hệ thống phải cho đăng ký bằng email (duy nhất, không phân biệt hoa thường), mật khẩu (8–72 ký tự), họ tên. Email trùng → `EMAIL_TAKEN`. | US-05 |
+| FR-AUTH-02 | Khi đăng nhập đúng, hệ thống phải cấp access token (hạn 15 phút) và refresh token (hạn 7 ngày, trong cookie `httpOnly`, `Secure`, `SameSite=Strict`). | US-05 |
+| FR-AUTH-03 | Nếu đăng nhập sai, thì hệ thống phải trả cùng một thông báo `INVALID_CREDENTIALS`, dù sai email hay sai mật khẩu. | US-05 |
+| FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token của người dùng đó. | US-05 |
+| FR-AUTH-05 | Khi đăng xuất, hệ thống phải vô hiệu refresh token hiện tại và xoá cookie. | US-05 |
+| FR-AUTH-06 | Hệ thống phải cho khách thêm, sửa, xoá tối đa 10 địa chỉ và đặt một địa chỉ mặc định. | US-11 |
+| FR-AUTH-07 | Hệ thống phải có hai vai trò `CUSTOMER` và `ADMIN`. Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
+
+### 4.3. Giỏ hàng (CART)
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-CART-01 | Hệ thống phải giữ một giỏ cho mỗi khách đã đăng nhập, lưu ở server. | US-06 |
+| FR-CART-02 | Khi khách đặt số lượng cho một SKU, hệ thống phải tạo hoặc cập nhật dòng đó. Số lượng ngoài khoảng 1–5 → `INVALID_QUANTITY`; giỏ đã có 20 dòng → `CART_FULL`. | US-06 |
+| FR-CART-03 | Nếu số lượng yêu cầu lớn hơn tồn kho hiện tại, thì hệ thống phải từ chối với `INSUFFICIENT_STOCK` và trả số lượng tối đa còn thêm được. | US-06 |
+| FR-CART-04 | Khi trả về giỏ, hệ thống phải tính lại giá theo giá bán **hiện tại**, và đánh dấu dòng nào đã hết hàng, không đủ hàng hoặc ngừng bán. | US-06 |
+| FR-CART-05 | Hệ thống phải cho xoá một dòng và xoá cả giỏ. | US-06 |
+| FR-CART-06 | *(P1)* Khi khách đăng nhập, hệ thống phải gộp giỏ tạm (gửi từ trình duyệt) vào giỏ server. Cùng SKU thì cộng dồn, nhưng không vượt BR-10. | US-12 |
+
+### 4.4. Đặt hàng (ORD)
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-ORD-01 | Khi khách đặt hàng, hệ thống phải tạo đơn từ **toàn bộ** giỏ hiện tại, với địa chỉ giao hàng, phương thức `COD`, ghi chú (≤ 500 ký tự). | US-07 |
+| FR-ORD-02 | Hệ thống phải trừ tồn kho mọi dòng và tạo đơn trong **một transaction** (BR-04, BR-05). Thiếu hàng ở bất kỳ dòng nào → `OUT_OF_STOCK` kèm danh sách SKU thiếu; không trừ kho dòng nào. | US-07 |
+| FR-ORD-03 | Nếu `expectedTotal` khác tổng server tính, thì hệ thống phải từ chối với `PRICE_CHANGED` kèm tổng mới (BR-06). | US-07 |
+| FR-ORD-04 | Yêu cầu đặt hàng phải có header `Idempotency-Key`. Khi cùng một khách gửi lại cùng một key trong 24 giờ, hệ thống phải trả lại **đúng đơn đã tạo** và không tạo đơn mới. Cùng key nhưng khác nội dung → `IDEMPOTENCY_KEY_REUSED`. | US-07 |
+| FR-ORD-05 | Khi đơn được tạo, hệ thống phải xoá các dòng đã đặt khỏi giỏ, trong cùng transaction. | US-07 |
+| FR-ORD-06 | Hệ thống phải cấp cho đơn một mã dễ đọc, duy nhất, dạng `STR-YYMMDD-XXXXXX` (6 ký tự chữ và số ngẫu nhiên, không có 0/O/1/I). | US-07 |
+| FR-ORD-07 | Giỏ rỗng → `CART_EMPTY`. Có dòng ngừng bán → `ITEM_UNAVAILABLE`. | US-07 |
+| FR-ORD-08 | Hệ thống phải cho khách xem danh sách đơn của mình (mới nhất trước, phân trang) và chi tiết một đơn kèm lịch sử trạng thái. | US-08 |
+| FR-ORD-09 | Nếu khách xem hoặc thao tác trên đơn không phải của mình, thì hệ thống phải trả `404 NOT_FOUND`, không trả `403`, để không lộ việc đơn đó tồn tại. | US-08 |
+| FR-ORD-10 | Khi khách huỷ đơn hợp lệ (BR-08), hệ thống phải chuyển sang `CANCELLED` và trả hàng về kho (BR-09). | US-08 |
+| FR-ORD-11 | Mỗi lần đổi trạng thái, hệ thống phải ghi một dòng lịch sử: trạng thái cũ, trạng thái mới, ai đổi, lý do, thời điểm. | US-08, 10 |
+
+### 4.5. Quản trị (ADM)
+
+Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác → `403 FORBIDDEN`.
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-ADM-01 | Hệ thống phải cho tạo, sửa, ẩn hoặc hiện Product, Colorway, ảnh (thứ tự, alt), SKU. **Không xoá cứng** những gì đã có trong đơn hàng. | US-09 |
+| FR-ADM-02 | Khi tạo hoặc sửa, hệ thống phải kiểm tra: slug và mã style duy nhất, giá theo BR-02, size không trùng trong cùng Colorway. | US-09 |
+| FR-ADM-03 | Khi nhân viên đặt tồn kho của SKU, yêu cầu phải kèm `version` đang thấy. Nếu `version` đã cũ (người khác đã sửa, hoặc vừa có đơn trừ kho), thì hệ thống phải từ chối với `VERSION_CONFLICT` kèm giá trị hiện tại ([ADR-0005](adr/0005-chong-ban-qua-ton-kho.md)). | US-09 |
+| FR-ADM-04 | Hệ thống phải cho xem danh sách SKU sắp hết hàng (tồn ≤ ngưỡng, mặc định 3). | US-09 |
+| FR-ADM-05 | Hệ thống phải cho xem danh sách đơn, lọc theo trạng thái, khoảng ngày, mã đơn, email khách. | US-10 |
+| FR-ADM-06 | Khi nhân viên chuyển trạng thái, hệ thống phải kiểm tra theo bảng ở mục 3.1. Huỷ từ `CONFIRMED` phải có lý do. | US-10 |
+| FR-ADM-07 | Nếu hai nhân viên cùng chuyển trạng thái một đơn, thì chỉ yêu cầu đầu tiên thành công; yêu cầu sau nhận `INVALID_TRANSITION` hoặc `VERSION_CONFLICT`. | US-10 |
+
+## 5. Yêu cầu phi chức năng
+
+| ID | Yêu cầu | Cách đo | Mốc |
+|---|---|---|---|
+| NFR-01 | `GET /products` với tối đa 3 bộ lọc: p95 ≤ 300 ms, p99 ≤ 800 ms với dữ liệu 2.000 Colorway / 25.000 SKU, 20 người dùng đồng thời | k6 trên máy dev (sơ bộ M1), staging (M7) | M1, M7 |
+| NFR-02 | 50 yêu cầu đặt hàng đồng thời cho một SKU còn 1 cái: đúng 1 đơn thành công, 49 nhận `OUT_OF_STOCK`, tồn kho cuối = 0. Lặp 20 lần, không có lần nào sai | Integration test (`order.concurrency.int.test.ts`) | M3 |
+| NFR-03 | Gửi 10 lần cùng một `Idempotency-Key` (tuần tự và đồng thời): đúng 1 đơn | Integration test | M3 |
+| NFR-04 | Mật khẩu băm bằng argon2id; không log mật khẩu, token, header `Authorization` | Review code; test log | M2 |
+| NFR-05 | Đăng nhập sai quá 5 lần trong 15 phút từ cùng email và IP thì bị chặn tạm thời (`429 TOO_MANY_REQUESTS`) | Integration test | M2 |
+| NFR-06 | Giao diện dùng được từ 360 px; các luồng chính dùng được bằng bàn phím, độ tương phản đạt WCAG 2.1 AA | Lighthouse Accessibility ≥ 90; thử thủ công | M4 |
+| NFR-07 | Trang chủ và trang danh sách: LCP ≤ 2,5 s ở chế độ giả lập 4G | Lighthouse | M4, M7 |
+| NFR-08 | Coverage của `services/` và `models/` ≥ 80% (dòng và nhánh) | Vitest coverage trên CI | M1 trở đi |
+| NFR-09 | Mọi request có `requestId` xuyên suốt log; log dạng JSON | Kiểm tra log | M1 |
+| NFR-10 | Cấu hình hoàn toàn qua biến môi trường; không có secret trong repo | Review; secret scanning trên CI | M0, M5 |
+
+## 6. Ma trận truy vết
+
+Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, mục 6](07-test-plan.md#6-ma-trận-truy-vết). Mỗi test case ghi ID yêu cầu trong tên, ví dụ `it('FR-ORD-02: rolls back all lines when one is out of stock')`.
+
+## 7. Lịch sử thay đổi
+
+| Phiên bản | Ngày | Thay đổi |
+|---|---|---|
+| 0.1 | 2026-12-22 | Bản nháp đầu |
+| 0.1 | 2026-12-22 | Duyệt bản 0.1 |
