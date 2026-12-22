@@ -224,6 +224,14 @@ kèm header `Set-Cookie: stride_rt=…; Path=/api/v1/auth; Expires=…; HttpOnly
 
 `POST /auth/login` nhận `{ email, password }` và trả 200 cùng định dạng, cùng cookie. Sai email hay sai mật khẩu đều trả 401 `INVALID_CREDENTIALS` với cùng `detail`. Khi email không tồn tại, server vẫn kiểm một chuỗi băm giả để thời gian phản hồi không lộ email nào đã đăng ký. Mỗi lần đăng nhập mở một family refresh token mới.
 
+`POST /auth/refresh` và `POST /auth/logout` không có body; trình duyệt tự gửi cookie `stride_rt` (cookie chỉ đi kèm path `/api/v1/auth`). Cả hai phải có header `Origin` trùng `WEB_ORIGIN`, thiếu hoặc khác → 403 `FORBIDDEN` (chống CSRF).
+
+- Refresh thành công → 200 cùng định dạng đăng nhập và cookie mới; token cũ bị thu hồi.
+- Thiếu cookie, token không tồn tại hoặc hết hạn → 401 `UNAUTHENTICATED`.
+- Token đã thu hồi bị dùng lại → 401 `TOKEN_REUSED`, mọi token cùng family bị thu hồi. Hai lần refresh đồng thời với cùng một token cũng rơi vào trường hợp này, nên client chỉ gọi refresh một lần mỗi lúc (WEB-06).
+- Mọi 401 của refresh đều xoá cookie.
+- Logout → 204 và xoá cookie, kể cả khi không có cookie.
+
 ### 4.4. Giỏ hàng
 
 | Method | Path | | Mô tả | FR |
