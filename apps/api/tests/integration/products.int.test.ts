@@ -172,4 +172,24 @@ describe('GET /api/v1/products', () => {
     expect(await orderedStyleCodes('?sort=price_asc')).toEqual(['A', 'C', 'B'])
     expect(await orderedStyleCodes('?sort=price_desc')).toEqual(['B', 'C', 'A'])
   })
+
+  it('FR-CAT-06: TC-CAT-04 search ignores case and Vietnamese accents', async () => {
+    const trail = await makeProduct({ name: 'Giày Chạy Địa Hình Ridge' })
+    await makeColorway({ productId: trail.id, styleCode: 'TRAIL' })
+    await makeColorway({ styleCode: 'TEE', name: 'Đỏ Cam' })
+    await makeColorway({ styleCode: 'OTHER', name: 'Xanh' })
+
+    expect(await styleCodes('?q=giay%20chay')).toEqual(['TRAIL'])
+    expect(await styleCodes('?q=DIA%20HINH')).toEqual(['TRAIL'])
+    // Khớp cả tên phối màu
+    expect(await styleCodes('?q=do%20cam')).toEqual(['TEE'])
+  })
+
+  it('FR-CAT-06: treats % and _ in the search term literally', async () => {
+    await makeColorway({ styleCode: 'PCT', name: 'Giảm 50% đen' })
+    await makeColorway({ styleCode: 'PLAIN', name: 'Giảm 500 đen' })
+
+    expect(await styleCodes('?q=50%25')).toEqual(['PCT'])
+    expect(await styleCodes('?q=__')).toEqual([])
+  })
 })

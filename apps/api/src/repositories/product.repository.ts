@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { ProductFilters, ProductSort } from '../models/catalog.ts'
 import type { ProductCardRow } from '../models/product-card.ts'
+import { escapeLikePattern } from '../models/search.ts'
 import { prisma } from '../utils/prisma.ts'
 
 type Sql = Prisma.Sql
@@ -32,6 +33,15 @@ function sizeCondition(sizes: string[]): Sql {
   )`
 }
 
+/**
+ * FR-CAT-06: chứa từ khoá, không phân biệt hoa thường và dấu. `unaccent` không IMMUTABLE nên
+ * chưa đánh index được; quét tuần tự đạt NFR-01 với 2.000 phối màu (PRD Q4).
+ */
+function searchCondition(q: string): Sql {
+  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
+  return Prisma.sql`(unaccent(lower(p.name)) LIKE ${pattern} OR unaccent(lower(c.name)) LIKE ${pattern})`
+}
+
 // Hoà thì xếp theo id để thứ tự ổn định: phân trang không lặp hay sót thẻ.
 const ORDER_BY: Record<ProductSort, Sql> = {
   featured: Prisma.sql`c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id`,
@@ -47,7 +57,7 @@ const ORDER_BY: Record<ProductSort, Sql> = {
 function filterSql(filters: ProductFilters): Sql {
   // BR-13: chỉ hàng đang bán
   const conditions: Sql[] = [Prisma.sql`p.is_active AND c.is_active`]
-  const { gender, category, sport, color, size, minPrice, maxPrice, onSale } = filters
+  const { gender, category, sport, color, size, minPrice, maxPrice, onSale, q } = filters
   if (gender?.length) conditions.push(Prisma.sql`p.gender = ANY(${gender}::gender[])`)
   if (category?.length) conditions.push(categoryCondition(category))
   if (sport?.length) conditions.push(sportCondition(sport))
@@ -62,6 +72,7 @@ function filterSql(filters: ProductFilters): Sql {
   }
   if (onSale === true) conditions.push(Prisma.sql`c.sale_price IS NOT NULL`)
   if (onSale === false) conditions.push(Prisma.sql`c.sale_price IS NULL`)
+  if (q !== undefined) conditions.push(searchCondition(q))
   return Prisma.join(conditions, ' AND ')
 }
 
