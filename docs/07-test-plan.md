@@ -123,7 +123,11 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | NFR-03 | TC-ORD-06 | Chưa viết |
 | NFR-05 | TC-SEC-05 | Chưa viết |
 
-Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Chạy trên CI, và **chặn PR** khi thiếu test cho yêu cầu tới hạn:
+Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Có hai chế độ:
+- **`pnpm trace`** (trên máy): mã thoát 1 khi mốc hiện tại hoặc mốc trước còn yêu cầu P0 chưa có test. Phải thoát mã 0 thì mới **đóng mốc** và đổi "Mốc hiện tại".
+- **`pnpm trace --past-only`** (trên CI): chỉ **chặn PR** khi mốc **đã qua** còn thiếu test; mốc đang làm chỉ được liệt kê. Nhờ vậy PR giữa mốc không bị đỏ vì những story chưa tới lượt.
+
+Yêu cầu tới hạn khi:
 - **FR:** tới hạn ở mốc của nhóm (CAT M1, AUTH M2, CART và ORD M3, ADM M4), nếu thuộc ít nhất một user story P0.
 - **NFR:** tới hạn ở mốc đầu tiên trong cột "Mốc" của SRS, nhưng chỉ khi cột "Cách đo" có chữ "test". NFR đo bằng k6, Lighthouse, coverage hay review được liệt kê riêng, không chặn.
 - **BR:** chỉ liệt kê, không chặn, vì SRS không gắn mốc cho luật nghiệp vụ.

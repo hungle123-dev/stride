@@ -41,7 +41,8 @@ jobs:
         # Integration test tự chạy PostgreSQL 17 bằng Testcontainers (Docker có sẵn trên runner)
         run: pnpm test
       - name: Trace
-        # Mốc hiện tại (09-roadmap) không được thiếu test cho yêu cầu P0 nào
-        run: pnpm trace
+        # Chặn khi mốc đã qua còn thiếu test P0. Mốc đang làm chỉ liệt kê: trước khi đóng mốc,
+        # chạy `pnpm trace` (không có --past-only) trên máy, phải thoát mã 0.
+        run: pnpm trace --past-only
       - name: Audit
         run: pnpm audit --audit-level high

@@ -103,6 +103,19 @@ describe('buildReport', () => {
     expect(report.measuredElsewhere.map((r) => r.id)).toEqual(['NFR-01', 'NFR-10'])
   })
 
+  it('past-only mode lists the current milestone instead of blocking on it', () => {
+    const report = buildReport(requirements, new Set(), 'M1', { includeCurrent: false })
+
+    expect(report.blocking).toEqual([])
+    expect(report.pending.map((r) => r.id)).toContain('FR-CAT-01')
+  })
+
+  it('past-only mode still blocks on a milestone already passed', () => {
+    const report = buildReport(requirements, new Set(), 'M2', { includeCurrent: false })
+
+    expect(report.blocking.map((r) => r.id)).toEqual(['FR-CAT-01'])
+  })
+
   it('blocks a P0 FR of the current milestone that has no test', () => {
     expect(buildReport(requirements, new Set(), 'M1').blocking.map((r) => r.id)).toEqual([
       'FR-CAT-01',

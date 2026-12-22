@@ -1,5 +1,6 @@
 // pnpm trace: liệt kê yêu cầu trong SRS chưa có test (07-test-plan mục 6).
 // Mã thoát 1 nếu có yêu cầu P0 của mốc hiện tại (hoặc mốc trước) chưa có test.
+// --past-only (dùng trên CI): chỉ chặn mốc đã qua; mốc đang làm thì chỉ liệt kê.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import {
@@ -33,7 +34,9 @@ const requirements = parseRequirements(
 const milestone = parseCurrentMilestone(read('docs/09-roadmap.md'))
 const files = testFiles(join(root, 'apps'))
 const tested = new Set(files.flatMap((file) => [...findTestedIds(readFileSync(file, 'utf8'))]))
-const report = buildReport(requirements, tested, milestone)
+const pastOnly = process.argv.includes('--past-only')
+const report = buildReport(requirements, tested, milestone, { includeCurrent: !pastOnly })
+const scope = pastOnly ? `các mốc trước ${milestone}` : milestone
 
 const line = (r: Requirement) => `  ${r.id.padEnd(11)} ${r.priority}  ${r.milestone ?? '—'}`
 const out: string[] = [
@@ -49,8 +52,8 @@ const out: string[] = [
   ...report.measuredElsewhere.map(line),
   '',
   report.blocking.length === 0
-    ? `✅ Không thiếu yêu cầu P0 nào tới hạn ở ${milestone}`
-    : `❌ Thiếu test cho yêu cầu P0 tới hạn ở ${milestone} (${report.blocking.length})`,
+    ? `✅ Không thiếu yêu cầu P0 nào tới hạn ở ${scope}`
+    : `❌ Thiếu test cho yêu cầu P0 tới hạn ở ${scope} (${report.blocking.length})`,
   ...report.blocking.map(line),
 ]
 process.stdout.write(`${out.join('\n')}\n`)
