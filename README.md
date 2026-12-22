@@ -23,6 +23,8 @@ pnpm dev           # API http://localhost:3000 · Web http://localhost:5173
 
 > **Windows:** nếu `pnpm dev` không mở được API (cổng 3000), chạy hai terminal: `pnpm dev:api` và `pnpm dev:web` ([#20](https://github.com/hungle123-dev/stride/issues/20)).
 
+E2E trên trình duyệt thật: `pnpm e2e`, không cần `.env` hay `pnpm infra:up` ([08. Vận hành](docs/08-operations.md#e2e)).
+
 ## Tài liệu
 
 | Muốn biết | Đọc |

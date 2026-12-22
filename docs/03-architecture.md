@@ -132,6 +132,11 @@ apps/web/src/                    chia theo tính năng (ADR-0009)
 │   └── admin/                   (M4)
 ├── shared/                      api-client.ts (fetch, ApiError, tự refresh token), ui/, format-vnd, format-date, labels, form-errors…
 └── test/                        render.tsx, mock-api.ts, fake-store.ts (server giả có giỏ, địa chỉ, đơn)
+
+e2e/                             Playwright (07-test-plan mục 4.5)
+├── run.ts                       dựng PostgreSQL (Testcontainers), API và web bản build, rồi gọi Playwright
+├── support/                     config.ts (cổng, tài khoản seed), stack.ts (dựng và dừng môi trường)
+└── tests/                       *.spec.ts: mỗi file một hành trình
 ```
 
 Trong mỗi tính năng để phẳng, tên file nói vai trò:

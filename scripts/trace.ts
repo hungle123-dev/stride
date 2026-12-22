@@ -2,7 +2,7 @@
 // Mã thoát 1 nếu có yêu cầu P0 của mốc hiện tại (hoặc mốc trước) chưa có test.
 // --past-only (dùng trên CI): chỉ chặn mốc đã qua; mốc đang làm thì chỉ liệt kê.
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import {
   buildReport,
   findTestedIds,
@@ -32,7 +32,9 @@ const requirements = parseRequirements(
   parseStoryPriorities(read('docs/01-prd.md')),
 )
 const milestone = parseCurrentMilestone(read('docs/09-roadmap.md'))
-const files = testFiles(join(root, 'apps'))
+// E2E nằm ngoài apps/ nhưng cũng ghi ID yêu cầu trong tên test
+const TEST_ROOTS = ['apps', 'e2e']
+const files = TEST_ROOTS.flatMap((dir) => testFiles(join(root, dir)))
 const tested = new Set(files.flatMap((file) => [...findTestedIds(readFileSync(file, 'utf8'))]))
 const pastOnly = process.argv.includes('--past-only')
 const report = buildReport(requirements, tested, milestone, { includeCurrent: !pastOnly })
@@ -40,7 +42,7 @@ const scope = pastOnly ? `các mốc trước ${milestone}` : milestone
 
 const line = (r: Requirement) => `  ${r.id.padEnd(11)} ${r.priority}  ${r.milestone ?? '—'}`
 const out: string[] = [
-  `Mốc hiện tại: ${milestone} · ${requirements.length} yêu cầu · ${files.length} file test (${relative(root, join(root, 'apps'))}/)`,
+  `Mốc hiện tại: ${milestone} · ${requirements.length} yêu cầu · ${files.length} file test (${TEST_ROOTS.map((dir) => `${dir}/`).join(', ')})`,
   '',
   `✅ Đã có test (${report.covered.length})`,
   ...report.covered.map(line),

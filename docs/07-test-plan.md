@@ -14,14 +14,14 @@ Chứng minh bằng test tự động rằng các **rào chắn** trong PRD luô
 |---|---|---|---|---|---|
 | **Unit** | `models/` (Money, pricing, máy trạng thái, mã đơn), service có logic rẽ nhánh | Vitest | Không | Mỗi lần lưu file, mỗi PR | ~70% |
 | **Integration** | Route → controller → service → PostgreSQL thật: transaction, ràng buộc, đồng thời, phân quyền | Vitest + Supertest + Testcontainers (PostgreSQL 17) | Container riêng cho mỗi lần chạy | Mỗi PR (CI) | ~25% |
-| **E2E** | 3 hành trình chính trên trình duyệt thật | Playwright | Môi trường chạy bằng Docker Compose | Trước khi gộp vào `main` từ M4, hằng đêm | ~5% |
+| **E2E** | 3 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL mới (Testcontainers), API và web bản build; từ M5 chạy thêm trên staging | Mỗi PR từ M4 (job `e2e`); hằng đêm trên staging từ M5 | ~5% |
 | **Load** | NFR-01, đợt drop (M8) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
 
 Component React có logic (bộ lọc, chọn size) được test bằng Vitest + Testing Library. Không viết snapshot test cho giao diện.
 
 ## 3. Quy ước
 
-- File: `*.test.ts` (unit), `*.int.test.ts` (integration), `e2e/*.spec.ts`.
+- File: `*.test.ts` (unit), `*.int.test.ts` (integration), `e2e/tests/*.spec.ts`.
 - Mẫu **AAA** (Arrange, Act, Assert); một hành vi một test.
 - **Tên test ghi ID yêu cầu**: `it('FR-ORD-02: rolls back every line when one SKU is short')`. Ma trận truy vết (mục 6) được sinh bằng script grep các ID này.
 - Integration test **không mock database**. Mỗi file test làm sạch dữ liệu bằng `resetDatabase()` (`TRUNCATE … CASCADE`) trong `beforeEach`. Vì mọi file dùng chung một container, các file integration chạy **lần lượt**; test đồng thời (TC-ORD-04) chạy song song **bên trong** một file.

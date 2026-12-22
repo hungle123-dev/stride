@@ -12,6 +12,7 @@ Bản 1 chỉ chạy trên máy dev. Các mục có ghi mốc là kế hoạch, 
 |---|---|---|---|---|
 | `local` | Máy dev | PostgreSQL trong Docker Compose | Phát triển | M0 |
 | `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test (`pnpm --filter api test:int`) | M0 |
+| `e2e` | Máy dev và CI | Testcontainers, migrate và seed mỗi lần chạy | E2E (`pnpm e2e`): API :3100, web bản build :4173 | M4 |
 | `staging` | Cloud, gói miễn phí (ví dụ Render, Railway hoặc Fly.io; chốt bằng ADR ở M5) | PostgreSQL managed | Demo, E2E, load test | M5 |
 | `production` | Không có ở bản 1 | | | |
 
@@ -52,6 +53,16 @@ pnpm dev             # API :3000 + web :5173
 Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đó chạy hai terminal: `pnpm dev:api` và `pnpm dev:web`.
 
 Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá sạch dữ liệu: `docker compose down -v`.
+
+### E2E
+
+```sh
+pnpm --filter e2e exec playwright install chromium   # lần đầu
+pnpm e2e                                             # build, dựng database, API, web rồi chạy Playwright
+pnpm e2e --headed -g "E2E-1"                         # tham số sau cùng chuyển cho Playwright
+```
+
+Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy một PostgreSQL riêng và truyền đủ biến môi trường, nên database dev không bị đụng tới. Cổng 3100 và 4173 khác cổng dev, chạy được khi `pnpm dev` đang mở. Hành trình lỗi thì xem trace: `pnpm --filter e2e exec playwright show-trace <đường dẫn trace.zip>`; trên CI, trace nằm trong artifact `playwright-report`.
 
 ### Đo tải (NFR-01)
 
