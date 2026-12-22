@@ -121,7 +121,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | BR-08, BR-09 | TC-ST-02, 03 | Chưa viết |
 | NFR-02 | TC-ORD-04, 05 | Chưa viết |
 | NFR-03 | TC-ORD-06 | Chưa viết |
-| NFR-05 | TC-SEC-05 | Chưa viết |
+| NFR-05 | TC-SEC-05 | Đã viết (`auth-rate-limit.int.test.ts`) |
 
 Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Có hai chế độ:
 - **`pnpm trace`** (trên máy): mã thoát 1 khi mốc hiện tại hoặc mốc trước còn yêu cầu P0 chưa có test. Phải thoát mã 0 thì mới **đóng mốc** và đổi "Mốc hiện tại".

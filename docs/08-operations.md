@@ -31,6 +31,8 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `FREE_SHIPPING_THRESHOLD` | | `2000000` | BR-07 |
 | `LOG_LEVEL` | | `debug` | `info` ở staging |
 | `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*` |
+| `TRUST_PROXY` | | `0` | Số reverse proxy đứng trước API; đặt khi triển khai sau proxy ([06](06-security.md#3-xác-thực)) |
+| `RATE_LIMIT_PER_MINUTE` | | `300` | Giới hạn chung mỗi IP trên `/api/v1` |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ `pnpm db:seed` đọc; không dùng ở staging |
 
 `apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).

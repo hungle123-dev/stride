@@ -5,6 +5,8 @@ const databaseUrl = inject('databaseUrl') as string | undefined
 
 process.env['NODE_ENV'] = 'test'
 process.env['LOG_LEVEL'] ??= 'silent'
+// Mọi request của test đến từ 127.0.0.1; giới hạn chung có test riêng với ngưỡng nhỏ
+process.env['RATE_LIMIT_PER_MINUTE'] ??= '1000000'
 process.env['JWT_SECRET'] ??= 'test-only-secret-test-only-secret-test-only'
 // Unit test không kết nối database: PrismaClient chỉ mở kết nối ở câu truy vấn đầu tiên.
 process.env['DATABASE_URL'] = databaseUrl ?? 'postgresql://unit:unit@127.0.0.1:1/unit'

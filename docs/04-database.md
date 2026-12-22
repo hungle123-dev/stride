@@ -165,6 +165,8 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 **`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index.
 
+**`rate_limits`**: `key` (PK, ví dụ `login:an@example.com:203.0.113.7`), `window_start`, `hits` (CHECK > 0). Một dòng mỗi khoá; cửa sổ hết hạn thì câu upsert đặt lại `hits = 1`. Không có FK tới `users` vì email trong khoá có thể chưa đăng ký (NFR-05).
+
 ### 3.3. Giỏ hàng
 
 **`carts`**: `user_id` UNIQUE. **`cart_items`**: khoá chính `(cart_id, sku_id)`, `quantity` `CHECK (quantity BETWEEN 1 AND 5)`. Không lưu giá: giá luôn tính lại (FR-CART-04).

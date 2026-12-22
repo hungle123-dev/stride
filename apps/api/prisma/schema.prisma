@@ -230,3 +230,13 @@ model Address {
   @@index([userId])
   @@map("addresses")
 }
+
+/// Bộ đếm giới hạn tần suất (NFR-05): một dòng mỗi khoá, cửa sổ cố định.
+model RateLimit {
+  /// Ví dụ `login:an@example.com:203.0.113.7`
+  key         String   @id
+  windowStart DateTime @map("window_start") @db.Timestamptz
+  hits        Int
+
+  @@map("rate_limits")
+}

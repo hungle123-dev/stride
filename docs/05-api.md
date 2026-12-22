@@ -222,7 +222,9 @@ Ví dụ một thẻ trong `GET /products`:
 
 kèm header `Set-Cookie: stride_rt=…; Path=/api/v1/auth; Expires=…; HttpOnly; Secure; SameSite=Strict`. Refresh token không bao giờ nằm trong body.
 
-`POST /auth/login` nhận `{ email, password }` và trả 200 cùng định dạng, cùng cookie. Sai email hay sai mật khẩu đều trả 401 `INVALID_CREDENTIALS` với cùng `detail`. Khi email không tồn tại, server vẫn kiểm một chuỗi băm giả để thời gian phản hồi không lộ email nào đã đăng ký. Mỗi lần đăng nhập mở một family refresh token mới.
+`POST /auth/login` nhận `{ email, password }` và trả 200 cùng định dạng, cùng cookie. Sai email hay sai mật khẩu đều trả 401 `INVALID_CREDENTIALS` với cùng `detail`. Khi email không tồn tại, server vẫn kiểm một chuỗi băm giả để thời gian phản hồi không lộ email nào đã đăng ký. Mỗi lần đăng nhập mở một family refresh token mới. Lần thử thứ 6 trong 15 phút với cùng email và IP → 429 `TOO_MANY_REQUESTS` kèm `Retry-After` (giây), kể cả khi mật khẩu đúng (NFR-05).
+
+Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_LIMIT_PER_MINUTE`, mặc định 300 request mỗi phút) → 429 kèm `Retry-After`.
 
 `POST /auth/refresh` và `POST /auth/logout` không có body; trình duyệt tự gửi cookie `stride_rt` (cookie chỉ đi kèm path `/api/v1/auth`). Cả hai phải có header `Origin` trùng `WEB_ORIGIN`, thiếu hoặc khác → 403 `FORBIDDEN` (chống CSRF).
 

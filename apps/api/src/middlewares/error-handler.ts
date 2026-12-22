@@ -43,6 +43,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
 
   if (error instanceof AppError) {
     if (error.status >= 500) req.log.error({ err: error }, 'app error')
+    res.set(error.headers)
     return sendProblem(res, req.requestId, error)
   }
 
