@@ -211,6 +211,17 @@ Ví dụ một thẻ trong `GET /products`:
 | GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |
 | PATCH, DELETE | `/api/v1/me/addresses/{id}` | 🔑 | | AUTH-06 |
 
+`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`models/common-passwords.ts`). Thành công → 201:
+
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9…",
+  "user": { "id": "0190f0e0-…", "email": "an@example.com", "fullName": "Nguyễn An", "role": "CUSTOMER" }
+}
+```
+
+kèm header `Set-Cookie: stride_rt=…; Path=/api/v1/auth; Expires=…; HttpOnly; Secure; SameSite=Strict`. Refresh token không bao giờ nằm trong body.
+
 ### 4.4. Giỏ hàng
 
 | Method | Path | | Mô tả | FR |

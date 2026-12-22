@@ -1,0 +1,20 @@
+import { z } from 'zod'
+import { isCommonPassword } from '../models/common-passwords.ts'
+
+const email = z.string().trim().max(254).pipe(z.email('Email không hợp lệ'))
+
+/** FR-AUTH-01: 8–72 ký tự, không nằm trong danh sách mật khẩu phổ biến (06-security mục 3). */
+const newPassword = z
+  .string()
+  .min(8, 'Mật khẩu cần ít nhất 8 ký tự')
+  .max(72, 'Mật khẩu tối đa 72 ký tự')
+  .refine((password) => !isCommonPassword(password), 'Mật khẩu này quá phổ biến, dễ bị đoán')
+
+/** strictObject: gửi kèm `role` hay trường lạ khác → 400 (TC-SEC-03, FR-AUTH-07). */
+export const registerSchema = z.strictObject({
+  email,
+  password: newPassword,
+  fullName: z.string().trim().min(1, 'Nhập họ tên').max(100),
+})
+
+export type RegisterInput = z.output<typeof registerSchema>
