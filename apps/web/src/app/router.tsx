@@ -31,6 +31,21 @@ export const routes = [
       { path: '*', element: <NotFoundPage /> },
     ],
   },
+  {
+    // Tải riêng (WEB-13): khách không phải tải mã của trang quản trị
+    path: '/admin',
+    lazy: async () => ({
+      Component: (await import('../features/admin/admin-layout.tsx')).AdminLayout,
+    }),
+    children: [
+      {
+        index: true,
+        lazy: async () => ({
+          Component: (await import('../features/admin/admin-home-page.tsx')).AdminHomePage,
+        }),
+      },
+    ],
+  },
 ]
 
 export const router = createBrowserRouter(routes)
