@@ -44,6 +44,25 @@ export const routes = [
           Component: (await import('../features/admin/admin-home-page.tsx')).AdminHomePage,
         }),
       },
+      {
+        path: 'san-pham',
+        lazy: async () => ({
+          Component: (await import('../features/admin/admin-products-page.tsx')).AdminProductsPage,
+        }),
+      },
+      {
+        path: 'san-pham/moi',
+        lazy: async () => ({
+          Component: (await import('../features/admin/admin-product-new-page.tsx'))
+            .AdminProductNewPage,
+        }),
+      },
+      {
+        path: 'san-pham/:id',
+        lazy: async () => ({
+          Component: (await import('../features/admin/admin-product-page.tsx')).AdminProductPage,
+        }),
+      },
     ],
   },
 ]

@@ -1,10 +1,11 @@
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, Ref } from 'react'
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   name: string
   label: string
   error?: string | undefined
   hint?: string
+  ref?: Ref<HTMLInputElement>
 }
 
 /** Ô nhập có nhãn; lỗi và gợi ý gắn vào ô qua aria-describedby để trình đọc màn hình đọc kèm. */
