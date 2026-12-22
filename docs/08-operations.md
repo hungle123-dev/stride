@@ -50,6 +50,22 @@ Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đ
 
 Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá sạch dữ liệu: `docker compose down -v`.
 
+### Đo tải (NFR-01)
+
+Kịch bản k6 ở `apps/api/perf/products-k6.js`: 20 người dùng đồng thời trong 30 giây, trộn các truy vấn `GET /products` có 0–3 bộ lọc, tìm kiếm, sắp xếp, trang sau. Ngưỡng p95 ≤ 300 ms, p99 ≤ 800 ms, lỗi < 1%; không đạt thì k6 thoát mã khác 0.
+
+```sh
+SEED_SCALE=large pnpm db:seed                # 2.000 phối màu, 23.709 SKU
+LOG_LEVEL=warn pnpm dev:api                  # bớt log mỗi request để không đo cả việc ghi log
+docker run --rm -i -e API_URL=http://host.docker.internal:3000 grafana/k6 run - < apps/api/perf/products-k6.js
+```
+
+| Ngày | Mốc | Môi trường | p95 | p99 | Lỗi | Thông lượng |
+|---|---|---|---|---|---|---|
+| 2026-12-22 | M1 (sơ bộ) | Máy dev Windows, `tsx watch`, PostgreSQL 17 trong Docker | 95 ms | 118 ms | 0% | 316 request/s |
+
+Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo trên staging ở M7.
+
 ## 4. Log
 
 - pino, định dạng **JSON một dòng** ở mọi môi trường trừ `local` (ở `local` dùng `pino-pretty`).
