@@ -160,6 +160,26 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 
 Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`.
 
+`GET /products/facets` *(CAT-07)*: nhận cùng bộ lọc với `GET /products` (không có `sort`, `page`, `limit`). Mỗi nhóm bỏ qua bộ lọc của chính nó (disjunctive), nên `count` của một giá trị bằng `meta.total` của danh sách khi chọn thêm giá trị đó. Chỉ trả giá trị có `count > 0`.
+
+```json
+{
+  "data": {
+    "total": 42,
+    "gender": [{ "value": "MEN", "count": 30 }],
+    "category": [{ "slug": "giay", "name": "Giày", "count": 35 }, { "slug": "giay-chay-bo", "name": "Chạy bộ", "count": 20 }],
+    "sport": [{ "value": "chay-bo", "name": "Chạy bộ", "count": 18 }],
+    "size": [{ "value": "42", "count": 25 }],
+    "color": [{ "value": "BLACK", "count": 24 }],
+    "onSale": 9,
+    "price": { "min": 150000, "max": 4500000 }
+  }
+}
+```
+
+- `category`: số của danh mục cha gồm cả danh mục con cháu; xếp theo thứ tự cây (cha trước con).
+- `size`: chỉ size còn hàng, xếp theo `sizeOrder`. `price`: giá bán thấp nhất và cao nhất, bỏ qua `minPrice`/`maxPrice`; `null` nếu không có kết quả.
+
 Ví dụ một thẻ trong `GET /products`:
 
 ```json

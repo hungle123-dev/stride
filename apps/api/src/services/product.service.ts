@@ -1,11 +1,16 @@
+import type { ProductFilters } from '../models/catalog.ts'
+import { rollUpCategoryCounts, type CategoryFacet, type FacetCount } from '../models/facets.ts'
 import { toProductCard, type ProductCard } from '../models/product-card.ts'
 import { categoryPath, toProductDetail, type ProductDetail } from '../models/product-detail.ts'
 import { findAllCategories } from '../repositories/category.repository.ts'
 import {
+  countByDimension,
   countProducts,
   findActiveProductBySlug,
+  findPriceRange,
   findProductCards,
 } from '../repositories/product.repository.ts'
+import { findAllSports } from '../repositories/sport.repository.ts'
 import { AppError } from '../utils/app-error.ts'
 import type { ProductListQuery } from '../validators/product.schema.ts'
 
@@ -43,4 +48,55 @@ export async function getProductDetail(
   }
   const path = categoryPath(await findAllCategories(), product.categoryId)
   return toProductDetail(product, path, now)
+}
+
+export interface ProductFacets {
+  total: number
+  gender: FacetCount[]
+  category: CategoryFacet[]
+  sport: (FacetCount & { name: string })[]
+  size: FacetCount[]
+  color: FacetCount[]
+  onSale: number
+  price: { min: number; max: number } | null
+}
+
+const toFacetCounts = (rows: { key: string; count: number }[]): FacetCount[] =>
+  rows.map(({ key, count }) => ({ value: key, count }))
+
+/**
+ * Số lượng theo từng giá trị lọc, cho bộ lọc hiện tại. Mỗi nhóm bỏ qua bộ lọc của chính nó
+ * (disjunctive): đang chọn màu Đen thì nhóm màu vẫn đếm các màu khác, để khách chọn thêm được;
+ * số của một giá trị bằng tổng kết quả nếu chọn thêm giá trị đó.
+ */
+export async function getProductFacets(filters: ProductFilters): Promise<ProductFacets> {
+  const without = (...keys: (keyof ProductFilters)[]): ProductFilters => {
+    const copy = { ...filters }
+    for (const key of keys) delete copy[key]
+    return copy
+  }
+  const [total, gender, category, sport, size, color, onSale, price, categories, sports] =
+    await Promise.all([
+      countProducts(filters),
+      countByDimension(without('gender'), 'gender'),
+      countByDimension(without('category'), 'category'),
+      countByDimension(without('sport'), 'sport'),
+      countByDimension(without('size'), 'size'),
+      countByDimension(without('color'), 'color'),
+      countProducts({ ...without('onSale'), onSale: true }),
+      findPriceRange(without('minPrice', 'maxPrice')),
+      findAllCategories(),
+      findAllSports(),
+    ])
+  const sportNames = new Map(sports.map((s) => [s.slug, s.name]))
+  return {
+    total,
+    gender: toFacetCounts(gender),
+    category: rollUpCategoryCounts(categories, new Map(category.map((r) => [r.key, r.count]))),
+    sport: toFacetCounts(sport).map((f) => ({ ...f, name: sportNames.get(f.value) ?? f.value })),
+    size: toFacetCounts(size),
+    color: toFacetCounts(color),
+    onSale,
+    price,
+  }
 }

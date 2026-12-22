@@ -86,6 +86,66 @@ export async function countProducts(filters: ProductFilters): Promise<number> {
   return rows[0]?.total ?? 0
 }
 
+export type FacetDimension = 'gender' | 'category' | 'sport' | 'size' | 'color'
+
+// Phần SELECT, JOIN và GROUP BY của từng nhóm facet; viết sẵn trong code, không lấy từ client.
+const FACET_SQL: Record<FacetDimension, { select: Sql; join: Sql; group: Sql }> = {
+  gender: {
+    select: Prisma.sql`p.gender::text AS key, count(*)::int AS count`,
+    join: Prisma.empty,
+    group: Prisma.sql`GROUP BY p.gender ORDER BY p.gender`,
+  },
+  category: {
+    select: Prisma.sql`p.category_id::text AS key, count(*)::int AS count`,
+    join: Prisma.empty,
+    group: Prisma.sql`GROUP BY p.category_id ORDER BY p.category_id`,
+  },
+  sport: {
+    select: Prisma.sql`s.slug AS key, count(DISTINCT c.id)::int AS count`,
+    join: Prisma.sql`JOIN product_sports ps ON ps.product_id = p.id
+      JOIN sports s ON s.id = ps.sport_id`,
+    group: Prisma.sql`GROUP BY s.slug ORDER BY min(s.position), s.slug`,
+  },
+  size: {
+    // Chỉ size còn hàng, khớp với ý nghĩa của bộ lọc size (FR-CAT-04)
+    select: Prisma.sql`k.size AS key, count(DISTINCT c.id)::int AS count`,
+    join: Prisma.sql`JOIN skus k ON k.colorway_id = c.id AND k.stock > 0`,
+    group: Prisma.sql`GROUP BY k.size ORDER BY min(k.size_order), k.size`,
+  },
+  color: {
+    select: Prisma.sql`color::text AS key, count(DISTINCT c.id)::int AS count`,
+    join: Prisma.sql`CROSS JOIN LATERAL unnest(c.colors) AS color`,
+    group: Prisma.sql`GROUP BY color ORDER BY color`,
+  },
+}
+
+/** Số phối màu khớp bộ lọc, nhóm theo từng giá trị của một chiều. */
+export async function countByDimension(
+  filters: ProductFilters,
+  dimension: FacetDimension,
+): Promise<{ key: string; count: number }[]> {
+  const { select, join, group } = FACET_SQL[dimension]
+  return prisma.$queryRaw`
+    SELECT ${select}
+    FROM colorways c JOIN products p ON p.id = c.product_id ${join}
+    WHERE ${filterSql(filters)}
+    ${group}`
+}
+
+/** Giá bán thấp nhất và cao nhất trong các phối màu khớp bộ lọc; null nếu không có. */
+export async function findPriceRange(
+  filters: ProductFilters,
+): Promise<{ min: number; max: number } | null> {
+  const rows = await prisma.$queryRaw<{ min: number | null; max: number | null }[]>`
+    SELECT min(COALESCE(c.sale_price, c.price))::int AS min,
+      max(COALESCE(c.sale_price, c.price))::int AS max
+    FROM colorways c JOIN products p ON p.id = c.product_id
+    WHERE ${filterSql(filters)}`
+  const row = rows[0]
+  if (row === undefined || row.min === null || row.max === null) return null
+  return { min: row.min, max: row.max }
+}
+
 /** Một trang dữ liệu thẻ sản phẩm; ảnh là ảnh đầu tiên của phối màu. */
 export async function findProductCards(
   filters: ProductFilters,
