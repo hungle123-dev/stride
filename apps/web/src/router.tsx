@@ -1,9 +1,11 @@
 import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from './components/site-layout.tsx'
 import { HomePage } from './pages/home-page.tsx'
+import { LoginPage } from './pages/login-page.tsx'
 import { NotFoundPage } from './pages/not-found-page.tsx'
 import { ProductDetailPage } from './pages/product-detail-page.tsx'
 import { ProductListPage } from './pages/product-list-page.tsx'
+import { RegisterPage } from './pages/register-page.tsx'
 
 export const routes = [
   {
@@ -12,6 +14,8 @@ export const routes = [
       { index: true, path: '/', element: <HomePage /> },
       { path: '/san-pham', element: <ProductListPage /> },
       { path: '/san-pham/:slug', element: <ProductDetailPage /> },
+      { path: '/dang-nhap', element: <LoginPage /> },
+      { path: '/dang-ky', element: <RegisterPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
