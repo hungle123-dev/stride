@@ -2,6 +2,13 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
+    // NFR-08: services/ và models/ phải có ≥ 80% dòng và nhánh; đo trên cả unit lẫn integration
+    coverage: {
+      provider: 'v8',
+      include: ['src/services/**', 'src/models/**'],
+      reporter: ['text-summary', 'text'],
+      thresholds: { lines: 80, branches: 80 },
+    },
     projects: [
       {
         test: {
