@@ -102,11 +102,11 @@ describe('ProductDetailPage', () => {
     expect(main().getByText('Size 42 sắp hết hàng')).toBeInTheDocument()
   })
 
-  it('shows a size guide and a disabled add-to-cart button', async () => {
+  it('shows a size guide and an add-to-cart button', async () => {
     const { user } = setup('/san-pham/stride-pace-men')
     await main().findByRole('heading', { name: 'Stride Pace' })
 
-    expect(main().getByRole('button', { name: 'Thêm vào giỏ' })).toBeDisabled()
+    expect(main().getByRole('button', { name: 'Thêm vào giỏ' })).toBeInTheDocument()
     await user.click(main().getByText('Bảng size'))
     expect(main().getByRole('columnheader', { name: 'EU' })).toBeVisible()
   })

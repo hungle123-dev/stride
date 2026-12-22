@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client.ts'
 import type { ProductDetail } from '../api/products.ts'
+import { AddToCart } from '../components/add-to-cart.tsx'
 import { ColorwayPicker } from '../components/colorway-picker.tsx'
 import { ErrorMessage } from '../components/error-message.tsx'
 import { Price } from '../components/price.tsx'
@@ -80,20 +81,8 @@ function ProductView({ product }: { product: ProductDetail }) {
         />
         <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
         <SizeGuide sizes={colorway.sizes.map((size) => size.size)} />
-        {/* Giỏ hàng có từ M3 (FR-CART); nút để sẵn chỗ trong bố cục */}
-        <div>
-          <button
-            type="button"
-            disabled
-            aria-describedby="cart-soon"
-            className="w-full bg-neutral-900 py-4 font-medium text-white disabled:opacity-50"
-          >
-            Thêm vào giỏ
-          </button>
-          <p id="cart-soon" className="mt-2 text-sm text-neutral-600">
-            Giỏ hàng sắp ra mắt.
-          </p>
-        </div>
+        {/* key: đổi size thì bỏ thông báo của size trước */}
+        <AddToCart key={skuId ?? 'none'} skuId={skuId} />
         {product.description && <p className="text-neutral-700">{product.description}</p>}
       </div>
     </article>

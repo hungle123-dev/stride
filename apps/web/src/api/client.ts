@@ -11,6 +11,10 @@ export class ApiError extends Error {
   readonly code: string
   readonly requestId: string | undefined
   readonly errors: readonly FieldError[]
+  /** `errors[]` nguyên dạng: lỗi nghiệp vụ kèm dữ liệu riêng, ví dụ `{ skuId, maxQuantity }`. */
+  readonly details: readonly Record<string, unknown>[]
+  /** Câu giải thích của server cho trường hợp cụ thể (05-api mục 3), để hiển thị. */
+  readonly detail: string | undefined
   /** Số giây phải chờ, từ header `Retry-After` của 429. */
   readonly retryAfter: number | undefined
 
@@ -19,13 +23,20 @@ export class ApiError extends Error {
     code: string,
     title: string,
     requestId: string | undefined,
-    extra: { errors?: readonly FieldError[]; retryAfter?: number | undefined } = {},
+    extra: {
+      errors?: readonly FieldError[]
+      details?: readonly Record<string, unknown>[]
+      detail?: string | undefined
+      retryAfter?: number | undefined
+    } = {},
   ) {
     super(title)
     this.status = status
     this.code = code
     this.requestId = requestId
     this.errors = extra.errors ?? []
+    this.details = extra.details ?? []
+    this.detail = extra.detail
     this.retryAfter = extra.retryAfter
   }
 }
@@ -33,8 +44,16 @@ export class ApiError extends Error {
 interface ProblemBody {
   code?: unknown
   title?: unknown
+  detail?: unknown
   requestId?: unknown
   errors?: unknown
+}
+
+function objects(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(
+    (item): item is Record<string, unknown> => typeof item === 'object' && item !== null,
+  )
 }
 
 function fieldErrors(value: unknown): FieldError[] {
@@ -58,7 +77,12 @@ async function toApiError(response: Response): Promise<ApiError> {
       typeof body.code === 'string' ? body.code : 'UNKNOWN',
       typeof body.title === 'string' ? body.title : response.statusText,
       typeof body.requestId === 'string' ? body.requestId : requestId,
-      { errors: fieldErrors(body.errors), retryAfter: retryAfter > 0 ? retryAfter : undefined },
+      {
+        errors: fieldErrors(body.errors),
+        details: objects(body.errors),
+        detail: typeof body.detail === 'string' ? body.detail : undefined,
+        retryAfter: retryAfter > 0 ? retryAfter : undefined,
+      },
     )
   }
   // Không phải problem+json: thường là proxy không tới được API
