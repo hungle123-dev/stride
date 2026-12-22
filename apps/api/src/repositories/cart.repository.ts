@@ -20,8 +20,8 @@ export interface CartLineRow {
 }
 
 /** Các dòng trong giỏ của khách, dòng thêm trước đứng trước; chưa có giỏ thì rỗng. */
-export async function findCartLines(userId: string): Promise<CartLineRow[]> {
-  return prisma.cartItem.findMany({
+export async function findCartLines(userId: string, db: Db = prisma): Promise<CartLineRow[]> {
+  return db.cartItem.findMany({
     where: { cart: { userId } },
     orderBy: [{ createdAt: 'asc' }, { skuId: 'asc' }],
     select: {
@@ -109,4 +109,9 @@ export async function deleteCartLine(userId: string, skuId: string): Promise<voi
 
 export async function deleteCartLines(userId: string): Promise<void> {
   await prisma.cartItem.deleteMany({ where: { cart: { userId } } })
+}
+
+/** FR-ORD-05: xoá các dòng đã đặt, trong transaction của đơn. */
+export async function deleteOrderedLines(userId: string, skuIds: string[], db: Db): Promise<void> {
+  await db.cartItem.deleteMany({ where: { cart: { userId }, skuId: { in: skuIds } } })
 }

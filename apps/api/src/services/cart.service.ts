@@ -46,20 +46,28 @@ export interface Cart extends CartTotals {
   itemCount: number
 }
 
-const SHIPPING = {
+/** BR-07, lấy từ cấu hình; đơn hàng (ORD-02) dùng cùng quy tắc. */
+export const SHIPPING_RULE = {
   fee: toMoney(config.SHIPPING_FEE),
   freeFrom: toMoney(config.FREE_SHIPPING_THRESHOLD),
 }
 
-function toCartLine({ quantity, sku }: CartLineRow): CartLine {
+/** Dữ liệu một dòng cho model tính giá (models/cart.ts). */
+export function lineInput({ quantity, sku }: CartLineRow) {
   const { colorway } = sku
-  const priced = priceLine({
+  return {
     quantity,
     stock: sku.stock,
     price: colorway.price,
     salePrice: colorway.salePrice,
     isActive: colorway.isActive && colorway.product.isActive,
-  })
+  }
+}
+
+function toCartLine(row: CartLineRow): CartLine {
+  const { quantity, sku } = row
+  const { colorway } = sku
+  const priced = priceLine(lineInput(row))
   return {
     skuId: sku.id,
     size: sku.size,
@@ -82,7 +90,7 @@ export async function getCart(userId: string): Promise<Cart> {
   return {
     items,
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-    ...cartTotals(items, SHIPPING),
+    ...cartTotals(items, SHIPPING_RULE),
   }
 }
 

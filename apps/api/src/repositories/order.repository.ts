@@ -1,0 +1,130 @@
+import { Prisma } from '../generated/prisma/client.ts'
+import type { Db } from './transaction.repository.ts'
+
+export interface NewOrderLine {
+  skuId: string
+  productName: string
+  colorwayName: string
+  styleCode: string
+  size: string
+  imageUrl: string | null
+  unitPrice: number
+  quantity: number
+  lineTotal: number
+}
+
+export interface NewOrder {
+  code: string
+  userId: string
+  subtotal: number
+  shippingFee: number
+  total: number
+  shipRecipientName: string
+  shipPhone: string
+  shipProvince: string
+  shipDistrict: string
+  shipWard: string
+  shipStreet: string
+  note: string | null
+  idempotencyKey: string
+  requestHash: string
+  lines: NewOrderLine[]
+}
+
+/** Mã đơn hoặc Idempotency-Key đã có; service quyết định sinh mã khác hay trả đơn cũ. */
+export class DuplicateOrderError extends Error {
+  override name = 'DuplicateOrderError'
+  readonly field: 'code' | 'idempotencyKey'
+
+  constructor(field: 'code' | 'idempotencyKey') {
+    super(`Duplicate order ${field}`)
+    this.field = field
+  }
+}
+
+/**
+ * Trừ kho nếu còn đủ (04-database mục 5): điều kiện `stock >= qty` nằm trong câu UPDATE nên
+ * hai đơn cùng lúc không trừ quá số còn lại. false nếu không đủ.
+ */
+export async function decrementStock(skuId: string, quantity: number, db: Db): Promise<boolean> {
+  const updated = await db.$executeRaw`
+    UPDATE skus
+    SET stock = stock - ${quantity}, version = version + 1, updated_at = now()
+    WHERE id = ${skuId}::uuid AND stock >= ${quantity}
+  `
+  return updated === 1
+}
+
+export async function findStocks(skuIds: string[], db: Db): Promise<Map<string, number>> {
+  const rows = await db.sku.findMany({
+    where: { id: { in: skuIds } },
+    select: { id: true, stock: true },
+  })
+  return new Map(rows.map((row) => [row.id, row.stock]))
+}
+
+/** Ghi đơn, các dòng (bản chụp) và dòng lịch sử đầu tiên `→ PENDING` (FR-ORD-11). */
+export async function insertOrder(order: NewOrder, db: Db): Promise<{ id: string }> {
+  const { lines, ...fields } = order
+  try {
+    return await db.order.create({
+      data: {
+        ...fields,
+        items: { create: lines },
+        history: { create: { toStatus: 'PENDING', changedByUserId: order.userId } },
+      },
+      select: { id: true },
+    })
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const target = JSON.stringify(error.meta ?? {})
+      throw new DuplicateOrderError(target.includes('idempotency_key') ? 'idempotencyKey' : 'code')
+    }
+    throw error
+  }
+}
+
+const DETAIL_SELECT = {
+  id: true,
+  code: true,
+  status: true,
+  paymentMethod: true,
+  paymentStatus: true,
+  subtotal: true,
+  shippingFee: true,
+  total: true,
+  note: true,
+  shipRecipientName: true,
+  shipPhone: true,
+  shipProvince: true,
+  shipDistrict: true,
+  shipWard: true,
+  shipStreet: true,
+  cancelledAt: true,
+  cancelReason: true,
+  createdAt: true,
+  items: {
+    orderBy: { id: 'asc' },
+    select: {
+      skuId: true,
+      productName: true,
+      colorwayName: true,
+      styleCode: true,
+      size: true,
+      imageUrl: true,
+      unitPrice: true,
+      quantity: true,
+      lineTotal: true,
+    },
+  },
+  history: {
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { fromStatus: true, toStatus: true, reason: true, createdAt: true },
+  },
+} as const satisfies Prisma.OrderSelect
+
+export type OrderDetailRow = Prisma.OrderGetPayload<{ select: typeof DETAIL_SELECT }>
+
+export async function findOrderDetailById(id: string, db: Db): Promise<OrderDetailRow | null> {
+  return db.order.findUnique({ where: { id }, select: DETAIL_SELECT })
+}

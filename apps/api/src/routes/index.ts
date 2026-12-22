@@ -4,6 +4,7 @@ import { authRouter } from './auth.routes.ts'
 import { cartRouter } from './cart.routes.ts'
 import { catalogRouter } from './catalog.routes.ts'
 import { meRouter } from './me.routes.ts'
+import { orderRouter } from './order.routes.ts'
 import { productRouter } from './product.routes.ts'
 
 /** Mọi endpoint nghiệp vụ, gắn dưới /api/v1 (docs/05-api.md). */
@@ -14,4 +15,5 @@ apiRouter.use(catalogRouter)
 apiRouter.use(meRouter)
 apiRouter.use(addressRouter)
 apiRouter.use(cartRouter)
+apiRouter.use(orderRouter)
 apiRouter.use(productRouter)
