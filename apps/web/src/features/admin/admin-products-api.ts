@@ -1,0 +1,87 @@
+import { apiRequest } from '../../shared/api-client.ts'
+
+// Định dạng ở docs/05-api.md mục 4.6
+export type Gender = 'MEN' | 'WOMEN' | 'KIDS' | 'UNISEX'
+
+export interface AdminProductSummary {
+  id: string
+  name: string
+  slug: string
+  gender: Gender
+  isActive: boolean
+  updatedAt: string
+  category: { slug: string; name: string }
+  colorwayCount: number
+}
+
+export interface AdminSku {
+  id: string
+  size: string
+  stock: number
+  version: number
+}
+
+export interface AdminColorway {
+  id: string
+  styleCode: string
+  name: string
+  colors: string[]
+  price: number
+  salePrice: number | null
+  isActive: boolean
+  position: number
+  images: { url: string; alt: string }[]
+  skus: AdminSku[]
+}
+
+export interface AdminProduct {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  gender: Gender
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  category: { slug: string; name: string }
+  sports: { slug: string; name: string }[]
+  colorways: AdminColorway[]
+}
+
+export interface ProductInput {
+  name: string
+  slug: string
+  description: string | null
+  gender: Gender
+  category: string
+  sports: string[]
+  isActive?: boolean
+}
+
+export interface Paged<T> {
+  data: T[]
+  meta: { page: number; limit: number; total: number; totalPages: number }
+}
+
+export const ADMIN_PRODUCTS_PER_PAGE = 20
+
+export function fetchAdminProducts(
+  { q, page }: { q: string; page: number },
+  signal?: AbortSignal,
+): Promise<Paged<AdminProductSummary>> {
+  const params = new URLSearchParams({ page: String(page), limit: String(ADMIN_PRODUCTS_PER_PAGE) })
+  if (q !== '') params.set('q', q)
+  return apiRequest(`/admin/products?${params}`, signal ? { signal } : {})
+}
+
+export function fetchAdminProduct(id: string, signal?: AbortSignal): Promise<AdminProduct> {
+  return apiRequest(`/admin/products/${encodeURIComponent(id)}`, signal ? { signal } : {})
+}
+
+export function createProduct(input: ProductInput): Promise<AdminProduct> {
+  return apiRequest('/admin/products', { method: 'POST', body: input })
+}
+
+export function updateProduct(id: string, patch: Partial<ProductInput>): Promise<AdminProduct> {
+  return apiRequest(`/admin/products/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+}
