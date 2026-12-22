@@ -172,12 +172,96 @@ function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): 
   return json(order, 201)
 }
 
+/** Đơn mẫu để dựng sẵn trong server giả; `n` quyết định mã và ngày đặt. */
+export function sampleOrder(n: number, extra: Partial<OrderDetail> = {}): OrderDetail {
+  const createdAt = new Date(Date.UTC(2026, 11, n, 8)).toISOString()
+  return {
+    code: `STR-2612${String(n).padStart(2, '0')}-ABCDE${'FGHJKLMNPQ'[n % 10]}`,
+    status: 'PENDING',
+    paymentMethod: 'COD',
+    paymentStatus: 'UNPAID',
+    subtotal: 1_200_000,
+    shippingFee: 30_000,
+    total: 1_230_000,
+    shippingAddress: {
+      recipientName: 'Nguyễn An',
+      phone: '0901234567',
+      province: 'Hà Nội',
+      district: 'Quận Ba Đình',
+      ward: 'Phường Kim Mã',
+      street: '12 Kim Mã',
+    },
+    note: null,
+    items: [
+      {
+        skuId: `k${n}`,
+        productName: `Giày ${n}`,
+        colorwayName: 'Đen',
+        styleCode: `ST-${n}`,
+        size: '42',
+        imageUrl: null,
+        unitPrice: 1_200_000,
+        quantity: 1,
+        lineTotal: 1_200_000,
+      },
+    ],
+    history: [{ fromStatus: null, toStatus: 'PENDING', reason: null, createdAt }],
+    cancelledAt: null,
+    cancelReason: null,
+    createdAt,
+    ...extra,
+  }
+}
+
+function listOrders(state: StoreState, url: URL): Response {
+  const page = Number(url.searchParams.get('page') ?? 1)
+  const limit = Number(url.searchParams.get('limit') ?? 24)
+  const all = [...state.orders.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const data = all.slice((page - 1) * limit, page * limit).map((order) => ({
+    code: order.code,
+    status: order.status,
+    total: order.total,
+    itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
+    firstItem: { productName: order.items[0]?.productName ?? '', imageUrl: null },
+    createdAt: order.createdAt,
+  }))
+  return json({
+    data,
+    meta: { page, limit, total: all.length, totalPages: Math.ceil(all.length / limit) },
+  })
+}
+
+/** Chỉ huỷ được đơn PENDING (BR-08), như API. */
+function cancel(state: StoreState, order: OrderDetail, body: unknown): Response {
+  if (order.status !== 'PENDING') {
+    return problem(409, 'INVALID_TRANSITION', [{ from: order.status, to: 'CANCELLED' }])
+  }
+  const reason = (body as { reason?: string } | undefined)?.reason ?? null
+  const at = '2026-12-23T02:00:00.000Z'
+  const cancelled: OrderDetail = {
+    ...order,
+    status: 'CANCELLED',
+    cancelledAt: at,
+    cancelReason: reason,
+    history: [
+      ...order.history,
+      { fromStatus: 'PENDING', toStatus: 'CANCELLED', reason, createdAt: at },
+    ],
+  }
+  state.orders.set(order.code, cancelled)
+  return json(cancelled)
+}
+
 function orderRoute(state: StoreState, request: Request): Response | undefined {
-  if (request.path === '/orders' && request.method === 'POST') return placeOrder(state, request)
-  const code = /^\/orders\/([^/]+)$/.exec(request.path)?.[1]
-  if (code === undefined) return undefined
-  const order = state.orders.get(decodeURIComponent(code))
-  return order === undefined ? problem(404, 'NOT_FOUND') : json(order)
+  const url = new URL(request.path, 'http://localhost')
+  if (url.pathname === '/orders') {
+    return request.method === 'POST' ? placeOrder(state, request) : listOrders(state, url)
+  }
+  const match = /^\/orders\/([^/]+)(\/cancellation)?$/.exec(url.pathname)
+  if (match === null) return undefined
+  const order = state.orders.get(decodeURIComponent(match[1] ?? ''))
+  if (order === undefined) return problem(404, 'NOT_FOUND')
+  return match[2] === undefined ? json(order) : cancel(state, order, request.body)
 }
 
 function readRequest(input: unknown, init: RequestInit | undefined): Request {

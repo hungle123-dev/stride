@@ -35,3 +35,12 @@ export const BADGE_LABELS: Record<string, string> = {
 }
 
 export const labelOf = (labels: Record<string, string>, value: string) => labels[value] ?? value
+
+/** SRS mục 3.1. */
+export const ORDER_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'Chờ xác nhận',
+  CONFIRMED: 'Đã xác nhận',
+  SHIPPING: 'Đang giao',
+  DELIVERED: 'Đã giao',
+  CANCELLED: 'Đã huỷ',
+}

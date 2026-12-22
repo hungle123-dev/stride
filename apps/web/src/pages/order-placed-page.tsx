@@ -1,9 +1,9 @@
 import { Link, useParams } from 'react-router'
 import { ErrorMessage } from '../components/ui/error-message.tsx'
 import { OrderSummary } from '../components/cart/order-summary.tsx'
+import { OrderItems, ShippingAddress } from '../components/order/order-items.tsx'
 import { useOrder } from '../hooks/use-orders.ts'
 import { productListPath } from '../lib/catalog-links.ts'
-import { formatVnd } from '../lib/format-vnd.ts'
 
 /** Trang đặt hàng thành công (WEB-10): `/dat-hang-thanh-cong/{code}`. */
 export function OrderPlacedPage() {
@@ -12,7 +12,6 @@ export function OrderPlacedPage() {
 
   if (order.isPending) return <p>Đang tải đơn hàng…</p>
   if (order.isError) return <ErrorMessage what="đơn hàng" error={order.error} />
-  const { shippingAddress: address } = order.data
   return (
     <section className="mx-auto max-w-2xl space-y-6">
       <title>Đặt hàng thành công | Stride</title>
@@ -20,24 +19,8 @@ export function OrderPlacedPage() {
       <p>
         Mã đơn hàng của bạn là <strong>{order.data.code}</strong>. Bạn thanh toán khi nhận hàng.
       </p>
-      <div className="text-sm">
-        <h2 className="font-semibold">Giao tới</h2>
-        <p>
-          {address.recipientName} · {address.phone}
-          <br />
-          {address.street}, {address.ward}, {address.district}, {address.province}
-        </p>
-      </div>
-      <ul aria-label="Sản phẩm đã đặt" className="space-y-2 text-sm">
-        {order.data.items.map((item) => (
-          <li key={item.skuId} className="flex justify-between gap-4">
-            <span>
-              {item.productName} · {item.colorwayName} · Size {item.size} × {item.quantity}
-            </span>
-            <span>{formatVnd(item.lineTotal)}</span>
-          </li>
-        ))}
-      </ul>
+      <ShippingAddress address={order.data.shippingAddress} />
+      <OrderItems items={order.data.items} />
       <OrderSummary
         subtotal={order.data.subtotal}
         shippingFee={order.data.shippingFee}

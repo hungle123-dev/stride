@@ -66,3 +66,33 @@ export function placeOrder(input: PlaceOrderInput, idempotencyKey: string): Prom
 export function fetchOrder(code: string, signal?: AbortSignal): Promise<OrderDetail> {
   return apiRequest<OrderDetail>(`/orders/${encodeURIComponent(code)}`, { signal })
 }
+
+/** Một dòng trong "Đơn của tôi" (05-api mục 4.5). */
+export interface OrderSummary {
+  code: string
+  status: OrderStatus
+  total: number
+  itemCount: number
+  firstItem: { productName: string; imageUrl: string | null }
+  createdAt: string
+}
+
+export interface OrderPage {
+  data: OrderSummary[]
+  meta: { page: number; limit: number; total: number; totalPages: number }
+}
+
+/** 10 đơn một trang: danh sách đơn ngắn hơn danh sách sản phẩm. */
+export const ORDERS_PER_PAGE = 10
+
+export function fetchOrders(page: number, signal?: AbortSignal): Promise<OrderPage> {
+  return apiRequest<OrderPage>(`/orders?page=${page}&limit=${ORDERS_PER_PAGE}`, { signal })
+}
+
+/** Chỉ huỷ được đơn PENDING (BR-08); server trả lại đơn đã huỷ. */
+export function cancelOrder(code: string, reason: string): Promise<OrderDetail> {
+  return apiRequest<OrderDetail>(`/orders/${encodeURIComponent(code)}/cancellation`, {
+    method: 'POST',
+    body: reason === '' ? {} : { reason },
+  })
+}
