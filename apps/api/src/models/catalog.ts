@@ -1,0 +1,34 @@
+// Trùng với enum trong prisma/schema.prisma. Đặt ở models/ để validators, services và
+// repositories dùng chung mà không ai phải import Prisma Client.
+export const GENDERS = ['MEN', 'WOMEN', 'KIDS', 'UNISEX'] as const
+export type Gender = (typeof GENDERS)[number]
+
+export const COLOR_FAMILIES = [
+  'BLACK',
+  'WHITE',
+  'GREY',
+  'RED',
+  'BLUE',
+  'GREEN',
+  'YELLOW',
+  'ORANGE',
+  'PINK',
+  'PURPLE',
+  'BROWN',
+  'MULTI',
+] as const
+export type ColorFamily = (typeof COLOR_FAMILIES)[number]
+
+/**
+ * Bộ lọc danh sách sản phẩm (FR-CAT-03). Khác loại kết hợp bằng VÀ, nhiều giá trị
+ * trong một loại bằng HOẶC; mảng rỗng nghĩa là không lọc theo loại đó.
+ */
+export interface ProductFilters {
+  gender?: Gender[] | undefined
+  category?: string[] | undefined
+  sport?: string[] | undefined
+  color?: ColorFamily[] | undefined
+  minPrice?: number | undefined
+  maxPrice?: number | undefined
+  onSale?: boolean | undefined
+}

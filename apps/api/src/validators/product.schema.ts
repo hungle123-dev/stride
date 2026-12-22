@@ -1,0 +1,52 @@
+import { z } from 'zod'
+import { COLOR_FAMILIES, GENDERS } from '../models/catalog.ts'
+
+/** Giá trần hợp lý cho bộ lọc; chặn số quá lớn trước khi tới PostgreSQL (INTEGER). */
+const MAX_PRICE = 1_000_000_000
+const slug = z.string().regex(/^[a-z0-9-]{1,100}$/, 'Slug không hợp lệ')
+
+/** Tham số nhiều giá trị: lặp lại (`?color=A&color=B`) hoặc cách nhau bằng phẩy (`?color=A,B`). */
+function list<T extends z.ZodType>(item: T) {
+  return z.preprocess(
+    (value) => {
+      const values = Array.isArray(value) ? value : value === undefined ? [] : [value]
+      return values
+        .flatMap((v) => String(v).split(','))
+        .map((v) => v.trim())
+        .filter((v) => v !== '')
+    },
+    z.array(item).max(30, 'Quá nhiều giá trị'),
+  )
+}
+
+/** Số nguyên viết bằng chữ số; không dùng z.coerce vì nó biến "" thành 0. */
+function int(min: number, max: number) {
+  return z
+    .string()
+    .regex(/^\d{1,10}$/, 'Phải là số nguyên')
+    .transform(Number)
+    .pipe(z.number().int().min(min).max(max))
+}
+
+export const productListQuerySchema = z
+  .strictObject({
+    gender: list(z.enum(GENDERS)),
+    category: list(slug),
+    sport: list(slug),
+    color: list(z.enum(COLOR_FAMILIES)),
+    minPrice: int(0, MAX_PRICE).optional(),
+    maxPrice: int(0, MAX_PRICE).optional(),
+    onSale: z
+      .enum(['true', 'false'])
+      .transform((v) => v === 'true')
+      .optional(),
+    page: int(1, 10_000).default(1),
+    // FR-CAT-05: mặc định 24, tối đa 48
+    limit: int(1, 48).default(24),
+  })
+  .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
+    path: ['minPrice'],
+    message: 'minPrice phải nhỏ hơn hoặc bằng maxPrice',
+  })
+
+export type ProductListQuery = z.output<typeof productListQuerySchema>
