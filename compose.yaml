@@ -1,19 +1,22 @@
+# PostgreSQL cho máy dev. Cổng 55432 để không đụng PostgreSQL cài sẵn trên máy (thường chiếm 5432).
+name: stride-local
+
 services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: shop
-      POSTGRES_PASSWORD: shop
-      POSTGRES_DB: shop
+      POSTGRES_USER: stride
+      POSTGRES_PASSWORD: stride
+      POSTGRES_DB: stride
     ports:
-      - '5432:5432'
+      - '127.0.0.1:55432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U shop -d shop']
-      interval: 5s
+      test: ['CMD-SHELL', 'pg_isready -U stride -d stride']
+      interval: 2s
       timeout: 3s
-      retries: 10
+      retries: 15
 
 volumes:
   pgdata:
