@@ -1,6 +1,6 @@
 # ADR-0005: Chống bán quá tồn kho bằng UPDATE có điều kiện trong transaction
 
-- **Trạng thái:** Đề xuất. Chuyển sang "Chấp nhận" khi TC-ORD-04 và TC-ORD-05 đạt ở M3
+- **Trạng thái:** Chấp nhận. TC-ORD-05 đạt ở ORD-02 (#85), TC-ORD-04 đạt 20/20 lần trên CI ở ORD-04 (#89)
 - **Ngày:** 2026-12-22
 - **Story:** ORD-02 (M3)
 

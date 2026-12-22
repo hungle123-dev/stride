@@ -105,12 +105,13 @@ export function parseCurrentMilestone(roadmap: string): string {
 
 /**
  * ID xuất hiện trong tên test: tham số chuỗi đầu tiên của it/test/describe (kể cả .each, .skip…).
+ * Đối số của `.each(…)` được có ngoặc lồng tới ba cấp, ví dụ `Array.from({ length: n }, (_, i) => i)`.
  * Comment trong file test không được tính.
  */
 export function findTestedIds(source: string): Set<string> {
   const ids = new Set<string>()
   const titles = source.matchAll(
-    /\b(?:it|test|describe)(?:\.\w+)*(?:\([^)]*\))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g,
+    /\b(?:it|test|describe)(?:\.\w+)*(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g,
   )
   for (const [, , title] of titles) {
     for (const [id] of (title ?? '').matchAll(ID_PATTERN)) ids.add(id)

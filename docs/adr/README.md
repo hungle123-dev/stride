@@ -8,7 +8,7 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0002](0002-mvc-service.md) | MVC + Service, chia thư mục theo tầng | Chấp nhận (phần Repository thay bởi 0008) |
 | [0003](0003-product-colorway-sku.md) | Sản phẩm ba tầng: Product → Colorway → Sku | Chấp nhận |
 | [0004](0004-tien-la-so-nguyen-vnd.md) | Tiền là số nguyên VND | Chấp nhận |
-| [0005](0005-chong-ban-qua-ton-kho.md) | Chống bán quá tồn kho bằng UPDATE có điều kiện | Đề xuất (kiểm chứng ở M3) |
+| [0005](0005-chong-ban-qua-ton-kho.md) | Chống bán quá tồn kho bằng UPDATE có điều kiện | Chấp nhận (kiểm chứng ở M3) |
 | [0006](0006-monorepo-pnpm.md) | Monorepo pnpm workspace | Chấp nhận |
 | [0007](0007-xac-thuc-jwt-refresh-token.md) | JWT ngắn hạn + refresh token xoay vòng | Chấp nhận |
 | [0008](0008-tang-repository.md) | Tách tầng Repository khỏi Service | Chấp nhận |

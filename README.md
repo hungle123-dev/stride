@@ -2,7 +2,7 @@
 
 Cửa hàng đồ thể thao trực tuyến: giày, quần áo, phụ kiện. Khách lọc theo giới tính, môn, size, màu, giá; chọn phối màu và size; đặt hàng COD. Nhân viên quản lý tồn kho và xử lý đơn. Thiết kế để **không bao giờ bán quá số hàng đang có**, kể cả khi nhiều người cùng mua món cuối cùng.
 
-> **Trạng thái:** M2 đã xong: đăng ký, đăng nhập, xoay vòng refresh token, rate limit, sổ địa chỉ và các trang tương ứng. Đang làm: M3 (giỏ hàng và đặt hàng).
+> **Trạng thái:** M3 đã xong: giỏ hàng; đặt hàng trong một transaction, có `Idempotency-Key`; chống bán quá tồn kho (50 người tranh món cuối: đúng 1 đơn); xem và huỷ đơn; các trang giỏ, thanh toán, đơn của tôi. Mốc tiếp theo: M4 (quản trị và trạng thái đơn).
 
 ## Công nghệ
 
