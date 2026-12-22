@@ -154,19 +154,20 @@ model ProductImage {
 
 /// Một phối màu ở một size: đơn vị có tồn kho và đơn vị được mua.
 model Sku {
-  id         String   @id @default(uuid(7)) @db.Uuid
-  colorwayId String   @map("colorway_id") @db.Uuid
+  id         String     @id @default(uuid(7)) @db.Uuid
+  colorwayId String     @map("colorway_id") @db.Uuid
   /// "42", "42.5", "M", "ONE_SIZE"
   size       String
   /// Để sắp xếp: "S" < "M" < "L"; "40" < "40.5".
-  sizeOrder  Int      @map("size_order")
+  sizeOrder  Int        @map("size_order")
   /// CHECK stock >= 0: BR-03 được database bảo vệ, không chỉ code.
-  stock      Int      @default(0)
+  stock      Int        @default(0)
   /// Tăng mỗi lần stock đổi (ADR-0005).
-  version    Int      @default(0)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
+  version    Int        @default(0)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  colorway   Colorway   @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
+  cartItems  CartItem[]
 
   // Unique (colorway_id, size) cũng phục vụ truy vấn theo colorway_id, nên không thêm index riêng.
   // Index (size, colorway_id) WHERE stock > 0: partial index, xem migration
@@ -187,6 +188,7 @@ model User {
   updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   refreshTokens RefreshToken[]
   addresses     Address[]
+  cart          Cart?
 
   @@map("users")
 }
@@ -239,4 +241,32 @@ model RateLimit {
   hits        Int
 
   @@map("rate_limits")
+}
+
+/// Giỏ hàng lưu ở server, mỗi khách một giỏ (FR-CART-01). Tạo khi thêm món đầu tiên.
+model Cart {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @unique @map("user_id") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+
+  @@map("carts")
+}
+
+/// Không lưu giá: giá luôn tính lại theo giá bán hiện tại (FR-CART-04).
+model CartItem {
+  cartId    String   @map("cart_id") @db.Uuid
+  skuId     String   @map("sku_id") @db.Uuid
+  /// CHECK quantity BETWEEN 1 AND 5 (BR-10)
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  sku       Sku      @relation(fields: [skuId], references: [id], onDelete: Restrict)
+
+  @@id([cartId, skuId])
+  @@index([skuId])
+  @@map("cart_items")
 }

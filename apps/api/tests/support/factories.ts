@@ -84,3 +84,13 @@ export async function makeAddress(
     },
   })
 }
+
+/** Thêm một dòng vào giỏ của `userId`, tạo giỏ nếu chưa có. */
+export async function makeCartItem(
+  userId: string,
+  skuId: string,
+  data: Partial<Pick<Prisma.CartItemUncheckedCreateInput, 'quantity' | 'createdAt'>> = {},
+) {
+  const cart = await prisma.cart.upsert({ where: { userId }, create: { userId }, update: {} })
+  return prisma.cartItem.create({ data: { cartId: cart.id, skuId, quantity: 1, ...data } })
+}
