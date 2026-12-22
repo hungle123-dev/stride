@@ -40,3 +40,15 @@ export async function makeSku(data: Partial<Prisma.SkuUncheckedCreateInput> = {}
     data: { size: '42', sizeOrder: 420, stock: 5, ...data, colorwayId },
   })
 }
+
+export async function makeSport(data: Partial<Prisma.SportUncheckedCreateInput> = {}) {
+  const n = next()
+  return prisma.sport.create({ data: { name: `Môn ${n}`, slug: `mon-${n}`, ...data } })
+}
+
+export async function makeImage(data: Partial<Prisma.ProductImageUncheckedCreateInput> = {}) {
+  const colorwayId = data.colorwayId ?? (await makeColorway()).id
+  return prisma.productImage.create({
+    data: { url: 'https://placehold.co/800x800/png', alt: 'Ảnh sản phẩm', ...data, colorwayId },
+  })
+}
