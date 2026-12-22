@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { InvalidMoneyError, toMoney } from '../../../src/models/money.ts'
-import { discountPercent, effectivePrice } from '../../../src/models/pricing.ts'
+import { discountPercent, effectivePrice, priceError } from '../../../src/models/pricing.ts'
 
 describe('toMoney', () => {
   it('BR-01: accepts a whole number of VND', () => {
@@ -57,5 +57,22 @@ describe('discountPercent', () => {
 
   it('BR-02: rejects an invalid sale price', () => {
     expect(() => discountPercent({ price: 1_000, salePrice: 2_000 })).toThrow(InvalidMoneyError)
+  })
+})
+
+describe('priceError', () => {
+  it('BR-02: accepts a price with or without a lower sale price', () => {
+    expect(priceError({ price: 3_290_000, salePrice: null })).toBeNull()
+    expect(priceError({ price: 3_290_000, salePrice: 2_632_000 })).toBeNull()
+  })
+
+  it.each([
+    [{ price: 0, salePrice: null }, 'price'],
+    [{ price: 1.5, salePrice: null }, 'price'],
+    [{ price: 3_290_000, salePrice: 3_290_000 }, 'salePrice'],
+    [{ price: 3_290_000, salePrice: 4_000_000 }, 'salePrice'],
+    [{ price: 3_290_000, salePrice: 0 }, 'salePrice'],
+  ])('BR-02: points at the wrong field for %o', (input, path) => {
+    expect(priceError(input)?.path).toBe(path)
   })
 })

@@ -4,11 +4,11 @@ import {
   PALETTE,
   PRODUCT_LINES,
   SPORTS,
-  sizeOrder,
   sizesFor,
   type CategoryNode,
   type ProductLine,
 } from './catalog-data.ts'
+import { sizeOrder } from '../../src/models/size.ts'
 import { createRng, randomInt, seedId } from './deterministic.ts'
 import { upsertRows, type Row, type TableSpec } from './upsert.ts'
 

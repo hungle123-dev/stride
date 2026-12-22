@@ -16,6 +16,23 @@ function assertValidPrices({ price, salePrice }: PriceInput): void {
   }
 }
 
+/** BR-02 cho form quản trị: lỗi gắn với ô nào, hoặc null nếu giá hợp lệ. */
+export function priceError(
+  input: PriceInput,
+): { path: 'price' | 'salePrice'; message: string } | null {
+  if (!Number.isSafeInteger(input.price) || input.price <= 0) {
+    return { path: 'price', message: 'Giá gốc phải là số nguyên VND lớn hơn 0' }
+  }
+  const { salePrice } = input
+  if (
+    salePrice !== null &&
+    (!Number.isSafeInteger(salePrice) || salePrice <= 0 || salePrice >= input.price)
+  ) {
+    return { path: 'salePrice', message: 'Giá sale phải lớn hơn 0 và nhỏ hơn giá gốc' }
+  }
+  return null
+}
+
 /** Giá bán: giá sale nếu có, ngược lại là giá gốc (BR-02). Dùng để lọc, sắp xếp, tính tiền. */
 export function effectivePrice(input: PriceInput): Money {
   assertValidPrices(input)
