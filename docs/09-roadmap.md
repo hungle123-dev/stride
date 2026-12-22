@@ -115,10 +115,23 @@ Mốc khó nhất (⭐). Luật chi tiết: SRS mục 2 (BR-03 → BR-11) và 3.
 
 Tổng 44 điểm (38 điểm P0). Thứ tự: CART-01 → CART-02 → ORD-01 → ORD-02 → ORD-03 → ORD-04 → ORD-05 → ORD-06, rồi WEB-08 → WEB-11; CART-03 và WEB-12 (P1) để cuối. Nếu M3 vượt 150% ước lượng thì dời CART-03 và WEB-12 sang M4.
 
+**Tốc độ thực tế M3:** 38/44 điểm, gồm đủ 38/38 điểm P0.
+- 12 story, 15 PR: 12 story, 1 backlog, 2 lần sắp xếp lại frontend.
+- CART-03 và WEB-12 (P1, 6 điểm) chưa làm vì Q5 chưa chốt; dời sang M4.
+- Sáu PR vượt 400 dòng (CART-01, ORD-01, ORD-02, WEB-08, WEB-10, WEB-11); phần chênh chủ yếu là test và migration.
+- NFR-02 đạt 20/20 lần trên CI; NFR-03 đạt.
+- Thêm ngoài kế hoạch:
+  - khoá dòng user khi ghi giỏ và đặt hàng (`withUserLock`);
+  - `DATABASE_POOL_SIZE` và thời gian chờ transaction;
+  - khoá lạc quan khi huỷ đơn;
+  - server giả dùng chung cho test web;
+  - frontend chia theo tính năng (ADR-0009);
+  - `pnpm trace` nhận tên test của `it.each` có đối số lồng ngoặc.
+
 **Cần chốt trong M3:**
 
-- Q5 (PRD): có làm giỏ tạm khi chưa đăng nhập ở bản 1 không. Chưa chốt thì CART-03, WEB-12 chưa làm.
-- Giữ `Idempotency-Key` trong 24 giờ bằng cột `created_at` của đơn (không có bảng riêng); ADR nếu cách này đổi.
+- Q5 (PRD): có làm giỏ tạm khi chưa đăng nhập ở bản 1 không. **Chưa chốt** khi kết thúc M3: CART-03, WEB-12 dời sang M4, vẫn chờ Q5.
+- `Idempotency-Key`: **đã chốt**. Key gắn với đơn qua UNIQUE `(user_id, idempotency_key)` và không hết hạn, nên vẫn thoả "trong 24 giờ" của FR-ORD-04 mà không cần bảng hay job dọn key ([05. API](05-api.md) mục 4.5).
 
 Backlog M4 được viết ở buổi lập kế hoạch cuối M3.
 

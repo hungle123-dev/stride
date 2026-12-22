@@ -75,9 +75,16 @@ describe('findTestedIds', () => {
       it("NFR-10: names the missing variable", () => {})
       test(\`BR-03: rejects stock -1\`, () => {})
       it.each([1, 2])('FR-ORD-02: line %i', () => {})
+      it.each(Array.from({ length: 3 }, (_, i) => i + 1))('NFR-02: run %i', async (run) => {})
     `
 
-    expect([...findTestedIds(source)].sort()).toEqual(['BR-03', 'FR-CAT-01', 'FR-ORD-02', 'NFR-10'])
+    expect([...findTestedIds(source)].sort()).toEqual([
+      'BR-03',
+      'FR-CAT-01',
+      'FR-ORD-02',
+      'NFR-02',
+      'NFR-10',
+    ])
   })
 
   it('ignores IDs that only appear in comments or code', () => {
