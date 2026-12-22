@@ -65,3 +65,22 @@ export async function makeUser(data: Partial<Prisma.UserUncheckedCreateInput> = 
     },
   })
 }
+
+export async function makeAddress(
+  userId: string,
+  data: Partial<Omit<Prisma.AddressUncheckedCreateInput, 'userId'>> = {},
+) {
+  const n = next()
+  return prisma.address.create({
+    data: {
+      userId,
+      recipientName: `Người nhận ${n}`,
+      phone: '0901234567',
+      province: 'TP. Hồ Chí Minh',
+      district: 'Quận 1',
+      ward: 'Phường Bến Nghé',
+      street: `${n} Lê Lợi`,
+      ...data,
+    },
+  })
+}

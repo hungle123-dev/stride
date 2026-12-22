@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'PAYLOAD_TOO_LARGE'
   | 'INVALID_QUANTITY'
   | 'CART_FULL'
+  | 'ADDRESS_LIMIT_REACHED'
   | 'CART_EMPTY'
   | 'ITEM_UNAVAILABLE'
   | 'TOO_MANY_REQUESTS'
@@ -40,6 +41,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   PAYLOAD_TOO_LARGE: 'Dữ liệu gửi lên quá lớn',
   INVALID_QUANTITY: 'Số lượng không hợp lệ',
   CART_FULL: 'Giỏ hàng đã đầy',
+  ADDRESS_LIMIT_REACHED: 'Sổ địa chỉ đã đầy',
   CART_EMPTY: 'Giỏ hàng trống',
   ITEM_UNAVAILABLE: 'Có sản phẩm đã ngừng bán',
   TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh, hãy thử lại sau',

@@ -1,0 +1,36 @@
+import { z } from 'zod'
+
+const text = (max: number, message: string) => z.string().trim().min(1, message).max(max)
+
+/** Số di động Việt Nam, bỏ khoảng trắng, dấu chấm, gạch; lưu dạng 0xxxxxxxxx. */
+const phone = z
+  .string()
+  .transform((value) => value.replace(/[\s.-]/g, '').replace(/^\+84/, '0'))
+  .pipe(z.string().regex(/^0[35789]\d{8}$/, 'Số điện thoại di động không hợp lệ'))
+
+const fields = {
+  recipientName: text(100, 'Nhập tên người nhận'),
+  phone,
+  province: text(100, 'Nhập tỉnh, thành phố'),
+  district: text(100, 'Nhập quận, huyện'),
+  ward: text(100, 'Nhập phường, xã'),
+  street: text(200, 'Nhập số nhà, tên đường'),
+}
+
+export const createAddressSchema = z.strictObject({ ...fields, isDefault: z.boolean().optional() })
+
+/**
+ * `isDefault` chỉ nhận `true`: muốn đổi mặc định thì đặt địa chỉ khác làm mặc định, để
+ * lúc nào cũng có đúng một địa chỉ mặc định (FR-AUTH-06).
+ */
+export const updateAddressSchema = z
+  .strictObject({
+    ...z.object(fields).partial().shape,
+    isDefault: z.literal(true, 'Chỉ đặt được một địa chỉ làm mặc định').optional(),
+  })
+  .refine((input) => Object.keys(input).length > 0, 'Không có gì để sửa')
+
+export const addressIdParamsSchema = z.strictObject({ id: z.uuid('Mã địa chỉ không hợp lệ') })
+
+export type CreateAddressInput = z.output<typeof createAddressSchema>
+export type UpdateAddressInput = z.output<typeof updateAddressSchema>
