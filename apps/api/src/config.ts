@@ -1,0 +1,68 @@
+import { z } from 'zod'
+
+// Giá trị mẫu trong .env.example; dùng ở production nghĩa là quên cấu hình secret thật.
+const SAMPLE_JWT_SECRET = 'dev-only-secret-change-me-dev-only-secret-change-me'
+const MIN_SECRET_BYTES = 32
+
+const durationSchema = z.string().regex(/^\d+[smhd]$/, 'phải có dạng 15m, 7d, 3600s')
+const vndSchema = z.coerce.number().int().nonnegative()
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'phải là URL postgresql://' }),
+    JWT_SECRET: z.string().refine((value) => Buffer.byteLength(value) >= MIN_SECRET_BYTES, {
+      error: `phải dài ít nhất ${MIN_SECRET_BYTES} byte`,
+    }),
+    ACCESS_TOKEN_TTL: durationSchema.default('15m'),
+    REFRESH_TOKEN_TTL: durationSchema.default('7d'),
+    SHIPPING_FEE: vndSchema.default(30_000),
+    FREE_SHIPPING_THRESHOLD: vndSchema.default(2_000_000),
+    WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && env.JWT_SECRET === SAMPLE_JWT_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'vẫn là giá trị mẫu của .env.example; không được dùng ở production',
+      })
+    }
+  })
+
+export type Config = z.infer<typeof envSchema>
+
+export class ConfigError extends Error {
+  override name = 'ConfigError'
+}
+
+/** Đọc và kiểm tra biến môi trường. Sai hoặc thiếu thì ném ConfigError liệt kê từng biến. */
+export function loadConfig(env: NodeJS.ProcessEnv): Config {
+  const result = envSchema.safeParse(env)
+  if (result.success) return result.data
+
+  const lines = result.error.issues.map((issue) => {
+    const name = issue.path.join('.') || '(env)'
+    const message =
+      env[name] === undefined && issue.code === 'invalid_type' ? 'bị thiếu' : issue.message
+    return `  - ${name}: ${message}`
+  })
+  throw new ConfigError(`Cấu hình không hợp lệ:\n${lines.join('\n')}`)
+}
+
+function loadOrExit(): Config {
+  try {
+    return loadConfig(process.env)
+  } catch (error) {
+    if (!(error instanceof ConfigError)) throw error
+    // Fail-fast: in rõ biến nào sai rồi thoát, thay vì chạy với cấu hình hỏng.
+    process.stderr.write(`${error.message}\n`)
+    process.exit(1)
+  }
+}
+
+export const config: Config = loadOrExit()

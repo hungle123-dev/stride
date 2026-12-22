@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { ConfigError, loadConfig } from '../../src/config.ts'
+
+const VALID_ENV = {
+  DATABASE_URL: 'postgresql://stride:stride@localhost:55432/stride',
+  JWT_SECRET: 'x'.repeat(32),
+}
+
+describe('loadConfig', () => {
+  it('applies documented defaults', () => {
+    const config = loadConfig(VALID_ENV)
+
+    expect(config).toMatchObject({
+      NODE_ENV: 'development',
+      PORT: 3000,
+      SHIPPING_FEE: 30_000,
+      FREE_SHIPPING_THRESHOLD: 2_000_000,
+      ACCESS_TOKEN_TTL: '15m',
+    })
+  })
+
+  it('NFR-10: names the missing DATABASE_URL', () => {
+    const { DATABASE_URL: _omitted, ...env } = VALID_ENV
+
+    expect(() => loadConfig(env)).toThrow(ConfigError)
+    expect(() => loadConfig(env)).toThrow(/DATABASE_URL: bị thiếu/)
+  })
+
+  it('rejects a JWT_SECRET shorter than 32 bytes', () => {
+    expect(() => loadConfig({ ...VALID_ENV, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/)
+  })
+
+  it('rejects the .env.example JWT_SECRET in production', () => {
+    const env = {
+      ...VALID_ENV,
+      NODE_ENV: 'production',
+      JWT_SECRET: 'dev-only-secret-change-me-dev-only-secret-change-me',
+    }
+
+    expect(() => loadConfig(env)).toThrow(/giá trị mẫu/)
+  })
+
+  it('reads numbers from strings', () => {
+    expect(loadConfig({ ...VALID_ENV, PORT: '8080', SHIPPING_FEE: '0' })).toMatchObject({
+      PORT: 8080,
+      SHIPPING_FEE: 0,
+    })
+  })
+})

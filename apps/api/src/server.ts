@@ -1,7 +1,38 @@
+import type { Server } from 'node:http'
 import { createApp } from './app.ts'
+import { config } from './config.ts'
+import { logger } from './utils/logger.ts'
+import { prisma } from './utils/prisma.ts'
 
-const port = Number(process.env['PORT'] ?? 3000)
+// docs/08-operations.md mục 6: đợi request đang chạy tối đa 10 giây rồi mới thoát.
+const SHUTDOWN_TIMEOUT_MS = 10_000
 
-createApp().listen(port, () => {
-  process.stdout.write(`API listening on http://localhost:${port}\n`)
+const server: Server = createApp().listen(config.PORT, () => {
+  logger.info({ port: config.PORT }, `API listening on http://localhost:${config.PORT}`)
 })
+
+let shuttingDown = false
+
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
+  if (shuttingDown) return
+  shuttingDown = true
+  logger.info({ signal }, 'shutting down')
+
+  const forceExit = setTimeout(() => {
+    logger.error('graceful shutdown timed out, forcing exit')
+    process.exit(1)
+  }, SHUTDOWN_TIMEOUT_MS)
+  forceExit.unref()
+
+  // Ngừng nhận kết nối mới; callback chạy khi mọi request đang dở đã xong.
+  server.close(async (error) => {
+    if (error) logger.error({ err: error }, 'server close failed')
+    await prisma.$disconnect()
+    clearTimeout(forceExit)
+    process.exit(error ? 1 : 0)
+  })
+  server.closeIdleConnections()
+}
+
+process.on('SIGTERM', (signal) => void shutdown(signal))
+process.on('SIGINT', (signal) => void shutdown(signal))

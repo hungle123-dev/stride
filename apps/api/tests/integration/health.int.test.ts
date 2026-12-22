@@ -1,0 +1,22 @@
+import request from 'supertest'
+import { afterAll, describe, expect, it } from 'vitest'
+import { createApp } from '../../src/app.ts'
+import { isDatabaseReady } from '../../src/services/health.service.ts'
+import { prisma } from '../../src/utils/prisma.ts'
+
+afterAll(async () => {
+  await prisma.$disconnect()
+})
+
+describe('GET /readyz', () => {
+  it('answers 200 when PostgreSQL responds', async () => {
+    const res = await request(createApp()).get('/readyz')
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ status: 'ok' })
+  })
+
+  it('reports not ready when the query exceeds the timeout', async () => {
+    expect(await isDatabaseReady(0)).toBe(false)
+  })
+})

@@ -106,7 +106,9 @@ apps/api/
 │   ├── models/                  money.ts, order-status.ts, pricing.ts, order-code.ts, types.ts
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
 │   ├── middlewares/             authenticate.ts, require-role.ts, validate.ts, idempotency.ts, error-handler.ts, request-id.ts
-│   └── utils/                   app-error.ts, logger.ts, prisma.ts, async-handler.ts
+│   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
+│   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
+│   └── utils/                   app-error.ts, logger.ts, prisma.ts
 └── tests/
     ├── unit/                    models/, services/ (database giả lập)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
@@ -175,7 +177,7 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 | Vấn đề | Cách làm | Chi tiết |
 |---|---|---|
 | Kiểm tra đầu vào | Zod schema cho `body`, `query`, `params` trong middleware `validate`; controller nhận dữ liệu đã đúng kiểu | [05. API](05-api.md) |
-| Lỗi | Service `throw new AppError(code, status, detail)`; `errorHandler` chuyển thành `application/problem+json`. Lỗi không lường trước → 500, log đầy đủ, không lộ stack | [05. API, mục 3](05-api.md#3-phản-hồi-lỗi) |
+| Lỗi | Service `throw new AppError(code, status, { detail, errors })`; `errorHandler` chuyển thành `application/problem+json`. Lỗi không lường trước → 500, log đầy đủ, không lộ stack. Express 5 tự chuyển lỗi của handler `async` tới `errorHandler`, nên không cần `asyncHandler` | [05. API, mục 3](05-api.md#3-phản-hồi-lỗi) |
 | Xác thực | JWT access token ở header `Authorization: Bearer`; refresh token ở cookie `httpOnly` | [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md), [06. Bảo mật](06-security.md) |
 | Phân quyền | `requireRole('ADMIN')` ở route; kiểm tra quyền sở hữu (đơn của ai) trong service | [06. Bảo mật](06-security.md) |
 | Transaction | `prisma.$transaction(async (tx) => …)` **chỉ trong service**; service nhận `tx` khi cần gọi lồng | |
