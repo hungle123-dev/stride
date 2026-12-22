@@ -1,9 +1,11 @@
 import { z } from 'zod'
-import { COLOR_FAMILIES, GENDERS } from '../models/catalog.ts'
+import { COLOR_FAMILIES, GENDERS, PRODUCT_SORTS } from '../models/catalog.ts'
 
 /** Giá trần hợp lý cho bộ lọc; chặn số quá lớn trước khi tới PostgreSQL (INTEGER). */
 const MAX_PRICE = 1_000_000_000
 const slug = z.string().regex(/^[a-z0-9-]{1,100}$/, 'Slug không hợp lệ')
+// Size giày "42.5", size áo "XL", "ONE_SIZE"
+const size = z.string().regex(/^[A-Za-z0-9._-]{1,12}$/, 'Size không hợp lệ')
 
 /** Tham số nhiều giá trị: lặp lại (`?color=A&color=B`) hoặc cách nhau bằng phẩy (`?color=A,B`). */
 function list<T extends z.ZodType>(item: T) {
@@ -34,12 +36,14 @@ export const productListQuerySchema = z
     category: list(slug),
     sport: list(slug),
     color: list(z.enum(COLOR_FAMILIES)),
+    size: list(size),
     minPrice: int(0, MAX_PRICE).optional(),
     maxPrice: int(0, MAX_PRICE).optional(),
     onSale: z
       .enum(['true', 'false'])
       .transform((v) => v === 'true')
       .optional(),
+    sort: z.enum(PRODUCT_SORTS).default('featured'),
     page: int(1, 10_000).default(1),
     // FR-CAT-05: mặc định 24, tối đa 48
     limit: int(1, 48).default(24),

@@ -118,11 +118,13 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 
 `GET /sports`: `{ "data": [{ "id", "name", "slug" }] }`, xếp theo `position`.
 
-`GET /products` *(CAT-03)*:
+`GET /products` *(CAT-03, 04)*:
 
 - Phản hồi `{ "data": [thẻ], "meta": { "page", "limit", "total", "totalPages" } }`; mặc định `page=1`, `limit=24`, `limit` ngoài 1–48 thì 400.
 - `gender`, `color`: giá trị enum (`MEN`, `WOMEN`, `KIDS`, `UNISEX`; `BLACK`, `WHITE`…). `category`, `sport`: slug; `category` gồm cả danh mục con cháu. Slug không tồn tại cho kết quả rỗng, không phải lỗi.
 - `gender` lọc đúng giá trị: `gender=MEN` không gồm hàng `UNISEX` (PRD Q6).
+- `size` *(CAT-04)*: chỉ trả phối màu có ít nhất một SKU đúng size đó **còn hàng** (FR-CAT-04).
+- `sort` *(CAT-04)*: `featured` (mặc định: `featuredRank` tăng dần, chưa xếp hạng thì xuống cuối, rồi mới nhất), `newest`, `price_asc`, `price_desc` (theo giá bán). Hoà thì xếp theo `id` để phân trang không lặp hay sót.
 - `minPrice`, `maxPrice`: số nguyên VND, so với giá bán (`salePrice` nếu có, BR-02). `onSale=true|false`.
 - Tham số lạ hoặc sai kiểu: 400 `VALIDATION_ERROR`, `errors[].path` là tên tham số (`limit`, `gender.0`).
 - Chỉ trả hàng đang bán (BR-13). `image` là `null` nếu phối màu chưa có ảnh.

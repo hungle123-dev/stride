@@ -1,5 +1,5 @@
 import { Prisma } from '../generated/prisma/client.ts'
-import type { ProductFilters } from '../models/catalog.ts'
+import type { ProductFilters, ProductSort } from '../models/catalog.ts'
 import type { ProductCardRow } from '../models/product-card.ts'
 import { prisma } from '../utils/prisma.ts'
 
@@ -24,6 +24,22 @@ function sportCondition(slugs: string[]): Sql {
   )`
 }
 
+/** FR-CAT-04: còn hàng đúng size; khớp partial index `skus_size_colorway_id_in_stock_idx`. */
+function sizeCondition(sizes: string[]): Sql {
+  return Prisma.sql`EXISTS (
+    SELECT 1 FROM skus k
+    WHERE k.colorway_id = c.id AND k.stock > 0 AND k.size = ANY(${sizes}::text[])
+  )`
+}
+
+// Hoà thì xếp theo id để thứ tự ổn định: phân trang không lặp hay sót thẻ.
+const ORDER_BY: Record<ProductSort, Sql> = {
+  featured: Prisma.sql`c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id`,
+  newest: Prisma.sql`c.released_at DESC, c.id`,
+  price_asc: Prisma.sql`COALESCE(c.sale_price, c.price) ASC, c.id`,
+  price_desc: Prisma.sql`COALESCE(c.sale_price, c.price) DESC, c.id`,
+}
+
 /**
  * Điều kiện WHERE trên `colorways c JOIN products p`, dùng chung cho danh sách và facets.
  * Mọi giá trị đi qua tham số của câu lệnh, không nối chuỗi.
@@ -31,11 +47,12 @@ function sportCondition(slugs: string[]): Sql {
 function filterSql(filters: ProductFilters): Sql {
   // BR-13: chỉ hàng đang bán
   const conditions: Sql[] = [Prisma.sql`p.is_active AND c.is_active`]
-  const { gender, category, sport, color, minPrice, maxPrice, onSale } = filters
+  const { gender, category, sport, color, size, minPrice, maxPrice, onSale } = filters
   if (gender?.length) conditions.push(Prisma.sql`p.gender = ANY(${gender}::gender[])`)
   if (category?.length) conditions.push(categoryCondition(category))
   if (sport?.length) conditions.push(sportCondition(sport))
   if (color?.length) conditions.push(Prisma.sql`c.colors && ${color}::color_family[]`)
+  if (size?.length) conditions.push(sizeCondition(size))
   // BR-02: lọc theo giá bán, không theo giá gốc
   if (minPrice !== undefined) {
     conditions.push(Prisma.sql`COALESCE(c.sale_price, c.price) >= ${minPrice}`)
@@ -60,7 +77,7 @@ export async function countProducts(filters: ProductFilters): Promise<number> {
 /** Một trang dữ liệu thẻ sản phẩm; ảnh là ảnh đầu tiên của phối màu. */
 export async function findProductCards(
   filters: ProductFilters,
-  { offset, limit }: { offset: number; limit: number },
+  { offset, limit, sort }: { offset: number; limit: number; sort: ProductSort },
 ): Promise<ProductCardRow[]> {
   return prisma.$queryRaw<ProductCardRow[]>`
     SELECT p.slug AS "productSlug", c.style_code AS "styleCode", p.name,
@@ -79,6 +96,6 @@ export async function findProductCards(
       WHERE i.colorway_id = c.id ORDER BY i.position LIMIT 1
     ) img ON true
     WHERE ${filterSql(filters)}
-    ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id
+    ORDER BY ${ORDER_BY[sort]}
     LIMIT ${limit} OFFSET ${offset}`
 }
