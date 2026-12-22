@@ -52,3 +52,16 @@ export async function makeImage(data: Partial<Prisma.ProductImageUncheckedCreate
     data: { url: 'https://placehold.co/800x800/png', alt: 'Ảnh sản phẩm', ...data, colorwayId },
   })
 }
+
+export async function makeUser(data: Partial<Prisma.UserUncheckedCreateInput> = {}) {
+  const n = next()
+  return prisma.user.create({
+    data: {
+      email: `user-${n}@example.com`,
+      // Chuỗi băm giả: factory không cần băm thật, test đăng nhập tự băm mật khẩu của nó
+      passwordHash: 'not-a-real-hash',
+      fullName: `Người dùng ${n}`,
+      ...data,
+    },
+  })
+}

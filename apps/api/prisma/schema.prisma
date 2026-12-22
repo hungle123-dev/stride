@@ -40,6 +40,14 @@ enum ColorFamily {
   @@map("color_family")
 }
 
+/// FR-AUTH-07. Đăng ký công khai luôn tạo CUSTOMER.
+enum Role {
+  CUSTOMER
+  ADMIN
+
+  @@map("role")
+}
+
 /// Cây danh mục, tối đa 3 tầng (Giày › Chạy bộ). Sản phẩm chỉ gắn vào nút lá.
 model Category {
   id        String     @id @default(uuid(7)) @db.Uuid
@@ -164,4 +172,61 @@ model Sku {
   // Index (size, colorway_id) WHERE stock > 0: partial index, xem migration
   @@unique([colorwayId, size])
   @@map("skus")
+}
+
+/// docs/04-database.md mục 3.2. Email kiểu citext: so sánh không phân biệt hoa thường (FR-AUTH-01).
+model User {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  email         String         @unique @db.Citext
+  /// argon2id (NFR-04); không bao giờ lưu mật khẩu gốc.
+  passwordHash  String         @map("password_hash")
+  fullName      String         @map("full_name")
+  phone         String?
+  role          Role           @default(CUSTOMER)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  refreshTokens RefreshToken[]
+  addresses     Address[]
+
+  @@map("users")
+}
+
+/// ADR-0007. Mỗi lần refresh tạo dòng mới cùng familyId; token cũ bị thu hồi.
+model RefreshToken {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  /// SHA-256 (hex) của token; không lưu token gốc.
+  tokenHash    String    @unique @map("token_hash")
+  /// Các token sinh ra từ cùng một lần đăng nhập (FR-AUTH-04).
+  familyId     String    @map("family_id") @db.Uuid
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  userAgent    String?   @map("user_agent")
+  ip           String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  // Index (user_id) WHERE revoked_at IS NULL: partial index, xem migration
+  @@map("refresh_tokens")
+}
+
+/// FR-AUTH-06: tối đa 10 địa chỉ (kiểm tra ở service), tối đa một địa chỉ mặc định (partial unique index).
+model Address {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  recipientName String   @map("recipient_name")
+  phone         String
+  province      String
+  district      String
+  ward          String
+  street        String
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
 }

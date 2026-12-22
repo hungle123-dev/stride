@@ -89,7 +89,7 @@ Mọi ô ✗ là **chuyển không hợp lệ** (`INVALID_TRANSITION`).
 | FR-AUTH-01 | Hệ thống phải cho đăng ký bằng email (duy nhất, không phân biệt hoa thường), mật khẩu (8–72 ký tự), họ tên. Email trùng → `EMAIL_TAKEN`. | US-05 |
 | FR-AUTH-02 | Khi đăng nhập đúng, hệ thống phải cấp access token (hạn 15 phút) và refresh token (hạn 7 ngày, trong cookie `httpOnly`, `Secure`, `SameSite=Strict`). | US-05 |
 | FR-AUTH-03 | Nếu đăng nhập sai, thì hệ thống phải trả cùng một thông báo `INVALID_CREDENTIALS`, dù sai email hay sai mật khẩu. | US-05 |
-| FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token của người dùng đó. | US-05 |
+| FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token cùng family với nó (sinh ra từ cùng một lần đăng nhập). | US-05 |
 | FR-AUTH-05 | Khi đăng xuất, hệ thống phải vô hiệu refresh token hiện tại và xoá cookie. | US-05 |
 | FR-AUTH-06 | Hệ thống phải cho khách thêm, sửa, xoá tối đa 10 địa chỉ và đặt một địa chỉ mặc định. | US-11 |
 | FR-AUTH-07 | Hệ thống phải có hai vai trò `CUSTOMER` và `ADMIN`. Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |

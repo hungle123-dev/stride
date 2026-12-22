@@ -93,7 +93,7 @@ erDiagram
 
 Quy ước chung: khoá chính `id uuid` (sinh bằng UUIDv7 để sắp xếp được theo thời gian; PostgreSQL 17 chưa có hàm `uuidv7()`, nên Prisma Client sinh bằng `@default(uuid(7))`); mọi bảng có `created_at`, `updated_at` kiểu `timestamptz` (cả hai mặc định `now()`, để câu SQL thô cũng chèn được); tên bảng và cột dạng `snake_case` (Prisma map sang `camelCase` bằng `@map`).
 
-Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_stock_non_negative`, `skus_version_non_negative`, `colorways_price_positive`, `colorways_sale_price_valid`, `colorways_colors_not_empty`.
+Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_stock_non_negative`, `skus_version_non_negative`, `colorways_price_positive`, `colorways_sale_price_valid`, `colorways_colors_not_empty`, `users_email_format`, `users_full_name_not_blank`.
 
 ### 3.1. Danh mục
 
@@ -209,9 +209,11 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `orders` | `(user_id, created_at DESC)` | Lịch sử đơn của khách |
 | `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
 | `refresh_tokens` | `(user_id) WHERE revoked_at IS NULL` | Thu hồi mọi phiên |
+| `refresh_tokens` | `(family_id)` | Thu hồi cả family khi token bị dùng lại (FR-AUTH-04) |
+| `addresses` | UNIQUE `(user_id) WHERE is_default` | FR-AUTH-06: tối đa một địa chỉ mặc định |
 | *(M7)* `products`, `colorways` | GIN trigram trên `unaccent(lower(name))` (cần hàm bọc `unaccent` khai báo IMMUTABLE) | Tìm kiếm, nếu quét tuần tự không còn đạt NFR-01 (Q4) |
 
-Extension: `unaccent` (migration `search_unaccent`, CAT-05) cho tìm kiếm không dấu.
+Extension: `unaccent` (migration `search_unaccent`, CAT-05) cho tìm kiếm không dấu; `citext` (migration `accounts`, AUTH-01) cho email.
 
 Trước khi gộp PR thêm truy vấn mới vào luồng nóng, chạy `EXPLAIN ANALYZE` với dữ liệu seed lớn và dán kết quả vào PR.
 
@@ -258,7 +260,7 @@ Prisma: dùng `updateMany` với điều kiện trong `where` rồi kiểm tra `
 `pnpm db:seed` tạo dữ liệu **cố định** (không ngẫu nhiên, để chạy lại cho ra cùng kết quả):
 - Cây danh mục: Giày (Lifestyle, Chạy bộ, Bóng đá, Bóng rổ, Tập luyện) · Quần áo (Áo, Quần short, Quần dài & legging, Áo khoác, Hoodie) · Phụ kiện (Balo & túi, Tất, Mũ).
 - 6 môn thể thao. Khoảng 50 sản phẩm, 150 phối màu, đủ size; có hàng sale, hàng hết size, hàng mới.
-- Tài khoản `admin@stride.local` và `customer@stride.local` (mật khẩu chỉ dùng ở máy dev, ghi trong `.env.example`). **Thêm ở M2**, khi có bảng `users`.
+- Tài khoản `admin@stride.local` và `customer@stride.local` (mật khẩu chỉ dùng ở máy dev, lấy từ `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD`; mẫu trong `.env.example`). Chạy lại seed chỉ băm lại khi mật khẩu trong `.env` đã đổi.
 - Tuỳ chọn `SEED_SCALE=large` sinh 2.000 phối màu / khoảng 24.000 SKU để đo NFR-01.
 
 Cách giữ seed cố định (`apps/api/prisma/seed/`):

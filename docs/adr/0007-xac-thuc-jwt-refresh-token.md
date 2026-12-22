@@ -1,6 +1,6 @@
 # ADR-0007: Xác thực bằng access token JWT ngắn hạn và refresh token xoay vòng
 
-- **Trạng thái:** Đề xuất. Chốt ở đầu M2
+- **Trạng thái:** Chấp nhận (đầu M2). Phạm vi thu hồi khi token bị dùng lại: cả family
 - **Ngày:** 2026-12-22
 - **Story:** AUTH-02 (M2)
 
