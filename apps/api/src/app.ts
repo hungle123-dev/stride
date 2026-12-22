@@ -1,4 +1,5 @@
 import express, { type Express, type Request } from 'express'
+import type { Logger } from 'pino'
 import helmet from 'helmet'
 import { pinoHttp } from 'pino-http'
 import { config } from './config.ts'
@@ -7,10 +8,15 @@ import { ipRateLimit } from './middlewares/ip-rate-limit.ts'
 import { requestId } from './middlewares/request-id.ts'
 import { healthRouter } from './routes/health.routes.ts'
 import { apiRouter } from './routes/index.ts'
-import { logger } from './utils/logger.ts'
+import { logger as defaultLogger } from './utils/logger.ts'
+
+export interface AppOptions {
+  /** Mặc định là logger chung; test truyền logger ghi vào bộ nhớ để đọc lại log. */
+  logger?: Logger
+}
 
 /** Lắp middleware và routes. Không gọi listen, để test dùng thẳng với Supertest. */
-export function createApp(): Express {
+export function createApp({ logger = defaultLogger }: AppOptions = {}): Express {
   const app = express()
 
   app.disable('x-powered-by')

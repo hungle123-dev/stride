@@ -24,6 +24,17 @@ function sendProblem(res: Response, requestId: string, problem: ProblemInput): v
     })
 }
 
+/**
+ * Lỗi 4xx đáng để ý về bảo mật hoặc dữ liệu (08-operations mục 4): ghi `warn` để thấy được
+ * dò mật khẩu hay token bị lộ. Chỉ ghi mã lỗi, không ghi body hay lỗi gốc.
+ */
+const WARN_CODES: ReadonlySet<ErrorCode> = new Set([
+  'INVALID_CREDENTIALS',
+  'TOKEN_REUSED',
+  'TOO_MANY_REQUESTS',
+  'VERSION_CONFLICT',
+])
+
 /** Lỗi do body-parser của Express ném ra (JSON hỏng, body quá lớn). */
 function isBodyParserError(error: unknown): error is { type: string; status: number } {
   return typeof error === 'object' && error !== null && 'type' in error && 'status' in error
@@ -43,6 +54,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
 
   if (error instanceof AppError) {
     if (error.status >= 500) req.log.error({ err: error }, 'app error')
+    else if (WARN_CODES.has(error.code)) req.log.warn({ code: error.code }, 'security event')
     res.set(error.headers)
     return sendProblem(res, req.requestId, error)
   }
