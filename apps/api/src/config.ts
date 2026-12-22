@@ -23,6 +23,9 @@ const envSchema = z
     SHIPPING_FEE: vndSchema.default(30_000),
     FREE_SHIPPING_THRESHOLD: vndSchema.default(2_000_000),
     WEB_ORIGIN: z.url().default('http://localhost:5173'),
+    // Số reverse proxy đứng trước API; sai số này thì req.ip là IP của proxy (06-security mục 3)
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.JWT_SECRET === SAMPLE_JWT_SECRET) {

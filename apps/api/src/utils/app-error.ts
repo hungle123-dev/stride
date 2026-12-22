@@ -52,6 +52,8 @@ export interface AppErrorOptions {
   detail?: string
   /** Chi tiết máy đọc được, ví dụ các SKU thiếu hàng hoặc các trường sai. */
   errors?: readonly unknown[]
+  /** Header gửi kèm phản hồi lỗi, ví dụ `Retry-After` của 429. */
+  headers?: Readonly<Record<string, string>>
   cause?: unknown
 }
 
@@ -62,6 +64,7 @@ export class AppError extends Error {
   readonly status: number
   readonly detail: string | undefined
   readonly errors: readonly unknown[] | undefined
+  readonly headers: Readonly<Record<string, string>>
 
   constructor(code: ErrorCode, status: number, options: AppErrorOptions = {}) {
     super(options.detail ?? code, { cause: options.cause })
@@ -69,5 +72,6 @@ export class AppError extends Error {
     this.status = status
     this.detail = options.detail
     this.errors = options.errors
+    this.headers = options.headers ?? {}
   }
 }
