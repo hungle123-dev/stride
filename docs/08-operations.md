@@ -46,6 +46,8 @@ pnpm db:seed         # dữ liệu mẫu
 pnpm dev             # API :3000 + web :5173
 ```
 
+Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đó chạy hai terminal: `pnpm dev:api` và `pnpm dev:web`.
+
 Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá sạch dữ liệu: `docker compose down -v`.
 
 ## 4. Log

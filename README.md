@@ -21,6 +21,8 @@ pnpm db:seed       # dữ liệu mẫu
 pnpm dev           # API http://localhost:3000 · Web http://localhost:5173
 ```
 
+> **Windows:** nếu `pnpm dev` không mở được API (cổng 3000), chạy hai terminal: `pnpm dev:api` và `pnpm dev:web` ([#20](https://github.com/hungle123-dev/stride/issues/20)).
+
 ## Tài liệu
 
 | Muốn biết | Đọc |

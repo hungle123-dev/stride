@@ -101,6 +101,21 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | GET | `/api/v1/products/{slug}` | 🔓 | Chi tiết sản phẩm, mọi phối màu, size và trạng thái kho | CAT-07, 08 |
 | GET | `/api/v1/products/facets` | 🔓 | Số lượng theo từng giá trị bộ lọc cho bộ lọc hiện tại (để hiện "Đen (24)") | CAT-03 |
 
+`GET /categories` *(đề xuất, chốt ở CAT-01; web ở INF-08 đã đọc theo định dạng này)*: cây lồng nhau, mỗi tầng xếp theo `position`.
+
+```json
+{
+  "data": [
+    {
+      "id": "…",
+      "name": "Giày",
+      "slug": "giay",
+      "children": [{ "id": "…", "name": "Chạy bộ", "slug": "giay-chay-bo", "children": [] }]
+    }
+  ]
+}
+```
+
 Ví dụ một thẻ trong `GET /products`:
 
 ```json
