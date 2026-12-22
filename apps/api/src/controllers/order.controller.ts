@@ -1,8 +1,10 @@
 import type { RequestHandler } from 'express'
 import { authOf } from '../middlewares/authenticate.ts'
+import { cancelMyOrder } from '../services/order-cancellation.service.ts'
 import { getMyOrder, listMyOrders, placeOrder } from '../services/order.service.ts'
 import { parseInput } from '../utils/validate.ts'
 import {
+  cancelOrderSchema,
   orderCodeParamsSchema,
   orderHeadersSchema,
   orderListQuerySchema,
@@ -30,4 +32,12 @@ export const getMyOrders: RequestHandler = async (req, res) => {
 export const getMyOrderByCode: RequestHandler = async (req, res) => {
   const { code } = parseInput(orderCodeParamsSchema, req.params)
   res.json(await getMyOrder(authOf(req).userId, code))
+}
+
+export const postCancellation: RequestHandler = async (req, res) => {
+  const { code } = parseInput(orderCodeParamsSchema, req.params)
+  // Body không bắt buộc: không gửi gì nghĩa là huỷ không ghi lý do.
+  const { reason } = parseInput(cancelOrderSchema, req.body ?? {})
+  const userId = authOf(req).userId
+  res.json(await cancelMyOrder({ userId, code, reason: reason ?? null, now: new Date() }))
 }

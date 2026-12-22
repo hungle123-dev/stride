@@ -241,12 +241,19 @@ WHERE  id = $skuId AND version = $expectedVersion;
 -- 0 dòng ⇒ VERSION_CONFLICT
 ```
 
-**Chuyển trạng thái đơn** (FR-ADM-06, 07):
+**Chuyển trạng thái đơn** (FR-ORD-10, FR-ADM-06, 07):
 
 ```sql
 UPDATE orders
 SET    status = $to, version = version + 1, updated_at = now()
-WHERE  id = $id AND status = $from;
+WHERE  id = $id AND status = $from AND version = $expectedVersion;
+-- 0 dòng ⇒ đơn đã bị yêu cầu khác đổi trước ⇒ INVALID_TRANSITION
+```
+
+Khi `$to = 'CANCELLED'`, cùng transaction đó cộng trả kho từng dòng theo `sku_id` tăng dần (BR-09), rồi thêm một dòng `order_status_history`:
+
+```sql
+UPDATE skus SET stock = stock + $qty, version = version + 1, updated_at = now() WHERE id = $skuId;
 ```
 
 Prisma: dùng `updateMany` với điều kiện trong `where` rồi kiểm tra `count`, hoặc `$executeRaw` cho câu có `stock >= $qty`.

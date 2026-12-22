@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { orderTotals, priceLine } from '../models/cart.ts'
+import { bySkuId } from '../models/lock-order.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { orderCode } from '../models/order-code.ts'
 import { toPage, type Page } from '../models/page.ts'
@@ -203,7 +204,7 @@ function toOrderLine(row: CartLineRow): NewOrderLine & { lineTotal: Money } {
  * thiếu, và lỗi làm transaction rollback những dòng đã trừ.
  */
 async function takeStock(lines: NewOrderLine[], tx: Db): Promise<void> {
-  const sorted = [...lines].sort((a, b) => (a.skuId < b.skuId ? -1 : a.skuId > b.skuId ? 1 : 0))
+  const sorted = [...lines].sort(bySkuId)
   const short: NewOrderLine[] = []
   for (const line of sorted) {
     if (!(await decrementStock(line.skuId, line.quantity, tx))) short.push(line)
@@ -237,7 +238,7 @@ export function requestHash(input: PlaceOrderInput): string {
   return createHash('sha256').update(canonical).digest('hex')
 }
 
-async function getOrderDetail(id: string, db: Db): Promise<OrderDetail> {
+export async function getOrderDetail(id: string, db: Db): Promise<OrderDetail> {
   const row = await findOrderDetailById(id, db)
   if (row === null) throw new AppError('NOT_FOUND', 404)
   return toOrderDetail(row)

@@ -38,3 +38,14 @@ export const orderCodeParamsSchema = z.strictObject({
     .toUpperCase()
     .regex(/^STR-\d{6}-[2-9A-HJ-NP-Z]{6}$/, 'Mã đơn không hợp lệ'),
 })
+
+export const cancelOrderSchema = z.strictObject({
+  reason: z
+    .string()
+    .trim()
+    .max(500, 'Lý do tối đa 500 ký tự')
+    .optional()
+    .transform((reason) => (reason === '' ? undefined : reason)),
+})
+
+export type CancelOrderInput = z.output<typeof cancelOrderSchema>

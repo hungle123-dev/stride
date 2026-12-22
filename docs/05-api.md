@@ -393,6 +393,12 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 
 `GET /orders/{code}` trả chi tiết giống phản hồi đặt hàng, `history` xếp theo thời gian. Mã đơn không phân biệt hoa thường; sai định dạng → 400. Đơn của khách khác → 404, không phải 403 (FR-ORD-09). Đơn đọc từ bản chụp nên sản phẩm đã ẩn vẫn xem được (BR-13).
 
+`POST /orders/{code}/cancellation` nhận `{ reason? }` (không bắt buộc, tối đa 500 ký tự; có thể không gửi body) và trả 200 với chi tiết đơn đã huỷ:
+
+- Chỉ huỷ được đơn `PENDING` của chính mình (BR-08). Trạng thái khác → 409 `INVALID_TRANSITION`, `errors: [{ from, to: "CANCELLED" }]`. Đơn của khách khác → 404.
+- Trong cùng một transaction: đơn sang `CANCELLED`, `cancelledAt` và `cancelReason` được ghi, `version` tăng, mọi dòng được cộng trả kho (BR-09), thêm dòng lịch sử `PENDING → CANCELLED` kèm lý do.
+- Hai yêu cầu huỷ cùng lúc: chỉ một yêu cầu đổi được trạng thái (điều kiện `status` và `version` trong câu UPDATE), yêu cầu kia nhận 409; kho chỉ được trả một lần.
+
 ### 4.6. Quản trị
 
 | Method | Path | | Mô tả | FR |
