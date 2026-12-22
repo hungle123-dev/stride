@@ -65,6 +65,8 @@ describe('admin orders', () => {
     await ui.click(screen.getByRole('button', { name: 'Xác nhận huỷ' }))
 
     expect(await screen.findByText(/không còn thao tác nào/)).toBeInTheDocument()
+    // Bước cuối vẫn báo đã chuyển, dù không còn nút nào
+    expect(screen.getByText('Đã chuyển sang "Đã huỷ".')).toBeInTheDocument()
     expect(server.writes().map((w) => w.body)).toEqual([
       { to: 'CANCELLED', reason: 'Khách gọi báo đổi ý', version: 0 },
     ])

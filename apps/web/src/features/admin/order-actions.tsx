@@ -36,11 +36,11 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
     }
   }
 
-  if (order.allowedTransitions.length === 0) {
-    return <p className="text-sm">Đơn đã ở trạng thái cuối, không còn thao tác nào.</p>
-  }
+  // Không return sớm khi hết thao tác: bước cuối vừa bấm vẫn cần câu "Đã chuyển sang …"
+  const final = order.allowedTransitions.length === 0
   return (
     <div className="space-y-3">
+      {final && <p className="text-sm">Đơn đã ở trạng thái cuối, không còn thao tác nào.</p>}
       <div className="flex flex-wrap gap-2">
         {order.allowedTransitions.map((to) =>
           to === 'CANCELLED' ? (

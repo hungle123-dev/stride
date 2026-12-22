@@ -8,3 +8,6 @@ export const WEB_URL = `http://localhost:${WEB_PORT}`
 
 export const CUSTOMER = { email: 'customer@stride.local', password: 'Customer@12345' }
 export const ADMIN = { email: 'admin@stride.local', password: 'Admin@12345' }
+
+// Gọi thẳng API (không qua proxy của web) để dựng dữ liệu trước khi bấm như người dùng
+export const API_URL = `http://localhost:${API_PORT}/api/v1`
