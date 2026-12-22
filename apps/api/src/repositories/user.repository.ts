@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { Role } from '../utils/tokens.ts'
 import { prisma } from '../utils/prisma.ts'
+import type { Db } from './transaction.repository.ts'
 
 export interface UserRow {
   id: string
@@ -39,4 +40,12 @@ export async function insertUser(data: {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null
     throw error
   }
+}
+
+/**
+ * Khoá dòng user tới hết transaction, để các thao tác trên dữ liệu của cùng một người (như sổ
+ * địa chỉ) chạy lần lượt: hai request thêm địa chỉ cùng lúc không cùng đếm được 9.
+ */
+export async function lockUser(userId: string, db: Db): Promise<void> {
+  await db.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`
 }

@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { addressRouter } from './address.routes.ts'
 import { authRouter } from './auth.routes.ts'
 import { catalogRouter } from './catalog.routes.ts'
 import { meRouter } from './me.routes.ts'
@@ -10,4 +11,5 @@ export const apiRouter: Router = Router()
 apiRouter.use(authRouter)
 apiRouter.use(catalogRouter)
 apiRouter.use(meRouter)
+apiRouter.use(addressRouter)
 apiRouter.use(productRouter)

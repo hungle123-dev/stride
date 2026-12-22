@@ -75,6 +75,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
 | `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
+| `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `PAYLOAD_TOO_LARGE` | 413 | `express.json({ limit: '100kb' })` |
 | `TOO_MANY_REQUESTS` | 429 | NFR-05; kèm header `Retry-After` |
 | `INTERNAL_ERROR` | 500 | |
@@ -235,6 +236,28 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 - Logout → 204 và xoá cookie, kể cả khi không có cookie.
 
 Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <token>`, không đọc từ cookie. Thiếu, sai hoặc hết hạn → 401 `UNAUTHENTICATED` kèm `WWW-Authenticate: Bearer`; client gọi `/auth/refresh` rồi thử lại một lần. Route 🛡️ mà người gọi không phải `ADMIN` → 403 `FORBIDDEN`. `GET /me` trả `{ id, email, fullName, role }`; tài khoản đã bị xoá thì 401 dù token còn hạn.
+
+**Sổ địa chỉ** (FR-AUTH-06). Một địa chỉ có dạng:
+
+```json
+{
+  "id": "0190f0e0-…",
+  "recipientName": "Nguyễn An",
+  "phone": "0901234567",
+  "province": "Hà Nội",
+  "district": "Quận Ba Đình",
+  "ward": "Phường Kim Mã",
+  "street": "12 Kim Mã",
+  "isDefault": true
+}
+```
+
+- `GET /me/addresses` → `{ items }`, địa chỉ mặc định đứng đầu, sau đó mới nhất trước.
+- `POST /me/addresses` nhận mọi trường trừ `id`; `isDefault` tuỳ chọn → 201. Địa chỉ đầu tiên luôn là mặc định. Đã có 10 địa chỉ → 422 `ADDRESS_LIMIT_REACHED`.
+- `PATCH /me/addresses/{id}` nhận một phần các trường. `isDefault` chỉ nhận `true`: đặt địa chỉ này làm mặc định và bỏ mặc định của địa chỉ cũ. Muốn đổi mặc định thì đặt địa chỉ khác, không bỏ trực tiếp.
+- `DELETE /me/addresses/{id}` → 204. Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại thành mặc định.
+- Số điện thoại là di động Việt Nam, nhận dạng `+84…` và có khoảng trắng, dấu chấm hay gạch; lưu thành `0xxxxxxxxx`.
+- Địa chỉ của người khác hoặc mã không tồn tại → 404.
 
 ### 4.4. Giỏ hàng
 
