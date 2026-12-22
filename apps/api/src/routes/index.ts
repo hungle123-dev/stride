@@ -1,9 +1,11 @@
 import { Router } from 'express'
+import { authRouter } from './auth.routes.ts'
 import { catalogRouter } from './catalog.routes.ts'
 import { productRouter } from './product.routes.ts'
 
 /** Mọi endpoint nghiệp vụ, gắn dưới /api/v1 (docs/05-api.md). */
 export const apiRouter: Router = Router()
 
+apiRouter.use(authRouter)
 apiRouter.use(catalogRouter)
 apiRouter.use(productRouter)

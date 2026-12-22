@@ -1,0 +1,32 @@
+import { Prisma } from '../generated/prisma/client.ts'
+import type { Role } from '../utils/tokens.ts'
+import { prisma } from '../utils/prisma.ts'
+
+export interface UserRow {
+  id: string
+  email: string
+  fullName: string
+  role: Role
+  passwordHash: string
+}
+
+const SELECT = { id: true, email: true, fullName: true, role: true, passwordHash: true } as const
+
+/** Email là citext nên tìm không phân biệt hoa thường. */
+export async function findUserByEmail(email: string): Promise<UserRow | null> {
+  return prisma.user.findUnique({ where: { email }, select: SELECT })
+}
+
+/** Tạo người dùng; null nếu email đã có (kể cả khi hai request đăng ký cùng lúc). */
+export async function insertUser(data: {
+  email: string
+  fullName: string
+  passwordHash: string
+}): Promise<UserRow | null> {
+  try {
+    return await prisma.user.create({ data, select: SELECT })
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null
+    throw error
+  }
+}
