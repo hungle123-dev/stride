@@ -1,0 +1,149 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setSession } from '../../shared/api-client.ts'
+import type { ProductDetail } from '../catalog/index.ts'
+import { fakeStore, problem, type FakeSku } from '../../test/fake-store.ts'
+import { renderApp } from '../../test/render.tsx'
+
+afterEach(() => {
+  setSession(null)
+  vi.restoreAllMocks()
+})
+
+const PRODUCT: ProductDetail = {
+  slug: 'stride-pace-men',
+  name: 'Stride Pace',
+  description: null,
+  gender: 'MEN',
+  categoryPath: [{ name: 'Giày', slug: 'giay' }],
+  sports: [],
+  colorways: [
+    {
+      styleCode: 'SP-001',
+      name: 'Đen',
+      colors: ['BLACK'],
+      price: 3_290_000,
+      salePrice: null,
+      discountPercent: null,
+      badges: [],
+      isSoldOut: false,
+      images: [],
+      sizes: [
+        { skuId: 'k42', size: '42', stockStatus: 'IN_STOCK' },
+        { skuId: 'k43', size: '43', stockStatus: 'IN_STOCK' },
+      ],
+    },
+  ],
+}
+
+const SKU_42: FakeSku = {
+  skuId: 'k42',
+  size: '42',
+  productName: 'Stride Pace',
+  productSlug: 'stride-pace-men',
+  colorwayName: 'Đen',
+  styleCode: 'SP-001',
+  unitPrice: 3_290_000,
+  maxQuantity: 5,
+}
+
+function setup(options: Parameters<typeof fakeStore>[0] = {}, url = '/san-pham/stride-pace-men') {
+  const store = fakeStore({
+    skus: [SKU_42],
+    routes: { '/products/stride-pace-men': { data: PRODUCT } },
+    ...options,
+  })
+  return { ...renderApp(url), store, user: userEvent.setup() }
+}
+
+const main = () => within(screen.getByRole('main'))
+const puts = (store: ReturnType<typeof fakeStore>) =>
+  store.writes().filter((request) => request.method === 'PUT')
+
+async function addSize(user: ReturnType<typeof userEvent.setup>, size: string) {
+  await main().findByRole('heading', { name: 'Stride Pace' })
+  await user.click(main().getByRole('radio', { name: size }))
+  const button = main().getByRole('button', { name: 'Thêm vào giỏ' })
+  await vi.waitFor(() => expect(button).toBeEnabled())
+  await user.click(button)
+}
+
+describe('Add to cart', () => {
+  it('FR-CART-02: adds one unit and updates the count in the header', async () => {
+    const { user, store } = setup()
+
+    await addSize(user, '42')
+
+    expect(await main().findByText('Đã thêm vào giỏ.')).toBeInTheDocument()
+    expect(puts(store)).toEqual([{ method: 'PUT', path: '/cart/items/k42', body: { quantity: 1 } }])
+    expect(screen.getByRole('link', { name: 'Giỏ hàng: 1 món' })).toHaveAttribute(
+      'href',
+      '/gio-hang',
+    )
+  })
+
+  it('FR-CART-02: adds to the quantity already in the cart', async () => {
+    const { user, store } = setup({ cart: { k42: 2 } })
+    expect(await screen.findByRole('link', { name: 'Giỏ hàng: 2 món' })).toBeInTheDocument()
+
+    await addSize(user, '42')
+
+    expect(await main().findByText('Đã thêm vào giỏ.')).toBeInTheDocument()
+    expect(puts(store)[0]?.body).toEqual({ quantity: 3 })
+  })
+
+  it('BR-10: stops at five of one size without calling the API', async () => {
+    const { user, store } = setup({ cart: { k42: 5 } })
+
+    await addSize(user, '42')
+
+    expect(main().getByText(/mức tối đa cho mỗi size/)).toBeInTheDocument()
+    expect(puts(store)).toEqual([])
+  })
+
+  it('FR-CART-02: asks for a size first', async () => {
+    const { user, store } = setup()
+    await main().findByRole('heading', { name: 'Stride Pace' })
+    const button = main().getByRole('button', { name: 'Thêm vào giỏ' })
+    await vi.waitFor(() => expect(button).toBeEnabled())
+
+    await user.click(button)
+
+    expect(main().getByText('Hãy chọn size trước khi thêm vào giỏ.')).toBeInTheDocument()
+    expect(puts(store)).toEqual([])
+  })
+
+  it('FR-CART-03: explains when stock is short or the cart is full', async () => {
+    const { user } = setup({
+      override: ({ method, path }) => {
+        if (method !== 'PUT') return undefined
+        return path.endsWith('k42')
+          ? problem(409, 'INSUFFICIENT_STOCK', [{ skuId: 'k42', maxQuantity: 1 }])
+          : problem(422, 'CART_FULL')
+      },
+    })
+
+    await addSize(user, '42')
+    expect(await main().findByText('Size này chỉ còn đặt được 1 sản phẩm.')).toBeInTheDocument()
+
+    await addSize(user, '43')
+    expect(await main().findByText(/Giỏ đã đủ 20 sản phẩm/)).toBeInTheDocument()
+  })
+
+  it('FR-CART-01: sends a signed-out shopper to sign in and back to this product', async () => {
+    const { user, router, store } = setup(
+      { signedIn: false },
+      '/san-pham/stride-pace-men?mau=SP-001',
+    )
+
+    await addSize(user, '42')
+
+    expect(router.state.location.pathname).toBe('/dang-nhap')
+    expect(router.state.location.search).toBe(
+      `?tiep=${encodeURIComponent('/san-pham/stride-pace-men?mau=SP-001')}`,
+    )
+    expect(screen.getByRole('link', { name: 'Giỏ hàng' })).toBeInTheDocument()
+    expect(store.requests.some((request) => request.path === '/cart')).toBe(false)
+  })
+})

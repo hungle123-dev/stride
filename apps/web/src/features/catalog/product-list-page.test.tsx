@@ -1,0 +1,137 @@
+import { act, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ProductCard, ProductFacets } from './products-api.ts'
+import { CATEGORY_TREE, mockApi, SPORTS } from '../../test/mock-api.ts'
+import { renderApp } from '../../test/render.tsx'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const card = (styleCode: string, extra: Partial<ProductCard> = {}): ProductCard => ({
+  productSlug: `san-pham-${styleCode.toLowerCase()}`,
+  styleCode,
+  name: `Giày ${styleCode}`,
+  colorwayName: 'Đen/Trắng',
+  subtitle: 'Chạy bộ · Nam',
+  image: { url: `https://x.test/${styleCode}.png`, alt: `Ảnh ${styleCode}` },
+  price: 3_290_000,
+  salePrice: null,
+  discountPercent: null,
+  colorwayCount: 1,
+  badges: [],
+  isSoldOut: false,
+  ...extra,
+})
+
+const FACETS: ProductFacets = {
+  total: 2,
+  gender: [{ value: 'MEN', count: 2 }],
+  category: [{ slug: 'giay', name: 'Giày', count: 2 }],
+  sport: [{ value: 'chay-bo', name: 'Chạy bộ', count: 1 }],
+  size: [{ value: '42', count: 2 }],
+  color: [
+    { value: 'BLACK', count: 2 },
+    { value: 'WHITE', count: 1 },
+  ],
+  onSale: 1,
+  price: { min: 1_000_000, max: 3_290_000 },
+}
+
+/** API giả: thẻ đầu tiên mang tên bộ lọc màu, để thấy kết quả đổi theo URL. */
+function setup(url: string) {
+  const fetch = mockApi({
+    '/categories': { data: CATEGORY_TREE },
+    '/sports': { data: SPORTS },
+    '/products/facets': { data: FACETS },
+    '/products': (requestUrl: URL) => {
+      const color = requestUrl.searchParams.get('color') ?? 'ALL'
+      const page = Number(requestUrl.searchParams.get('page') ?? '1')
+      return {
+        data: [
+          card(`${color}-${page}`, { salePrice: 2_632_000, discountPercent: 20, badges: ['SALE'] }),
+        ],
+        meta: { page, limit: 24, total: 30, totalPages: 2 },
+      }
+    },
+  })
+  const view = renderApp(url)
+  return { ...view, fetch, user: userEvent.setup() }
+}
+
+const products = () => within(screen.getByRole('main'))
+const productCalls = (fetch: ReturnType<typeof setup>['fetch']) =>
+  fetch.mock.calls.map(([input]) => String(input)).filter((u) => u.startsWith('/api/v1/products?'))
+
+describe('ProductListPage', () => {
+  it('FR-CAT-03: sends the URL filters to the API and shows the cards', async () => {
+    const { fetch } = setup('/san-pham?gender=MEN&color=BLACK&utm_source=mail')
+
+    expect(await products().findByRole('link', { name: 'Giày BLACK-1' })).toHaveAttribute(
+      'href',
+      '/san-pham/san-pham-black-1?mau=BLACK-1',
+    )
+    expect(productCalls(fetch)).toContain('/api/v1/products?gender=MEN&color=BLACK')
+    expect(products().getByText('30 kết quả')).toBeInTheDocument()
+    expect(products().getByText('-20%')).toBeInTheDocument()
+    expect(products().getByText('Sale')).toBeInTheDocument()
+    expect(products().getByRole('checkbox', { name: /Đen/ })).toBeChecked()
+  })
+
+  it('FR-CAT-03: puts a chosen filter in the URL and Back restores the previous one', async () => {
+    const { user, router } = setup('/san-pham?color=BLACK')
+    await products().findByRole('link', { name: 'Giày BLACK-1' })
+
+    await user.click(products().getByRole('checkbox', { name: /Trắng/ }))
+
+    expect(router.state.location.search).toBe('?color=BLACK%2CWHITE')
+    expect(await products().findByRole('link', { name: 'Giày BLACK,WHITE-1' })).toBeInTheDocument()
+
+    await act(() => router.navigate(-1))
+
+    expect(router.state.location.search).toBe('?color=BLACK')
+    expect(await products().findByRole('link', { name: 'Giày BLACK-1' })).toBeInTheDocument()
+    expect(products().getByRole('checkbox', { name: /Trắng/ })).not.toBeChecked()
+  })
+
+  it('FR-CAT-05: changes the sort and pages with real links', async () => {
+    const { user, router } = setup('/san-pham?color=BLACK&page=2')
+    await products().findByRole('link', { name: 'Giày BLACK-2' })
+
+    expect(products().getByRole('link', { name: 'Trang trước' })).toHaveAttribute(
+      'href',
+      '/san-pham?color=BLACK',
+    )
+
+    await user.selectOptions(products().getByRole('combobox', { name: 'Sắp xếp' }), 'price_asc')
+
+    // Đổi sắp xếp thì về trang 1
+    expect(router.state.location.search).toBe('?color=BLACK&sort=price_asc')
+  })
+
+  it('FR-CAT-06: searches with at least 2 characters', async () => {
+    const { user, router } = setup('/san-pham')
+    const box = await products().findByRole('searchbox', { name: 'Tìm sản phẩm' })
+
+    await user.type(box, 'a{Enter}')
+    expect(products().getByRole('status')).toHaveTextContent('ít nhất 2 ký tự')
+    expect(router.state.location.search).toBe('')
+
+    await user.type(box, 'o{Enter}')
+    expect(router.state.location.search).toBe('?q=ao')
+    expect(await products().findByRole('heading', { name: 'Kết quả cho "ao"' })).toBeInTheDocument()
+  })
+
+  it('FR-CAT-03: applies the price range and the sale filter', async () => {
+    const { user, router } = setup('/san-pham')
+    await products().findByRole('link', { name: 'Giày ALL-1' })
+
+    await user.type(products().getByLabelText('Giá đến'), '2000000')
+    await user.click(products().getByRole('button', { name: 'Áp dụng' }))
+    expect(router.state.location.search).toBe('?maxPrice=2000000')
+
+    await user.click(products().getByRole('checkbox', { name: /Đang giảm giá/ }))
+    expect(router.state.location.search).toBe('?maxPrice=2000000&onSale=true')
+  })
+})
