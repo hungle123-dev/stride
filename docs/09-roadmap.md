@@ -4,7 +4,7 @@
 |---|---|
 | Đã duyệt | 2026-12-22 |
 
-**Mốc hiện tại:** M2
+**Mốc hiện tại:** M3
 
 Đổi dòng trên khi bắt đầu mốc mới. `pnpm trace` dựa vào nó để biết yêu cầu nào đã tới hạn phải có test.
 
@@ -90,9 +90,39 @@ Tổng 31 điểm (25 điểm P0). Nếu M2 vượt 150% ước lượng thì d�
 - Refresh token đã thu hồi bị dùng lại thì thu hồi **cả family** (mọi token sinh ra từ cùng lần đăng nhập đó), không phải mọi phiên của người dùng: chỉ phiên trên thiết bị bị lộ mất, các thiết bị khác không bị đăng xuất. SRS FR-AUTH-04 đã sửa cho khớp 06-security và TC-SEC-04.
 - ADR-0007: Chấp nhận.
 
-Backlog M3–M4 được viết ở buổi lập kế hoạch cuối M2.
+**Tốc độ thực tế M2:** 31/31 điểm, 11 story, 11 PR, không phải dời story P1 nào. Ba PR vượt 400 dòng (AUTH-08, WEB-05, WEB-07), phần chênh chủ yếu là test. Thêm ngoài kế hoạch: bảng `rate_limits`, cấu hình `TRUST_PROXY` và `RATE_LIMIT_PER_MINUTE`, log `warn` cho sự kiện bảo mật, khoá refresh giữa các tab (Web Locks).
 
-## 6. Rủi ro tiến độ
+## 6. Backlog M3
+
+Mốc khó nhất (⭐). Luật chi tiết: SRS mục 2 (BR-03 → BR-11) và 3.1 (máy trạng thái), [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md) (chống bán quá tồn kho). Bảng `carts`, `cart_items`, `orders`, `order_items`, `order_status_history`: [04. Database](04-database.md#33-giỏ-hàng). Test case: [07. Test plan](07-test-plan.md) TC-ORD-*, TC-ST-01 → 03, TC-SEC-01.
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| CART-01 | Migration `carts`, `cart_items`; model tính giỏ (đơn giá hiện tại, trạng thái từng dòng, tạm tính, phí ship); `GET /cart` | 3 | Giá tính lại theo giá bán hiện tại; dòng hết hàng, không đủ hàng, ngừng bán được đánh dấu riêng; TC-ORD-09 đạt ở unit test (BR-07, phí ship lấy từ cấu hình) (FR-CART-01, 04) |
+| CART-02 | `PUT /cart/items/{skuId}`, `DELETE /cart/items/{skuId}`, `DELETE /cart` | 3 | Số lượng ngoài 1–5 → 422 `INVALID_QUANTITY`; dòng thứ 21 → 422 `CART_FULL`, kể cả khi hai request thêm cùng lúc; quá tồn kho → 409 `INSUFFICIENT_STOCK` kèm số tối đa; SKU ngừng bán → 422 `ITEM_UNAVAILABLE`; `PUT` gửi lại cho cùng kết quả (FR-CART-02, 03, 05) |
+| CART-03 | *(P1)* `POST /cart/merge`: gộp giỏ tạm từ trình duyệt | 3 | Cùng SKU thì cộng dồn nhưng không vượt 5 và không vượt 20 dòng; dòng không gộp được trả lý do (FR-CART-06). Làm sau khi chốt Q5 |
+| ORD-01 | Migration `orders`, `order_items`, `order_status_history`; model mã đơn và máy trạng thái | 2 | Mã `STR-YYMMDD-XXXXXX` không có 0/O/1/I, ngày lấy từ tham số `now` (FR-ORD-06); TC-ST-01 đạt: unit test toàn bộ bảng chuyển trạng thái × 2 vai trò; các CHECK của 04-database |
+| ORD-02 | `POST /orders`: một transaction trừ kho mọi dòng (sắp theo `sku.id`), chụp sản phẩm và địa chỉ, ghi lịch sử, xoá giỏ | 5 | TC-ORD-01, 02, 03, 05, 10 đạt; giỏ rỗng → 422 `CART_EMPTY`; có dòng ngừng bán → 422 `ITEM_UNAVAILABLE`; địa chỉ của người khác → 404 (FR-ORD-01 → 03, 05, 07, 11; BR-04 → 06, 11) |
+| ORD-03 | `Idempotency-Key` cho `POST /orders` | 3 | TC-ORD-06, 07, 08 đạt (NFR-03); gửi lại cùng key trong 24 giờ → 200 cùng đơn; lỗi nghiệp vụ không giữ key, gửi lại thì chạy lại (FR-ORD-04) |
+| ORD-04 | Test tranh chấp tồn kho `order.concurrency.int.test.ts` | 2 | TC-ORD-04 đạt 20/20 lần trên CI: 50 khách tranh 1 SKU còn 1 → đúng 1 đơn, 49 `OUT_OF_STOCK`, `stock = 0` (NFR-02); pool kết nối đủ cho 50 request |
+| ORD-05 | `GET /orders` (mới nhất trước, phân trang), `GET /orders/{code}` kèm lịch sử trạng thái | 3 | TC-SEC-01 đạt: đơn của người khác → 404 (FR-ORD-08, 09); đơn chứa sản phẩm đã ẩn vẫn xem được (BR-13) |
+| ORD-06 | `POST /orders/{code}/cancellation`: khách huỷ đơn `PENDING` | 3 | TC-ST-02, 03 đạt; trả kho trong cùng transaction với đổi trạng thái, `version` tăng (BR-08, BR-09, FR-ORD-10, 11); hai lần huỷ cùng lúc chỉ trả kho một lần |
+| WEB-08 | Nút "Thêm vào giỏ" ở trang chi tiết; số lượng trong giỏ trên header | 3 | Chưa chọn size thì báo ngay; chưa đăng nhập thì sang đăng nhập rồi quay lại đúng sản phẩm, phối màu; lỗi `INSUFFICIENT_STOCK`, `CART_FULL` hiện rõ |
+| WEB-09 | Trang giỏ hàng | 3 | Đổi số lượng 1–5, xoá dòng, xoá cả giỏ; cảnh báo từng dòng (hết hàng, không đủ, ngừng bán); tạm tính, phí ship, tổng khớp API |
+| WEB-10 | Trang thanh toán và trang đặt hàng thành công | 5 | Chọn địa chỉ (mặc định chọn sẵn, thêm nhanh); một `Idempotency-Key` cho mỗi lần thanh toán, bấm lại hay mạng lỗi thì gửi lại cùng key; `PRICE_CHANGED` hiện tổng mới để khách xác nhận lại; `OUT_OF_STOCK` chỉ ra dòng thiếu |
+| WEB-11 | Trang đơn của tôi và chi tiết đơn | 3 | Danh sách phân trang; chi tiết có lịch sử trạng thái; nút huỷ chỉ hiện khi `PENDING`, hỏi xác nhận |
+| WEB-12 | *(P1)* Giỏ tạm khi chưa đăng nhập, gộp khi đăng nhập | 3 | Giỏ tạm giữ qua lần tải lại; đăng nhập xong gọi `/cart/merge` một lần rồi xoá giỏ tạm (US-12). Làm sau khi chốt Q5 |
+
+Tổng 44 điểm (38 điểm P0). Thứ tự: CART-01 → CART-02 → ORD-01 → ORD-02 → ORD-03 → ORD-04 → ORD-05 → ORD-06, rồi WEB-08 → WEB-11; CART-03 và WEB-12 (P1) để cuối. Nếu M3 vượt 150% ước lượng thì dời CART-03 và WEB-12 sang M4.
+
+**Cần chốt trong M3:**
+
+- Q5 (PRD): có làm giỏ tạm khi chưa đăng nhập ở bản 1 không. Chưa chốt thì CART-03, WEB-12 chưa làm.
+- Giữ `Idempotency-Key` trong 24 giờ bằng cột `created_at` của đơn (không có bảng riêng); ADR nếu cách này đổi.
+
+Backlog M4 được viết ở buổi lập kế hoạch cuối M3.
+
+## 7. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.
 - Nếu M1 vượt 150% ước lượng thì cắt CAT-07 (facets) và WEB-04 sang M4.
