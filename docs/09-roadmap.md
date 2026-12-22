@@ -33,15 +33,18 @@ Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, k
 
 | ID | Story | Điểm | Ai | Acceptance criteria |
 |---|---|---|---|---|
-| INF-01 | Monorepo pnpm: `apps/api`, `apps/web`; lệnh `dev`, `build`, `test`, `typecheck`, `lint` ở thư mục gốc | 2 | 🤖 | Chạy `pnpm dev` từ thư mục gốc thì lên cả hai app; `pnpm typecheck` 0 lỗi |
+| INF-01 | Monorepo pnpm: `apps/api`, `apps/web`; lệnh `dev`, `build`, `test`, `typecheck`, `lint`, `format` ở thư mục gốc; TypeScript `strict` cho cả hai app; Prettier; rule oxlint (mục 3.1 [10. Đóng góp](10-contributing.md#31-công-cụ-giữ-quy-ước)); cấu hình VS Code | 3 | 🤖 | Chạy `pnpm dev` từ thư mục gốc thì lên cả hai app; `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0 lỗi; thêm `any` hoặc `console.log` → `pnpm lint` báo lỗi |
 | INF-02 | Docker Compose PostgreSQL 17, có healthcheck; `.env.example` | 1 | 🤖 | `pnpm infra:up` đợi tới khi DB sẵn sàng; dữ liệu còn sau khi `infra:down` |
-| INF-03 | Khung API: `createApp()`, `config.ts` (Zod, fail-fast), logger pino + `requestId`, `errorHandler` (problem+json), `/healthz`, `/readyz` | 3 | 🤝 | Thiếu `DATABASE_URL` → không khởi động, báo rõ; lỗi chưa bắt → 500 `INTERNAL_ERROR` có `requestId`; có integration test cho `/readyz` |
-| INF-04 | Prisma: schema bản đầu cho danh mục (categories, sports, products, colorways, images, skus) + migration + SQL bổ sung (CHECK, GIN) | 3 | 🧑 | `pnpm db:migrate` từ DB trống chạy được; chèn `stock = -1` bị DB từ chối |
-| INF-05 | Kiểm tra quy tắc phụ thuộc giữa các tầng bằng `dependency-cruiser` | 2 | 🤖 | Controller import `utils/prisma` → lệnh `pnpm boundaries` báo lỗi |
-| INF-06 | CI GitHub Actions: install → typecheck → lint → boundaries → test (có Postgres) → audit | 3 | 🤖 | PR có test đỏ thì không gộp được (branch ruleset) |
+| INF-03 | Khung API: `createApp()`, `config.ts` (Zod, fail-fast), logger pino + `requestId`, `errorHandler` (problem+json), `/healthz`, `/readyz` | 3 | 🤖¹ | Thiếu `DATABASE_URL` → không khởi động, báo rõ; lỗi chưa bắt → 500 `INTERNAL_ERROR` có `requestId`; có integration test cho `/readyz` |
+| INF-04 | Prisma: schema bản đầu cho danh mục (categories, sports, products, colorways, images, skus) + migration + SQL bổ sung (CHECK, GIN) | 3 | 🤖¹ | `pnpm db:migrate` từ DB trống chạy được; chèn `stock = -1` bị DB từ chối |
+| INF-05 | Kiểm tra cấu trúc: quy tắc phụ thuộc giữa các tầng (`dependency-cruiser`) và tên, vị trí file (`ls-lint`) | 3 | 🤖 | Controller import `utils/prisma` → `pnpm boundaries` báo lỗi; file `ProductCard.tsx`, hoặc `foo.service.ts` nằm trong `controllers/` → `pnpm boundaries` báo lỗi |
+| INF-06 | CI GitHub Actions: install → format → typecheck → lint → boundaries → test (có Postgres) → audit; kiểm tra tiêu đề PR; Dependabot | 3 | 🤖 | PR có test đỏ, hoặc tiêu đề PR không theo Conventional Commits, thì không gộp được (branch ruleset) |
 | INF-07 | Script `pnpm trace`: liệt kê yêu cầu trong SRS chưa có test | 2 | 🤖 | In ra danh sách ID; mã thoát ≠ 0 nếu có ID P0 của mốc hiện tại bị thiếu |
 | INF-08 | Khung web: React Router, TanStack Query, Tailwind, proxy `/api`, layout (header có mega menu rỗng, footer) | 2 | 🤖 | Trang chủ gọi `/api/v1/categories` qua proxy và hiện kết quả |
 | INF-09 | Seed dữ liệu mẫu cố định (mục 7, [04. Database](04-database.md#7-dữ-liệu-mẫu-seed)) | 3 | 🤖 | `pnpm db:seed` chạy 2 lần liền vẫn cho cùng dữ liệu (idempotent) |
+| INF-10 | Hook trước commit (`lefthook`: Prettier, oxlint, ls-lint trên file đã stage) và `CLAUDE.md` | 1 | 🤖 | Commit một file sai định dạng hoặc sai tên → commit bị chặn; `CLAUDE.md` mô tả cấu trúc, quy tắc tầng, quy ước đặt tên |
+
+¹ Theo phương án B, INF-03 là 🤝 và INF-04 là 🧑. Ở M0 đổi thành 🤖 (xem ngoại lệ ở [10. Đóng góp](10-contributing.md#1-cách-làm-việc)).
 
 ## 4. Backlog M1
 

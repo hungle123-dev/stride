@@ -15,6 +15,8 @@ Dự án do **một người** làm, có Claude hỗ trợ. Cách chia việc đ
 | **Luật nghiệp vụ cốt lõi** | 🧑 **Bạn tự code.** Claude chỉ gợi ý khi bạn hỏi, và review PR | Lọc sản phẩm, đặt hàng, tồn kho, trạng thái đơn, xác thực |
 | Backlog, acceptance criteria, tài liệu | Claude soạn, bạn duyệt và chốt | |
 
+**Ngoại lệ ở M0** (chốt ngày 2026-12-22): Claude viết toàn bộ M0, kể cả INF-03 và INF-04, và tự squash merge từng PR khi CI xanh. Bạn đọc hiểu và review lại các PR đó trước khi bắt đầu M1; chỗ nào cần sửa thì mở issue. Từ M1 quay lại phương án B như bảng trên.
+
 Quy tắc khi dùng AI (bài G10.04):
 - Không gộp code mà mình **không giải thích được từng dòng**.
 - Với story 🧑: tự viết trước, sau đó mới hỏi AI để so sánh. Không hỏi "viết giúp hàm này".
@@ -39,12 +41,28 @@ Muốn đổi phương án thì sửa bảng này và ghi vào lịch sử thay 
 ## 3. Quy ước code
 
 - TypeScript `strict`. Không dùng `any`; nếu bắt buộc phải dùng thì ghi comment lý do.
-- Tên file `kebab-case.ts`; tên hàm và biến `camelCase`; tên type và class `PascalCase`; hằng `UPPER_SNAKE_CASE`.
+- Tên file và thư mục `kebab-case` **ở mọi nơi**, kể cả component React (`product-card.tsx` export `ProductCard`). Lý do: Windows và macOS không phân biệt hoa thường trong tên file, còn Linux (CI) thì có; một quy tắc duy nhất thì không phải nhớ ngoại lệ.
+- Tên hàm và biến `camelCase`; tên type, class và component `PascalCase`; hằng `UPPER_SNAKE_CASE`.
 - Mỗi tầng tuân theo [quy tắc phụ thuộc](03-architecture.md#31-quy-tắc-phụ-thuộc).
 - Lỗi nghiệp vụ: `throw new AppError('OUT_OF_STOCK', 409, …)`. Không `throw` chuỗi; không trả `null` để báo lỗi.
 - Hàm trong `models/` là **hàm thuần**: không đọc thời gian, không sinh số ngẫu nhiên bên trong, mà nhận qua tham số.
 - Comment giải thích **vì sao**, không giải thích **làm gì**.
 - Định dạng code bằng Prettier, lint bằng oxlint. Cả hai chạy trên CI.
+
+### 3.1. Công cụ giữ quy ước
+
+| Công cụ | Kiểm tra | Chạy ở |
+|---|---|---|
+| TypeScript `strict` | Kiểu, `any` ngầm, truy cập mảng có thể `undefined` | `pnpm typecheck`, CI |
+| oxlint | `no-explicit-any`, `no-console`, `eqeqeq`, import vòng, rule React | `pnpm lint`, pre-commit, CI |
+| Prettier | Định dạng | Lưu file (VS Code), pre-commit, CI (`pnpm format:check`) |
+| dependency-cruiser | Quy tắc phụ thuộc giữa các tầng ([03, mục 3.1](03-architecture.md#31-quy-tắc-phụ-thuộc)) | `pnpm boundaries`, CI |
+| ls-lint | Tên file `kebab-case`; hậu tố tầng nằm đúng thư mục | `pnpm boundaries`, pre-commit, CI |
+| lefthook | Chạy Prettier, oxlint, ls-lint trên file đã stage trước mỗi commit | `git commit` |
+| Kiểm tra tiêu đề PR | Tiêu đề theo Conventional Commits (vì squash merge, tiêu đề PR là commit trên `main`) | CI |
+| `CLAUDE.md` | Cho Claude biết cấu trúc, quy tắc tầng, quy ước đặt tên | Mỗi phiên Claude Code |
+
+Công cụ không bắt được logic đặt sai tầng (ví dụ luật nghiệp vụ trong controller). Phần đó vẫn do checklist review ở mục 5.
 
 ## 4. Pull request
 
