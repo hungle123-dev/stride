@@ -34,12 +34,106 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'NETWORK_ERROR', 'Không kết nối được máy chủ', requestId)
 }
 
-/** GET tới /api/v1. Lỗi HTTP được ném ra dưới dạng ApiError. */
-export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/v1${path}`, {
-    ...init,
-    headers: { Accept: 'application/json', ...init?.headers },
+export interface SessionUser {
+  id: string
+  email: string
+  fullName: string
+  role: 'CUSTOMER' | 'ADMIN'
+}
+
+export interface SessionResponse {
+  accessToken: string
+  user: SessionUser
+}
+
+/**
+ * Access token chỉ nằm trong biến này, không vào localStorage hay sessionStorage: script lạ
+ * (XSS) không đọc được token lâu dài (06-security mục 3). Tải lại trang thì mất, và được lấy
+ * lại bằng cookie refresh httpOnly.
+ */
+let accessToken: string | null = null
+const listeners = new Set<(user: SessionUser | null) => void>()
+
+/** Lưu phiên mới (đăng nhập, đăng ký, refresh) hoặc xoá phiên (null), rồi báo cho giao diện. */
+export function setSession(session: SessionResponse | null): void {
+  accessToken = session?.accessToken ?? null
+  for (const listener of listeners) listener(session?.user ?? null)
+}
+
+/** Nghe thay đổi phiên; trả hàm huỷ đăng ký. */
+export function onSessionChange(listener: (user: SessionUser | null) => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+async function postRefresh(): Promise<SessionUser | null> {
+  const response = await fetch('/api/v1/auth/refresh', {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
   })
+  if (response.status === 401) {
+    setSession(null)
+    return null
+  }
   if (!response.ok) throw await toApiError(response)
+  const session = (await response.json()) as SessionResponse
+  setSession(session)
+  return session.user
+}
+
+/**
+ * Khoá giữa các tab (Web Locks): hai tab cùng refresh bằng một cookie thì tab sau gửi token
+ * vừa bị xoay, server coi là dùng lại và đăng xuất cả hai (FR-AUTH-04). Xếp hàng thì tab sau
+ * gửi cookie mới. Trình duyệt không có Web Locks thì chạy thẳng.
+ */
+function withRefreshLock<T>(work: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks
+  return locks === undefined ? work() : locks.request('stride-auth-refresh', work)
+}
+
+let refreshing: Promise<SessionUser | null> | null = null
+
+/** Lấy access token mới bằng cookie. Nhiều nơi gọi cùng lúc thì dùng chung một request. */
+export function refreshSession(): Promise<SessionUser | null> {
+  refreshing ??= withRefreshLock(postRefresh).finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+export interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+  body?: unknown
+  signal?: AbortSignal | undefined
+}
+
+function send(path: string, { method = 'GET', body, signal }: RequestOptions): Promise<Response> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (accessToken !== null) headers['Authorization'] = `Bearer ${accessToken}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  return fetch(`/api/v1${path}`, {
+    method,
+    headers,
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+    ...(signal !== undefined && { signal }),
+  })
+}
+
+/**
+ * Request tới /api/v1; lỗi HTTP ném ra dưới dạng ApiError. Gặp 401 thì refresh rồi thử lại
+ * đúng một lần (05-api mục 4.3). Trừ /auth/*: 401 ở đó là sai mật khẩu hay phiên hết hạn thật.
+ */
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  let response = await send(path, options)
+  if (response.status === 401 && !path.startsWith('/auth/')) {
+    if ((await refreshSession()) !== null) response = await send(path, options)
+  }
+  if (!response.ok) throw await toApiError(response)
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
+}
+
+/** GET tới /api/v1. */
+export function apiGet<T>(path: string, init: { signal?: AbortSignal } = {}): Promise<T> {
+  return apiRequest<T>(path, { signal: init.signal })
 }
