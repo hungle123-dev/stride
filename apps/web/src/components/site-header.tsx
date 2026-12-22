@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { useCategories } from '../hooks/use-categories.ts'
 import { useSports } from '../hooks/use-sports.ts'
 import { AccountMenu } from './account-menu.tsx'
+import { CartLink } from './cart-link.tsx'
 import { MegaMenu } from './mega-menu.tsx'
 import { MobileMenu } from './mobile-menu.tsx'
 
@@ -21,6 +22,7 @@ export function SiteHeader() {
         </div>
         <div className="flex items-center gap-4">
           <AccountMenu />
+          <CartLink />
           <div className="md:hidden">
             <MobileMenu categories={categories} />
           </div>

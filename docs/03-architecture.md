@@ -131,6 +131,8 @@ apps/web/src/
 
 **Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `api/client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.
 
+**Giỏ hàng trên web** (WEB-08). Giỏ nằm ở server và được cache dưới `['me', 'cart']`. Giá và tổng luôn lấy từ phản hồi của API, giao diện không tự tính (BR-06). `PUT /cart/items/{skuId}` trả lại cả giỏ nên ghi thẳng vào cache; xoá dòng trả 204 nên tải lại giỏ. API đặt số lượng chứ không cộng dồn, nên nút "Thêm vào giỏ" gửi số đang có cộng 1.
+
 **Tên file và thư mục luôn là `kebab-case`**, kể cả component React: file `product-card.tsx` export `ProductCard`. Hậu tố theo tầng ở API (`.routes.ts`, `.controller.ts`, `.service.ts`, `.schema.ts`) chỉ được dùng trong đúng thư mục của tầng đó. Cả hai quy tắc được `ls-lint` kiểm tra trên CI (INF-05).
 
 ## 4. Luồng chính: đặt hàng

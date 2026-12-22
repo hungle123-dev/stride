@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { login } from './auth.ts'
-import { apiGet, onSessionChange, setSession } from './client.ts'
+import { ApiError, apiGet, onSessionChange, setSession } from './client.ts'
 
 const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' as const }
 const problem = (status: number, code: string) =>
@@ -91,5 +91,30 @@ describe('api client', () => {
     )
     expect(stored.join()).not.toContain('secret-token')
     expect(document.cookie).not.toContain('secret-token')
+  })
+
+  it('WEB-08: keeps the detail and business data of a problem response', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: 409,
+          code: 'INSUFFICIENT_STOCK',
+          title: 'Không đủ hàng',
+          detail: 'Size 42 chỉ còn 1.',
+          errors: [{ skuId: 'k42', maxQuantity: 1 }, 'not-an-object'],
+        }),
+        { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+      ),
+    )
+
+    const error = await apiGet('/cart').catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      code: 'INSUFFICIENT_STOCK',
+      detail: 'Size 42 chỉ còn 1.',
+      details: [{ skuId: 'k42', maxQuantity: 1 }],
+      errors: [],
+    })
   })
 })
