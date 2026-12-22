@@ -1,0 +1,7 @@
+# Bảng markdown trong docs được căn tay; Prettier sẽ đệm lại toàn bộ cột
+*.md
+pnpm-lock.yaml
+**/dist/
+**/coverage/
+**/generated/
+**/migrations/

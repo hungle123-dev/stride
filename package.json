@@ -1,5 +1,5 @@
 {
-  "name": "shop",
+  "name": "stride",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.33.0",
@@ -10,12 +10,18 @@
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "build": "pnpm --filter \"./apps/*\" build",
     "typecheck": "pnpm --filter \"./apps/*\" typecheck",
-    "lint": "pnpm --filter \"./apps/*\" lint",
+    "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "pnpm --filter \"./apps/*\" test",
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",
     "db:migrate": "pnpm --filter api db:migrate",
     "db:seed": "pnpm --filter api db:seed",
     "db:studio": "pnpm --filter api db:studio"
+  },
+  "devDependencies": {
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3"
   }
 }
