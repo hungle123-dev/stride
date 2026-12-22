@@ -138,3 +138,4 @@ Chi tiết ở [09. Lộ trình và backlog](09-roadmap.md).
 |---|---|---|---|
 | 0.1 | 2026-12-22 | Bản nháp đầu | Chốt phạm vi sau khi tham khảo Nike VN và motionsites |
 | 0.1 | 2026-12-22 | Duyệt bản 0.1 | Đạt điều kiện tài liệu của M0 |
+| 0.1 | 2026-12-22 | M0: Claude viết cả INF-03, INF-04; tên file `kebab-case` ở mọi nơi; thêm công cụ giữ quy ước (INF-10) | Xong khung nhanh để tập trung sức vào M1; một quy tắc đặt tên tránh lỗi hoa thường giữa Windows và Linux |
