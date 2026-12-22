@@ -21,7 +21,7 @@ export function Pagination({
           Trang trước
         </Link>
       ) : (
-        <span aria-hidden="true" className="text-neutral-400">
+        <span aria-hidden="true" className="text-neutral-500">
           Trang trước
         </span>
       )}
@@ -33,7 +33,7 @@ export function Pagination({
           Trang sau
         </Link>
       ) : (
-        <span aria-hidden="true" className="text-neutral-400">
+        <span aria-hidden="true" className="text-neutral-500">
           Trang sau
         </span>
       )}

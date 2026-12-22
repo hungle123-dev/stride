@@ -91,6 +91,8 @@ File: `purchase.spec.ts` (E2E-1), `process-order.spec.ts` (E2E-2), `cancel-order
 
 Mỗi hành trình tự dựng dữ liệu, nên chạy riêng được (`-g "E2E-3"`) và chạy lại được trên cùng database.
 
+`accessibility.spec.ts` (NFR-06) đi theo hành trình 1 nhưng chỉ dùng Tab, Enter, Space: hàm `tabTo` bấm Tab tới khi đúng phần tử nhận focus, không gọi `focus()` hay `click()`. Spec này cũng mở năm trang khách ở 360 px và kiểm tra trang không rộng hơn màn hình.
+
 ## 5. Ngưỡng chất lượng (chạy trên CI, chặn gộp PR)
 
 | Kiểm tra | Ngưỡng |
@@ -135,6 +137,8 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | NFR-03 | TC-ORD-06 | Đã viết |
 | NFR-04 | TC-SEC-06 | Đã viết (`log-redaction.int.test.ts`) |
 | NFR-05 | TC-SEC-05 | Đã viết (`auth-rate-limit.int.test.ts`) |
+| NFR-06 | | Đã viết (`e2e/tests/accessibility.spec.ts`: mua hàng chỉ bằng bàn phím, không cuộn ngang ở 360 px; `product-list-page.test.tsx`). Lighthouse Accessibility đo tay, ghi trong PR của WEB-17 |
+| NFR-07 | | Đo tay bằng Lighthouse (mobile, 4G giả lập), ghi trong PR của WEB-17 |
 
 Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Có hai chế độ:
 - **`pnpm trace`** (trên máy): mã thoát 1 khi mốc hiện tại hoặc mốc trước còn yêu cầu P0 chưa có test. Phải thoát mã 0 thì mới **đóng mốc** và đổi "Mốc hiện tại".

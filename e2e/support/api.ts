@@ -85,12 +85,17 @@ async function addressOf(customer: Session): Promise<string> {
   return created.id
 }
 
-/** Khách đặt một đôi `skuId`; trả mã đơn. */
-export async function placeOrder(request: APIRequestContext, skuId: string): Promise<string> {
+/** Giỏ của khách chỉ còn `skuIds` (mỗi size một đôi), và khách có sẵn một địa chỉ. */
+export async function prepareCustomer(request: APIRequestContext, skuIds: string[] = []) {
   const customer = await session(request, CUSTOMER)
   await customer.send('DELETE', '/cart')
-  await customer.send('PUT', `/cart/items/${skuId}`, { quantity: 1 })
-  const addressId = await addressOf(customer)
+  for (const skuId of skuIds) await customer.send('PUT', `/cart/items/${skuId}`, { quantity: 1 })
+  return { customer, addressId: await addressOf(customer) }
+}
+
+/** Khách đặt một đôi `skuId`; trả mã đơn. */
+export async function placeOrder(request: APIRequestContext, skuId: string): Promise<string> {
+  const { customer, addressId } = await prepareCustomer(request, [skuId])
   const cart = await customer.get<{ total: number }>('/cart')
   const order = await customer.send<{ code: string }>(
     'POST',
