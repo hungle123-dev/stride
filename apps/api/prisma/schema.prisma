@@ -154,20 +154,21 @@ model ProductImage {
 
 /// Một phối màu ở một size: đơn vị có tồn kho và đơn vị được mua.
 model Sku {
-  id         String     @id @default(uuid(7)) @db.Uuid
-  colorwayId String     @map("colorway_id") @db.Uuid
+  id         String      @id @default(uuid(7)) @db.Uuid
+  colorwayId String      @map("colorway_id") @db.Uuid
   /// "42", "42.5", "M", "ONE_SIZE"
   size       String
   /// Để sắp xếp: "S" < "M" < "L"; "40" < "40.5".
-  sizeOrder  Int        @map("size_order")
+  sizeOrder  Int         @map("size_order")
   /// CHECK stock >= 0: BR-03 được database bảo vệ, không chỉ code.
-  stock      Int        @default(0)
+  stock      Int         @default(0)
   /// Tăng mỗi lần stock đổi (ADR-0005).
-  version    Int        @default(0)
-  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  colorway   Colorway   @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
+  version    Int         @default(0)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  colorway   Colorway    @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
   cartItems  CartItem[]
+  orderItems OrderItem[]
 
   // Unique (colorway_id, size) cũng phục vụ truy vấn theo colorway_id, nên không thêm index riêng.
   // Index (size, colorway_id) WHERE stock > 0: partial index, xem migration
@@ -177,18 +178,20 @@ model Sku {
 
 /// docs/04-database.md mục 3.2. Email kiểu citext: so sánh không phân biệt hoa thường (FR-AUTH-01).
 model User {
-  id            String         @id @default(uuid(7)) @db.Uuid
-  email         String         @unique @db.Citext
+  id            String               @id @default(uuid(7)) @db.Uuid
+  email         String               @unique @db.Citext
   /// argon2id (NFR-04); không bao giờ lưu mật khẩu gốc.
-  passwordHash  String         @map("password_hash")
-  fullName      String         @map("full_name")
+  passwordHash  String               @map("password_hash")
+  fullName      String               @map("full_name")
   phone         String?
-  role          Role           @default(CUSTOMER)
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  role          Role                 @default(CUSTOMER)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   refreshTokens RefreshToken[]
   addresses     Address[]
   cart          Cart?
+  orders        Order[]
+  statusChanges OrderStatusHistory[]
 
   @@map("users")
 }
@@ -269,4 +272,108 @@ model CartItem {
   @@id([cartId, skuId])
   @@index([skuId])
   @@map("cart_items")
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPING
+  DELIVERED
+  CANCELLED
+
+  @@map("order_status")
+}
+
+enum PaymentMethod {
+  COD
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+
+  @@map("payment_status")
+}
+
+/// Đơn hàng. Giá, sản phẩm và địa chỉ là bản chụp lúc đặt (BR-11).
+model Order {
+  id                String               @id @default(uuid(7)) @db.Uuid
+  /// STR-YYMMDD-XXXXXX (FR-ORD-06); CHECK định dạng, xem migration
+  code              String               @unique
+  userId            String               @map("user_id") @db.Uuid
+  status            OrderStatus          @default(PENDING)
+  paymentMethod     PaymentMethod        @default(COD) @map("payment_method")
+  paymentStatus     PaymentStatus        @default(UNPAID) @map("payment_status")
+  /// VND (ADR-0004). CHECK total = subtotal + shipping_fee
+  subtotal          Int
+  shippingFee       Int                  @map("shipping_fee")
+  total             Int
+  shipRecipientName String               @map("ship_recipient_name")
+  shipPhone         String               @map("ship_phone")
+  shipProvince      String               @map("ship_province")
+  shipDistrict      String               @map("ship_district")
+  shipWard          String               @map("ship_ward")
+  shipStreet        String               @map("ship_street")
+  /// ≤ 500 ký tự (FR-ORD-01)
+  note              String?
+  /// UNIQUE (user_id, idempotency_key) (FR-ORD-04)
+  idempotencyKey    String               @map("idempotency_key")
+  /// SHA-256 của nội dung yêu cầu; cùng key khác nội dung → IDEMPOTENCY_KEY_REUSED
+  requestHash       String               @map("request_hash")
+  /// Chống hai người cùng chuyển trạng thái (FR-ADM-07)
+  version           Int                  @default(0)
+  cancelledAt       DateTime?            @map("cancelled_at") @db.Timestamptz
+  cancelReason      String?              @map("cancel_reason")
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items             OrderItem[]
+  history           OrderStatusHistory[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+/// Bản chụp một dòng lúc đặt (BR-11): sửa sản phẩm sau đó không đổi đơn cũ.
+model OrderItem {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  orderId      String  @map("order_id") @db.Uuid
+  skuId        String  @map("sku_id") @db.Uuid
+  productName  String  @map("product_name")
+  colorwayName String  @map("colorway_name")
+  styleCode    String  @map("style_code")
+  size         String
+  imageUrl     String? @map("image_url")
+  unitPrice    Int     @map("unit_price")
+  quantity     Int
+  /// CHECK line_total = unit_price * quantity
+  lineTotal    Int     @map("line_total")
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sku          Sku     @relation(fields: [skuId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([skuId])
+  @@map("order_items")
+}
+
+/// Lịch sử trạng thái (FR-ORD-11). Chỉ thêm: trigger chặn UPDATE và DELETE, xem migration.
+model OrderStatusHistory {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  orderId         String       @map("order_id") @db.Uuid
+  /// NULL ở dòng đầu tiên (đơn vừa tạo)
+  fromStatus      OrderStatus? @map("from_status")
+  toStatus        OrderStatus  @map("to_status")
+  changedByUserId String       @map("changed_by_user_id") @db.Uuid
+  reason          String?
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  order           Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  changedBy       User         @relation(fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@index([changedByUserId])
+  @@map("order_status_history")
 }

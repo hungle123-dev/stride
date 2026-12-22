@@ -1,4 +1,5 @@
 import type { Prisma } from '../../src/generated/prisma/client.ts'
+import { ORDER_CODE_ALPHABET } from '../../src/models/order-code.ts'
 import { prisma } from '../../src/utils/prisma.ts'
 
 // Factory tạo dữ liệu test tối thiểu; không phụ thuộc seed (07-test-plan mục 3).
@@ -93,4 +94,55 @@ export async function makeCartItem(
 ) {
   const cart = await prisma.cart.upsert({ where: { userId }, create: { userId }, update: {} })
   return prisma.cartItem.create({ data: { cartId: cart.id, skuId, quantity: 1, ...data } })
+}
+
+/** Mã đơn đúng định dạng và khác nhau cho mỗi `n`: viết `n` theo cơ số 32 bằng bảng ký tự mã đơn. */
+function testOrderCode(n: number): string {
+  let rest = n
+  let random = ''
+  for (let i = 0; i < 6; i += 1) {
+    random = ORDER_CODE_ALPHABET.charAt(rest % 32) + random
+    rest = Math.floor(rest / 32)
+  }
+  return `STR-261222-${random}`
+}
+
+/** Đơn tối thiểu hợp lệ của `userId` (một dòng, PENDING, có lịch sử đầu tiên). */
+export async function makeOrder(
+  userId: string,
+  data: Partial<Omit<Prisma.OrderUncheckedCreateInput, 'userId'>> = {},
+) {
+  const n = next()
+  const skuId = (await makeSku()).id
+  return prisma.order.create({
+    data: {
+      code: testOrderCode(n),
+      userId,
+      subtotal: 3_290_000,
+      shippingFee: 0,
+      total: 3_290_000,
+      shipRecipientName: 'Nguyễn An',
+      shipPhone: '0901234567',
+      shipProvince: 'Hà Nội',
+      shipDistrict: 'Quận Ba Đình',
+      shipWard: 'Phường Kim Mã',
+      shipStreet: '12 Kim Mã',
+      idempotencyKey: `key-${n}`,
+      requestHash: 'hash',
+      ...data,
+      items: {
+        create: {
+          skuId,
+          productName: 'Sản phẩm',
+          colorwayName: 'Đen',
+          styleCode: 'TST-001',
+          size: '42',
+          unitPrice: 3_290_000,
+          quantity: 1,
+          lineTotal: 3_290_000,
+        },
+      },
+      history: { create: { toStatus: 'PENDING', changedByUserId: userId } },
+    },
+  })
 }
