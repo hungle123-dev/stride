@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { AdminColorway, AdminProduct } from './admin-products-api.ts'
 import { ColorwayForm } from './colorway-form.tsx'
+import { StockEditor } from './stock-editor.tsx'
 import { useSaveColorway } from './use-admin-products.ts'
 import { formErrorsFrom } from '../../shared/form-errors.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
@@ -90,10 +91,10 @@ function SizeList({ colorway, save }: { colorway: AdminColorway; save: Save }) {
   const inputId = `size-${colorway.id}`
   return (
     <div className="space-y-2">
-      <ul aria-label={`Size của ${colorway.styleCode}`} className="flex flex-wrap gap-2 text-sm">
+      <ul aria-label={`Size của ${colorway.styleCode}`} className="grid gap-2 sm:grid-cols-2">
         {colorway.skus.map((sku) => (
-          <li key={sku.id} className="rounded border border-neutral-300 px-2 py-1">
-            {sku.size} · tồn {sku.stock}
+          <li key={sku.id} className="rounded border border-neutral-200 px-3 py-2">
+            <StockEditor sku={sku} label={`Tồn size ${sku.size}`} />
           </li>
         ))}
       </ul>

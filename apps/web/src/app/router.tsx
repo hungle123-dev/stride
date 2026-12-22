@@ -63,6 +63,12 @@ export const routes = [
           Component: (await import('../features/admin/admin-product-page.tsx')).AdminProductPage,
         }),
       },
+      {
+        path: 'ton-kho',
+        lazy: async () => ({
+          Component: (await import('../features/admin/admin-low-stock-page.tsx')).AdminLowStockPage,
+        }),
+      },
     ],
   },
 ]
