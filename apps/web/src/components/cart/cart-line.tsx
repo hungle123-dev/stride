@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { MAX_LINE_QUANTITY, type CartLine } from '../api/cart.ts'
-import { cartErrorMessage } from '../api/cart-errors.ts'
-import { useCartMutations } from '../hooks/use-cart.ts'
-import { productDetailPath } from '../lib/catalog-links.ts'
-import { formatVnd } from '../lib/format-vnd.ts'
+import { MAX_LINE_QUANTITY, type CartLine } from '../../api/cart.ts'
+import { cartErrorMessage } from '../../messages/cart-errors.ts'
+import { useCartMutations } from '../../hooks/use-cart.ts'
+import { productDetailPath } from '../../lib/catalog-links.ts'
+import { formatVnd } from '../../lib/format-vnd.ts'
 
 /** Cảnh báo của một dòng (FR-CART-04); null là dòng đặt được. */
 function issueText(line: CartLine): string | null {

@@ -1,7 +1,7 @@
 import { Link, Navigate } from 'react-router'
 import { login, type LoginInput } from '../api/auth.ts'
-import { AuthFormShell } from '../components/auth-form-shell.tsx'
-import { TextField } from '../components/text-field.tsx'
+import { AuthFormShell } from '../components/account/auth-form-shell.tsx'
+import { TextField } from '../components/ui/text-field.tsx'
 import { text, useAuthForm } from '../hooks/use-auth-form.ts'
 import { useSession } from '../hooks/use-session.ts'
 

@@ -1,9 +1,9 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../api/client.ts'
-import { CATEGORY_TREE, mockApi, SPORTS } from '../test/mock-api.ts'
-import { renderApp } from '../test/render.tsx'
+import { setSession } from '../../api/client.ts'
+import { CATEGORY_TREE, mockApi, SPORTS } from '../../test/mock-api.ts'
+import { renderApp } from '../../test/render.tsx'
 
 const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' }
 const catalog = { '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } }

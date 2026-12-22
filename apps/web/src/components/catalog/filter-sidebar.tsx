@@ -1,7 +1,7 @@
 import { useId, type FormEvent } from 'react'
-import type { ProductFacets } from '../api/products.ts'
-import { COLOR_LABELS, GENDER_LABELS, labelOf } from '../lib/labels.ts'
-import { selectedValues, type MultiKey } from '../lib/listing-params.ts'
+import type { ProductFacets } from '../../api/products.ts'
+import { COLOR_LABELS, GENDER_LABELS, labelOf } from '../../lib/labels.ts'
+import { selectedValues, type MultiKey } from '../../lib/listing-params.ts'
 
 interface Option {
   value: string

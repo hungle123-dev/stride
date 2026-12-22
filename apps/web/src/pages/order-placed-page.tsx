@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
-import { ErrorMessage } from '../components/error-message.tsx'
-import { OrderSummary } from '../components/order-summary.tsx'
+import { ErrorMessage } from '../components/ui/error-message.tsx'
+import { OrderSummary } from '../components/cart/order-summary.tsx'
 import { useOrder } from '../hooks/use-orders.ts'
 import { productListPath } from '../lib/catalog-links.ts'
 import { formatVnd } from '../lib/format-vnd.ts'

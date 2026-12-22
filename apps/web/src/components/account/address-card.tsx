@@ -1,4 +1,4 @@
-import type { Address } from '../api/addresses.ts'
+import type { Address } from '../../api/addresses.ts'
 
 interface AddressCardProps {
   address: Address

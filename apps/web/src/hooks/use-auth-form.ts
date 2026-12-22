@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import type { SessionUser } from '../api/client.ts'
-import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../api/form-errors.ts'
+import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../messages/form-errors.ts'
 import { safeNextPath } from '../lib/safe-redirect.ts'
 import { SESSION_KEY } from './use-session.ts'
 

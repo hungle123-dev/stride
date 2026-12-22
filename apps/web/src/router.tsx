@@ -1,5 +1,5 @@
 import { createBrowserRouter } from 'react-router'
-import { SiteLayout } from './components/site-layout.tsx'
+import { SiteLayout } from './components/layout/site-layout.tsx'
 import { AddressBookPage } from './pages/address-book-page.tsx'
 import { CartPage } from './pages/cart-page.tsx'
 import { CheckoutPage } from './pages/checkout-page.tsx'

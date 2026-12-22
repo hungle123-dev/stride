@@ -1,4 +1,4 @@
-import type { Address } from '../api/addresses.ts'
+import type { Address } from '../../api/addresses.ts'
 
 /** Chọn một địa chỉ giao hàng trong sổ địa chỉ (WEB-10). */
 export function AddressChoice({
