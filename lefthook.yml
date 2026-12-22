@@ -1,0 +1,16 @@
+# Kiểm tra nhanh trước mỗi commit, chỉ trên file đã stage (docs/10-contributing.md mục 3.1).
+# CI vẫn chạy đủ mọi kiểm tra; hook chỉ để phát hiện sớm. Bỏ qua khẩn cấp: LEFTHOOK=0 git commit …
+pre-commit:
+  parallel: true
+  jobs:
+    - name: prettier
+      glob: '*.{ts,tsx,js,cjs,mjs,json,yml,yaml,css,html}'
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+      fail_text: 'Sai định dạng. Chạy: pnpm format'
+    - name: oxlint
+      glob: '*.{ts,tsx,js,cjs,mjs}'
+      run: pnpm exec oxlint {staged_files}
+    - name: ls-lint
+      glob: 'apps/**'
+      run: pnpm exec ls-lint
+      fail_text: 'Tên hoặc vị trí file sai quy ước (docs/10-contributing.md mục 3)'
