@@ -24,6 +24,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `NODE_ENV` | | `development` | `production` tắt lỗi chi tiết |
 | `PORT` | | `3000` | |
 | `DATABASE_URL` | ✅ | `postgresql://stride:stride@localhost:55432/stride` | Cổng 55432 để không đụng PostgreSQL cài sẵn trên máy |
+| `DATABASE_POOL_SIZE` | | `10` | Số kết nối tối đa của một tiến trình API. Transaction chờ kết nối tối đa 10 giây, chạy tối đa 15 giây (`transaction.repository.ts`) |
 | `JWT_SECRET` | ✅ | (chuỗi ngẫu nhiên ≥ 32 byte) | Sinh bằng `openssl rand -base64 48` |
 | `ACCESS_TOKEN_TTL` | | `15m` | |
 | `REFRESH_TOKEN_TTL` | | `7d` | |

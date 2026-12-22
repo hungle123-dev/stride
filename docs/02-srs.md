@@ -140,7 +140,7 @@ Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác 
 | ID | Yêu cầu | Cách đo | Mốc |
 |---|---|---|---|
 | NFR-01 | `GET /products` với tối đa 3 bộ lọc: p95 ≤ 300 ms, p99 ≤ 800 ms với dữ liệu 2.000 Colorway / 25.000 SKU, 20 người dùng đồng thời | k6 trên máy dev (sơ bộ M1), staging (M7) | M1, M7 |
-| NFR-02 | 50 yêu cầu đặt hàng đồng thời cho một SKU còn 1 cái: đúng 1 đơn thành công, 49 nhận `OUT_OF_STOCK`, tồn kho cuối = 0. Lặp 20 lần, không có lần nào sai | Integration test (`order.concurrency.int.test.ts`) | M3 |
+| NFR-02 | 50 yêu cầu đặt hàng đồng thời cho một SKU còn 1 cái: đúng 1 đơn thành công, 49 nhận `OUT_OF_STOCK`, tồn kho cuối = 0. Lặp 20 lần, không có lần nào sai | Integration test (`order-concurrency.int.test.ts`) | M3 |
 | NFR-03 | Gửi 10 lần cùng một `Idempotency-Key` (tuần tự và đồng thời): đúng 1 đơn | Integration test | M3 |
 | NFR-04 | Mật khẩu băm bằng argon2id; không log mật khẩu, token, header `Authorization` | Review code; test log | M2 |
 | NFR-05 | Đăng nhập sai quá 5 lần trong 15 phút từ cùng email và IP thì bị chặn tạm thời (`429 TOO_MANY_REQUESTS`) | Integration test | M2 |
