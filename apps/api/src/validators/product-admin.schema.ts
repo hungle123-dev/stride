@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { COLOR_FAMILIES, GENDERS } from '../models/catalog.ts'
+import { SIZE_PATTERN } from '../models/size.ts'
 import { pagingShape } from './query.schema.ts'
 
 // Giống slug đã có trong seed: chữ thường không dấu, số, gạch ngang ở giữa
@@ -13,7 +15,7 @@ const fields = {
   name: z.string().trim().min(1, 'Nhập tên sản phẩm').max(200),
   slug,
   description: z.string().trim().max(5000).nullable(),
-  gender: z.enum(['MEN', 'WOMEN', 'KIDS', 'UNISEX']),
+  gender: z.enum(GENDERS),
   /** Slug của danh mục, như ở API công khai */
   category: slug,
   /** Slug các môn; gửi lên là thay cả danh sách */
@@ -42,3 +44,60 @@ export const adminProductListQuerySchema = z.strictObject({
 export type CreateProductInput = z.output<typeof createProductSchema>
 export type UpdateProductInput = z.output<typeof updateProductSchema>
 export type AdminProductListQuery = z.output<typeof adminProductListQuerySchema>
+
+const styleCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .min(1, 'Nhập mã style')
+  .max(40)
+  .regex(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/, 'Mã style chỉ gồm chữ, số và dấu gạch ngang')
+
+// Giá là số nguyên VND (ADR-0004); BR-02 giữa giá gốc và giá sale do service kiểm tra
+const vnd = z.number().int('Giá phải là số nguyên VND').positive('Giá phải lớn hơn 0').max(1e9)
+
+const image = z.strictObject({
+  url: z
+    .url({ protocol: /^https?$/, error: 'URL ảnh phải bắt đầu bằng http:// hoặc https://' })
+    .max(500),
+  alt: z.string().trim().min(1, 'Nhập mô tả ảnh (alt)').max(200),
+})
+
+const colorwayFields = {
+  styleCode,
+  name: z.string().trim().min(1, 'Nhập tên phối màu').max(100),
+  colors: z.array(z.enum(COLOR_FAMILIES)).min(1, 'Chọn ít nhất một màu').max(3),
+  price: vnd,
+  salePrice: vnd.nullable(),
+  releasedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+  isActive: z.boolean(),
+  /** Thứ tự ảnh là thứ tự trong mảng; gửi lên là thay cả danh sách */
+  images: z.array(image).max(10),
+}
+
+export const createColorwaySchema = z.strictObject({
+  ...colorwayFields,
+  salePrice: colorwayFields.salePrice.default(null),
+  releasedAt: colorwayFields.releasedAt.optional(),
+  isActive: colorwayFields.isActive.default(true),
+  images: colorwayFields.images.default([]),
+})
+
+export const updateColorwaySchema = z
+  .strictObject(z.object(colorwayFields).partial().shape)
+  .refine((input) => Object.keys(input).length > 0, 'Không có gì để sửa')
+
+export const colorwayIdParamsSchema = z.strictObject({ id: z.uuid('Mã phối màu không hợp lệ') })
+
+export const createSkuSchema = z.strictObject({
+  size: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(SIZE_PATTERN, 'Size phải là số giày, XS → XXL hoặc ONE_SIZE'),
+  stock: z.number().int().min(0).max(100_000).default(0),
+})
+
+export type CreateColorwayInput = z.output<typeof createColorwaySchema>
+export type UpdateColorwayInput = z.output<typeof updateColorwaySchema>
+export type CreateSkuInput = z.output<typeof createSkuSchema>

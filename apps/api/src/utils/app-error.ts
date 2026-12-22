@@ -8,6 +8,8 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'EMAIL_TAKEN'
   | 'SLUG_TAKEN'
+  | 'STYLE_CODE_TAKEN'
+  | 'SIZE_TAKEN'
   | 'INSUFFICIENT_STOCK'
   | 'OUT_OF_STOCK'
   | 'PRICE_CHANGED'
@@ -34,6 +36,8 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   NOT_FOUND: 'Không tìm thấy',
   EMAIL_TAKEN: 'Email đã được dùng',
   SLUG_TAKEN: 'Slug đã được dùng',
+  STYLE_CODE_TAKEN: 'Mã style đã được dùng',
+  SIZE_TAKEN: 'Size đã có trong phối màu',
   INSUFFICIENT_STOCK: 'Không đủ hàng',
   OUT_OF_STOCK: 'Một số sản phẩm không đủ hàng',
   PRICE_CHANGED: 'Giá đã thay đổi',

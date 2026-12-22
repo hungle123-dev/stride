@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express'
+import { addColorway, addSku, updateColorway } from '../services/colorway-admin.service.ts'
 import {
   createProduct,
   getAdminProduct,
@@ -8,8 +9,12 @@ import {
 import { parseInput } from '../utils/validate.ts'
 import {
   adminProductListQuerySchema,
+  colorwayIdParamsSchema,
+  createColorwaySchema,
+  createSkuSchema,
   createProductSchema,
   productIdParamsSchema,
+  updateColorwaySchema,
   updateProductSchema,
 } from '../validators/product-admin.schema.ts'
 
@@ -29,4 +34,20 @@ export const getAdminProductById: RequestHandler = async (req, res) => {
 export const patchAdminProduct: RequestHandler = async (req, res) => {
   const { id } = parseInput(productIdParamsSchema, req.params)
   res.json(await updateProduct(id, parseInput(updateProductSchema, req.body)))
+}
+
+export const postAdminColorway: RequestHandler = async (req, res) => {
+  const { id } = parseInput(productIdParamsSchema, req.params)
+  const input = parseInput(createColorwaySchema, req.body)
+  res.status(201).json(await addColorway(id, input, new Date()))
+}
+
+export const patchAdminColorway: RequestHandler = async (req, res) => {
+  const { id } = parseInput(colorwayIdParamsSchema, req.params)
+  res.json(await updateColorway(id, parseInput(updateColorwaySchema, req.body)))
+}
+
+export const postAdminSku: RequestHandler = async (req, res) => {
+  const { id } = parseInput(colorwayIdParamsSchema, req.params)
+  res.status(201).json(await addSku(id, parseInput(createSkuSchema, req.body)))
 }

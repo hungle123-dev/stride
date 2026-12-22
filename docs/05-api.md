@@ -68,7 +68,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `FORBIDDEN` | 403 | FR-ADM |
 | `NOT_FOUND` | 404 | |
 | `EMAIL_TAKEN` | 409 | FR-AUTH-01 |
-| `SLUG_TAKEN` | 409 | FR-ADM-02 |
+| `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN` | 409 | FR-ADM-02 |
 | `INSUFFICIENT_STOCK` | 409 | FR-CART-03 |
 | `OUT_OF_STOCK` | 409 | FR-ORD-02 |
 | `PRICE_CHANGED` | 409 | FR-ORD-03 |
@@ -434,3 +434,27 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - slug đã có → 409 `SLUG_TAKEN`, `errors: [{ path: "slug" }]`;
   - danh mục hoặc môn không tồn tại → 400 `VALIDATION_ERROR` chỉ đúng ô `category` hoặc `sports`.
 - Không có endpoint xoá: ẩn bằng `isActive: false` (FR-ADM-01, BR-13).
+
+**Phối màu và size.** Cả ba endpoint trả chi tiết sản phẩm như trên, để trang quản trị vẽ lại từ một nguồn.
+- `POST /admin/products/{id}/colorways` nhận `{ styleCode, name, colors, price, salePrice?, releasedAt?, isActive?, images? }`:
+  - `styleCode` đổi sang chữ hoa;
+  - `colors` có 1–3 nhóm màu;
+  - `releasedAt` mặc định là lúc tạo;
+  - phối màu mới đứng cuối;
+  - trả 201.
+- `PATCH /admin/colorways/{id}` nhận một phần các trường đó:
+  - chỉ gửi một trong hai giá thì BR-02 được kiểm với giá còn lại đang lưu;
+  - đổi giá không đổi đơn cũ (BR-11).
+- `images` là `[{ url, alt }]` (tối đa 10, `alt` bắt buộc):
+  - thứ tự ảnh là thứ tự trong mảng;
+  - gửi lên là thay cả danh sách;
+  - bản 1 nhập URL, chưa có upload.
+- `POST /admin/colorways/{id}/skus` nhận `{ size, stock? }`:
+  - `size` là số giày (`42`, `42.5`), `XS` → `XXL` hoặc `ONE_SIZE`;
+  - `stock` mặc định 0;
+  - size xếp theo `sizeOrder` chung với seed.
+- SKU không có cờ ẩn: muốn ngừng bán một size thì đặt tồn về 0.
+- Lỗi:
+  - mã style trùng → 409 `STYLE_CODE_TAKEN`;
+  - size đã có trong phối màu → 409 `SIZE_TAKEN`;
+  - giá sai BR-02 → 400 `VALIDATION_ERROR` chỉ đúng ô `price` hoặc `salePrice`.

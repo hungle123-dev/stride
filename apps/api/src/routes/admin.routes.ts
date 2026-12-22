@@ -3,8 +3,11 @@ import { authenticate, requireRole } from '../middlewares/authenticate.ts'
 import {
   getAdminProductById,
   getAdminProducts,
+  patchAdminColorway,
   patchAdminProduct,
+  postAdminColorway,
   postAdminProduct,
+  postAdminSku,
 } from '../controllers/product-admin.controller.ts'
 
 /** Mọi route quản trị (05-api mục 4.6). */
@@ -18,3 +21,6 @@ adminRouter.get('/admin/products', getAdminProducts)
 adminRouter.post('/admin/products', postAdminProduct)
 adminRouter.get('/admin/products/:id', getAdminProductById)
 adminRouter.patch('/admin/products/:id', patchAdminProduct)
+adminRouter.post('/admin/products/:id/colorways', postAdminColorway)
+adminRouter.patch('/admin/colorways/:id', patchAdminColorway)
+adminRouter.post('/admin/colorways/:id/skus', postAdminSku)
