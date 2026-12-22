@@ -1,15 +1,32 @@
+/** Lỗi của một trường khi `code` là VALIDATION_ERROR (05-api mục 3). */
+export interface FieldError {
+  path: string
+  message: string
+}
+
 /** Lỗi từ API theo RFC 9457 (docs/05-api.md mục 3). Giao diện dựa vào `code`, không dựa vào `title`. */
 export class ApiError extends Error {
   override name = 'ApiError'
   readonly status: number
   readonly code: string
   readonly requestId: string | undefined
+  readonly errors: readonly FieldError[]
+  /** Số giây phải chờ, từ header `Retry-After` của 429. */
+  readonly retryAfter: number | undefined
 
-  constructor(status: number, code: string, title: string, requestId: string | undefined) {
+  constructor(
+    status: number,
+    code: string,
+    title: string,
+    requestId: string | undefined,
+    extra: { errors?: readonly FieldError[]; retryAfter?: number | undefined } = {},
+  ) {
     super(title)
     this.status = status
     this.code = code
     this.requestId = requestId
+    this.errors = extra.errors ?? []
+    this.retryAfter = extra.retryAfter
   }
 }
 
@@ -17,17 +34,31 @@ interface ProblemBody {
   code?: unknown
   title?: unknown
   requestId?: unknown
+  errors?: unknown
+}
+
+function fieldErrors(value: unknown): FieldError[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(
+    (item): item is FieldError =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof (item as FieldError).path === 'string' &&
+      typeof (item as FieldError).message === 'string',
+  )
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
   const requestId = response.headers.get('X-Request-Id') ?? undefined
   if (response.headers.get('Content-Type')?.includes('application/problem+json')) {
     const body = (await response.json()) as ProblemBody
+    const retryAfter = Number(response.headers.get('Retry-After'))
     return new ApiError(
       response.status,
       typeof body.code === 'string' ? body.code : 'UNKNOWN',
       typeof body.title === 'string' ? body.title : response.statusText,
       typeof body.requestId === 'string' ? body.requestId : requestId,
+      { errors: fieldErrors(body.errors), retryAfter: retryAfter > 0 ? retryAfter : undefined },
     )
   }
   // Không phải problem+json: thường là proxy không tới được API
