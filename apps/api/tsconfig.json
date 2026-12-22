@@ -19,5 +19,5 @@
     "skipLibCheck": true,
     "outDir": "dist"
   },
-  "include": ["src", "tests", "*.config.ts"]
+  "include": ["src", "tests", "prisma", "*.config.ts"]
 }

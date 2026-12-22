@@ -1,0 +1,70 @@
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { prisma } from '../../src/utils/prisma.ts'
+import { buildCatalog, seedCatalog } from '../../prisma/seed/catalog.ts'
+import { resetDatabase } from '../support/database.ts'
+
+beforeEach(resetDatabase)
+afterAll(async () => {
+  await prisma.$disconnect()
+})
+
+/** Băm toàn bộ nội dung các bảng danh mục, để so sánh hai lần chạy. */
+async function fingerprint(): Promise<string> {
+  const [row] = await prisma.$queryRaw<{ value: string }[]>`
+    SELECT concat_ws('|',
+      (SELECT md5(string_agg(t::text, ',' ORDER BY t.id)) FROM categories t),
+      (SELECT md5(string_agg(t::text, ',' ORDER BY t.id)) FROM sports t),
+      (SELECT md5(string_agg(t::text, ',' ORDER BY t.id)) FROM products t),
+      (SELECT md5(string_agg(t::text, ',' ORDER BY t.product_id, t.sport_id)) FROM product_sports t),
+      (SELECT md5(string_agg(t::text, ',' ORDER BY t.id)) FROM colorways t),
+      (SELECT md5(string_agg(t::text, ',' ORDER BY t.id)) FROM product_images t),
+      (SELECT md5(string_agg(t::text, ',' ORDER BY t.id)) FROM skus t)
+    ) AS value`
+  return row!.value
+}
+
+describe('seedCatalog', () => {
+  it('gives identical data when run twice in a row', async () => {
+    await seedCatalog(prisma, 'default')
+    const first = await fingerprint()
+
+    await seedCatalog(prisma, 'default')
+
+    expect(await fingerprint()).toBe(first)
+  })
+
+  it('restores rows changed after seeding', async () => {
+    await seedCatalog(prisma, 'default')
+    const seeded = await fingerprint()
+    await prisma.sku.updateMany({ data: { stock: 0 } })
+
+    await seedCatalog(prisma, 'default')
+
+    expect(await fingerprint()).toBe(seeded)
+  })
+
+  it('writes the documented volume and edge cases', async () => {
+    const rows = await seedCatalog(prisma, 'default')
+
+    expect(await prisma.category.count()).toBe(rows.categories.length)
+    expect(await prisma.sport.count()).toBe(6)
+    expect(await prisma.product.count()).toBeGreaterThanOrEqual(50)
+    expect(await prisma.colorway.count()).toBeGreaterThanOrEqual(150)
+    expect(await prisma.colorway.count({ where: { salePrice: { not: null } } })).toBeGreaterThan(0)
+    expect(await prisma.colorway.count({ where: { isActive: false } })).toBeGreaterThan(0)
+    expect(await prisma.sku.count({ where: { stock: 0 } })).toBeGreaterThan(0)
+  })
+})
+
+describe('buildCatalog', () => {
+  it('is deterministic', () => {
+    expect(buildCatalog('default')).toEqual(buildCatalog('default'))
+  })
+
+  it('keeps every sale price below its price (BR-02)', () => {
+    for (const colorway of buildCatalog('default').colorways) {
+      if (colorway['sale_price'] === null) continue
+      expect(colorway['sale_price']).toBeLessThan(colorway['price'] as number)
+    }
+  })
+})
