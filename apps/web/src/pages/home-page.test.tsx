@@ -1,10 +1,9 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mockApi } from '../test/mock-api.ts'
 import { renderApp } from '../test/render.tsx'
 
-function mockFetch(response: Response) {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(response)
-}
+const main = () => within(screen.getByRole('main'))
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -12,8 +11,8 @@ afterEach(() => {
 
 describe('HomePage', () => {
   it('shows the category tree fetched through /api/v1/categories', async () => {
-    const fetch = mockFetch(
-      Response.json({
+    const fetch = mockApi({
+      '/categories': {
         data: [
           {
             id: '1',
@@ -22,19 +21,19 @@ describe('HomePage', () => {
             children: [{ id: '2', name: 'Chạy bộ', slug: 'giay-chay-bo', children: [] }],
           },
         ],
-      }),
-    )
+      },
+    })
 
     renderApp('/')
 
-    expect(await screen.findByText('Chạy bộ')).toBeInTheDocument()
-    expect(screen.getByText('Giày')).toBeInTheDocument()
+    expect(await main().findByText('Chạy bộ')).toBeInTheDocument()
+    expect(main().getByText('Giày')).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith('/api/v1/categories', expect.anything())
   })
 
   it('shows the problem code and request id when the API answers an error', async () => {
-    mockFetch(
-      new Response(
+    mockApi({
+      '/categories': new Response(
         JSON.stringify({
           code: 'NOT_FOUND',
           title: 'Không tìm thấy',
@@ -43,11 +42,11 @@ describe('HomePage', () => {
         }),
         { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
       ),
-    )
+    })
 
     renderApp('/')
 
-    const alert = await screen.findByRole('alert')
+    const alert = await main().findByRole('alert')
     expect(alert).toHaveTextContent('NOT_FOUND')
     expect(alert).toHaveTextContent('req-1')
   })
@@ -55,7 +54,7 @@ describe('HomePage', () => {
 
 describe('layout', () => {
   it('renders the header navigation and a 404 page for unknown URLs', async () => {
-    mockFetch(Response.json({ data: [] }))
+    mockApi({ '/categories': { data: [] }, '/sports': { data: [] } })
 
     renderApp('/khong-co')
 
