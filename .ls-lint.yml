@@ -1,4 +1,4 @@
-# Tên và vị trí file: docs/10-contributing.md mục 3. Chạy bằng `pnpm boundaries`.
+# Tên và vị trí file: docs/03-architecture.md mục 3.2. Chạy bằng `pnpm boundaries`.
 # ls-lint chỉ kiểm tra phần mở rộng được khai báo, và chọn phần mở rộng dài nhất khớp với file.
 # `exists:0` nghĩa là "không được có file loại này ở đây".
 ls:

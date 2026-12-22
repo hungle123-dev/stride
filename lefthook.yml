@@ -1,4 +1,4 @@
-# Kiểm tra nhanh trước mỗi commit, chỉ trên file đã stage (docs/10-contributing.md mục 3.1).
+# Kiểm tra nhanh trước mỗi commit, chỉ trên file đã stage (docs/03-architecture.md mục 3.2).
 # CI vẫn chạy đủ mọi kiểm tra; hook chỉ để phát hiện sớm. Bỏ qua khẩn cấp: LEFTHOOK=0 git commit …
 pre-commit:
   parallel: true
@@ -13,4 +13,4 @@ pre-commit:
     - name: ls-lint
       glob: 'apps/**'
       run: pnpm exec ls-lint
-      fail_text: 'Tên hoặc vị trí file sai quy ước (docs/10-contributing.md mục 3)'
+      fail_text: 'Tên hoặc vị trí file sai quy ước (docs/03-architecture.md mục 3.2)'

@@ -4,7 +4,7 @@
 |---|---|
 | Đã duyệt | 2026-12-22 |
 
-**Mốc hiện tại:** M0
+**Mốc hiện tại:** M1
 
 Đổi dòng trên khi bắt đầu mốc mới. `pnpm trace` dựa vào nó để biết yêu cầu nào đã tới hạn phải có test.
 
@@ -30,41 +30,38 @@ Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, k
 
 - **ID story:** `INF` hạ tầng, `CAT` danh mục, `AUTH` tài khoản, `CART` giỏ, `ORD` đơn, `ADM` quản trị, `WEB` giao diện chung.
 - **Ước lượng:** story point theo dãy 1, 2, 3, 5, 8. Story 8 điểm thì phải tách nhỏ trước khi làm (bài G2.05).
-- **Ai làm** (phương án B, [10. Đóng góp](10-contributing.md#1-cách-làm-việc)): 🧑 bạn tự code · 🤖 Claude viết, bạn review · 🤝 bạn viết phần lõi, Claude viết phần còn lại.
 - Mỗi story là **một issue và một PR**. Story chỉ chuyển sang *Done* khi đạt [Definition of Done](07-test-plan.md#7-definition-of-done-cho-mỗi-story).
 
 ## 3. Backlog M0
 
-| ID | Story | Điểm | Ai | Acceptance criteria |
-|---|---|---|---|---|
-| INF-01 | Monorepo pnpm: `apps/api`, `apps/web`; lệnh `dev`, `build`, `test`, `typecheck`, `lint`, `format` ở thư mục gốc; TypeScript `strict` cho cả hai app; Prettier; rule oxlint (mục 3.1 [10. Đóng góp](10-contributing.md#31-công-cụ-giữ-quy-ước)); cấu hình VS Code | 3 | 🤖 | Chạy `pnpm dev` từ thư mục gốc thì lên cả hai app; `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0 lỗi; thêm `any` hoặc `console.log` → `pnpm lint` báo lỗi |
-| INF-02 | Docker Compose PostgreSQL 17, có healthcheck; `.env.example` | 1 | 🤖 | `pnpm infra:up` đợi tới khi DB sẵn sàng; dữ liệu còn sau khi `infra:down` |
-| INF-03 | Khung API: `createApp()`, `config.ts` (Zod, fail-fast), logger pino + `requestId`, `errorHandler` (problem+json), `/healthz`, `/readyz` | 3 | 🤖¹ | Thiếu `DATABASE_URL` → không khởi động, báo rõ; lỗi chưa bắt → 500 `INTERNAL_ERROR` có `requestId`; có integration test cho `/readyz` |
-| INF-04 | Prisma: schema bản đầu cho danh mục (categories, sports, products, colorways, images, skus) + migration + SQL bổ sung (CHECK, GIN) | 3 | 🤖¹ | `pnpm db:migrate` từ DB trống chạy được; chèn `stock = -1` bị DB từ chối |
-| INF-05 | Kiểm tra cấu trúc: quy tắc phụ thuộc giữa các tầng (`dependency-cruiser`) và tên, vị trí file (`ls-lint`) | 3 | 🤖 | Controller import `utils/prisma` → `pnpm boundaries` báo lỗi; file `ProductCard.tsx`, hoặc `foo.service.ts` nằm trong `controllers/` → `pnpm boundaries` báo lỗi |
-| INF-06 | CI GitHub Actions: install → format → typecheck → lint → boundaries → test (có Postgres) → audit; kiểm tra tiêu đề PR; Dependabot | 3 | 🤖 | PR có test đỏ, hoặc tiêu đề PR không theo Conventional Commits, thì không gộp được (branch ruleset) |
-| INF-07 | Script `pnpm trace`: liệt kê yêu cầu trong SRS chưa có test | 2 | 🤖 | In ra danh sách ID; mã thoát ≠ 0 nếu có ID P0 của mốc hiện tại bị thiếu |
-| INF-08 | Khung web: React Router, TanStack Query, Tailwind, proxy `/api`, layout (header có mega menu rỗng, footer) | 2 | 🤖 | Trang chủ gọi `/api/v1/categories` qua proxy và hiện kết quả |
-| INF-09 | Seed dữ liệu mẫu cố định (mục 7, [04. Database](04-database.md#7-dữ-liệu-mẫu-seed)) | 3 | 🤖 | `pnpm db:seed` chạy 2 lần liền vẫn cho cùng dữ liệu (idempotent) |
-| INF-10 | Hook trước commit (`lefthook`: Prettier, oxlint, ls-lint trên file đã stage) và `CLAUDE.md` | 1 | 🤖 | Commit một file sai định dạng hoặc sai tên → commit bị chặn; `CLAUDE.md` mô tả cấu trúc, quy tắc tầng, quy ước đặt tên |
-
-¹ Theo phương án B, INF-03 là 🤝 và INF-04 là 🧑. Ở M0 đổi thành 🤖 (xem ngoại lệ ở [10. Đóng góp](10-contributing.md#1-cách-làm-việc)).
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| INF-01 | Monorepo pnpm: `apps/api`, `apps/web`; lệnh `dev`, `build`, `test`, `typecheck`, `lint`, `format` ở thư mục gốc; TypeScript `strict` cho cả hai app; Prettier; rule oxlint (`.oxlintrc.json`); cấu hình VS Code | 3 | Chạy `pnpm dev` từ thư mục gốc thì lên cả hai app; `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0 lỗi; thêm `any` hoặc `console.log` → `pnpm lint` báo lỗi |
+| INF-02 | Docker Compose PostgreSQL 17, có healthcheck; `.env.example` | 1 | `pnpm infra:up` đợi tới khi DB sẵn sàng; dữ liệu còn sau khi `infra:down` |
+| INF-03 | Khung API: `createApp()`, `config.ts` (Zod, fail-fast), logger pino + `requestId`, `errorHandler` (problem+json), `/healthz`, `/readyz` | 3 | Thiếu `DATABASE_URL` → không khởi động, báo rõ; lỗi chưa bắt → 500 `INTERNAL_ERROR` có `requestId`; có integration test cho `/readyz` |
+| INF-04 | Prisma: schema bản đầu cho danh mục (categories, sports, products, colorways, images, skus) + migration + SQL bổ sung (CHECK, GIN) | 3 | `pnpm db:migrate` từ DB trống chạy được; chèn `stock = -1` bị DB từ chối |
+| INF-05 | Kiểm tra cấu trúc: quy tắc phụ thuộc giữa các tầng (`dependency-cruiser`) và tên, vị trí file (`ls-lint`) | 3 | Controller import `utils/prisma` → `pnpm boundaries` báo lỗi; file `ProductCard.tsx`, hoặc `foo.service.ts` nằm trong `controllers/` → `pnpm boundaries` báo lỗi |
+| INF-06 | CI GitHub Actions: install → format → typecheck → lint → boundaries → test (có Postgres) → audit; kiểm tra tiêu đề PR; Dependabot | 3 | PR có test đỏ, hoặc tiêu đề PR không theo Conventional Commits, thì không gộp được (branch ruleset) |
+| INF-07 | Script `pnpm trace`: liệt kê yêu cầu trong SRS chưa có test | 2 | In ra danh sách ID; mã thoát ≠ 0 nếu có ID P0 của mốc hiện tại bị thiếu |
+| INF-08 | Khung web: React Router, TanStack Query, Tailwind, proxy `/api`, layout (header có mega menu rỗng, footer) | 2 | Trang chủ gọi `/api/v1/categories` qua proxy và hiện kết quả |
+| INF-09 | Seed dữ liệu mẫu cố định (mục 7, [04. Database](04-database.md#7-dữ-liệu-mẫu-seed)) | 3 | `pnpm db:seed` chạy 2 lần liền vẫn cho cùng dữ liệu (idempotent) |
+| INF-10 | Hook trước commit (`lefthook`: Prettier, oxlint, ls-lint trên file đã stage) | 1 | Commit một file sai định dạng hoặc sai tên → commit bị chặn |
 
 ## 4. Backlog M1
 
-| ID | Story | Điểm | Ai | Acceptance criteria |
-|---|---|---|---|---|
-| CAT-01 | `GET /categories`, `GET /sports` | 2 | 🧑 | Trả cây đúng thứ tự `position`; danh mục không có sản phẩm đang bán vẫn hiện |
-| CAT-02 | Model `Money` + `pricing.effectivePrice()`, `discountPercent()` | 2 | 🧑 | Unit test: giá sale, làm tròn % xuống, không cho số âm hoặc số lẻ (BR-01, BR-02) |
-| CAT-03 | `GET /products`: lọc theo giới tính, danh mục (kể cả con), môn, màu, khoảng giá, sale; phân trang | 5 | 🧑 | TC-CAT-02, 03, 06 đạt; `limit=100` → 400 |
-| CAT-04 | `GET /products`: lọc theo size **còn hàng**, sắp xếp 4 kiểu, nhãn | 3 | 🧑 | TC-CAT-01 đạt; "nổi bật" xếp `featured_rank` NULL cuối cùng |
-| CAT-05 | Tìm kiếm `q` không phân biệt dấu (`unaccent`) | 3 | 🧑 | TC-CAT-04 đạt; `EXPLAIN ANALYZE` với seed lớn được dán vào PR |
-| CAT-06 | `GET /products/{slug}`: phối màu, ảnh, size kèm trạng thái kho | 3 | 🧑 | TC-CAT-05 đạt; slug không có → 404 |
-| CAT-07 | `GET /products/facets` | 3 | 🤝 | Số lượng ở mỗi giá trị khớp với kết quả khi chọn giá trị đó |
-| WEB-01 | Mega menu: giới tính → loại → nhóm con, có cột "Mua theo môn" | 3 | 🤖 | Dùng được bằng bàn phím; trên điện thoại thành menu trượt |
-| WEB-02 | Trang danh sách: thanh bộ lọc, sắp xếp, lưới thẻ, phân trang; trạng thái lọc lưu trên URL | 5 | 🤝 | Mở lại URL thì ra đúng bộ lọc; nút Back của trình duyệt hoạt động đúng |
-| WEB-03 | Trang chi tiết: thư viện ảnh, chọn phối màu (đổi URL), lưới size (hết hàng thì mờ), bảng size, nút "Thêm vào giỏ" (chưa hoạt động) | 5 | 🤝 | Đổi phối màu không tải lại trang; size hết hàng không chọn được |
-| WEB-04 | Trang chủ bản tĩnh: banner, hàng mới, mua theo môn | 2 | 🤖 | |
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| CAT-01 | `GET /categories`, `GET /sports` | 2 | Trả cây đúng thứ tự `position`; danh mục không có sản phẩm đang bán vẫn hiện |
+| CAT-02 | Model `Money` + `pricing.effectivePrice()`, `discountPercent()` | 2 | Unit test: giá sale, làm tròn % xuống, không cho số âm hoặc số lẻ (BR-01, BR-02) |
+| CAT-03 | `GET /products`: lọc theo giới tính, danh mục (kể cả con), môn, màu, khoảng giá, sale; phân trang | 5 | TC-CAT-02, 03, 06 đạt; `limit=100` → 400 |
+| CAT-04 | `GET /products`: lọc theo size **còn hàng**, sắp xếp 4 kiểu, nhãn | 3 | TC-CAT-01 đạt; "nổi bật" xếp `featured_rank` NULL cuối cùng |
+| CAT-05 | Tìm kiếm `q` không phân biệt dấu (`unaccent`) | 3 | TC-CAT-04 đạt; `EXPLAIN ANALYZE` với seed lớn được dán vào PR |
+| CAT-06 | `GET /products/{slug}`: phối màu, ảnh, size kèm trạng thái kho | 3 | TC-CAT-05 đạt; slug không có → 404 |
+| CAT-07 | `GET /products/facets` | 3 | Số lượng ở mỗi giá trị khớp với kết quả khi chọn giá trị đó |
+| WEB-01 | Mega menu: giới tính → loại → nhóm con, có cột "Mua theo môn" | 3 | Dùng được bằng bàn phím; trên điện thoại thành menu trượt |
+| WEB-02 | Trang danh sách: thanh bộ lọc, sắp xếp, lưới thẻ, phân trang; trạng thái lọc lưu trên URL | 5 | Mở lại URL thì ra đúng bộ lọc; nút Back của trình duyệt hoạt động đúng |
+| WEB-03 | Trang chi tiết: thư viện ảnh, chọn phối màu (đổi URL), lưới size (hết hàng thì mờ), bảng size, nút "Thêm vào giỏ" (chưa hoạt động) | 5 | Đổi phối màu không tải lại trang; size hết hàng không chọn được |
+| WEB-04 | Trang chủ bản tĩnh: banner, hàng mới, mua theo môn | 2 | |
 
 Backlog M2–M4 được viết ở buổi lập kế hoạch cuối M1, sau khi biết tốc độ làm thực tế (velocity).
 

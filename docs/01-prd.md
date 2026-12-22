@@ -111,7 +111,6 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 |---|---|---|---|---|
 | Q1 | Trừ tồn kho lúc đặt hàng hay lúc nhân viên xác nhận? | Hung Le | M0 | **Đã chốt: lúc đặt hàng** (BR-04). Lý do: khách cần biết chắc đã mua được |
 | Q2 | Khách được huỷ đơn ở trạng thái nào? | Hung Le | M0 | **Đã chốt: chỉ khi còn Chờ xác nhận** (BR-08) |
-| Q3 | Chia việc giữa người và AI thế nào? | Hung Le | M0 | Tạm chốt phương án B ([10. Đóng góp](10-contributing.md#1-cách-làm-việc)) |
 | Q4 | Tìm kiếm dùng `ILIKE` hay full-text, trigram? | Hung Le | M1 | Mở. Đề xuất: `ILIKE` ở M1, đo theo NFR-01, đổi nếu không đạt |
 | Q5 | Có cần giỏ hàng khi chưa đăng nhập ngay bản 1 không? | Hung Le | M3 | Mở (US-12, P1) |
 
@@ -123,7 +122,7 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 | Giá thay đổi giữa lúc thêm vào giỏ và lúc đặt | Trung bình | Trung bình | Server tính lại tổng; lệch thì báo khách xác nhận (BR-06) |
 | Phạm vi phình to (thêm tính năng "tiện tay") | Cao | Cao | Bảng ngoài phạm vi (mục 3); chỉ nhận story có trong backlog |
 | Frontend có hiệu ứng làm chậm tiến độ backend | Cao | Trung bình | Hiệu ứng chỉ ở trang chủ, làm ở mốc riêng sau M3 |
-| Một người làm, dễ bỏ test và review | Cao | Cao | CI bắt buộc test xanh; PR có checklist ([10](10-contributing.md)) |
+| Một người làm, dễ bỏ test và review | Cao | Cao | CI bắt buộc test xanh; PR có checklist (`.github/pull_request_template.md`) |
 
 ## 12. Kế hoạch phát hành
 
@@ -138,4 +137,4 @@ Chi tiết ở [09. Lộ trình và backlog](09-roadmap.md).
 |---|---|---|---|
 | 0.1 | 2026-12-22 | Bản nháp đầu | Chốt phạm vi sau khi tham khảo Nike VN và motionsites |
 | 0.1 | 2026-12-22 | Duyệt bản 0.1 | Đạt điều kiện tài liệu của M0 |
-| 0.1 | 2026-12-22 | M0: Claude viết cả INF-03, INF-04; tên file `kebab-case` ở mọi nơi; thêm công cụ giữ quy ước (INF-10) | Xong khung nhanh để tập trung sức vào M1; một quy tắc đặt tên tránh lỗi hoa thường giữa Windows và Linux |
+| 0.1 | 2026-12-22 | M0: tên file `kebab-case` ở mọi nơi; thêm công cụ giữ quy ước (INF-10) | Một quy tắc đặt tên tránh lỗi hoa thường giữa Windows và Linux |

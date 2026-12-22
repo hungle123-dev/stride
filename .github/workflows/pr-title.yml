@@ -17,7 +17,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          # docs/10-contributing.md mục 2
+          # Conventional Commits: https://www.conventionalcommits.org/
           types: |
             feat
             fix
