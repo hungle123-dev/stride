@@ -1,2 +1,14 @@
 packages:
   - apps/*
+
+# pnpm 10 không chạy script cài đặt của thư viện trừ khi được liệt kê ở đây
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - esbuild
+  - prisma
+
+# Không cần: phần native tuỳ chọn của ssh2 (Testcontainers) và protobufjs
+ignoredBuiltDependencies:
+  - cpu-features
+  - protobufjs
+  - ssh2

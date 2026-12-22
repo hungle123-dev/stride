@@ -11,3 +11,4 @@ coverage/
 *.tsbuildinfo
 .turbo/
 !.vscode/settings.json
+**/src/generated/

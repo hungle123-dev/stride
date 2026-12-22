@@ -11,7 +11,7 @@ Bản 1 chỉ chạy trên máy dev. Các mục có ghi mốc là kế hoạch, 
 | Môi trường | Ở đâu | Database | Dùng để | Từ mốc |
 |---|---|---|---|---|
 | `local` | Máy dev | PostgreSQL trong Docker Compose | Phát triển | M0 |
-| `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test | M1 |
+| `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test (`pnpm --filter api test:int`) | M0 |
 | `staging` | Cloud, gói miễn phí (ví dụ Render, Railway hoặc Fly.io; chốt bằng ADR ở M5) | PostgreSQL managed | Demo, E2E, load test | M5 |
 | `production` | Không có ở bản 1 | | | |
 
@@ -60,7 +60,7 @@ Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá
 | Endpoint | Trả 200 khi | Dùng cho |
 |---|---|---|
 | `GET /healthz` | Tiến trình đang chạy | Liveness: nền tảng khởi động lại nếu lỗi |
-| `GET /readyz` | `SELECT 1` tới database thành công trong 1 giây | Readiness: chỉ đưa traffic vào khi sẵn sàng |
+| `GET /readyz` | `SELECT 1` tới database thành công trong 1 giây; ngược lại trả 503 `SERVICE_UNAVAILABLE` | Readiness: chỉ đưa traffic vào khi sẵn sàng |
 
 ## 6. Tắt êm (graceful shutdown)
 

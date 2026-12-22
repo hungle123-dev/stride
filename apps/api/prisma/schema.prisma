@@ -1,0 +1,11 @@
+// Model dữ liệu: xem docs/04-database.md. Khi hai bên lệch nhau thì file này đúng.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

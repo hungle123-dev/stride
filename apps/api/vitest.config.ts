@@ -2,6 +2,25 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    include: ['tests/**/*.test.ts'],
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['tests/unit/**/*.test.ts'],
+          setupFiles: ['tests/support/test-env.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'integration',
+          include: ['tests/integration/**/*.int.test.ts'],
+          globalSetup: ['tests/support/postgres-container.ts'],
+          setupFiles: ['tests/support/test-env.ts'],
+          // Khởi động container và chạy migration mất vài giây.
+          hookTimeout: 120_000,
+          testTimeout: 30_000,
+        },
+      },
+    ],
   },
 })

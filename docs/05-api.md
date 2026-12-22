@@ -36,8 +36,10 @@ REST, JSON, tiền tố `/api/v1`. Từ M1, tài liệu chi tiết từng endpoi
 | 404 | Không có, hoặc không thuộc về bạn (FR-ORD-09) |
 | 409 | Xung đột với trạng thái hiện tại: hết hàng, đổi giá, sai trạng thái, sai version |
 | 422 | Đúng định dạng nhưng vi phạm luật nghiệp vụ (ví dụ `CART_FULL`, `INVALID_QUANTITY`) |
+| 413 | Body lớn hơn 100 KB (`PAYLOAD_TOO_LARGE`) |
 | 429 | Quá giới hạn tần suất |
 | 500 | Lỗi không lường trước. Không trả chi tiết; tra theo `requestId` |
+| 503 | Chưa sẵn sàng, ví dụ database không trả lời (`SERVICE_UNAVAILABLE`, chỉ ở `/readyz`) |
 
 ## 3. Phản hồi lỗi
 
@@ -61,7 +63,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 
 | `code` | HTTP | Nguồn |
 |---|---|---|
-| `VALIDATION_ERROR` | 400 | Zod; `errors[]` gồm `{ path, message }` |
+| `VALIDATION_ERROR` | 400 | Zod; `errors[]` gồm `{ path, message }`. Cả body không phải JSON hợp lệ |
 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `TOKEN_REUSED` | 401 | FR-AUTH-03, 04 |
 | `FORBIDDEN` | 403 | FR-ADM |
 | `NOT_FOUND` | 404 | |
@@ -73,8 +75,10 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
 | `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
+| `PAYLOAD_TOO_LARGE` | 413 | `express.json({ limit: '100kb' })` |
 | `TOO_MANY_REQUESTS` | 429 | NFR-05; kèm header `Retry-After` |
 | `INTERNAL_ERROR` | 500 | |
+| `SERVICE_UNAVAILABLE` | 503 | `/readyz` |
 
 ## 4. Danh sách endpoint
 
