@@ -90,7 +90,7 @@ routes → middlewares, controllers → services → repositories → utils/pris
 | `repositories/` | utils/prisma, `generated/`, models (kiểu) | services, validators, express | Chỉ đọc ghi dữ liệu: mỗi hàm một truy vấn có tên, không có luật nghiệp vụ |
 | `models/` | không import tầng nào khác | prisma, express | Hàm thuần, unit test không cần database |
 
-Ngoài bảng trên còn năm quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; chỉ `app.ts` được import `routes/`; ở web, `components/` không import `pages/` và `lib/` không import tầng nào.
+Ngoài bảng trên còn năm quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; chỉ `app.ts` được import `routes/`; ở web, các luật theo tính năng ở cuối mục này (ADR-0009).
 
 Mọi quy tắc nằm trong `.dependency-cruiser.cjs`, được kiểm tra bằng `pnpm boundaries` trên CI (INF-05). Muốn nới một quy tắc thì sửa cả file đó và bảng này trong cùng PR.
 
@@ -120,25 +120,36 @@ apps/api/
     ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
 
-apps/web/src/
-├── main.tsx, router.tsx
-├── pages/                       *-page.tsx, mỗi route một trang (home, product-list, cart, checkout…); test của trang nằm cạnh
-├── components/                  component dùng ở nhiều trang, chia theo vùng
-│   ├── layout/                  site-layout, site-header, mega-menu, mobile-menu, account-menu, cart-link, site-footer
-│   ├── catalog/                 product-card, colorway-picker, size-grid, size-guide, filter-sidebar
-│   ├── cart/                    add-to-cart, cart-line, order-summary
-│   ├── account/                 address-form, address-card, address-choice, auth-form-shell
-│   └── ui/                      mảnh giao diện chung, không gắn với nghiệp vụ: text-field, price, pagination, error-message
-├── api/                         gọi server và kiểu dữ liệu: client.ts (fetch, ApiError, tự refresh token), auth, products, cart, orders…
-├── messages/                    đổi lỗi API thành câu báo theo `code`: form-errors, cart-errors, checkout-errors
-├── hooks/                       TanStack Query: use-session, use-cart, use-orders…
-├── lib/                         hàm thuần: format-vnd, catalog-links, safe-redirect…
+apps/web/src/                    chia theo tính năng (ADR-0009)
+├── main.tsx
+├── app/                         lắp ráp: router.tsx, site-layout, site-header, mega-menu, mobile-menu, site-footer
+├── features/
+│   ├── catalog/                 trang chủ, danh sách, chi tiết sản phẩm; bộ lọc, thẻ sản phẩm, size
+│   ├── auth/                    phiên (use-session), đăng nhập, đăng ký, menu tài khoản
+│   ├── account/                 sổ địa chỉ
+│   ├── cart/                    giỏ hàng, nút thêm vào giỏ, liên kết giỏ trên header
+│   ├── orders/                  thanh toán, đặt hàng thành công, đơn của tôi, huỷ đơn
+│   └── admin/                   (M4)
+├── shared/                      api-client.ts (fetch, ApiError, tự refresh token), ui/, format-vnd, format-date, labels, form-errors…
 └── test/                        render.tsx, mock-api.ts, fake-store.ts (server giả có giỏ, địa chỉ, đơn)
 ```
 
-Hướng phụ thuộc trên web (`.dependency-cruiser.cjs`): `pages → components → hooks → api`, cả bốn dùng `lib/`. Component không import trang. `api/` không import giao diện hay `messages/`. `messages/` chỉ dùng `api/` (để nhận `ApiError`) và `lib/`. `lib/` không import gì trong `src/`. Admin (M4) sẽ có `pages/admin/` và `components/admin/`.
+Trong mỗi tính năng để phẳng, tên file nói vai trò:
+- `*-page.tsx`: trang;
+- `use-*.ts`: hook TanStack Query;
+- `*-api.ts`: gọi server và kiểu dữ liệu;
+- `*-errors.ts`: câu báo lỗi theo `code`;
+- `.tsx` còn lại: component.
 
-**Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `api/client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.
+Test nằm cạnh file nó test.
+
+Luật phụ thuộc (`.dependency-cruiser.cjs`):
+- Tính năng khác chỉ dùng một tính năng qua `index.ts` của nó.
+- `shared/` không import `features/` hay `app/`.
+- Không tính năng nào import `app/`.
+- Trong một tính năng, giữ chiều trang → component → hook → api: component không import trang; `*-api.ts`, hook và `*-errors.ts` không import component; `*-api.ts` không import hook.
+
+**Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `shared/api-client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.
 
 **Giỏ hàng trên web** (WEB-08). Giỏ nằm ở server và được cache dưới `['me', 'cart']`. Giá và tổng luôn lấy từ phản hồi của API, giao diện không tự tính (BR-06). `PUT /cart/items/{skuId}` trả lại cả giỏ nên ghi thẳng vào cache; xoá dòng trả 204 nên tải lại giỏ. API đặt số lượng chứ không cộng dồn, nên nút "Thêm vào giỏ" gửi số đang có cộng 1.
 

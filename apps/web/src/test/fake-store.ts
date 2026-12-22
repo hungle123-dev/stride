@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
-import type { Address } from '../api/addresses.ts'
-import type { Cart, CartLine } from '../api/cart.ts'
-import type { OrderDetail } from '../api/orders.ts'
+import type { Address } from '../features/account/addresses-api.ts'
+import type { Cart, CartLine } from '../features/cart/cart-api.ts'
+import type { OrderDetail } from '../features/orders/orders-api.ts'
 import { CATEGORY_TREE, SPORTS } from './mock-api.ts'
 
 export const SIGNED_IN_USER = {

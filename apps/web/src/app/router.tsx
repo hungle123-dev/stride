@@ -1,0 +1,36 @@
+import { createBrowserRouter } from 'react-router'
+import { SiteLayout } from './site-layout.tsx'
+import { AddressBookPage } from '../features/account/address-book-page.tsx'
+import { CartPage } from '../features/cart/cart-page.tsx'
+import { CheckoutPage } from '../features/orders/checkout-page.tsx'
+import { HomePage } from '../features/catalog/home-page.tsx'
+import { LoginPage } from '../features/auth/login-page.tsx'
+import { MyOrdersPage } from '../features/orders/my-orders-page.tsx'
+import { NotFoundPage } from '../shared/not-found-page.tsx'
+import { OrderDetailPage } from '../features/orders/order-detail-page.tsx'
+import { OrderPlacedPage } from '../features/orders/order-placed-page.tsx'
+import { ProductDetailPage } from '../features/catalog/product-detail-page.tsx'
+import { ProductListPage } from '../features/catalog/product-list-page.tsx'
+import { RegisterPage } from '../features/auth/register-page.tsx'
+
+export const routes = [
+  {
+    element: <SiteLayout />,
+    children: [
+      { index: true, path: '/', element: <HomePage /> },
+      { path: '/san-pham', element: <ProductListPage /> },
+      { path: '/san-pham/:slug', element: <ProductDetailPage /> },
+      { path: '/dang-nhap', element: <LoginPage /> },
+      { path: '/dang-ky', element: <RegisterPage /> },
+      { path: '/tai-khoan/dia-chi', element: <AddressBookPage /> },
+      { path: '/tai-khoan/don-hang', element: <MyOrdersPage /> },
+      { path: '/tai-khoan/don-hang/:code', element: <OrderDetailPage /> },
+      { path: '/gio-hang', element: <CartPage /> },
+      { path: '/thanh-toan', element: <CheckoutPage /> },
+      { path: '/dat-hang-thanh-cong/:code', element: <OrderPlacedPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]
+
+export const router = createBrowserRouter(routes)

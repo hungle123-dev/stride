@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { routes } from '../router.tsx'
+import { routes } from '../app/router.tsx'
 
 /** Render ứng dụng ở một URL, với QueryClient mới và không thử lại khi lỗi. Trả kèm router để test điều hướng. */
 export function renderApp(url = '/') {

@@ -103,43 +103,54 @@ module.exports = {
       from: { path: API, pathNot: `${API}(app\\.ts|routes/)` },
       to: { path: `${API}routes/` },
     },
+    // Web chia theo tính năng (ADR-0009): app/ lắp ráp, features/<x>/ là nghiệp vụ, shared/ dùng chung.
+    {
+      name: 'web-shared-is-leaf',
+      severity: 'error',
+      comment:
+        'shared/ dùng được cho mọi tính năng nên không được biết tới tính năng nào hay khung app/.',
+      from: { path: `${WEB}shared/` },
+      to: { path: `${WEB}(features|app)/` },
+    },
+    {
+      name: 'web-only-entry-imports-app',
+      severity: 'error',
+      comment: 'app/ lắp các tính năng lại; tính năng hay shared/ import app/ là phụ thuộc ngược.',
+      from: { path: `${WEB}(features|shared)/` },
+      to: { path: `${WEB}app/` },
+    },
+    {
+      name: 'web-features-through-index',
+      severity: 'error',
+      comment:
+        'Tính năng khác chỉ được dùng qua index.ts của nó, để phần bên trong đổi tự do mà không làm vỡ chỗ khác.',
+      from: { path: `${WEB}features/([^/]+)/` },
+      to: {
+        path: `${WEB}features/[^/]+/`,
+        pathNot: [`${WEB}features/$1/`, `${WEB}features/[^/]+/index\\.ts$`],
+      },
+    },
     {
       name: 'web-components-no-pages',
       severity: 'error',
       comment: 'Component dùng lại được ở nhiều trang, nên không được phụ thuộc vào một trang.',
-      from: { path: `${WEB}components/` },
-      to: { path: `${WEB}pages/` },
+      from: { path: `${WEB}(features|shared)/.+\\.tsx$`, pathNot: '(-page|\\.test)\\.tsx$' },
+      to: { path: '-page\\.tsx$' },
     },
     {
-      name: 'web-lib-is-leaf',
-      severity: 'error',
-      comment: 'lib/ là hàm tiện ích thuần, không phụ thuộc giao diện hay API.',
-      from: { path: `${WEB}lib/` },
-      to: { path: `${WEB}(components|pages|hooks|api|messages)/` },
-    },
-    {
-      name: 'web-hooks-no-ui',
+      name: 'web-data-no-ui',
       severity: 'error',
       comment:
-        'hooks/ nối API với giao diện qua TanStack Query; không phụ thuộc component hay trang.',
-      from: { path: `${WEB}hooks/` },
-      to: { path: `${WEB}(components|pages)/` },
+        'Gọi API (*-api.ts), hook (use-*.ts) và câu báo lỗi (*-errors.ts) không phụ thuộc component hay trang.',
+      from: { path: `${WEB}(features|shared)/.*(-api|-errors|/use-[^/]+)\\.ts$` },
+      to: { path: '\\.tsx$' },
     },
     {
-      name: 'web-api-no-ui',
+      name: 'web-api-no-hooks',
       severity: 'error',
-      comment:
-        'api/ chỉ gọi server và mô tả dữ liệu; câu chữ hiển thị nằm ở messages/, giao diện ở components/.',
-      from: { path: `${WEB}api/` },
-      to: { path: `${WEB}(components|pages|hooks|messages)/` },
-    },
-    {
-      name: 'web-messages-no-ui',
-      severity: 'error',
-      comment:
-        'messages/ đổi lỗi API thành câu báo; chỉ dùng api/ (ApiError) và lib/, không phụ thuộc giao diện.',
-      from: { path: `${WEB}messages/` },
-      to: { path: `${WEB}(components|pages|hooks)/` },
+      comment: 'Lớp gọi API nằm dưới hook: *-api.ts không import use-*.ts hay *-errors.ts.',
+      from: { path: `${WEB}(features|shared)/.*-api\\.ts$` },
+      to: { path: '(/use-[^/]+|-errors)\\.ts$' },
     },
     {
       name: 'not-to-unresolvable',

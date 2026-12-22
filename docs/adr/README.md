@@ -12,5 +12,6 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0006](0006-monorepo-pnpm.md) | Monorepo pnpm workspace | Chấp nhận |
 | [0007](0007-xac-thuc-jwt-refresh-token.md) | JWT ngắn hạn + refresh token xoay vòng | Chấp nhận |
 | [0008](0008-tang-repository.md) | Tách tầng Repository khỏi Service | Chấp nhận |
+| [0009](0009-frontend-chia-theo-tinh-nang.md) | Frontend chia theo tính năng | Chấp nhận |
 
 **Dự kiến:** chọn nền tảng staging (M5) · hàng đợi và outbox cho email (M6) · chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).
