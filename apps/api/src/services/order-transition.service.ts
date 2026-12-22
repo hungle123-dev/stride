@@ -1,0 +1,47 @@
+import { bySkuId } from '../models/lock-order.ts'
+import type { OrderStatus } from '../models/order-status.ts'
+import {
+  changeOrderStatus,
+  restock,
+  type OrderForTransition,
+} from '../repositories/order.repository.ts'
+import type { Db } from '../repositories/transaction.repository.ts'
+
+export interface Transition {
+  order: OrderForTransition
+  to: OrderStatus
+  userId: string
+  reason: string | null
+  now: Date
+}
+
+/**
+ * Bước chuyển trạng thái dùng chung cho khách huỷ đơn và nhân viên xử lý đơn. Người gọi đã kiểm
+ * tra quyền theo SRS mục 3.1 và chạy trong transaction. Đổi trạng thái theo `version` đã đọc,
+ * huỷ thì trả kho (BR-09), giao xong thì đánh dấu đã trả tiền (BR-12), tất cả cùng transaction.
+ * false khi yêu cầu khác đã đổi đơn trước (FR-ADM-07): không sửa gì, kho không bị trả hai lần.
+ */
+export async function applyTransition(transition: Transition, tx: Db): Promise<boolean> {
+  const { order, to } = transition
+  const changed = await changeOrderStatus(
+    {
+      orderId: order.id,
+      from: order.status,
+      to,
+      version: order.version,
+      changedByUserId: transition.userId,
+      reason: transition.reason,
+      cancelledAt: to === 'CANCELLED' ? transition.now : null,
+      paid: to === 'DELIVERED',
+    },
+    tx,
+  )
+  if (changed && to === 'CANCELLED') await returnStock(order, tx)
+  return changed
+}
+
+/** Theo `sku_id` tăng dần, cùng thứ tự với lúc trừ kho, để không deadlock với đơn đang đặt. */
+async function returnStock(order: OrderForTransition, tx: Db): Promise<void> {
+  const items = [...order.items].sort(bySkuId)
+  for (const item of items) await restock(item.skuId, item.quantity, tx)
+}

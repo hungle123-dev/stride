@@ -190,21 +190,20 @@ export interface OrderForTransition {
   items: { skuId: string; quantity: number }[]
 }
 
+export const TRANSITION_SELECT = {
+  id: true,
+  status: true,
+  version: true,
+  items: { select: { skuId: true, quantity: true } },
+} as const satisfies Prisma.OrderSelect
+
 /** Đơn của `userId` theo mã, đủ để đổi trạng thái; đơn của người khác coi như không có. */
 export async function findOwnedOrderForTransition(
   userId: string,
   code: string,
   db: Db,
 ): Promise<OrderForTransition | null> {
-  return db.order.findFirst({
-    where: { code, userId },
-    select: {
-      id: true,
-      status: true,
-      version: true,
-      items: { select: { skuId: true, quantity: true } },
-    },
-  })
+  return db.order.findFirst({ where: { code, userId }, select: TRANSITION_SELECT })
 }
 
 export interface StatusChange {
@@ -216,6 +215,8 @@ export interface StatusChange {
   reason: string | null
   /** Có khi `to` là CANCELLED (CHECK `orders_cancelled_at_matches_status`). */
   cancelledAt: Date | null
+  /** BR-12: đơn COD được trả tiền khi giao xong */
+  paid: boolean
 }
 
 /**
@@ -231,6 +232,7 @@ export async function changeOrderStatus(change: StatusChange, db: Db): Promise<b
       version: { increment: 1 },
       cancelledAt: change.cancelledAt,
       cancelReason: change.cancelledAt === null ? null : change.reason,
+      ...(change.paid && { paymentStatus: 'PAID' }),
     },
   })
   if (count === 0) return false

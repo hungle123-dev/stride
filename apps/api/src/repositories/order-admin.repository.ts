@@ -1,7 +1,12 @@
 import type { Prisma } from '../generated/prisma/client.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import { prisma } from '../utils/prisma.ts'
-import { ORDER_DETAIL_SELECT } from './order.repository.ts'
+import {
+  ORDER_DETAIL_SELECT,
+  TRANSITION_SELECT,
+  type OrderForTransition,
+} from './order.repository.ts'
+import type { Db } from './transaction.repository.ts'
 
 export interface AdminOrderFilter {
   status?: OrderStatus
@@ -61,4 +66,9 @@ export type AdminOrderDetailRow = Prisma.OrderGetPayload<{ select: typeof ADMIN_
 
 export function findAdminOrderByCode(code: string): Promise<AdminOrderDetailRow | null> {
   return prisma.order.findUnique({ where: { code }, select: ADMIN_DETAIL_SELECT })
+}
+
+/** Đơn của bất kỳ khách nào theo mã, đủ để nhân viên đổi trạng thái. */
+export function findOrderForTransition(code: string, db: Db): Promise<OrderForTransition | null> {
+  return db.order.findUnique({ where: { code }, select: TRANSITION_SELECT })
 }

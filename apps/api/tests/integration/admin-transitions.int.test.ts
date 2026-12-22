@@ -1,0 +1,155 @@
+import request from 'supertest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { createApp } from '../../src/app.ts'
+import { prisma } from '../../src/utils/prisma.ts'
+import { signAccessToken } from '../../src/utils/tokens.ts'
+import { resetDatabase } from '../support/database.ts'
+import { makeOrder, makeUser } from '../support/factories.ts'
+
+const app = createApp()
+
+beforeEach(resetDatabase)
+afterAll(async () => {
+  await prisma.$disconnect()
+})
+
+async function admin() {
+  const user = await makeUser({ role: 'ADMIN' })
+  const auth = `Bearer ${await signAccessToken({ userId: user.id, role: 'ADMIN' }, new Date())}`
+  return (code: string, body: object) =>
+    request(app)
+      .post(`/api/v1/admin/orders/${code}/transitions`)
+      .set('Authorization', auth)
+      .send(body)
+}
+
+async function order(data: Parameters<typeof makeOrder>[1] = {}) {
+  return makeOrder((await makeUser()).id, data)
+}
+
+async function stockOfOrder(orderId: string) {
+  const item = await prisma.orderItem.findFirstOrThrow({ where: { orderId } })
+  return (await prisma.sku.findUniqueOrThrow({ where: { id: item.skuId } })).stock
+}
+
+describe('POST /api/v1/admin/orders/:code/transitions', () => {
+  it('FR-ADM-06: walks an order PENDING → CONFIRMED → SHIPPING → DELIVERED', async () => {
+    const transition = await admin()
+    const { code } = await order()
+
+    const confirmed = await transition(code, { to: 'CONFIRMED', version: 0 })
+    const shipping = await transition(code, { to: 'SHIPPING', version: 1 })
+    const delivered = await transition(code, { to: 'DELIVERED', version: 2 })
+
+    expect(confirmed.status).toBe(200)
+    expect(confirmed.body).toMatchObject({ status: 'CONFIRMED', version: 1 })
+    expect(confirmed.body.allowedTransitions).toEqual(['SHIPPING', 'CANCELLED'])
+    expect(shipping.body.status).toBe('SHIPPING')
+    expect(delivered.body).toMatchObject({ status: 'DELIVERED', allowedTransitions: [] })
+    expect(delivered.body.history.map((h: { toStatus: string }) => h.toStatus)).toEqual([
+      'PENDING',
+      'CONFIRMED',
+      'SHIPPING',
+      'DELIVERED',
+    ])
+  })
+
+  it('BR-12: delivering a COD order marks it paid (TC-ST-06)', async () => {
+    const transition = await admin()
+    const { code } = await order({ status: 'SHIPPING' })
+
+    const res = await transition(code, { to: 'DELIVERED', version: 0 })
+
+    expect(res.body.paymentStatus).toBe('PAID')
+  })
+
+  it('FR-ADM-06: refuses a move not in the table → 409 INVALID_TRANSITION', async () => {
+    const transition = await admin()
+    const { code } = await order()
+
+    const res = await transition(code, { to: 'DELIVERED', version: 0 })
+
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('INVALID_TRANSITION')
+    expect(res.body.errors).toEqual([{ from: 'PENDING', to: 'DELIVERED' }])
+  })
+
+  it('FR-ADM-06: cancelling a confirmed order needs a reason (TC-ST-05)', async () => {
+    const transition = await admin()
+    const { code, id } = await order({ status: 'CONFIRMED' })
+
+    const missing = await transition(code, { to: 'CANCELLED', version: 0 })
+    const stock = await stockOfOrder(id)
+    const res = await transition(code, { to: 'CANCELLED', reason: 'Khách gọi huỷ', version: 0 })
+
+    expect(missing.status).toBe(400)
+    expect(missing.body.errors).toEqual([{ path: 'reason', message: 'Nhập lý do huỷ đơn' }])
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ status: 'CANCELLED', cancelReason: 'Khách gọi huỷ' })
+    expect(await stockOfOrder(id)).toBe(stock + 1)
+  })
+
+  it('BR-09: staff cancelling a pending order returns stock without a reason', async () => {
+    const transition = await admin()
+    const { code, id } = await order()
+    const stock = await stockOfOrder(id)
+
+    const res = await transition(code, { to: 'CANCELLED', version: 0 })
+
+    expect(res.body.status).toBe('CANCELLED')
+    expect(await stockOfOrder(id)).toBe(stock + 1)
+  })
+
+  it('FR-ADM-07: refuses a stale version → 409 VERSION_CONFLICT with the current state', async () => {
+    const transition = await admin()
+    const { code } = await order()
+    await transition(code, { to: 'CONFIRMED', version: 0 })
+
+    const res = await transition(code, { to: 'SHIPPING', version: 0 })
+
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('VERSION_CONFLICT')
+    expect(res.body.errors).toEqual([{ status: 'CONFIRMED', version: 1 }])
+  })
+
+  it('FR-ADM-07: two staff confirming at once → one succeeds, one 409, one history row (TC-ST-04)', async () => {
+    const [first, second] = [await admin(), await admin()]
+    const { code, id } = await order()
+
+    const results = await Promise.all([
+      first(code, { to: 'CONFIRMED', version: 0 }),
+      second(code, { to: 'CONFIRMED', version: 0 }),
+    ])
+
+    expect(results.map((res) => res.status).sort()).toEqual([200, 409])
+    expect(results.find((res) => res.status === 409)?.body.code).toBe('VERSION_CONFLICT')
+    const history = await prisma.orderStatusHistory.count({
+      where: { orderId: id, toStatus: 'CONFIRMED' },
+    })
+    expect(history).toBe(1)
+  })
+
+  it('FR-ADM-07: two staff cancelling at once return stock only once', async () => {
+    const [first, second] = [await admin(), await admin()]
+    const { code, id } = await order()
+    const stock = await stockOfOrder(id)
+
+    await Promise.all([
+      first(code, { to: 'CANCELLED', version: 0 }),
+      second(code, { to: 'CANCELLED', version: 0 }),
+    ])
+
+    expect(await stockOfOrder(id)).toBe(stock + 1)
+  })
+
+  it('FR-ADM-06: answers 404 for an unknown code and 400 for a bad body', async () => {
+    const transition = await admin()
+    const { code } = await order()
+
+    const unknown = await transition('STR-261222-ZZZZZZ', { to: 'CONFIRMED', version: 0 })
+    const bad = await transition(code, { to: 'LOST', version: 0 })
+
+    expect(unknown.status).toBe(404)
+    expect(bad.status).toBe(400)
+  })
+})

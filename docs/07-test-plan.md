@@ -118,7 +118,9 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | FR-ADM-01, 02 | | Đã viết (`admin-products.int.test.ts`, `admin-colorways.int.test.ts`, `models/size.test.ts`) |
 | FR-ADM-03, 04 | | Đã viết (`admin-inventory.int.test.ts`) |
 | FR-ADM-05 | | Đã viết (`admin-orders.int.test.ts`, `models/vietnam-day.test.ts`) |
-| FR-ADM-07 | TC-ST-04 | Chưa viết |
+| FR-ADM-06 | TC-ST-05 | Đã viết (`admin-transitions.int.test.ts`) |
+| FR-ADM-07 | TC-ST-04 | Đã viết (`admin-transitions.int.test.ts`) |
+| BR-12 | TC-ST-06 | Đã viết (`admin-transitions.int.test.ts`) |
 | BR-05 | TC-ORD-02 | Đã viết |
 | BR-07 | TC-ORD-09 | Đã viết (`models/cart.test.ts`, `cart.int.test.ts`) |
 | BR-08, BR-09 | TC-ST-02, 03 | Đã viết |

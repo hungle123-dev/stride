@@ -247,10 +247,11 @@ WHERE  id = $skuId AND version = $expectedVersion;
 UPDATE orders
 SET    status = $to, version = version + 1, updated_at = now()
 WHERE  id = $id AND status = $from AND version = $expectedVersion;
--- 0 dòng ⇒ đơn đã bị yêu cầu khác đổi trước ⇒ INVALID_TRANSITION
+-- 0 dòng ⇒ đơn đã bị yêu cầu khác đổi trước:
+--   khách huỷ ⇒ INVALID_TRANSITION; nhân viên (gửi version đang thấy) ⇒ VERSION_CONFLICT
 ```
 
-Khi `$to = 'CANCELLED'`, cùng transaction đó cộng trả kho từng dòng theo `sku_id` tăng dần (BR-09), rồi thêm một dòng `order_status_history`:
+Mọi lần chuyển đều thêm một dòng `order_status_history` trong cùng transaction. Khi `$to = 'DELIVERED'`, câu UPDATE đặt thêm `payment_status = 'PAID'` (BR-12). Khi `$to = 'CANCELLED'`, cùng transaction đó cộng trả kho từng dòng theo `sku_id` tăng dần (BR-09):
 
 ```sql
 UPDATE skus SET stock = stock + $qty, version = version + 1, updated_at = now() WHERE id = $skuId;

@@ -44,6 +44,7 @@ describe('/api/v1/admin/*', () => {
         { method: 'get', path: '/admin/skus/low-stock' },
         { method: 'get', path: '/admin/orders' },
         { method: 'get', path: '/admin/orders/:code' },
+        { method: 'post', path: '/admin/orders/:code/transitions' },
       ]),
     )
   })

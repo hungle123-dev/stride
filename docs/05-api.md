@@ -478,6 +478,15 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - `version` (gửi lại khi chuyển trạng thái);
   - `customer`;
   - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng.
+- `POST /admin/orders/{code}/transitions` nhận `{ to, reason?, version }`, trả chi tiết đơn như `GET /admin/orders/{code}`. Kiểm tra theo thứ tự:
+  1. `version` khác số đang lưu → 409 `VERSION_CONFLICT`, `errors: [{ status, version }]` là số hiện tại. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi này và chỉ có một dòng lịch sử (FR-ADM-07).
+  2. Chuyển không có trong bảng SRS mục 3.1 → 409 `INVALID_TRANSITION`, `errors: [{ from, to }]`.
+  3. Huỷ từ `CONFIRMED` mà thiếu `reason` → 400 `VALIDATION_ERROR` ở ô `reason` (FR-ADM-06).
+- Cùng transaction với lần chuyển:
+  - ghi một dòng lịch sử;
+  - huỷ thì trả kho (BR-09);
+  - `DELIVERED` thì đặt `paymentStatus = PAID` (BR-12).
+- Huỷ của khách (mục 4.5) dùng chung bước này.
 - Lỗi:
   - mã style trùng → 409 `STYLE_CODE_TAKEN`;
   - size đã có trong phối màu → 409 `SIZE_TAKEN`;
