@@ -1,0 +1,84 @@
+import { Prisma } from '../generated/prisma/client.ts'
+import type { ProductFilters } from '../models/catalog.ts'
+import type { ProductCardRow } from '../models/product-card.ts'
+import { prisma } from '../utils/prisma.ts'
+
+type Sql = Prisma.Sql
+
+/** Danh mục được chọn và mọi danh mục con cháu của nó (FR-CAT-02). */
+function categoryCondition(slugs: string[]): Sql {
+  return Prisma.sql`p.category_id IN (
+    WITH RECURSIVE tree AS (
+      SELECT id FROM categories WHERE slug = ANY(${slugs}::text[])
+      UNION
+      SELECT child.id FROM categories child JOIN tree ON child.parent_id = tree.id
+    )
+    SELECT id FROM tree
+  )`
+}
+
+function sportCondition(slugs: string[]): Sql {
+  return Prisma.sql`EXISTS (
+    SELECT 1 FROM product_sports ps JOIN sports s ON s.id = ps.sport_id
+    WHERE ps.product_id = p.id AND s.slug = ANY(${slugs}::text[])
+  )`
+}
+
+/**
+ * Điều kiện WHERE trên `colorways c JOIN products p`, dùng chung cho danh sách và facets.
+ * Mọi giá trị đi qua tham số của câu lệnh, không nối chuỗi.
+ */
+function filterSql(filters: ProductFilters): Sql {
+  // BR-13: chỉ hàng đang bán
+  const conditions: Sql[] = [Prisma.sql`p.is_active AND c.is_active`]
+  const { gender, category, sport, color, minPrice, maxPrice, onSale } = filters
+  if (gender?.length) conditions.push(Prisma.sql`p.gender = ANY(${gender}::gender[])`)
+  if (category?.length) conditions.push(categoryCondition(category))
+  if (sport?.length) conditions.push(sportCondition(sport))
+  if (color?.length) conditions.push(Prisma.sql`c.colors && ${color}::color_family[]`)
+  // BR-02: lọc theo giá bán, không theo giá gốc
+  if (minPrice !== undefined) {
+    conditions.push(Prisma.sql`COALESCE(c.sale_price, c.price) >= ${minPrice}`)
+  }
+  if (maxPrice !== undefined) {
+    conditions.push(Prisma.sql`COALESCE(c.sale_price, c.price) <= ${maxPrice}`)
+  }
+  if (onSale === true) conditions.push(Prisma.sql`c.sale_price IS NOT NULL`)
+  if (onSale === false) conditions.push(Prisma.sql`c.sale_price IS NULL`)
+  return Prisma.join(conditions, ' AND ')
+}
+
+/** Số Colorway khớp bộ lọc. */
+export async function countProducts(filters: ProductFilters): Promise<number> {
+  const rows = await prisma.$queryRaw<{ total: number }[]>`
+    SELECT count(*)::int AS total
+    FROM colorways c JOIN products p ON p.id = c.product_id
+    WHERE ${filterSql(filters)}`
+  return rows[0]?.total ?? 0
+}
+
+/** Một trang dữ liệu thẻ sản phẩm; ảnh là ảnh đầu tiên của phối màu. */
+export async function findProductCards(
+  filters: ProductFilters,
+  { offset, limit }: { offset: number; limit: number },
+): Promise<ProductCardRow[]> {
+  return prisma.$queryRaw<ProductCardRow[]>`
+    SELECT p.slug AS "productSlug", c.style_code AS "styleCode", p.name,
+      c.name AS "colorwayName", cat.name AS "categoryName", p.gender,
+      c.price, c.sale_price AS "salePrice", c.released_at AS "releasedAt",
+      img.url AS "imageUrl", img.alt AS "imageAlt",
+      (SELECT count(*)::int FROM colorways c2
+        WHERE c2.product_id = p.id AND c2.is_active) AS "colorwayCount",
+      NOT EXISTS (SELECT 1 FROM skus k
+        WHERE k.colorway_id = c.id AND k.stock > 0) AS "isSoldOut"
+    FROM colorways c
+    JOIN products p ON p.id = c.product_id
+    JOIN categories cat ON cat.id = p.category_id
+    LEFT JOIN LATERAL (
+      SELECT url, alt FROM product_images i
+      WHERE i.colorway_id = c.id ORDER BY i.position LIMIT 1
+    ) img ON true
+    WHERE ${filterSql(filters)}
+    ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id
+    LIMIT ${limit} OFFSET ${offset}`
+}

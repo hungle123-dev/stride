@@ -113,6 +113,7 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 | Q2 | Khách được huỷ đơn ở trạng thái nào? | Hung Le | M0 | **Đã chốt: chỉ khi còn Chờ xác nhận** (BR-08) |
 | Q4 | Tìm kiếm dùng `ILIKE` hay full-text, trigram? | Hung Le | M1 | Mở. Đề xuất: `ILIKE` ở M1, đo theo NFR-01, đổi nếu không đạt |
 | Q5 | Có cần giỏ hàng khi chưa đăng nhập ngay bản 1 không? | Hung Le | M3 | Mở (US-12, P1) |
+| Q6 | Lọc `gender=MEN` có gồm hàng Unisex không? | Hung Le | M1 | Mở. Hiện tại: lọc đúng giá trị, khách chọn thêm Unisex nếu muốn. Đổi thì chỉ sửa điều kiện trong `product.repository.ts` |
 
 ## 11. Rủi ro
 

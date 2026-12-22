@@ -115,7 +115,7 @@ apps/api/
 │   ├── middlewares/             authenticate.ts, require-role.ts, validate.ts, idempotency.ts, error-handler.ts, request-id.ts
 │   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
 │   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
-│   └── utils/                   app-error.ts, logger.ts, prisma.ts
+│   └── utils/                   app-error.ts, logger.ts, prisma.ts, validate.ts (Zod → 400)
 └── tests/
     ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
