@@ -40,7 +40,9 @@ pnpm dev           # API http://localhost:3000 · Web http://localhost:5173
 | Vì sao quyết định như vậy | [ADR](docs/adr/README.md) |
 | Từ này nghĩa là gì | [Thuật ngữ](docs/glossary.md) |
 
-**Mới vào dự án?** Đọc theo thứ tự: PRD (mục 0–3) → Thuật ngữ → Kiến trúc → Lộ trình.
+**Mới vào dự án?** Đọc theo thứ tự: PRD (mục 0–3) → Thuật ngữ → Kiến trúc → Lộ trình. Quy ước rút gọn cho Claude Code nằm ở [CLAUDE.md](CLAUDE.md).
+
+`pnpm install` tự cài hook trước commit (lefthook): Prettier, oxlint, ls-lint chạy trên file đã stage.
 
 ## Cấu trúc
 
