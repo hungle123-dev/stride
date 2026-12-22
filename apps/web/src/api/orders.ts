@@ -1,0 +1,68 @@
+import { apiRequest } from './client.ts'
+
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED'
+
+export interface OrderItem {
+  skuId: string
+  productName: string
+  colorwayName: string
+  styleCode: string
+  size: string
+  imageUrl: string | null
+  unitPrice: number
+  quantity: number
+  lineTotal: number
+}
+
+/** 05-api mục 4.5: phản hồi của đặt hàng, xem đơn và huỷ đơn. */
+export interface OrderDetail {
+  code: string
+  status: OrderStatus
+  paymentMethod: 'COD'
+  paymentStatus: 'UNPAID' | 'PAID'
+  subtotal: number
+  shippingFee: number
+  total: number
+  shippingAddress: {
+    recipientName: string
+    phone: string
+    province: string
+    district: string
+    ward: string
+    street: string
+  }
+  note: string | null
+  items: OrderItem[]
+  history: {
+    fromStatus: OrderStatus | null
+    toStatus: OrderStatus
+    reason: string | null
+    createdAt: string
+  }[]
+  cancelledAt: string | null
+  cancelReason: string | null
+  createdAt: string
+}
+
+export interface PlaceOrderInput {
+  addressId: string
+  note?: string
+  /** Tổng khách đang thấy; server tính lại và từ chối nếu khác (BR-06). */
+  expectedTotal: number
+}
+
+/**
+ * Cùng `idempotencyKey` thì server trả lại đúng đơn đã tạo (FR-ORD-04), nên gửi lại sau lỗi
+ * mạng không sinh đơn thứ hai.
+ */
+export function placeOrder(input: PlaceOrderInput, idempotencyKey: string): Promise<OrderDetail> {
+  return apiRequest<OrderDetail>('/orders', {
+    method: 'POST',
+    body: input,
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+}
+
+export function fetchOrder(code: string, signal?: AbortSignal): Promise<OrderDetail> {
+  return apiRequest<OrderDetail>(`/orders/${encodeURIComponent(code)}`, { signal })
+}

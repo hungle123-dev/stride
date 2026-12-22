@@ -1,5 +1,7 @@
 import { vi } from 'vitest'
+import type { Address } from '../api/addresses.ts'
 import type { Cart, CartLine } from '../api/cart.ts'
+import type { OrderDetail } from '../api/orders.ts'
 import { CATEGORY_TREE, SPORTS } from './mock-api.ts'
 
 export const SIGNED_IN_USER = {
@@ -28,6 +30,8 @@ export interface Request {
   method: string
   path: string
   body: unknown
+  /** Header `Idempotency-Key`, nếu có. */
+  idempotencyKey?: string
 }
 
 export const json = (body: unknown, status = 200) => Response.json(body, { status })
@@ -74,62 +78,164 @@ function toLine(sku: FakeSku, quantity: number): CartLine {
   }
 }
 
+export const address = (n: number, extra: Partial<Address> = {}): Address => ({
+  id: `a${n}`,
+  recipientName: `Người nhận ${n}`,
+  phone: '0901234567',
+  province: 'Hà Nội',
+  district: 'Quận Ba Đình',
+  ward: 'Phường Kim Mã',
+  street: `${n} Kim Mã`,
+  isDefault: false,
+  ...extra,
+})
+
+interface StoreState {
+  skus: FakeSku[]
+  quantities: Map<string, number>
+  addresses: Address[]
+  /** Đơn theo mã, và mã đơn theo Idempotency-Key (FR-ORD-04). */
+  orders: Map<string, OrderDetail>
+  keys: Map<string, string>
+}
+
+function cartOf(state: StoreState): Cart {
+  const items = [...state.quantities].flatMap(([skuId, quantity]) => {
+    const sku = state.skus.find((s) => s.skuId === skuId)
+    return sku === undefined ? [] : [toLine(sku, quantity)]
+  })
+  return { items, ...totals(items) }
+}
+
+const noContent = () => new Response(null, { status: 204 })
+
+function cartRoute(state: StoreState, { method, path, body }: Request): Response | undefined {
+  if (path === '/cart' && method === 'GET') return json(cartOf(state))
+  if (path === '/cart' && method === 'DELETE') {
+    state.quantities.clear()
+    return noContent()
+  }
+  const skuId = /^\/cart\/items\/(.+)$/.exec(path)?.[1]
+  if (skuId === undefined) return undefined
+  if (method === 'PUT') {
+    state.quantities.set(skuId, (body as { quantity: number }).quantity)
+    return json(cartOf(state))
+  }
+  state.quantities.delete(skuId)
+  return noContent()
+}
+
+function addressRoute(state: StoreState, { method, path, body }: Request): Response | undefined {
+  if (path !== '/me/addresses') return undefined
+  if (method === 'GET') return json({ items: state.addresses })
+  const created = address(state.addresses.length + 100, body as Partial<Address>)
+  state.addresses = [...state.addresses, created]
+  return json(created, 201)
+}
+
+/** Đặt cả giỏ thành đơn; cùng key thì trả lại đơn cũ với 200. */
+function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): Response {
+  const existing = state.keys.get(idempotencyKey)
+  if (existing !== undefined) return json(state.orders.get(existing))
+  const { addressId, note } = body as { addressId: string; note?: string }
+  const shipTo = state.addresses.find((a) => a.id === addressId)
+  if (shipTo === undefined) return problem(404, 'NOT_FOUND')
+  const cart = cartOf(state)
+  const code = `STR-261222-${String(state.orders.size + 2).repeat(6)}`
+  const { id: _id, isDefault: _isDefault, ...shippingAddress } = shipTo
+  const order: OrderDetail = {
+    code,
+    status: 'PENDING',
+    paymentMethod: 'COD',
+    paymentStatus: 'UNPAID',
+    subtotal: cart.subtotal,
+    shippingFee: cart.shippingFee,
+    total: cart.total,
+    shippingAddress,
+    note: note ?? null,
+    items: cart.items.map((line) => ({ ...line, imageUrl: null })),
+    history: [
+      {
+        fromStatus: null,
+        toStatus: 'PENDING',
+        reason: null,
+        createdAt: '2026-12-22T08:00:00.000Z',
+      },
+    ],
+    cancelledAt: null,
+    cancelReason: null,
+    createdAt: '2026-12-22T08:00:00.000Z',
+  }
+  state.orders.set(code, order)
+  state.keys.set(idempotencyKey, code)
+  state.quantities.clear()
+  return json(order, 201)
+}
+
+function orderRoute(state: StoreState, request: Request): Response | undefined {
+  if (request.path === '/orders' && request.method === 'POST') return placeOrder(state, request)
+  const code = /^\/orders\/([^/]+)$/.exec(request.path)?.[1]
+  if (code === undefined) return undefined
+  const order = state.orders.get(decodeURIComponent(code))
+  return order === undefined ? problem(404, 'NOT_FOUND') : json(order)
+}
+
+function readRequest(input: unknown, init: RequestInit | undefined): Request {
+  const key = new Headers(init?.headers).get('Idempotency-Key')
+  return {
+    method: init?.method ?? 'GET',
+    path: String(input).replace(/^\/api\/v1/, ''),
+    body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    ...(key !== null && { idempotencyKey: key }),
+  }
+}
+
 /**
- * Server giả có giỏ trong bộ nhớ, đủ cho các trang giỏ và đặt hàng. `override` trả Response để
- * giả lập lỗi cho một request; trả undefined thì server xử lý như thường.
+ * Server giả có giỏ, sổ địa chỉ và đơn trong bộ nhớ, đủ cho các trang giỏ và đặt hàng.
+ * `override` trả Response để giả lập lỗi cho một request; trả undefined thì xử lý như thường.
  */
 export function fakeStore({
   signedIn = true,
   skus = [] as FakeSku[],
   cart = {} as Record<string, number>,
+  addresses = [] as Address[],
+  orders = [] as OrderDetail[],
   routes = {} as Record<string, unknown>,
   override = (_request: Request): Response | undefined => undefined,
 } = {}) {
-  const quantities = new Map(Object.entries(cart))
-  const requests: Request[] = []
-  const cartBody = (): Cart => {
-    const items = [...quantities].flatMap(([skuId, quantity]) => {
-      const sku = skus.find((s) => s.skuId === skuId)
-      return sku === undefined ? [] : [toLine(sku, quantity)]
-    })
-    return { items, ...totals(items) }
+  const state: StoreState = {
+    skus,
+    quantities: new Map(Object.entries(cart)),
+    addresses,
+    orders: new Map(orders.map((order) => [order.code, order])),
+    keys: new Map(),
   }
+  const requests: Request[] = []
 
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    const path = String(input).replace(/^\/api\/v1/, '')
-    const method = init?.method ?? 'GET'
-    const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined
-    const request = { method, path, body }
+    const request = readRequest(input, init)
     requests.push(request)
-    const overridden = override(request)
-    if (overridden !== undefined) return overridden
-    if (path === '/categories') return json({ data: CATEGORY_TREE })
-    if (path === '/sports') return json({ data: SPORTS })
+    const { path } = request
     if (path === '/auth/refresh') {
       return signedIn
         ? json({ accessToken: 't', user: SIGNED_IN_USER })
         : problem(401, 'UNAUTHENTICATED')
     }
+    if (path === '/categories') return json({ data: CATEGORY_TREE })
+    if (path === '/sports') return json({ data: SPORTS })
     if (path in routes) return json(routes[path])
-    if (path === '/cart' && method === 'GET') return json(cartBody())
-    if (path === '/cart' && method === 'DELETE') {
-      quantities.clear()
-      return new Response(null, { status: 204 })
-    }
-    const skuId = /^\/cart\/items\/(.+)$/.exec(path)?.[1]
-    if (skuId !== undefined && method === 'PUT') {
-      quantities.set(skuId, (body as { quantity: number }).quantity)
-      return json(cartBody())
-    }
-    if (skuId !== undefined && method === 'DELETE') {
-      quantities.delete(skuId)
-      return new Response(null, { status: 204 })
-    }
-    return problem(404, 'NOT_FOUND')
+    return (
+      override(request) ??
+      cartRoute(state, request) ??
+      addressRoute(state, request) ??
+      orderRoute(state, request) ??
+      problem(404, 'NOT_FOUND')
+    )
   })
 
   return {
     requests,
+    state,
     writes: () => requests.filter((r) => r.method !== 'GET' && r.path !== '/auth/refresh'),
   }
 }

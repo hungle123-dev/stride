@@ -133,6 +133,8 @@ apps/web/src/
 
 **Giỏ hàng trên web** (WEB-08). Giỏ nằm ở server và được cache dưới `['me', 'cart']`. Giá và tổng luôn lấy từ phản hồi của API, giao diện không tự tính (BR-06). `PUT /cart/items/{skuId}` trả lại cả giỏ nên ghi thẳng vào cache; xoá dòng trả 204 nên tải lại giỏ. API đặt số lượng chứ không cộng dồn, nên nút "Thêm vào giỏ" gửi số đang có cộng 1.
 
+**Đặt hàng trên web** (WEB-10). Trang thanh toán sinh một `Idempotency-Key` (`crypto.randomUUID()`) khi mở và dùng nó cho mọi lần bấm "Đặt hàng" trên trang đó. Nhờ vậy, lỗi mạng rồi bấm lại vẫn chỉ ra một đơn. Gặp `PRICE_CHANGED`, `OUT_OF_STOCK` hay địa chỉ không còn, trang tải lại giỏ và sổ địa chỉ để khách thấy số mới rồi bấm lại. Các lỗi này không giữ key ở server, nên gửi lại cùng key vẫn được xử lý từ đầu.
+
 **Tên file và thư mục luôn là `kebab-case`**, kể cả component React: file `product-card.tsx` export `ProductCard`. Hậu tố theo tầng ở API (`.routes.ts`, `.controller.ts`, `.service.ts`, `.schema.ts`) chỉ được dùng trong đúng thư mục của tầng đó. Cả hai quy tắc được `ls-lint` kiểm tra trên CI (INF-05).
 
 ## 4. Luồng chính: đặt hàng
