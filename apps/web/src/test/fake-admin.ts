@@ -7,10 +7,11 @@ import type {
   ColorwayInput,
   ProductInput,
 } from '../features/admin/admin-products-api.ts'
-import { adminOrderRoute } from './fake-admin-orders.ts'
+import { adminOrderRoute, moveOrder } from './fake-admin-orders.ts'
 import { changeStock, inventoryRoute } from './fake-inventory.ts'
 import { json, problem, type Request } from './fake-store.ts'
 import { CATEGORY_TREE, SPORTS } from './mock-api.ts'
+import type { OrderStatus } from '../features/orders/index.ts'
 
 export const ADMIN_USER = {
   id: 'u-admin',
@@ -236,5 +237,7 @@ export function fakeAdmin({
     writes: () => requests.filter((r) => r.method !== 'GET' && r.path !== '/auth/refresh'),
     /** Người khác (hoặc một đơn) vừa đổi tồn kho SKU này. */
     changeStock: (skuId: string, stock: number) => changeStock(state.products, skuId, stock),
+    /** Nhân viên khác vừa chuyển trạng thái đơn này. */
+    moveOrder: (code: string, to: OrderStatus) => moveOrder(state.orders, code, to),
   }
 }

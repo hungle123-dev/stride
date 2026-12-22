@@ -44,3 +44,17 @@ export function fetchAdminOrders(
   for (const [key, value] of Object.entries(filters)) if (value !== '') params.set(key, value)
   return apiRequest(`/admin/orders?${params}`, signal ? { signal } : {})
 }
+
+export function fetchAdminOrder(code: string, signal?: AbortSignal): Promise<AdminOrderDetail> {
+  return apiRequest(`/admin/orders/${encodeURIComponent(code)}`, signal ? { signal } : {})
+}
+
+export function transitionOrder(
+  code: string,
+  input: { to: OrderStatus; reason?: string; version: number },
+): Promise<AdminOrderDetail> {
+  return apiRequest(`/admin/orders/${encodeURIComponent(code)}/transitions`, {
+    method: 'POST',
+    body: input,
+  })
+}

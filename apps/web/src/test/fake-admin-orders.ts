@@ -1,6 +1,6 @@
 import type { AdminOrderDetail } from '../features/admin/admin-orders-api.ts'
 import type { OrderStatus } from '../features/orders/index.ts'
-import { json, sampleOrder, type Request } from './fake-store.ts'
+import { json, problem, sampleOrder, type Request } from './fake-store.ts'
 
 type Orders = Map<string, AdminOrderDetail>
 
@@ -27,6 +27,46 @@ export function sampleAdminOrder(
   }
 }
 
+/** Đổi trạng thái như API: một dòng lịch sử, `version` tăng 1; giao xong thì đã thu tiền. */
+export function moveOrder(
+  orders: Orders,
+  code: string,
+  to: OrderStatus,
+  reason: string | null = null,
+): AdminOrderDetail {
+  const order = orders.get(code)
+  if (!order) throw new Error(`Không có đơn ${code}`)
+  const at = new Date(Date.parse(order.createdAt) + (order.version + 1) * 3_600_000).toISOString()
+  const next: AdminOrderDetail = {
+    ...order,
+    status: to,
+    version: order.version + 1,
+    allowedTransitions: NEXT[to],
+    history: [...order.history, { fromStatus: order.status, toStatus: to, reason, createdAt: at }],
+    ...(to === 'DELIVERED' && { paymentStatus: 'PAID' as const }),
+    ...(to === 'CANCELLED' && { cancelledAt: at, cancelReason: reason }),
+  }
+  orders.set(code, next)
+  return next
+}
+
+/** Thứ tự kiểm tra như 05-api mục 4.6: `version`, bảng chuyển, rồi lý do huỷ. */
+function transition(orders: Orders, code: string, body: unknown): Response {
+  const order = orders.get(code)
+  if (!order) return problem(404, 'NOT_FOUND')
+  const { to, reason, version } = body as { to: OrderStatus; reason?: string; version: number }
+  if (version !== order.version) {
+    return problem(409, 'VERSION_CONFLICT', [{ status: order.status, version: order.version }])
+  }
+  if (!NEXT[order.status].includes(to)) {
+    return problem(409, 'INVALID_TRANSITION', [{ from: order.status, to }])
+  }
+  if (to === 'CANCELLED' && order.status === 'CONFIRMED' && !reason) {
+    return problem(400, 'VALIDATION_ERROR', [{ path: 'reason', message: 'Nhập lý do' }])
+  }
+  return json(moveOrder(orders, code, to, reason ?? null))
+}
+
 function listOrders(orders: Orders, url: URL): Response {
   const status = url.searchParams.get('status')
   const q = (url.searchParams.get('q') ?? '').toLowerCase()
@@ -49,7 +89,11 @@ function listOrders(orders: Orders, url: URL): Response {
   })
 }
 
-export function adminOrderRoute(orders: Orders, { path }: Request, url: URL) {
-  const list = path === '/admin/orders' || path.startsWith('/admin/orders?')
-  return list ? listOrders(orders, url) : undefined
+export function adminOrderRoute(orders: Orders, { method, path, body }: Request, url: URL) {
+  if (path === '/admin/orders' || path.startsWith('/admin/orders?')) return listOrders(orders, url)
+  const [, code, sub] = /^\/admin\/orders\/([^/?]+)(\/transitions)?$/.exec(path) ?? []
+  if (code === undefined) return undefined
+  if (sub !== undefined && method === 'POST') return transition(orders, code, body)
+  const order = orders.get(code)
+  return order ? json(order) : problem(404, 'NOT_FOUND')
 }

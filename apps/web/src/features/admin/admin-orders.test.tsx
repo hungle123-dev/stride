@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
@@ -35,5 +35,59 @@ describe('admin orders', () => {
     expect(server.requests.at(-1)?.path).toBe(
       '/admin/orders?page=1&limit=20&from=2026-12-01&to=2026-12-05&q=khach1',
     )
+  })
+
+  it('FR-ADM-06: shows only the allowed steps and confirms a pending order', async () => {
+    const server = fakeAdmin({ orders: [pending] })
+    renderApp(`/admin/don-hang/${pending.code}`)
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: 'Xác nhận đơn' }))
+
+    expect(await screen.findByText('Đã chuyển sang "Đã xác nhận".')).toBeInTheDocument()
+    expect(server.writes().map((w) => w.body)).toEqual([{ to: 'CONFIRMED', version: 0 }])
+    expect(screen.getByRole('button', { name: 'Giao cho vận chuyển' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xác nhận đơn' })).not.toBeInTheDocument()
+  })
+
+  it('FR-ADM-06: needs a reason to cancel a confirmed order', async () => {
+    const server = fakeAdmin({ orders: [confirmed] })
+    renderApp(`/admin/don-hang/${confirmed.code}`)
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: 'Huỷ đơn' }))
+    await ui.click(screen.getByRole('button', { name: 'Xác nhận huỷ' }))
+    const reason = screen.getByLabelText('Lý do huỷ (bắt buộc)')
+    expect(reason).toHaveAccessibleDescription('Nhập lý do huỷ đơn đã xác nhận.')
+    expect(server.writes()).toEqual([])
+
+    await ui.type(reason, 'Khách gọi báo đổi ý')
+    await ui.click(screen.getByRole('button', { name: 'Xác nhận huỷ' }))
+
+    expect(await screen.findByText(/không còn thao tác nào/)).toBeInTheDocument()
+    expect(server.writes().map((w) => w.body)).toEqual([
+      { to: 'CANCELLED', reason: 'Khách gọi báo đổi ý', version: 0 },
+    ])
+    const history = screen.getByRole('list', { name: 'Lịch sử trạng thái' })
+    expect(within(history).getByText('Lý do: Khách gọi báo đổi ý')).toBeInTheDocument()
+  })
+
+  it('FR-ADM-07: reloads the order and says so when someone else moved it first', async () => {
+    const server = fakeAdmin({ orders: [pending] })
+    renderApp(`/admin/don-hang/${pending.code}`)
+    const ui = userEvent.setup()
+    const confirm = await screen.findByRole('button', { name: 'Xác nhận đơn' })
+    server.moveOrder(pending.code, 'CONFIRMED')
+
+    await ui.click(confirm)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Đã tải lại đơn/)
+    // Trang đã có trạng thái thật: bước tiếp theo gửi đúng `version` mới
+    await ui.click(await screen.findByRole('button', { name: 'Giao cho vận chuyển' }))
+    expect(await screen.findByText('Đã chuyển sang "Đang giao".')).toBeInTheDocument()
+    expect(server.writes().map((w) => w.body)).toEqual([
+      { to: 'CONFIRMED', version: 0 },
+      { to: 'SHIPPING', version: 1 },
+    ])
   })
 })
