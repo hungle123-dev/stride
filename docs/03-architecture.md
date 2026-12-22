@@ -86,7 +86,9 @@ routes → middlewares, controllers → services → models
 | `services/` | models, utils/prisma, services khác | **express** (`Request`, `Response`) | Nghiệp vụ không biết HTTP, nên test và tái dùng được |
 | `models/` | không import tầng nào khác | prisma, express | Hàm thuần, unit test không cần database |
 
-Quy tắc được kiểm tra tự động trên CI bằng `dependency-cruiser` (story INF-05).
+Ngoài bảng trên còn bốn quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `services/`; chỉ `app.ts` được import `routes/`; ở web, `components/` không import `pages/` và `lib/` không import tầng nào.
+
+Mọi quy tắc nằm trong `.dependency-cruiser.cjs`, được kiểm tra bằng `pnpm boundaries` trên CI (INF-05). Muốn nới một quy tắc thì sửa cả file đó và bảng này trong cùng PR.
 
 ### 3.2. Cấu trúc thư mục
 
