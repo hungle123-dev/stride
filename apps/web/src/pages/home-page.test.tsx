@@ -1,54 +1,86 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mockApi } from '../test/mock-api.ts'
+import { CATEGORY_TREE, mockApi, SPORTS } from '../test/mock-api.ts'
 import { renderApp } from '../test/render.tsx'
 
-const main = () => within(screen.getByRole('main'))
-
+const NEWEST = {
+  data: [
+    {
+      productSlug: 'stride-pace-men',
+      styleCode: 'SP-001',
+      name: 'Stride Pace',
+      colorwayName: 'Đen',
+      subtitle: 'Chạy bộ · Nam',
+      image: null,
+      price: 3_290_000,
+      salePrice: null,
+      discountPercent: null,
+      colorwayCount: 1,
+      badges: ['NEW'],
+      isSoldOut: false,
+    },
+  ],
+  meta: { page: 1, limit: 4, total: 1, totalPages: 1 },
+}
 afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const main = () => within(screen.getByRole('main'))
+
 describe('HomePage', () => {
-  it('shows the category tree fetched through /api/v1/categories', async () => {
-    const fetch = mockApi({
-      '/categories': {
-        data: [
-          {
-            id: '1',
-            name: 'Giày',
-            slug: 'giay',
-            children: [{ id: '2', name: 'Chạy bộ', slug: 'giay-chay-bo', children: [] }],
-          },
-        ],
-      },
-    })
+  it('links to the listing for each gender, new arrivals and sale', async () => {
+    mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
 
     renderApp('/')
 
-    expect(await main().findByText('Chạy bộ')).toBeInTheDocument()
-    expect(main().getByText('Giày')).toBeInTheDocument()
-    expect(fetch).toHaveBeenCalledWith('/api/v1/categories', expect.anything())
+    expect(main().getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(main().getByRole('link', { name: 'Xem hàng mới' })).toHaveAttribute(
+      'href',
+      '/san-pham?sort=newest',
+    )
+    expect(main().getByRole('link', { name: 'Nữ' })).toHaveAttribute(
+      'href',
+      '/san-pham?gender=WOMEN',
+    )
+    expect(main().getByRole('link', { name: 'Xem hàng sale' })).toHaveAttribute(
+      'href',
+      '/san-pham?onSale=true',
+    )
   })
 
-  it('shows the problem code and request id when the API answers an error', async () => {
-    mockApi({
-      '/categories': new Response(
-        JSON.stringify({
-          code: 'NOT_FOUND',
-          title: 'Không tìm thấy',
-          status: 404,
-          requestId: 'req-1',
-        }),
-        { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
-      ),
+  it('FR-CAT-09: shows the four newest products', async () => {
+    const fetch = mockApi({
+      '/categories': { data: CATEGORY_TREE },
+      '/sports': { data: SPORTS },
+      '/products': NEWEST,
     })
 
     renderApp('/')
 
-    const alert = await main().findByRole('alert')
-    expect(alert).toHaveTextContent('NOT_FOUND')
-    expect(alert).toHaveTextContent('req-1')
+    expect(await main().findByRole('link', { name: 'Stride Pace' })).toBeInTheDocument()
+    expect(main().getByText('Mới')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledWith('/api/v1/products?sort=newest&limit=4', expect.anything())
+  })
+
+  it('FR-CAT-01: lists sports from the API', async () => {
+    mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+
+    renderApp('/')
+
+    expect(await main().findByRole('link', { name: 'Yoga' })).toHaveAttribute(
+      'href',
+      '/san-pham?sport=yoga',
+    )
+  })
+
+  it('still renders when the API is down', async () => {
+    mockApi({})
+
+    renderApp('/')
+
+    expect(main().getByRole('link', { name: 'Xem hàng sale' })).toBeInTheDocument()
+    expect(main().queryByRole('heading', { name: 'Mua theo môn' })).not.toBeInTheDocument()
   })
 })
 

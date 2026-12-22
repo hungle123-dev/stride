@@ -6,6 +6,7 @@ import { ColorwayPicker } from '../components/colorway-picker.tsx'
 import { ErrorMessage } from '../components/error-message.tsx'
 import { Price } from '../components/price.tsx'
 import { SizeGrid } from '../components/size-grid.tsx'
+import { SizeGuide } from '../components/size-guide.tsx'
 import { useProduct } from '../hooks/use-product.ts'
 import { productListPath } from '../lib/catalog-links.ts'
 import { BADGE_LABELS, labelOf } from '../lib/labels.ts'
@@ -78,6 +79,21 @@ function ProductView({ product }: { product: ProductDetail }) {
           onSelect={selectColorway}
         />
         <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
+        <SizeGuide sizes={colorway.sizes.map((size) => size.size)} />
+        {/* Giỏ hàng có từ M3 (FR-CART); nút để sẵn chỗ trong bố cục */}
+        <div>
+          <button
+            type="button"
+            disabled
+            aria-describedby="cart-soon"
+            className="w-full bg-neutral-900 py-4 font-medium text-white disabled:opacity-50"
+          >
+            Thêm vào giỏ
+          </button>
+          <p id="cart-soon" className="mt-2 text-sm text-neutral-600">
+            Giỏ hàng sắp ra mắt.
+          </p>
+        </div>
         {product.description && <p className="text-neutral-700">{product.description}</p>}
       </div>
     </article>

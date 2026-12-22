@@ -102,6 +102,15 @@ describe('ProductDetailPage', () => {
     expect(main().getByText('Size 42 sắp hết hàng')).toBeInTheDocument()
   })
 
+  it('shows a size guide and a disabled add-to-cart button', async () => {
+    const { user } = setup('/san-pham/stride-pace-men')
+    await main().findByRole('heading', { name: 'Stride Pace' })
+
+    expect(main().getByRole('button', { name: 'Thêm vào giỏ' })).toBeDisabled()
+    await user.click(main().getByText('Bảng size'))
+    expect(main().getByRole('columnheader', { name: 'EU' })).toBeVisible()
+  })
+
   it('falls back to the first colorway for an unknown style code', async () => {
     setup('/san-pham/stride-pace-men?mau=KHONG-CO')
 
