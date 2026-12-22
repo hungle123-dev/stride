@@ -36,11 +36,10 @@ pnpm dev           # API http://localhost:3000 · Web http://localhost:5173
 | Làm sao biết hệ thống đúng | [07. Test plan](docs/07-test-plan.md) |
 | Chạy, cấu hình, theo dõi | [08. Vận hành](docs/08-operations.md) |
 | Đang ở đâu, làm gì tiếp | [09. Lộ trình và backlog](docs/09-roadmap.md) |
-| Quy trình Git, PR, review | [10. Đóng góp](docs/10-contributing.md) |
 | Vì sao quyết định như vậy | [ADR](docs/adr/README.md) |
 | Từ này nghĩa là gì | [Thuật ngữ](docs/glossary.md) |
 
-**Mới vào dự án?** Đọc theo thứ tự: PRD (mục 0–3) → Thuật ngữ → Kiến trúc → Lộ trình. Quy ước rút gọn cho Claude Code nằm ở [CLAUDE.md](CLAUDE.md).
+**Mới vào dự án?** Đọc theo thứ tự: PRD (mục 0–3) → Thuật ngữ → Kiến trúc → Lộ trình.
 
 `pnpm install` tự cài hook trước commit (lefthook): Prettier, oxlint, ls-lint chạy trên file đã stage.
 

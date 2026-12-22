@@ -137,7 +137,7 @@ Yêu cầu tới hạn khi:
 
 - [ ] Mọi acceptance criteria của story có test tự động, tên test ghi ID yêu cầu
 - [ ] CI xanh (mục 5)
-- [ ] Đã tự review theo checklist ở [10. Đóng góp](10-contributing.md#5-checklist-review); nếu đụng bảo mật thì theo cả checklist ở [06](06-security.md#7-checklist-cho-mỗi-pr)
+- [ ] Đã tự review theo checklist trong mẫu PR (`.github/pull_request_template.md`); nếu đụng bảo mật thì theo cả checklist ở [06](06-security.md#7-checklist-cho-mỗi-pr)
 - [ ] Tài liệu liên quan đã cập nhật trong cùng PR (API, database, ADR nếu có quyết định mới)
 - [ ] Chạy thử trên máy: thao tác bằng tay đúng luồng của story ít nhất một lần
 - [ ] Gộp vào `main` bằng squash merge, commit theo Conventional Commits
