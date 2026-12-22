@@ -63,9 +63,36 @@ Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, k
 | WEB-03 | Trang chi tiết: thư viện ảnh, chọn phối màu (đổi URL), lưới size (hết hàng thì mờ), bảng size, nút "Thêm vào giỏ" (chưa hoạt động) | 5 | Đổi phối màu không tải lại trang; size hết hàng không chọn được |
 | WEB-04 | Trang chủ bản tĩnh: banner, hàng mới, mua theo môn | 2 | |
 
-Backlog M2–M4 được viết ở buổi lập kế hoạch cuối M1, sau khi biết tốc độ làm thực tế (velocity).
+**Tốc độ thực tế M1:** 36/36 điểm, 11 story, 14 PR (CAT-03, WEB-02 tách đôi vì quá 400 dòng; thêm tầng repository, ADR-0008). Không phải cắt CAT-07, WEB-04.
 
-## 5. Rủi ro tiến độ
+## 5. Backlog M2
+
+Luật chi tiết: [06. Bảo mật, mục 3](06-security.md#3-xác-thực), [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md). Bảng `users`, `refresh_tokens`, `addresses`: [04. Database](04-database.md).
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| AUTH-01 | Migration `users` (email `citext`), `refresh_tokens`, `addresses`; seed `admin@stride.local`, `customer@stride.local` | 2 | Email trùng khác hoa thường bị DB từ chối; seed chạy 2 lần vẫn cho cùng dữ liệu; mật khẩu seed lấy từ `.env` |
+| AUTH-02 | `POST /auth/register`: argon2id, mật khẩu 8–72 ký tự, chặn 1.000 mật khẩu phổ biến, tự đăng nhập | 3 | TC-SEC-03 đạt (gửi kèm `role` → 400); email trùng → 409 `EMAIL_TAKEN` (FR-AUTH-01, 07) |
+| AUTH-03 | `POST /auth/login`: access token JWT 15 phút + cookie `stride_rt` 7 ngày | 3 | Sai email hay sai mật khẩu đều 401 `INVALID_CREDENTIALS`, thời gian phản hồi tương đương (email không tồn tại vẫn băm một lần) (FR-AUTH-02, 03) |
+| AUTH-04 | `POST /auth/refresh` xoay vòng token, phát hiện dùng lại; `POST /auth/logout` | 5 | TC-SEC-04 đạt; token đã thu hồi bị dùng lại → thu hồi cả family, 401 `TOKEN_REUSED`; `Origin` lạ → 403; logout xoá cookie (FR-AUTH-04, 05) |
+| AUTH-05 | Middleware `authenticate`, `requireRole`; `GET /me` | 2 | Thiếu, sai hoặc hết hạn token → 401 `UNAUTHENTICATED`; `CUSTOMER` gọi route `ADMIN` → 403 |
+| AUTH-06 | Rate limit: đăng nhập sai theo email + IP (bộ đếm trong PostgreSQL); giới hạn chung theo IP | 3 | TC-SEC-05 đạt (lần sai thứ 6 trong 15 phút → 429 kèm `Retry-After`) (NFR-05) |
+| AUTH-07 | Kiểm tra log không chứa bí mật | 1 | TC-SEC-06 đạt: log của register, login, refresh không có mật khẩu, token, `Authorization`, cookie (NFR-04) |
+| AUTH-08 | *(P1)* `GET, POST /me/addresses`, `PATCH, DELETE /me/addresses/{id}` | 3 | Tối đa 10 địa chỉ; đúng một địa chỉ mặc định; sửa địa chỉ của người khác → 404 (FR-AUTH-06) |
+| WEB-05 | Trang đăng nhập, đăng ký: lỗi theo `code`, quay lại trang đang xem sau khi đăng nhập | 3 | Dùng được bằng bàn phím; lỗi gắn vào ô nhập (`aria-describedby`) |
+| WEB-06 | API client giữ access token trong bộ nhớ, tự gọi `/auth/refresh` khi 401 rồi thử lại một lần; menu tài khoản trên header | 3 | Tải lại trang vẫn đăng nhập (nhờ cookie); nhiều request cùng gặp 401 chỉ gọi refresh một lần; không có token trong `localStorage` |
+| WEB-07 | *(P1)* Trang sổ địa chỉ | 3 | Thêm, sửa, xoá, đặt mặc định; quá 10 địa chỉ thì báo lỗi rõ |
+
+Tổng 31 điểm (25 điểm P0). Nếu M2 vượt 150% ước lượng thì dời AUTH-08 và WEB-07 (P1) sang M3, trước giỏ hàng.
+
+**Chốt đầu M2:**
+
+- SRS FR-AUTH-04 ghi "thu hồi **mọi** refresh token của người dùng" khi token bị dùng lại, còn 06-security và TC-SEC-04 ghi "thu hồi cả family". Đề xuất: **cả family** (chỉ phiên của thiết bị bị lộ), sửa SRS cho khớp.
+- ADR-0007 chuyển từ "Đề xuất" sang "Chấp nhận".
+
+Backlog M3–M4 được viết ở buổi lập kế hoạch cuối M2.
+
+## 6. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.
 - Nếu M1 vượt 150% ước lượng thì cắt CAT-07 (facets) và WEB-04 sang M4.
