@@ -51,6 +51,8 @@ export function ProductListPage() {
   const products = useProducts(apiQuery(params))
   const facets = useFacets(facetQuery(params))
   const q = params.get('q') ?? ''
+  // Màn hẹp: bộ lọc gập lại để sản phẩm hiện ngay, và số đếm tải xong không đẩy lưới xuống (CLS)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const onToggle = (key: MultiKey, value: string) => setParams(toggleValue(params, key, value))
   const onSet = (key: string, value: string) => setParams(withParam(params, key, value))
@@ -63,11 +65,10 @@ export function ProductListPage() {
           <h1 id="list-title" className="text-2xl font-bold">
             {q ? `Kết quả cho "${q}"` : 'Sản phẩm'}
           </h1>
-          {products.data && (
-            <p className="text-sm text-neutral-600" aria-live="polite">
-              {products.data.meta.total} kết quả
-            </p>
-          )}
+          {/* Luôn có dòng này để chỗ của nó không xuất hiện sau khi tải (CLS) */}
+          <p className="text-sm text-neutral-600" aria-live="polite">
+            {products.data ? `${products.data.meta.total} kết quả` : '\u00a0'}
+          </p>
         </div>
         <SearchForm key={q} initial={q} onSearch={(value) => onSet('q', value)} />
         <label className="flex items-center gap-2 text-sm">
@@ -88,9 +89,22 @@ export function ProductListPage() {
         </label>
       </div>
 
+      <button
+        type="button"
+        aria-expanded={filtersOpen}
+        aria-controls="filter-panel"
+        onClick={() => setFiltersOpen((open) => !open)}
+        className="border border-neutral-300 px-4 py-2 text-sm md:hidden"
+      >
+        Bộ lọc
+      </button>
       <div className="grid gap-8 md:grid-cols-[16rem_1fr]">
-        <FilterSidebar params={params} facets={facets.data} onToggle={onToggle} onSet={onSet} />
+        <div id="filter-panel" className={filtersOpen ? '' : 'hidden md:block'}>
+          <FilterSidebar params={params} facets={facets.data} onToggle={onToggle} onSet={onSet} />
+        </div>
         <div aria-busy={products.isFetching}>
+          {/* Thẻ sản phẩm dùng h3: cần một h2 để thứ bậc tiêu đề không nhảy cóc (NFR-06) */}
+          <h2 className="sr-only">Danh sách sản phẩm</h2>
           {products.isPending && <p>Đang tải sản phẩm…</p>}
           {products.isError && <ErrorMessage what="sản phẩm" error={products.error} />}
           {products.data?.data.length === 0 && <p>Không có sản phẩm nào khớp bộ lọc.</p>}

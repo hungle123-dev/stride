@@ -79,6 +79,19 @@ describe('ProductListPage', () => {
     expect(products().getByRole('checkbox', { name: /Đen/ })).toBeChecked()
   })
 
+  it('NFR-06: folds the filters behind a button on narrow screens', async () => {
+    const { user } = setup('/san-pham')
+    const toggle = await screen.findByRole('button', { name: 'Bộ lọc' })
+    // Lớp `hidden md:block` chỉ ẩn ở màn hẹp; jsdom không áp CSS nên kiểm tra lớp và aria-expanded
+    const panel = () => document.getElementById('filter-panel')
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(panel()).toHaveClass('hidden', 'md:block')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(panel()).not.toHaveClass('hidden')
+  })
+
   it('FR-CAT-03: puts a chosen filter in the URL and Back restores the previous one', async () => {
     const { user, router } = setup('/san-pham?color=BLACK')
     await products().findByRole('link', { name: 'Giày BLACK-1' })
