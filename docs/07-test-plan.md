@@ -109,12 +109,13 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | FR-CAT-06 | TC-CAT-04 | Đã viết (`products.int.test.ts`) |
 | FR-CAT-08 | TC-CAT-05 | Đã viết (`product-detail.int.test.ts`) |
 | FR-AUTH-04 | TC-SEC-04 | Đã viết (`auth-refresh.int.test.ts`) |
-| FR-AUTH-07 | TC-SEC-03 | Đã viết (`auth-register.int.test.ts`) |
+| FR-AUTH-07 | TC-SEC-02, 03 | Đã viết (`admin-access.int.test.ts`, `auth-register.int.test.ts`) |
 | FR-ORD-02 | TC-ORD-01, 02 | Đã viết |
 | FR-ORD-03 | TC-ORD-03 | Đã viết |
 | FR-ORD-04 | TC-ORD-06, 07, 08 | Đã viết |
 | FR-ORD-09 | TC-SEC-01 | Đã viết |
 | FR-ORD-10 | TC-ST-02 | Đã viết |
+| FR-ADM-01, 02 | | Một phần: sản phẩm (`admin-products.int.test.ts`); phối màu, ảnh, size ở ADM-03 |
 | FR-ADM-07 | TC-ST-04 | Chưa viết |
 | BR-05 | TC-ORD-02 | Đã viết |
 | BR-07 | TC-ORD-09 | Đã viết (`models/cart.test.ts`, `cart.int.test.ts`) |

@@ -13,3 +13,9 @@ export async function findAllSports(): Promise<SportRow[]> {
     orderBy: [{ position: 'asc' }, { name: 'asc' }],
   })
 }
+
+/** Chỉ trả những slug có thật; service so số dòng để biết có slug sai. */
+export async function findSportIdsBySlugs(slugs: string[]): Promise<string[]> {
+  const rows = await prisma.sport.findMany({ where: { slug: { in: slugs } }, select: { id: true } })
+  return rows.map((row) => row.id)
+}

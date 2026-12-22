@@ -68,6 +68,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `FORBIDDEN` | 403 | FR-ADM |
 | `NOT_FOUND` | 404 | |
 | `EMAIL_TAKEN` | 409 | FR-AUTH-01 |
+| `SLUG_TAKEN` | 409 | FR-ADM-02 |
 | `INSUFFICIENT_STOCK` | 409 | FR-CART-03 |
 | `OUT_OF_STOCK` | 409 | FR-ORD-02 |
 | `PRICE_CHANGED` | 409 | FR-ORD-03 |
@@ -413,3 +414,23 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 | GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q` | ADM-05 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |
+
+Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRole('ADMIN')` trước khi tới route con. Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
+
+**Sản phẩm.**
+- `GET /admin/products?q&page&limit`:
+  - có cả sản phẩm ẩn, mới tạo trước;
+  - `q` khớp một phần tên hoặc slug, không phân biệt hoa thường;
+  - mỗi dòng `{ id, name, slug, gender, isActive, updatedAt, category: { slug, name }, colorwayCount }`.
+- `POST /admin/products` nhận `{ name, slug, description?, gender, category, sports?, isActive? }`:
+  - `category` và `sports` là slug, như ở API công khai;
+  - `isActive` mặc định `true`;
+  - trả 201 với chi tiết.
+- `PATCH /admin/products/{id}` nhận một phần các trường đó:
+  - gửi `sports` là thay cả danh sách;
+  - body rỗng → 400.
+- Chi tiết (`GET /admin/products/{id}` và phản hồi của POST, PATCH): `{ id, name, slug, description, gender, isActive, createdAt, updatedAt, category, sports: [{ slug, name }], colorways: [{ id, styleCode, name, colors, price, salePrice, isActive, position, images: [{ url, alt }], skus: [{ id, size, stock, version }] }] }`.
+- Lỗi:
+  - slug đã có → 409 `SLUG_TAKEN`, `errors: [{ path: "slug" }]`;
+  - danh mục hoặc môn không tồn tại → 400 `VALIDATION_ERROR` chỉ đúng ô `category` hoặc `sports`.
+- Không có endpoint xoá: ẩn bằng `isActive: false` (FR-ADM-01, BR-13).

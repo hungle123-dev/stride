@@ -7,3 +7,8 @@ export async function findAllCategories(): Promise<CategoryRow[]> {
     select: { id: true, parentId: true, name: true, slug: true, position: true },
   })
 }
+
+export async function findCategoryIdBySlug(slug: string): Promise<string | null> {
+  const row = await prisma.category.findUnique({ where: { slug }, select: { id: true } })
+  return row?.id ?? null
+}
