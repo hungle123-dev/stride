@@ -91,6 +91,19 @@ ls:
     .test.ts: kebab-case
     .test.tsx: kebab-case
 
+  # E2E: hành trình trong e2e/tests (07-test-plan mục 4.5), phần dựng môi trường trong e2e/support
+  e2e:
+    .dir: kebab-case
+    .ts: kebab-case
+    .config.ts: kebab-case
+    .spec.ts: exists:0
+  e2e/support:
+    .ts: kebab-case
+    .spec.ts: exists:0
+  e2e/tests:
+    .ts: exists:0
+    .spec.ts: kebab-case
+
 ignore:
   - apps/api/src/generated
   - apps/api/prisma/migrations
@@ -98,3 +111,6 @@ ignore:
   - apps/web/node_modules
   - apps/api/dist
   - apps/web/dist
+  - e2e/node_modules
+  - e2e/test-results
+  - e2e/playwright-report

@@ -4,7 +4,7 @@
 |---|---|
 | Đã duyệt | 2026-12-22 |
 
-**Mốc hiện tại:** M3
+**Mốc hiện tại:** M4
 
 Đổi dòng trên khi bắt đầu mốc mới. `pnpm trace` dựa vào nó để biết yêu cầu nào đã tới hạn phải có test.
 
@@ -160,10 +160,10 @@ Tổng 57 điểm (51 điểm P0). Thứ tự: INF-11 trước, để có test t
 **Cần chốt trong M4:**
 
 - Q5 (PRD): có làm giỏ tạm khi chưa đăng nhập ở bản 1 không. Chưa chốt thì CART-03, WEB-12 chưa làm.
-- Môi trường E2E. Đề xuất: ở M4, Playwright tự chạy API và web bản build, CI dùng PostgreSQL service; Docker Compose cho cả hệ thống làm ở M5 cùng staging. INF-11 sửa [07. Test plan](07-test-plan.md) mục 1 cho khớp.
-- Ảnh sản phẩm. Đề xuất: bản 1 nhập URL và alt, chưa có upload; upload lên kho file xét lại ở M5.
-- Ngừng bán một size. Đề xuất: SKU không có cờ ẩn, đặt tồn về 0 là đủ. Size đã có trong đơn không xoá được (FR-ADM-01).
-- Mã lỗi mới `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN` (409): thêm vào [05. API](05-api.md) mục 3 trong ADM-02, ADM-03.
+- Môi trường E2E: **đã chốt**. Ở M4, `e2e/run.ts` dựng PostgreSQL mới bằng Testcontainers, chạy API và web bản build; Docker Compose cho cả hệ thống làm ở M5 cùng staging ([07. Test plan](07-test-plan.md) mục 1).
+- Ảnh sản phẩm: **đã chốt**. Bản 1 nhập URL và alt, chưa có upload; upload lên kho file xét lại ở M5.
+- Ngừng bán một size: **đã chốt**. SKU không có cờ ẩn, đặt tồn về 0 là đủ. Size đã có trong đơn không xoá được (FR-ADM-01).
+- Mã lỗi mới `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN` (409): **đã chốt**, thêm vào [05. API](05-api.md) mục 3 trong ADM-02, ADM-03.
 
 ## 8. Rủi ro tiến độ
 

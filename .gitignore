@@ -12,3 +12,5 @@ coverage/
 .turbo/
 !.vscode/settings.json
 **/src/generated/
+test-results/
+playwright-report/
