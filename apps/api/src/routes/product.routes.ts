@@ -1,8 +1,9 @@
 import { Router } from 'express'
-import { getProduct, getProducts } from '../controllers/product.controller.ts'
+import { getFacets, getProduct, getProducts } from '../controllers/product.controller.ts'
 
 export const productRouter: Router = Router()
 
 productRouter.get('/products', getProducts)
-// Route cố định như /products/facets (CAT-07) phải khai báo trước dòng này
+// /products/facets phải khai báo trước /products/:slug, nếu không "facets" bị hiểu là slug
+productRouter.get('/products/facets', getFacets)
 productRouter.get('/products/:slug', getProduct)

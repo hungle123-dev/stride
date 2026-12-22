@@ -31,33 +31,45 @@ function int(min: number, max: number) {
     .pipe(z.number().int().min(min).max(max))
 }
 
+/** Bộ lọc dùng chung cho danh sách và facets (FR-CAT-03, 04, 06). */
+const filterShape = {
+  gender: list(z.enum(GENDERS)),
+  category: list(slug),
+  sport: list(slug),
+  color: list(z.enum(COLOR_FAMILIES)),
+  size: list(size),
+  minPrice: int(0, MAX_PRICE).optional(),
+  maxPrice: int(0, MAX_PRICE).optional(),
+  onSale: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  q: z
+    .string()
+    .transform(normalizeSearchTerm)
+    .pipe(z.string().min(SEARCH_MIN_LENGTH).max(SEARCH_MAX_LENGTH))
+    .optional(),
+}
+
+const priceRangeIsOrdered = {
+  check: (q: { minPrice?: number | undefined; maxPrice?: number | undefined }) =>
+    q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice,
+  params: { path: ['minPrice'], message: 'minPrice phải nhỏ hơn hoặc bằng maxPrice' },
+}
+
 export const productListQuerySchema = z
   .strictObject({
-    gender: list(z.enum(GENDERS)),
-    category: list(slug),
-    sport: list(slug),
-    color: list(z.enum(COLOR_FAMILIES)),
-    size: list(size),
-    minPrice: int(0, MAX_PRICE).optional(),
-    maxPrice: int(0, MAX_PRICE).optional(),
-    onSale: z
-      .enum(['true', 'false'])
-      .transform((v) => v === 'true')
-      .optional(),
-    q: z
-      .string()
-      .transform(normalizeSearchTerm)
-      .pipe(z.string().min(SEARCH_MIN_LENGTH).max(SEARCH_MAX_LENGTH))
-      .optional(),
+    ...filterShape,
     sort: z.enum(PRODUCT_SORTS).default('featured'),
     page: int(1, 10_000).default(1),
     // FR-CAT-05: mặc định 24, tối đa 48
     limit: int(1, 48).default(24),
   })
-  .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
-    path: ['minPrice'],
-    message: 'minPrice phải nhỏ hơn hoặc bằng maxPrice',
-  })
+  .refine(priceRangeIsOrdered.check, priceRangeIsOrdered.params)
+
+export const productFacetsQuerySchema = z
+  .strictObject(filterShape)
+  .refine(priceRangeIsOrdered.check, priceRangeIsOrdered.params)
 
 export const productSlugParamsSchema = z.strictObject({ slug })
 
