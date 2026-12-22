@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useCategories } from '../hooks/use-categories.ts'
 import { useSports } from '../hooks/use-sports.ts'
+import { AccountMenu } from './account-menu.tsx'
 import { MegaMenu } from './mega-menu.tsx'
 import { MobileMenu } from './mobile-menu.tsx'
 
@@ -18,10 +19,12 @@ export function SiteHeader() {
         <div className="hidden md:block">
           <MegaMenu categories={categories} sports={sports} />
         </div>
-        <div className="md:hidden">
-          <MobileMenu categories={categories} />
+        <div className="flex items-center gap-4">
+          <AccountMenu />
+          <div className="md:hidden">
+            <MobileMenu categories={categories} />
+          </div>
         </div>
-        <div className="hidden w-16 md:block" aria-hidden="true" />
       </div>
     </header>
   )

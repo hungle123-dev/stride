@@ -124,10 +124,12 @@ apps/web/src/
 ├── main.tsx, router.tsx
 ├── pages/                       home-page.tsx, product-list-page.tsx, product-detail-page.tsx, cart-page.tsx, checkout-page.tsx, orders-page.tsx, admin/*
 ├── components/                  product-card.tsx, filter-sidebar.tsx, size-grid.tsx, colorway-picker.tsx, mega-menu.tsx ...
-├── api/                         client.ts (fetch + tự refresh token), products.ts, cart.ts, orders.ts
-├── hooks/                       use-auth.ts, use-cart.ts ...
+├── api/                         client.ts (fetch + tự refresh token), auth.ts, products.ts, cart.ts, orders.ts
+├── hooks/                       use-session.ts, use-cart.ts ...
 └── lib/                         format-vnd.ts, ...
 ```
+
+**Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `api/client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.
 
 **Tên file và thư mục luôn là `kebab-case`**, kể cả component React: file `product-card.tsx` export `ProductCard`. Hậu tố theo tầng ở API (`.routes.ts`, `.controller.ts`, `.service.ts`, `.schema.ts`) chỉ được dùng trong đúng thư mục của tầng đó. Cả hai quy tắc được `ls-lint` kiểm tra trên CI (INF-05).
 
