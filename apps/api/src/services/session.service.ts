@@ -1,0 +1,124 @@
+import { randomUUID } from 'node:crypto'
+import { config } from '../config.ts'
+import { durationToMs } from '../models/duration.ts'
+import {
+  findRefreshToken,
+  insertRefreshToken,
+  revokeFamily,
+  revokeIfActive,
+  setReplacedBy,
+} from '../repositories/refresh-token.repository.ts'
+import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
+import type { UserRow } from '../repositories/user.repository.ts'
+import { AppError } from '../utils/app-error.ts'
+import { hashToken, newRefreshToken, signAccessToken, type Role } from '../utils/tokens.ts'
+
+export interface PublicUser {
+  id: string
+  email: string
+  fullName: string
+  role: Role
+}
+
+export interface Session {
+  accessToken: string
+  refreshToken: string
+  refreshExpiresAt: Date
+  user: PublicUser
+}
+
+/** Thông tin thiết bị lưu cùng refresh token, để sau này khách xem các phiên đăng nhập. */
+export interface ClientInfo {
+  userAgent: string | null
+  ip: string | null
+}
+
+const toPublicUser = ({ id, email, fullName, role }: UserRow): PublicUser => ({
+  id,
+  email,
+  fullName,
+  role,
+})
+
+/** Cấp một refresh token trong `familyId` và một access token đi kèm. */
+async function issueSession(
+  user: UserRow,
+  familyId: string,
+  client: ClientInfo,
+  now: Date,
+  db?: Db,
+): Promise<Session & { refreshTokenId: string }> {
+  const refreshToken = newRefreshToken()
+  const refreshExpiresAt = new Date(now.getTime() + durationToMs(config.REFRESH_TOKEN_TTL))
+  const { id } = await insertRefreshToken(
+    {
+      userId: user.id,
+      tokenHash: hashToken(refreshToken),
+      familyId,
+      expiresAt: refreshExpiresAt,
+      ...client,
+    },
+    db,
+  )
+  const accessToken = await signAccessToken({ userId: user.id, role: user.role }, now)
+  return {
+    accessToken,
+    refreshToken,
+    refreshExpiresAt,
+    refreshTokenId: id,
+    user: toPublicUser(user),
+  }
+}
+
+/** Mở phiên mới khi đăng ký hoặc đăng nhập: một family refresh token mới (ADR-0007). */
+export async function startSession(user: UserRow, client: ClientInfo, now: Date): Promise<Session> {
+  const { refreshTokenId: _id, ...session } = await issueSession(user, randomUUID(), client, now)
+  return session
+}
+
+const unauthenticated = () =>
+  new AppError('UNAUTHENTICATED', 401, { detail: 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại' })
+
+/**
+ * Token đã thu hồi mà vẫn được gửi lên nghĩa là nó đã lộ: kẻ gian hoặc chủ thật đang giữ
+ * bản mới hơn. Không biết ai là ai nên thu hồi cả family; chỉ phiên đó mất, thiết bị khác
+ * không bị đăng xuất (FR-AUTH-04, TC-SEC-04).
+ */
+async function rejectReuse(familyId: string, now: Date): Promise<never> {
+  await revokeFamily(familyId, now)
+  throw new AppError('TOKEN_REUSED', 401, {
+    detail: 'Phiên đăng nhập không còn hợp lệ, hãy đăng nhập lại',
+  })
+}
+
+/** Xoay vòng (FR-AUTH-04): thu hồi token cũ, cấp token mới cùng family, trong một transaction. */
+export async function refreshSession(
+  rawToken: string | undefined,
+  client: ClientInfo,
+  now: Date = new Date(),
+): Promise<Session> {
+  const stored = rawToken === undefined ? null : await findRefreshToken(hashToken(rawToken))
+  if (stored === null) throw unauthenticated()
+  if (stored.revokedAt !== null) return rejectReuse(stored.familyId, now)
+  if (stored.expiresAt <= now) throw unauthenticated()
+
+  const rotated = await runInTransaction(async (tx) => {
+    // Request khác vừa xoay chính token này: coi như dùng lại
+    if (!(await revokeIfActive({ id: stored.id }, now, tx))) return null
+    const next = await issueSession(stored.user, stored.familyId, client, now, tx)
+    await setReplacedBy(stored.id, next.refreshTokenId, tx)
+    return next
+  })
+  if (rotated === null) return rejectReuse(stored.familyId, now)
+  const { refreshTokenId: _id, ...session } = rotated
+  return session
+}
+
+/** Đăng xuất (FR-AUTH-05): thu hồi token đang dùng; không có hay đã hết hạn thì thôi. */
+export async function endSession(
+  rawToken: string | undefined,
+  now: Date = new Date(),
+): Promise<void> {
+  if (rawToken === undefined) return
+  await revokeIfActive({ tokenHash: hashToken(rawToken) }, now)
+}

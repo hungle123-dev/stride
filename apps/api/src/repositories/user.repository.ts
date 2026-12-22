@@ -10,11 +10,17 @@ export interface UserRow {
   passwordHash: string
 }
 
-const SELECT = { id: true, email: true, fullName: true, role: true, passwordHash: true } as const
+export const USER_SELECT = {
+  id: true,
+  email: true,
+  fullName: true,
+  role: true,
+  passwordHash: true,
+} as const
 
 /** Email là citext nên tìm không phân biệt hoa thường. */
 export async function findUserByEmail(email: string): Promise<UserRow | null> {
-  return prisma.user.findUnique({ where: { email }, select: SELECT })
+  return prisma.user.findUnique({ where: { email }, select: USER_SELECT })
 }
 
 /** Tạo người dùng; null nếu email đã có (kể cả khi hai request đăng ký cùng lúc). */
@@ -24,7 +30,7 @@ export async function insertUser(data: {
   passwordHash: string
 }): Promise<UserRow | null> {
   try {
-    return await prisma.user.create({ data, select: SELECT })
+    return await prisma.user.create({ data, select: USER_SELECT })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null
     throw error

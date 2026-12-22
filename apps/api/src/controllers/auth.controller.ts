@@ -1,6 +1,13 @@
 import type { Request, RequestHandler, Response } from 'express'
-import { login, register, type ClientInfo, type Session } from '../services/auth.service.ts'
-import { setRefreshCookie } from '../utils/refresh-cookie.ts'
+import { login, register } from '../services/auth.service.ts'
+import {
+  endSession,
+  refreshSession,
+  type ClientInfo,
+  type Session,
+} from '../services/session.service.ts'
+import { AppError } from '../utils/app-error.ts'
+import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from '../utils/refresh-cookie.ts'
 import { parseInput } from '../utils/validate.ts'
 import { loginSchema, registerSchema } from '../validators/auth.schema.ts'
 
@@ -23,4 +30,20 @@ export const postRegister: RequestHandler = async (req, res) => {
 export const postLogin: RequestHandler = async (req, res) => {
   const input = parseInput(loginSchema, req.body)
   sendSession(res, await login(input, clientInfo(req)))
+}
+
+export const postRefresh: RequestHandler = async (req, res) => {
+  try {
+    sendSession(res, await refreshSession(readRefreshCookie(req), clientInfo(req)))
+  } catch (error) {
+    // Cookie không còn dùng được thì xoá luôn; lỗi 500 thì giữ để khách thử lại sau
+    if (error instanceof AppError && error.status === 401) clearRefreshCookie(res)
+    throw error
+  }
+}
+
+export const postLogout: RequestHandler = async (req, res) => {
+  await endSession(readRefreshCookie(req))
+  clearRefreshCookie(res)
+  res.status(204).end()
 }

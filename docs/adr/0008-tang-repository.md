@@ -24,7 +24,7 @@ Chọn **phương án 2**:
 - `routes → controllers → services → repositories → utils/prisma`; `services` và `repositories` đều được dùng `models/`.
 - **Repository:** chỉ đọc ghi dữ liệu. Mỗi hàm một truy vấn, tên nói rõ việc nó làm, trả kiểu thuần (không trả đối tượng Prisma ra ngoài khi có thể). Không có luật nghiệp vụ, không gọi service, không biết HTTP.
 - **Service:** điều phối, luật nghiệp vụ, quyết định ranh giới transaction. Không import `utils/prisma` hay `generated/`.
-- **Transaction (từ M3):** repository nhận tham số `db` (mặc định là client chung); service mở transaction bằng một hàm `runInTransaction` đặt ở `repositories/` rồi truyền `tx` vào từng hàm repository. Viết hàm này khi có transaction đầu tiên.
+- **Transaction:** repository nhận tham số `db` (mặc định là client chung); service mở transaction bằng `runInTransaction` trong `repositories/transaction.repository.ts` rồi truyền `tx` vào từng hàm repository. Transaction đầu tiên là xoay vòng refresh token (AUTH-04).
 - Chỉ `utils/prisma.ts` và `repositories/` được import Prisma Client; chỉ `services/` được import `repositories/`. Kiểm tra bằng `dependency-cruiser` và `ls-lint` (hậu tố `.repository.ts`).
 
 ## Hệ quả
