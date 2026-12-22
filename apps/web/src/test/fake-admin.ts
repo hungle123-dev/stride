@@ -1,7 +1,9 @@
 import { vi } from 'vitest'
 import type {
+  AdminColorway,
   AdminProduct,
   AdminProductSummary,
+  ColorwayInput,
   ProductInput,
 } from '../features/admin/admin-products-api.ts'
 import { json, problem, type Request } from './fake-store.ts'
@@ -102,6 +104,96 @@ function productRoute(
   return product ? json(product) : problem(404, 'NOT_FOUND')
 }
 
+export function sampleColorway(n: number, extra: Partial<AdminColorway> = {}): AdminColorway {
+  return {
+    id: `cw${n}`,
+    styleCode: `TST-${String(n).padStart(3, '0')}`,
+    name: 'Đen/Trắng',
+    colors: ['BLACK', 'WHITE'],
+    price: 3_290_000,
+    salePrice: null,
+    isActive: true,
+    position: n,
+    images: [],
+    skus: [],
+    ...extra,
+  }
+}
+
+type Products = Map<string, AdminProduct>
+
+const allColorways = (products: Products) => [...products.values()].flatMap((p) => p.colorways)
+const ownerOf = (products: Products, colorwayId: string) =>
+  [...products.values()].find((p) => p.colorways.some((c) => c.id === colorwayId))
+
+/** Như API: mã style trùng → 409; giá sale không nhỏ hơn giá gốc → 400 ở ô `salePrice`. */
+function colorwayProblem(
+  products: Products,
+  id: string | null,
+  input: Partial<ColorwayInput>,
+  current?: AdminColorway,
+) {
+  if (allColorways(products).some((c) => c.styleCode === input.styleCode && c.id !== id)) {
+    return problem(409, 'STYLE_CODE_TAKEN', [
+      { path: 'styleCode', message: 'Mã style đã được dùng' },
+    ])
+  }
+  const price = input.price ?? current?.price ?? 0
+  const sale = input.salePrice === undefined ? current?.salePrice : input.salePrice
+  if (sale !== null && sale !== undefined && sale >= price) {
+    return problem(400, 'VALIDATION_ERROR', [
+      { path: 'salePrice', message: 'Giá sale phải lớn hơn 0 và nhỏ hơn giá gốc' },
+    ])
+  }
+  return undefined
+}
+
+function saveColorway(
+  products: Products,
+  product: AdminProduct,
+  colorway: AdminColorway,
+  status: number,
+) {
+  const others = product.colorways.filter((c) => c.id !== colorway.id)
+  const next = {
+    ...product,
+    colorways: [...others, colorway].sort((a, b) => a.position - b.position),
+  }
+  products.set(product.id, next)
+  return json(next, status)
+}
+
+function colorwayRoute(products: Products, { method, path, body }: Request) {
+  const add = /^\/admin\/products\/([^/]+)\/colorways$/.exec(path)?.[1]
+  if (add !== undefined && method === 'POST') {
+    const product = products.get(add)
+    if (!product) return problem(404, 'NOT_FOUND')
+    const input = body as ColorwayInput
+    const created = sampleColorway(allColorways(products).length + 1, {
+      ...input,
+      position: product.colorways.length,
+    })
+    return colorwayProblem(products, null, input) ?? saveColorway(products, product, created, 201)
+  }
+  const [, id, sub] = /^\/admin\/colorways\/([^/]+)(\/skus)?$/.exec(path) ?? []
+  const product = id === undefined ? undefined : ownerOf(products, id)
+  const colorway = product?.colorways.find((c) => c.id === id)
+  if (!product || !colorway) return id === undefined ? undefined : problem(404, 'NOT_FOUND')
+  if (sub === undefined && method === 'PATCH') {
+    const patch = body as Partial<ColorwayInput>
+    return (
+      colorwayProblem(products, colorway.id, patch, colorway) ??
+      saveColorway(products, product, { ...colorway, ...patch }, 200)
+    )
+  }
+  const { size, stock } = body as { size: string; stock: number }
+  if (colorway.skus.some((sku) => sku.size === size.toUpperCase())) {
+    return problem(409, 'SIZE_TAKEN', [{ path: 'size', message: 'Size đã có' }])
+  }
+  const sku = { id: `sku-${colorway.id}-${size}`, size: size.toUpperCase(), stock, version: 0 }
+  return saveColorway(products, product, { ...colorway, skus: [...colorway.skus, sku] }, 201)
+}
+
 function readRequest(input: unknown, init: RequestInit | undefined): Request {
   return {
     method: init?.method ?? 'GET',
@@ -121,7 +213,11 @@ export function fakeAdmin({ products = [] as AdminProduct[] } = {}) {
     if (request.path === '/auth/refresh') return json({ accessToken: 't', user: ADMIN_USER })
     if (request.path === '/categories') return json({ data: CATEGORY_TREE })
     if (request.path === '/sports') return json({ data: SPORTS })
-    return productRoute(state.products, request, url) ?? problem(404, 'NOT_FOUND')
+    return (
+      productRoute(state.products, request, url) ??
+      colorwayRoute(state.products, request) ??
+      problem(404, 'NOT_FOUND')
+    )
   })
   return {
     state,

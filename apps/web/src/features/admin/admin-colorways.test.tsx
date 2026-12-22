@@ -1,0 +1,89 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setSession } from '../../shared/api-client.ts'
+import { fakeAdmin, sampleColorway, sampleProduct } from '../../test/fake-admin.ts'
+import { renderApp } from '../../test/render.tsx'
+
+afterEach(() => {
+  setSession(null)
+  vi.restoreAllMocks()
+})
+
+const withColorway = () =>
+  fakeAdmin({
+    products: [
+      sampleProduct(1, {
+        colorways: [sampleColorway(1, { skus: [{ id: 'k1', size: '42', stock: 5, version: 0 }] })],
+      }),
+    ],
+  })
+
+describe('admin colorways', () => {
+  it('FR-ADM-01: adds a colorway with images in the order shown', async () => {
+    const server = fakeAdmin({ products: [sampleProduct(1)] })
+    renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByText('Thêm phối màu', { selector: 'summary' }))
+    await ui.type(screen.getByLabelText('Mã style'), 'SPR-010')
+    await ui.type(screen.getByLabelText('Tên phối màu'), 'Xanh lá')
+    await ui.type(screen.getByLabelText('Giá gốc (VND)'), '2500000')
+    await ui.click(screen.getByRole('checkbox', { name: 'Xanh lá' }))
+    await ui.type(screen.getByLabelText('URL ảnh 1'), 'https://img.vn/a.png')
+    await ui.type(screen.getByLabelText('Mô tả ảnh 1 (alt)'), 'Nhìn nghiêng')
+    await ui.click(screen.getByRole('button', { name: 'Thêm ảnh' }))
+    await ui.type(screen.getByLabelText('URL ảnh 2'), 'https://img.vn/b.png')
+    await ui.type(screen.getByLabelText('Mô tả ảnh 2 (alt)'), 'Đế giày')
+    await ui.click(screen.getByRole('button', { name: 'Đưa ảnh 2 lên' }))
+    await ui.click(screen.getByRole('button', { name: 'Thêm phối màu' }))
+
+    expect(await screen.findByRole('article', { name: 'SPR-010 · Xanh lá' })).toBeInTheDocument()
+    expect(server.writes()[0]).toMatchObject({
+      method: 'POST',
+      path: '/admin/products/p1/colorways',
+      body: {
+        styleCode: 'SPR-010',
+        price: 2_500_000,
+        salePrice: null,
+        colors: ['GREEN'],
+        images: [
+          { url: 'https://img.vn/b.png', alt: 'Đế giày' },
+          { url: 'https://img.vn/a.png', alt: 'Nhìn nghiêng' },
+        ],
+      },
+    })
+  })
+
+  it('FR-ADM-02: shows a sale price that is not below the price under its field (BR-02)', async () => {
+    withColorway()
+    renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+    const card = await screen.findByRole('article', { name: 'TST-001 · Đen/Trắng' })
+
+    await ui.click(within(card).getByText('Sửa phối màu'))
+    await ui.type(within(card).getByLabelText('Giá sale (VND)'), '3290000')
+    await ui.click(within(card).getByRole('button', { name: 'Lưu phối màu' }))
+
+    expect(
+      await within(card).findByText('Giá sale phải lớn hơn 0 và nhỏ hơn giá gốc'),
+    ).toBeInTheDocument()
+    expect(within(card).getByLabelText('Giá sale (VND)')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('FR-ADM-02: adds a size, and refuses one the colorway already has', async () => {
+    withColorway()
+    renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+    const card = await screen.findByRole('article', { name: 'TST-001 · Đen/Trắng' })
+    const sizes = () => within(card).getByRole('list', { name: 'Size của TST-001' })
+
+    await ui.type(within(card).getByLabelText('Thêm size'), '43')
+    await ui.click(within(card).getByRole('button', { name: 'Thêm' }))
+    expect(await within(sizes()).findByText('43 · tồn 0')).toBeInTheDocument()
+
+    await ui.type(within(card).getByLabelText('Thêm size'), '42')
+    await ui.click(within(card).getByRole('button', { name: 'Thêm' }))
+    expect(await within(card).findByText('Phối màu này đã có size đó.')).toBeInTheDocument()
+  })
+})
