@@ -16,3 +16,9 @@ export function productListPath(params: Record<string, string | undefined> = {})
   const query = search.toString()
   return query === '' ? PRODUCT_LIST_PATH : `${PRODUCT_LIST_PATH}?${query}`
 }
+
+/** Trang chi tiết (WEB-03); `mau` chọn sẵn phối màu, đổi phối màu chỉ đổi tham số này. */
+export function productDetailPath(slug: string, styleCode?: string): string {
+  const path = `${PRODUCT_LIST_PATH}/${encodeURIComponent(slug)}`
+  return styleCode === undefined ? path : `${path}?mau=${encodeURIComponent(styleCode)}`
+}
