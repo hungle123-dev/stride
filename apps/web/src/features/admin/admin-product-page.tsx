@@ -1,9 +1,10 @@
 import { Link, useParams } from 'react-router'
+import { ColorwaySection } from './colorway-section.tsx'
 import { ProductForm } from './product-form.tsx'
 import { useAdminProduct, useSaveProduct } from './use-admin-products.ts'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 
-/** `/admin/san-pham/:id` (WEB-14): sửa, ẩn hoặc hiện. Phối màu, ảnh, size thêm ở WEB-15. */
+/** `/admin/san-pham/:id`: sửa, ẩn hoặc hiện (WEB-14); phối màu, ảnh, size (WEB-15). */
 export function AdminProductPage() {
   const { id = '' } = useParams()
   const product = useAdminProduct(id)
@@ -30,6 +31,7 @@ export function AdminProductPage() {
         submitLabel="Lưu thay đổi"
         onSave={(patch) => update.mutateAsync({ id, patch })}
       />
+      <ColorwaySection product={product.data} />
     </section>
   )
 }

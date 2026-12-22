@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, Ref } from 'react'
+import { useId, type InputHTMLAttributes, type Ref } from 'react'
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   name: string
@@ -10,7 +10,8 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 
 /** Ô nhập có nhãn; lỗi và gợi ý gắn vào ô qua aria-describedby để trình đọc màn hình đọc kèm. */
 export function TextField({ name, label, error, hint, ...input }: TextFieldProps) {
-  const id = `field-${name}`
+  // useId thay vì suy từ name: một trang có thể có nhiều form cùng tên ô (sản phẩm và phối màu)
+  const id = useId()
   const describedBy = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ')
   return (
     <div className="space-y-1">

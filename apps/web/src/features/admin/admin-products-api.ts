@@ -85,3 +85,35 @@ export function createProduct(input: ProductInput): Promise<AdminProduct> {
 export function updateProduct(id: string, patch: Partial<ProductInput>): Promise<AdminProduct> {
   return apiRequest(`/admin/products/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
 }
+
+export interface ColorwayInput {
+  styleCode: string
+  name: string
+  colors: string[]
+  price: number
+  salePrice: number | null
+  isActive: boolean
+  images: { url: string; alt: string }[]
+}
+
+// Ba endpoint dưới đều trả chi tiết sản phẩm (05-api mục 4.6)
+export function addColorway(productId: string, input: ColorwayInput): Promise<AdminProduct> {
+  return apiRequest(`/admin/products/${encodeURIComponent(productId)}/colorways`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function updateColorway(id: string, patch: Partial<ColorwayInput>): Promise<AdminProduct> {
+  return apiRequest(`/admin/colorways/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+}
+
+export function addSku(
+  colorwayId: string,
+  input: { size: string; stock: number },
+): Promise<AdminProduct> {
+  return apiRequest(`/admin/colorways/${encodeURIComponent(colorwayId)}/skus`, {
+    method: 'POST',
+    body: input,
+  })
+}
