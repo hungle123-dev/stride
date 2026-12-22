@@ -8,11 +8,11 @@ export const postOrder: RequestHandler = async (req, res) => {
   const headers = parseInput(orderHeadersSchema, req.headers)
   const idempotencyKey = headers['idempotency-key']
   const input = parseInput(placeOrderSchema, req.body)
-  const order = await placeOrder({
+  const { order, replayed } = await placeOrder({
     userId: authOf(req).userId,
     idempotencyKey,
     input,
     now: new Date(),
   })
-  res.status(201).json(order)
+  res.status(replayed ? 200 : 201).json(order)
 }

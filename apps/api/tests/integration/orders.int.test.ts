@@ -228,21 +228,6 @@ describe('POST /api/v1/orders', () => {
     expect(malformed.status).toBe(400)
   })
 
-  it('FR-ORD-04: a key already used for another order is refused', async () => {
-    const me = await customer()
-    const a = await sku(5)
-    await makeCartItem(me.user.id, a.id, { quantity: 1 })
-    const body = { addressId: me.address.id, expectedTotal: 1_030_000 }
-    await me.order(body, 'same-key-123')
-    await makeCartItem(me.user.id, a.id, { quantity: 1 })
-
-    const res = await me.order(body, 'same-key-123')
-
-    expect(res.status).toBe(409)
-    expect(res.body.code).toBe('IDEMPOTENCY_KEY_REUSED')
-    expect(await stockOf(a.id)).toBe(4)
-  })
-
   it('FR-ORD-01: validates the body and needs a signed-in customer', async () => {
     const me = await customer()
 

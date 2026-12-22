@@ -112,7 +112,7 @@ apps/api/
 │   ├── repositories/            product.repository.ts, sku.repository.ts, order.repository.ts ... (truy vấn Prisma, SQL)
 │   ├── models/                  money.ts, order-status.ts, pricing.ts, order-code.ts, types.ts
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
-│   ├── middlewares/             authenticate.ts, require-role.ts, validate.ts, idempotency.ts, error-handler.ts, request-id.ts
+│   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts
 │   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
 │   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
 │   └── utils/                   app-error.ts, logger.ts, prisma.ts, validate.ts (Zod → 400)
@@ -147,16 +147,17 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     B->>R: POST /api/v1/orders<br/>Idempotency-Key: 7f3c…<br/>{ addressId, expectedTotal }
-    R->>R: authenticate → validate(body)
-    R->>C: req.user, req.body, key
-    C->>S: placeOrder(userId, input, key)
+    R->>C: authenticate
+    C->>C: Zod: header và body
+    C->>S: placeOrder(userId, key, input)
+    S->>DB: BEGIN; SELECT … FROM users FOR UPDATE
     S->>DB: Tìm đơn theo (userId, key)
     alt Đã có đơn với key này
         DB-->>S: order
+        S->>DB: COMMIT
         S-->>C: order (replay)
         C-->>B: 200 OK + đơn cũ
     else Chưa có
-        S->>DB: BEGIN
         S->>DB: Đọc giỏ, SKU, giá hiện tại
         S->>S: Tính tổng (models/pricing)<br/>so với expectedTotal
         loop Mỗi SKU, theo thứ tự id tăng dần
@@ -179,7 +180,7 @@ sequenceDiagram
 Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md):
 - **Trừ kho có điều kiện** (`WHERE stock >= q`): database tự đảm bảo không âm, không cần đọc rồi mới ghi.
 - **Khoá theo thứ tự id tăng dần** để hai đơn cùng chứa SKU A và B không chờ nhau mãi (deadlock, bài G0.15).
-- **Idempotency key có unique constraint** `(user_id, idempotency_key)` trên bảng `orders`. Nếu hai yêu cầu cùng key chạy song song, yêu cầu thứ hai vi phạm unique, rollback, rồi đọc lại đơn đã tạo.
+- **Khoá dòng user trước khi tra key**: các yêu cầu đặt hàng của cùng một khách chạy lần lượt, nên yêu cầu cùng key đến sau luôn thấy đơn yêu cầu trước đã ghi. Unique constraint `(user_id, idempotency_key)` trên `orders` là lớp chặn cuối: nếu vẫn vi phạm, service chạy lại transaction và lần sau rơi vào nhánh replay.
 
 ## 5. Vấn đề xuyên suốt
 

@@ -63,6 +63,18 @@ export async function findStocks(skuIds: string[], db: Db): Promise<Map<string, 
   return new Map(rows.map((row) => [row.id, row.stock]))
 }
 
+/** Đơn đã tạo bằng key này của khách (FR-ORD-04); key của khách khác không liên quan. */
+export async function findOrderByIdempotencyKey(
+  userId: string,
+  idempotencyKey: string,
+  db: Db,
+): Promise<{ id: string; requestHash: string } | null> {
+  return db.order.findUnique({
+    where: { userId_idempotencyKey: { userId, idempotencyKey } },
+    select: { id: true, requestHash: true },
+  })
+}
+
 /** Ghi đơn, các dòng (bản chụp) và dòng lịch sử đầu tiên `→ PENDING` (FR-ORD-11). */
 export async function insertOrder(order: NewOrder, db: Db): Promise<{ id: string }> {
   const { lines, ...fields } = order
