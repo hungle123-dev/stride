@@ -256,5 +256,11 @@ Prisma: dùng `updateMany` với điều kiện trong `where` rồi kiểm tra `
 `pnpm db:seed` tạo dữ liệu **cố định** (không ngẫu nhiên, để chạy lại cho ra cùng kết quả):
 - Cây danh mục: Giày (Lifestyle, Chạy bộ, Bóng đá, Bóng rổ, Tập luyện) · Quần áo (Áo, Quần short, Quần dài & legging, Áo khoác, Hoodie) · Phụ kiện (Balo & túi, Tất, Mũ).
 - 6 môn thể thao. Khoảng 50 sản phẩm, 150 phối màu, đủ size; có hàng sale, hàng hết size, hàng mới.
-- Tài khoản `admin@stride.local` và `customer@stride.local` (mật khẩu chỉ dùng ở máy dev, ghi trong `.env.example`).
-- Tuỳ chọn `SEED_SCALE=large` sinh 2.000 phối màu / 25.000 SKU để đo NFR-01.
+- Tài khoản `admin@stride.local` và `customer@stride.local` (mật khẩu chỉ dùng ở máy dev, ghi trong `.env.example`). **Thêm ở M2**, khi có bảng `users`.
+- Tuỳ chọn `SEED_SCALE=large` sinh 2.000 phối màu / khoảng 24.000 SKU để đo NFR-01.
+
+Cách giữ seed cố định (`apps/api/prisma/seed/`):
+- **id suy ra từ khoá** bằng UUID v5 (`colorway:SR2-001`, `sku:SR2-001:42`), nên chạy lại không sinh id mới. Dòng seed vì vậy không phải UUIDv7, nhưng dòng do ứng dụng tạo thì vẫn là UUIDv7.
+- **Số giả ngẫu nhiên có seed cố định** (mulberry32); mọi thời điểm tính từ mốc `SEED_ANCHOR` = 2026-12-22. Nhãn "Mới" vì vậy hết dần sau một tháng; test không được dựa vào seed (07-test-plan mục 3).
+- **Ghi bằng `INSERT … ON CONFLICT DO UPDATE`** theo lô: chạy lại thì ghi đè dòng seed về giá trị gốc, không xoá dữ liệu khác (đơn hàng sau này vẫn còn).
+- Seed không xoá dòng thừa. Muốn về đúng trạng thái seed: `docker compose down -v`, `pnpm infra:up`, `pnpm db:migrate`, `pnpm db:seed`.
