@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  allowedTransitions,
   canTransition,
   isFinal,
   ORDER_STATUSES,
@@ -41,5 +42,17 @@ describe('order state machine', () => {
 
   it('treats DELIVERED and CANCELLED as final', () => {
     expect(ORDER_STATUSES.filter(isFinal)).toEqual(['DELIVERED', 'CANCELLED'])
+  })
+})
+
+describe('allowedTransitions', () => {
+  it.each([
+    ['PENDING', 'ADMIN', ['CONFIRMED', 'CANCELLED']],
+    ['CONFIRMED', 'ADMIN', ['SHIPPING', 'CANCELLED']],
+    ['SHIPPING', 'ADMIN', ['DELIVERED']],
+    ['DELIVERED', 'ADMIN', []],
+    ['PENDING', 'CUSTOMER', ['CANCELLED']],
+  ] as const)('FR-ADM-05: %s for %s → %j', (from, actor, expected) => {
+    expect(allowedTransitions(from, actor)).toEqual(expected)
   })
 })

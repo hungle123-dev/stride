@@ -32,3 +32,8 @@ export function requiresReason(from: OrderStatus, to: OrderStatus): boolean {
 export function isFinal(status: OrderStatus): boolean {
   return Object.keys(TRANSITIONS[status]).length === 0
 }
+
+/** Trạng thái `actor` chuyển tới được từ `from`; web dựa vào đây để hiện nút, không chép bảng. */
+export function allowedTransitions(from: OrderStatus, actor: Actor): OrderStatus[] {
+  return ORDER_STATUSES.filter((to) => canTransition(from, to, actor))
+}
