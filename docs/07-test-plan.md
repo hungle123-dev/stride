@@ -84,6 +84,13 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 2. **Xử lý đơn:** nhân viên đăng nhập → thấy đơn mới → xác nhận → đang giao → đã giao.
 3. **Huỷ đơn:** khách huỷ đơn `PENDING` → trang chi tiết sản phẩm hiện lại size đó còn hàng.
 
+File: `purchase.spec.ts` (E2E-1), `process-order.spec.ts` (E2E-2), `cancel-order.spec.ts` (E2E-3) trong `e2e/tests/`. Hành trình 1 bấm cả phần đặt hàng; hành trình 2 và 3 dựng dữ liệu qua API (`e2e/support/api.ts`) rồi chỉ bấm phần mình kiểm tra:
+
+- Hành trình 2: khách đặt một đơn.
+- Hành trình 3: nhân viên đặt tồn một size về 1, rồi khách đặt đúng đôi đó. Size vì thế hết hàng, và chỉ lần huỷ đơn (trả kho, BR-09) mới làm nó có hàng lại.
+
+Mỗi hành trình tự dựng dữ liệu, nên chạy riêng được (`-g "E2E-3"`) và chạy lại được trên cùng database.
+
 ## 5. Ngưỡng chất lượng (chạy trên CI, chặn gộp PR)
 
 | Kiểm tra | Ngưỡng |

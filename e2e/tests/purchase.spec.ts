@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { CUSTOMER } from '../support/config.ts'
+import { logIn, sizeName, sizeRadio } from '../support/ui.ts'
 
 const SIZE = '42'
 
@@ -20,7 +21,7 @@ test('E2E-1 (FR-CAT-03, FR-CART-02, FR-ORD-01, FR-ORD-09): mua giày chạy nam 
 
   // Chưa đăng nhập: sang trang đăng nhập rồi quay lại đúng sản phẩm, phối màu
   await expect(page).toHaveURL(/\/dang-nhap/)
-  const productUrl = await logIn(page)
+  const productUrl = await logIn(page, CUSTOMER)
   expect(productUrl).toContain('/san-pham/')
   await chooseSize(page)
   await page.getByRole('button', { name: 'Thêm vào giỏ' }).click()
@@ -67,7 +68,7 @@ async function filterRunningShoes(page: Page): Promise<void> {
 async function pickColorwayWithSize(page: Page): Promise<void> {
   // Radio bị ẩn (sr-only); khách bấm vào ô ảnh, tức là label bọc radio
   const swatches = page.getByRole('group', { name: 'Phối màu' }).locator('label')
-  const size = sizeRadio(page)
+  const size = sizeRadio(page, SIZE)
   // count() không tự chờ: đợi trang chi tiết tải xong đã
   await swatches.first().waitFor()
   const count = await swatches.count()
@@ -86,29 +87,15 @@ async function pickColorwayWithSize(page: Page): Promise<void> {
   throw new Error(`Không phối màu nào còn size ${SIZE}`)
 }
 
-// Size hết hàng có tên "42 (hết hàng)"; regex nhận cả hai nhưng không nhận "42.5"
-const SIZE_NAME = new RegExp(`^${SIZE}( |$)`)
-
-function sizeRadio(page: Page) {
-  return page.getByRole('group', { name: 'Chọn size' }).getByRole('radio', { name: SIZE_NAME })
-}
-
 // Radio size cũng sr-only: bấm vào ô size (label) như khách
 async function chooseSize(page: Page): Promise<void> {
   const group = page.getByRole('group', { name: 'Chọn size' })
   await group
     .locator('label')
-    .filter({ has: page.getByRole('radio', { name: SIZE_NAME }) })
+    // `has` phải là locator tương đối, tính từ trong label
+    .filter({ has: page.getByRole('radio', { name: sizeName(SIZE) }) })
     .click()
-  await expect(sizeRadio(page)).toBeChecked()
-}
-
-async function logIn(page: Page): Promise<string> {
-  await page.getByLabel('Email').fill(CUSTOMER.email)
-  await page.getByLabel('Mật khẩu').fill(CUSTOMER.password)
-  await page.getByRole('button', { name: 'Đăng nhập' }).click()
-  await expect(page).not.toHaveURL(/\/dang-nhap/)
-  return page.url()
+  await expect(sizeRadio(page, SIZE)).toBeChecked()
 }
 
 // Lần đầu tài khoản seed chưa có địa chỉ nên form thêm nhanh mở sẵn; chạy lại thì phải bấm mở.
