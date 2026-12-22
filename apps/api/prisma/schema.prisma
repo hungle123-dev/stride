@@ -1,4 +1,8 @@
 // Model dữ liệu: xem docs/04-database.md. Khi hai bên lệch nhau thì file này đúng.
+//
+// Quy ước: khoá chính uuid v7 (sinh ở Prisma Client, sắp xếp được theo thời gian);
+// bảng và cột snake_case, map sang camelCase; mọi bảng có created_at, updated_at.
+// Ràng buộc Prisma không biểu diễn được (CHECK, partial index) nằm trong file migration SQL.
 
 generator client {
   provider     = "prisma-client"
@@ -8,4 +12,156 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Gender {
+  MEN
+  WOMEN
+  KIDS
+  UNISEX
+
+  @@map("gender")
+}
+
+enum ColorFamily {
+  BLACK
+  WHITE
+  GREY
+  RED
+  BLUE
+  GREEN
+  YELLOW
+  ORANGE
+  PINK
+  PURPLE
+  BROWN
+  MULTI
+
+  @@map("color_family")
+}
+
+/// Cây danh mục, tối đa 3 tầng (Giày › Chạy bộ). Sản phẩm chỉ gắn vào nút lá.
+model Category {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  parentId  String?    @map("parent_id") @db.Uuid
+  name      String
+  slug      String     @unique
+  position  Int        @default(0)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
+  products  Product[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Sport {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  name      String
+  slug      String         @unique
+  position  Int            @default(0)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  products  ProductSport[]
+
+  @@map("sports")
+}
+
+model ProductSport {
+  productId String  @map("product_id") @db.Uuid
+  sportId   String  @map("sport_id") @db.Uuid
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sport     Sport   @relation(fields: [sportId], references: [id], onDelete: Cascade)
+
+  @@id([productId, sportId])
+  @@index([sportId])
+  @@map("product_sports")
+}
+
+/// Một mẫu hàng, ví dụ "Stride Pace Runner 2". Không có giá, không có tồn kho (ADR-0003).
+model Product {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  categoryId  String         @map("category_id") @db.Uuid
+  name        String
+  slug        String         @unique
+  description String?
+  gender      Gender
+  /// Thuộc tính theo loại, ví dụ {"shoeHeight":"LOW"}. Chỉ để hiển thị và lọc phụ.
+  attributes  Json           @default("{}")
+  isActive    Boolean        @default(true) @map("is_active")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  sports      ProductSport[]
+  colorways   Colorway[]
+
+  // Index (category_id, gender) WHERE is_active: partial index, xem migration
+  @@map("products")
+}
+
+/// Một phối màu: đơn vị hiển thị trên trang danh sách; có giá và ảnh riêng.
+model Colorway {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  productId    String         @map("product_id") @db.Uuid
+  styleCode    String         @unique @map("style_code")
+  name         String
+  colors       ColorFamily[]
+  /// VND, số nguyên (ADR-0004). CHECK price > 0.
+  price        Int
+  /// CHECK sale_price IS NULL OR 0 < sale_price < price (BR-02).
+  salePrice    Int?           @map("sale_price")
+  releasedAt   DateTime       @map("released_at") @db.Timestamptz
+  /// Sắp xếp "nổi bật"; NULL xếp cuối.
+  featuredRank Int?           @map("featured_rank")
+  isActive     Boolean        @default(true) @map("is_active")
+  position     Int            @default(0)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  product      Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  images       ProductImage[]
+  skus         Sku[]
+
+  @@index([productId])
+  @@index([isActive, releasedAt(sort: Desc)])
+  @@index([colors], type: Gin)
+  @@map("colorways")
+}
+
+model ProductImage {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  colorwayId String   @map("colorway_id") @db.Uuid
+  url        String
+  /// Bắt buộc để đạt WCAG.
+  alt        String
+  position   Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Cascade)
+
+  @@index([colorwayId, position])
+  @@map("product_images")
+}
+
+/// Một phối màu ở một size: đơn vị có tồn kho và đơn vị được mua.
+model Sku {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  colorwayId String   @map("colorway_id") @db.Uuid
+  /// "42", "42.5", "M", "ONE_SIZE"
+  size       String
+  /// Để sắp xếp: "S" < "M" < "L"; "40" < "40.5".
+  sizeOrder  Int      @map("size_order")
+  /// CHECK stock >= 0: BR-03 được database bảo vệ, không chỉ code.
+  stock      Int      @default(0)
+  /// Tăng mỗi lần stock đổi (ADR-0005).
+  version    Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
+
+  // Unique (colorway_id, size) cũng phục vụ truy vấn theo colorway_id, nên không thêm index riêng.
+  // Index (size, colorway_id) WHERE stock > 0: partial index, xem migration
+  @@unique([colorwayId, size])
+  @@map("skus")
 }
