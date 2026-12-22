@@ -4,6 +4,10 @@
 |---|---|
 | Đã duyệt | 2026-12-22 |
 
+**Mốc hiện tại:** M0
+
+Đổi dòng trên khi bắt đầu mốc mới. `pnpm trace` dựa vào nó để biết yêu cầu nào đã tới hạn phải có test.
+
 ## 1. Các mốc
 
 Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, kèm điều kiện hoàn thành kiểm tra được.

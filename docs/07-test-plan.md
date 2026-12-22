@@ -123,7 +123,11 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | NFR-03 | TC-ORD-06 | Chưa viết |
 | NFR-05 | TC-SEC-05 | Chưa viết |
 
-Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong tên test nào.
+Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Chạy trên CI, và **chặn PR** khi thiếu test cho yêu cầu tới hạn:
+- **FR:** tới hạn ở mốc của nhóm (CAT M1, AUTH M2, CART và ORD M3, ADM M4), nếu thuộc ít nhất một user story P0.
+- **NFR:** tới hạn ở mốc đầu tiên trong cột "Mốc" của SRS, nhưng chỉ khi cột "Cách đo" có chữ "test". NFR đo bằng k6, Lighthouse, coverage hay review được liệt kê riêng, không chặn.
+- **BR:** chỉ liệt kê, không chặn, vì SRS không gắn mốc cho luật nghiệp vụ.
+- **Mốc hiện tại** đọc từ dòng đầu của [09. Lộ trình](09-roadmap.md); đổi dòng đó khi bắt đầu mốc mới.
 
 ## 7. Definition of Done (cho mỗi story)
 
