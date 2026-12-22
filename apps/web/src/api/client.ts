@@ -160,10 +160,13 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
   signal?: AbortSignal | undefined
+  /** Header riêng của endpoint, ví dụ `Idempotency-Key` khi đặt hàng. */
+  headers?: Record<string, string>
 }
 
-function send(path: string, { method = 'GET', body, signal }: RequestOptions): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+function send(path: string, options: RequestOptions): Promise<Response> {
+  const { method = 'GET', body, signal } = options
+  const headers: Record<string, string> = { ...options.headers, Accept: 'application/json' }
   if (accessToken !== null) headers['Authorization'] = `Bearer ${accessToken}`
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   return fetch(`/api/v1${path}`, {

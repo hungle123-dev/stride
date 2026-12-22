@@ -2,9 +2,11 @@ import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from './components/site-layout.tsx'
 import { AddressBookPage } from './pages/address-book-page.tsx'
 import { CartPage } from './pages/cart-page.tsx'
+import { CheckoutPage } from './pages/checkout-page.tsx'
 import { HomePage } from './pages/home-page.tsx'
 import { LoginPage } from './pages/login-page.tsx'
 import { NotFoundPage } from './pages/not-found-page.tsx'
+import { OrderPlacedPage } from './pages/order-placed-page.tsx'
 import { ProductDetailPage } from './pages/product-detail-page.tsx'
 import { ProductListPage } from './pages/product-list-page.tsx'
 import { RegisterPage } from './pages/register-page.tsx'
@@ -20,6 +22,8 @@ export const routes = [
       { path: '/dang-ky', element: <RegisterPage /> },
       { path: '/tai-khoan/dia-chi', element: <AddressBookPage /> },
       { path: '/gio-hang', element: <CartPage /> },
+      { path: '/thanh-toan', element: <CheckoutPage /> },
+      { path: '/dat-hang-thanh-cong/:code', element: <OrderPlacedPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
