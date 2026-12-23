@@ -219,3 +219,15 @@ export async function findActiveProductBySlug(
   if (product === null) return null
   return { ...product, sports: product.sports.map(({ sport }) => sport) }
 }
+
+/**
+ * Id của sản phẩm khách đang thấy được theo slug: sản phẩm đang bán và còn ít nhất một phối màu
+ * đang bán, cùng điều kiện với trang chi tiết (BR-13).
+ */
+export async function findVisibleProductId(slug: string, db: Db = prisma): Promise<string | null> {
+  const product = await db.product.findFirst({
+    where: { slug, isActive: true, colorways: { some: { isActive: true } } },
+    select: { id: true },
+  })
+  return product?.id ?? null
+}

@@ -4,6 +4,7 @@ import { adminRouter } from './admin.routes.ts'
 import { authRouter } from './auth.routes.ts'
 import { cartRouter } from './cart.routes.ts'
 import { catalogRouter } from './catalog.routes.ts'
+import { favoriteRouter } from './favorite.routes.ts'
 import { meRouter } from './me.routes.ts'
 import { orderRouter } from './order.routes.ts'
 import { paymentRouter } from './payment.routes.ts'
@@ -18,6 +19,7 @@ apiRouter.use(catalogRouter)
 apiRouter.use(meRouter)
 apiRouter.use(addressRouter)
 apiRouter.use(cartRouter)
+apiRouter.use(favoriteRouter)
 apiRouter.use(orderRouter)
 apiRouter.use(paymentRouter)
 apiRouter.use(productRouter)
