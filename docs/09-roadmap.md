@@ -329,6 +329,16 @@ Tổng 30 điểm. Thứ tự: INF-24 → INF-25 → INF-26 (cần VPS) → INF-
 
 Hiệu năng đo trên VPS, yêu thích, đánh giá. Bảng dưới là thứ tự dự kiến; sau khi deploy xong có thể đổi theo số đo trên VPS. Luật chi tiết: SRS BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-01, NFR-07, NFR-14, NFR-15.
 
+**Bắt đầu khi nào.** M7 bắt đầu khi INF-31 đã gộp (#234), không đợi PAY-06 và INF-30: hai story đó chỉ chờ chủ dự án đăng ký VNPay sandbox và tạo bucket R2, làm xen vào lúc có. M6 vẫn chỉ đóng khi PAY-06 xong.
+
+**Máy đo là máy đang chạy bản demo** (Azure B2als v2: 2 vCPU, 4 GB RAM, CPU loại burstable). Ba điều phải tính trước khi đo:
+
+- *CPU burstable.* Máy chạy cao hơn mức nền thì tiêu credit; hết credit thì CPU bị hạ về mức nền. Một lần đẩy tải dài có thể gãy vì hết credit chứ không vì code. Mỗi lần đo ghi số credit còn lại (Azure Portal, metric "CPU Credits Remaining") trước và sau, và đo hai mức: lúc còn credit và lúc chỉ còn mức nền. Mức nền mới là sức chịu thật của máy.
+- *RAM.* Các container của bản demo đã giới hạn khoảng 3 GB, nên không chạy song song được thêm một bộ PostgreSQL và API để đo. Đo thì tạm dừng bản demo (khung bảo trì, Nginx trả trang "đang bảo trì"), chạy bộ `perf` trên database riêng với seed lớn, xong thì bật lại. Dữ liệu thật không bị đụng.
+- *Cloudflare.* Nginx chỉ nhận kết nối từ IP của Cloudflare. Đẩy tải qua Cloudflare đo đúng đường khách đi, nhưng có thể bị Cloudflare coi là tấn công và chặn hoặc bắt thử thách. Đo thẳng vào VPS thì cần mở tạm cho IP của máy chạy k6.
+
+Mức tham chiếu là SLO đã đặt ở INF-28 ([08](08-operations.md#slo-sơ-bộ)): 99% `GET /products` dưới 500 ms. NFR-01 (p95 300 ms ở 20 người dùng) là mục tiêu của mốc.
+
 **Cách làm phần hiệu năng.** Mục tiêu là tìm giới hạn của hệ thống hiện tại rồi thêm thành phần để vượt qua giới hạn đó, không phải thêm thành phần vì nó phổ biến. Mỗi story PERF là một thí nghiệm có năm bước:
 
 1. Tăng tải bằng k6 tới khi hỏng: p95 vượt 300 ms, hoặc lỗi trên 1%.
@@ -341,7 +351,7 @@ Thứ tự trong bảng là dự đoán. Đo xong mà chỗ nghẽn khác thì l
 
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
-| PERF-01 | Môi trường đo và mốc gốc | 3 | Profile `perf` trên VPS: PostgreSQL và API riêng, không đụng dữ liệu thật, seed lớn nâng lên đủ NFR-01 (2.000 phối màu, ≥ 25.000 SKU; hiện là 23.709); k6 chạy từ ngoài VPS, đủ băng thông; tăng dần người dùng ảo tới khi hỏng, ghi điểm gãy (số người dùng, request/s); `pg_stat_statements` bật; mốc gốc NFR-01 ở 20 người dùng và điểm gãy ghi vào 11 |
+| PERF-01 | Môi trường đo và mốc gốc | 5 | Bộ `perf` trên VPS: PostgreSQL và API riêng, chạy trong khung bảo trì (bản demo tạm dừng, Nginx trả trang bảo trì), không đụng dữ liệu thật; seed lớn đủ NFR-01 (2.000 phối màu, ≥ 25.000 SKU; hiện là 23.709); k6 chạy từ ngoài VPS, đủ băng thông; tăng dần người dùng ảo tới khi hỏng, ghi điểm gãy (số người dùng, request/s) ở hai mức CPU: còn credit và chỉ còn mức nền; credit CPU ghi trước và sau mỗi lần đo; `pg_stat_statements` bật; runbook "Khung bảo trì để đo tải" trong 08; mốc gốc NFR-01 ở 20 người dùng và điểm gãy ghi vào 11 |
 | FAV-01 | API yêu thích | 3 | `PUT`, `DELETE /me/favorites/{productId}` idempotent; `GET /me/favorites` mới thêm trước, phân trang, dòng như thẻ sản phẩm; sản phẩm thứ 101 → 422 `FAVORITES_FULL`; sản phẩm ngừng bán không hiện nhưng không bị xoá (BR-22, FR-FAV-01, 02) |
 | WEB-24 | Yêu thích trên web | 3 | Nút tim trên thẻ sản phẩm và trang chi tiết, có tên cho trình đọc màn hình và trạng thái `aria-pressed`; chưa đăng nhập thì sang đăng nhập rồi quay lại; trang "Yêu thích" trong tài khoản (FR-FAV-03) |
 | REV-01 | API đánh giá | 5 | `PUT /products/{slug}/reviews/me` viết hoặc sửa (BR-20), `DELETE` để xoá; chưa có đơn `DELIVERED` chứa sản phẩm → 403 `REVIEW_NOT_ALLOWED` (BR-19); `GET /products/{slug}/reviews` phân trang, mới nhất trước; điểm và số đánh giá giữ sẵn trên `products`, cập nhật trong cùng transaction với đánh giá; hai đánh giá cùng lúc không làm lệch điểm; tên rút gọn, không có email (FR-REV-01 → 04) |
@@ -356,9 +366,10 @@ Thứ tự trong bảng là dự đoán. Đo xong mà chỗ nghẽn khác thì l
 | INF-21 | *(P1)* Xoay vòng `JWT_SECRET` | 2 | Hai khoá chạy song song, mỗi token ghi `kid`; token ký bằng khoá cũ vẫn dùng được tới khi hết hạn; runbook đổi khoá trong 08 ([06. Bảo mật](06-security.md) mục 6) |
 | INF-22 | *(P1)* Thay `prom-client` | 1 | Đánh giá `@prometheus-io/client`; dùng được thì thay, test NFR-13 vẫn xanh; chưa dùng được thì ghi lý do và mốc xem lại vào 08 |
 | INF-23 | *(P1)* Nâng điểm mutation | 2 | Unit test cho các file điểm thấp (`payment.ts`, `product-card.ts`, `order-detail.ts`, `page.ts`, `user.ts`); điểm chung ≥ 80% |
+| INF-32 | *(P1)* Cảnh báo khi SLO tụt hay deploy hỏng | 2 | Grafana gửi email qua Resend khi tỉ lệ SLO trong 1 giờ dưới 99%, khi API hay worker không trả `/metrics` quá 5 phút, khi `queue_jobs{state="failed"}` tăng; job `deploy` đỏ thì GitHub đã gửi email sẵn, chỉ cần ghi lại trong 08; mỗi cảnh báo trỏ tới runbook tương ứng; thử bằng cách tạm dừng worker trên VPS |
 | PAY-07 | *(P1)* Chuyển khoản VietQR qua SePay | 5 | Phương thức thanh toán thứ hai cạnh VNPay, ADR riêng; trang đơn hiện mã QR, số tiền, nội dung chuyển khoản; webhook của SePay chống trùng theo `id`; sai số tiền hoặc sai nội dung thì vào danh sách cần xử lý tay; luồng VNPay không đổi |
 
-Tổng 52 điểm (42 điểm P0). Thứ tự:
+Tổng 56 điểm (44 điểm P0). Thứ tự:
 
 1. PERF-01: đo mốc gốc khi chưa có tính năng mới.
 2. FAV-01, WEB-24, REV-01, REV-02, WEB-25: thẻ sản phẩm có thêm điểm đánh giá, nên truy vấn danh sách đổi trước khi tối ưu.
@@ -374,6 +385,13 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 - Yêu thích theo **sản phẩm**, không theo phối màu, và phải đăng nhập; không làm danh sách yêu thích tạm như giỏ tạm.
 - Điểm đánh giá giữ sẵn trên `products` (`rating_count`, `rating_sum`), không tính bằng `AVG` mỗi lần mở trang danh sách.
 - Mã lỗi mới: `FAVORITES_FULL` (422, FAV-01), `REVIEW_NOT_ALLOWED` (403, REV-01), thêm vào [05. API](05-api.md) mục 3 trong PR của story đó.
+
+**Đã chốt cách đo (2026-12-24, chủ dự án giao cho đề xuất):**
+
+- k6 chạy trên **một máy ảo Azure tạm cùng vùng Southeast Asia** với VPS: máy tạo tải ở gần thì số đo là của máy chủ, không phải của đường mạng. Chỉ bật lúc đo rồi xoá. Chủ dự án tạo máy, không gửi IP qua chat, issue.
+- Đo **thẳng vào VPS**, không qua Cloudflare: lúc đo mở cổng 443 cho đúng IP của máy k6 (tường lửa Azure và Nginx), xong thì đóng. Đường qua Cloudflare đã có E2E chỉ đọc của INF-31 kiểm.
+- **Khung bảo trì buổi tối**, báo trước một ngày trong issue của story; bản demo trả trang "đang bảo trì" trong lúc đo.
+- Mốc gốc đo trên image theo SHA của commit trước FAV-01, nên làm tính năng trước khi có máy đo không làm mất mốc gốc.
 
 **Cần chốt trong M7:**
 
