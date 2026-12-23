@@ -1,6 +1,6 @@
 # ADR-0012: Cổng thanh toán giả lập, URL ký HMAC và webhook ký HMAC
 
-- **Trạng thái:** Chấp nhận
+- **Trạng thái:** Thay thế bởi [ADR-0013](0013-vnpay-sandbox.md) trước khi viết code cổng
 - **Ngày:** 2026-12-23
 - **Story:** PAY-01 (URL thanh toán), PAY-02 (cổng), PAY-03 (webhook)
 

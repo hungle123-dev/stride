@@ -22,7 +22,7 @@ Thứ tự M5 → M8 đổi ngày 2026-12-23: chủ dự án muốn làm xong t�
 | **M3** ⭐ | Giỏ hàng và đặt hàng | **NFR-02, NFR-03 đạt** (TC-ORD-04 → 06); TC-ORD-* đạt | G4.06, G4.07, G4.12, G0.15 |
 | **M4** | Quản trị và trạng thái đơn | Hai luồng E2E đầu chạy được; TC-ST-* đạt. **→ Bản 1 hoàn chỉnh** | G3.05 (State), G8.03 |
 | M4.5 | Trang chủ kiểu cửa hàng thể thao: banner, băng chuyền sản phẩm, ô danh mục; không dùng thư viện hiệu ứng | LCP ≤ 2,5 s ở trang chủ, danh sách, chi tiết, đo bằng job `perf` (NFR-07); chunk JS đầu ≤ 131 kB gzip; NFR-11 đạt | |
-| M5 | Thanh toán giả lập, email qua hàng đợi, metrics | Webhook gửi trùng hoặc trễ không làm sai trạng thái thanh toán (NFR-12); hành trình E2E thanh toán online đạt | G4.11, G4.12, G7.02 → G7.04 |
+| M5 | Thanh toán online qua VNPay (sandbox), email qua hàng đợi, metrics | IPN gửi trùng hoặc trễ không làm sai trạng thái thanh toán (NFR-12); hành trình E2E thanh toán online đạt | G4.11, G4.12, G7.02 → G7.04 |
 | M6 | Hiệu năng, yêu thích, đánh giá | NFR-01 đạt với seed lớn (Docker Compose trên máy) | G4.10, G5.04 |
 | M7 | Đợt ra mắt giới hạn (drop) | 1.000 người tranh 100 đôi: đúng 100 đơn, không lỗi 5xx | G9.04, G9.05 |
 | M8 | Docker, CI/CD, deploy một lần lên VPS | Gộp vào `main` thì tự deploy lên VPS; E2E chạy trên bản đã deploy | G6.01 → G6.04 |
@@ -228,7 +228,7 @@ Tổng 19 điểm, đều P0. Thứ tự: INF-13 trước để có số đo n�
 
 ## 9. Backlog M5
 
-Thanh toán giả lập, email qua hàng đợi, metrics. Chưa deploy: mọi thứ chạy trên máy và trên CI (deploy ở M8). Luật chi tiết: SRS BR-14 → 18, mục 3.2 (máy trạng thái thanh toán), FR-PAY-01 → 07, FR-NTF-01 → 04, NFR-12, NFR-13, FR-CART-06. Hai ADR mới viết trong story đầu tiên dùng tới: ADR-0011 (outbox và hàng đợi), ADR-0012 (cổng giả lập và webhook).
+Thanh toán online qua VNPay sandbox, email qua hàng đợi, metrics. Chưa deploy: mọi thứ chạy trên máy và trên CI (deploy ở M8). Luật chi tiết: SRS BR-14 → 18, mục 3.2 (máy trạng thái thanh toán), FR-PAY-01 → 07, FR-NTF-01 → 04, NFR-12, NFR-13, FR-CART-06. Hai ADR mới viết trong story đầu tiên dùng tới: ADR-0011 (outbox và hàng đợi), ADR-0013 (VNPay sandbox, thay ADR-0012 cổng giả lập).
 
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
@@ -236,16 +236,16 @@ Thanh toán giả lập, email qua hàng đợi, metrics. Chưa deploy: mọi th
 | NTF-01 | Bảng outbox; ghi sự kiện trong cùng transaction | 3 | Đặt hàng, chuyển trạng thái, huỷ (của khách, của nhân viên, của hệ thống) đều ghi đúng một sự kiện trong cùng transaction; transaction rollback thì không có sự kiện; relay chuyển sự kiện sang hàng đợi rồi đánh dấu đã chuyển, chạy lại không chuyển trùng (FR-NTF-01) |
 | NTF-02 | Worker gửi email | 5 | Mẫu email tiếng Việt (text và HTML) cho 5 sự kiện của đơn trong FR-NTF-02 (email thanh toán thành công làm ở PAY-03, cùng sự kiện thanh toán), dữ liệu khách nhập được escape trong HTML; `jobId` là id của sự kiện nên chạy lại không gửi trùng; lỗi SMTP thì thử lại với thời gian chờ tăng dần, sau 5 lần vào hàng lỗi và log `error`; tắt Redis hoặc Mailpit thì đặt hàng vẫn thành công (FR-NTF-02 → 04) |
 | PAY-01 | `paymentMethod = ONLINE`: bảng `payments`, giao dịch `PENDING`, `paymentUrl` | 5 | `POST /orders` với `ONLINE` tạo đơn và giao dịch trong cùng transaction, trả `paymentUrl`; số tiền bằng `total`; nhân viên xác nhận đơn `ONLINE` chưa trả → 409 `ORDER_NOT_PAID` (BR-18); `allowedTransitions` không có `CONFIRMED` khi chưa trả (FR-PAY-01) |
-| PAY-02 | Cổng giả lập `apps/mock-gateway`; ADR-0012 | 3 | Trang chọn kết quả (thành công, thất bại) rồi chuyển khách về `returnUrl`; gửi webhook ký HMAC-SHA256 kèm thời điểm ký; API tra cứu giao dịch cho đối soát; chế độ test: gửi trùng, gửi trễ, gửi sai thứ tự, ký sai |
-| PAY-03 | `POST /payments/webhooks/mock` | 5 | TC-PAY-*: sai chữ ký hoặc lệch quá 5 phút → 401 `INVALID_SIGNATURE`; trùng `eventId` xử lý một lần; chuyển theo mục 3.2, bỏ qua chuyển ✗; số tiền lệch → không ghi nhận (BR-16); tiền về sau khi huỷ → `PAID`, đơn vẫn `CANCELLED` (BR-17); ghi sự kiện thanh toán vào outbox và gửi email thanh toán thành công (FR-NTF-02); **NFR-12 đạt 20/20 lần trên CI** (FR-PAY-02 → 04) |
-| PAY-04 | Huỷ đơn quá hạn và đối soát | 5 | Job mỗi phút huỷ đơn `ONLINE` chưa trả quá 15 phút, trả kho, ghi lịch sử "Quá hạn thanh toán", giao dịch `PENDING` thành `EXPIRED`; hai worker chạy cùng lúc không huỷ trùng; giao dịch `PENDING` quá 5 phút thì tra cứu ở cổng; thời gian truyền vào qua `now` (FR-PAY-06, 07; BR-14) |
+| PAY-02 | `paymentUrl` theo VNPay sandbox; ADR-0013 | 3 | `paymentUrl` theo VNPay 2.1.0: `vnp_Amount` = `total` × 100, `vnp_TxnRef` là mã giao dịch, `vnp_CreateDate` và `vnp_ExpireDate` giờ Việt Nam (BR-14), `vnp_IpAddr` của khách, ký HMAC-SHA512; cấu hình `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_PAYMENT_URL`, `VNPAY_API_URL`; runbook chạy thử sandbox trong 08 (đăng ký, tunnel cho IPN, thẻ test) |
+| PAY-03 | `GET /payments/vnpay/ipn` | 5 | TC-PAY-*: sai `vnp_SecureHash` → `RspCode 97`, không đổi gì; không có giao dịch → `01`; IPN trùng xử lý một lần, các lần sau `02`; chuyển theo mục 3.2, bỏ qua chuyển ✗; số tiền lệch → `04`, không ghi nhận (BR-16); tiền về sau khi huỷ → `PAID`, đơn vẫn `CANCELLED` (BR-17); ghi sự kiện thanh toán vào outbox và gửi email thanh toán thành công (FR-NTF-02); **NFR-12 đạt 20/20 lần trên CI** (FR-PAY-02 → 04) |
+| PAY-04 | Huỷ đơn quá hạn và đối soát | 5 | Job mỗi phút huỷ đơn `ONLINE` chưa trả quá 15 phút, trả kho, ghi lịch sử "Quá hạn thanh toán", giao dịch `PENDING` thành `EXPIRED`; hai worker chạy cùng lúc không huỷ trùng; giao dịch `PENDING` quá 5 phút thì tra cứu bằng `querydr` của VNPay và áp dụng như IPN; thời gian truyền vào qua `now` (FR-PAY-06, 07; BR-14) |
 | PAY-05 | `POST /orders/{code}/payments`: thanh toán lại | 2 | Đơn còn hạn, chưa trả → giao dịch cũ `EXPIRED`, giao dịch mới `PENDING`, trả `paymentUrl` mới; đơn đã trả, đã huỷ, COD → 409 `PAYMENT_NOT_ALLOWED`; đơn của người khác → 404 (FR-PAY-05) |
-| WEB-22 | Thanh toán online trên web | 5 | Trang thanh toán chọn COD hoặc online; online thì chuyển sang cổng; trang quay về hỏi lại trạng thái đơn (tối đa 60 giây) chứ không tin tham số trên URL (BR-15); lỗi hoặc hết thời gian chờ thì có nút thanh toán lại; đơn của tôi hiện trạng thái thanh toán và thời hạn còn lại |
+| WEB-22 | Thanh toán online trên web | 5 | Trang thanh toán chọn COD hoặc online; online thì chuyển sang VNPay; trang quay về hỏi lại trạng thái đơn (tối đa 60 giây) chứ không tin các tham số `vnp_*` trên URL (BR-15); lỗi hoặc hết thời gian chờ thì có nút thanh toán lại; đơn của tôi hiện trạng thái thanh toán và thời hạn còn lại |
 | WEB-23 | Thanh toán trong trang quản trị | 2 | Danh sách và chi tiết đơn có phương thức, trạng thái thanh toán; bộ lọc "Cần hoàn tiền" (đơn `CANCELLED` đã trả, BR-17); nút xác nhận không hiện khi đơn online chưa trả |
 | INF-16 | Metrics: `/metrics`, Prometheus, Grafana | 3 | NFR-13 đạt; metrics nằm ở cổng riêng (`METRICS_PORT`), không đi qua cổng của API; Docker Compose profile `obs` chạy Prometheus và Grafana với dashboard có sẵn trong repo; nhãn route là mẫu (`/orders/:code`) chứ không phải URL thật, để số chuỗi metrics không tăng vô hạn |
 | INF-17 | Runbook | 1 | Ba runbook trong 08: "Database đầy kết nối", "Phát hiện tồn kho âm", "Hàng đợi email bị nghẽn"; mỗi cái ghi dấu hiệu (metrics, log), cách kiểm tra, cách xử lý |
 | INF-18 | gitleaks trên CI | 1 | Chạy trên mỗi PR; lần đầu quét cả lịch sử repo, ghi kết quả vào PR (NFR-10) |
-| INF-19 | E2E hành trình 4: thanh toán online | 3 | Môi trường E2E dựng thêm Redis, Mailpit, cổng giả lập; khách đặt đơn online → thanh toán ở cổng → quay về thấy "Đã thanh toán" → Mailpit có email đặt hàng và email thanh toán; **điều kiện đóng mốc** |
+| INF-19 | E2E hành trình 4: thanh toán online | 3 | Môi trường E2E dựng thêm Redis, Mailpit; khách đặt đơn online → `paymentUrl` trỏ tới VNPay, đủ tham số và chữ ký → test gửi IPN ký bằng khoá test thay VNPay → quay về thấy "Đã thanh toán" → Mailpit có email đặt hàng và email thanh toán; CI không gọi sandbox thật; **điều kiện đóng mốc** |
 | INF-20 | *(P1)* Mutation testing (Stryker) trên `models/` | 2 | Chạy hằng tuần, không chặn PR; điểm ≥ 70% ([07. Test plan](07-test-plan.md) mục 5); ghi điểm đầu tiên vào PR |
 | CART-03 | *(P1, từ M3)* `POST /cart/merge` | 3 | Như ở backlog M3 (Q5 đã chốt: làm) |
 | WEB-12 | *(P1, từ M3)* Giỏ tạm khi chưa đăng nhập | 3 | Như ở backlog M3 |
@@ -275,8 +275,8 @@ Tổng 54 điểm (46 điểm P0), chưa tính 30 điểm REF. Thứ tự: INF-1
 **Cần chốt trong M5:**
 
 - Hàng đợi (ADR-0011). Đề xuất: **outbox trong PostgreSQL + BullMQ trên Redis**, như đã tính ở [03. Kiến trúc](03-architecture.md) mục 6. Lý do: Redis còn dùng cho cache ở M6 và hàng đợi vào cửa ở M7. Phương án khác là pg-boss (hàng đợi ngay trong PostgreSQL, không cần outbox riêng), ít hạ tầng hơn nhưng phải đổi lại khi M7 cần Redis.
-- Cổng giả lập (ADR-0012). Đề xuất: app riêng trong monorepo, gọi API qua HTTP như một cổng thật, để thấy đủ chuyển hướng, webhook và chữ ký; không dùng tên hay giao diện của cổng thật nào.
-- Mã lỗi mới: `INVALID_SIGNATURE` (401), `ORDER_NOT_PAID` (409), `PAYMENT_NOT_ALLOWED` (409). Thêm vào [05. API](05-api.md) mục 3 trong PAY-01, PAY-03, PAY-05.
+- Cổng thanh toán: **VNPay sandbox** ([ADR-0013](adr/0013-vnpay-sandbox.md)). Chủ dự án chọn ngày 2026-12-23, sau khi so với PayOS và với cổng tự viết (ADR-0012, bị thay thế trước khi viết code cổng). Chủ dự án tự đăng ký sandbox và giữ khoá trong `.env`.
+- Mã lỗi mới: `ORDER_NOT_PAID` (409, PAY-01), `PAYMENT_NOT_ALLOWED` (409, PAY-05), thêm vào [05. API](05-api.md) mục 3. IPN không dùng mã lỗi của API mà trả `RspCode` của VNPay (ADR-0013).
 - Email chỉ gửi tới Mailpit (hộp thư giả) cho tới M8; gửi thật thì chọn nhà cung cấp SMTP lúc deploy.
 - Job `perf` vào ruleset: tiếp tục đếm. Xanh 4 lần liên tiếp tính tới cuối M4.5 (#144 → #149); đủ 10 lần và trung vị LCP lệch nhau dưới 0,3 s thì thêm vào ruleset.
 
