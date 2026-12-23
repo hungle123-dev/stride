@@ -1,5 +1,6 @@
 import { toMoney, type Money } from './money.ts'
 import type { OrderStatus } from './order-status.ts'
+import type { PaymentMethod, PaymentStatus } from './payment.ts'
 
 /** Địa chỉ giao chụp vào đơn lúc đặt (BR-11). */
 export interface ShippingAddress {
@@ -14,8 +15,8 @@ export interface ShippingAddress {
 export interface OrderDetail {
   code: string
   status: OrderStatus
-  paymentMethod: 'COD'
-  paymentStatus: 'UNPAID' | 'PAID'
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
   subtotal: Money
   shippingFee: Money
   total: Money

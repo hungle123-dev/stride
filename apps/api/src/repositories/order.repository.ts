@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import type { PageWindow } from '../models/page.ts'
+import type { PaymentMethod } from '../models/payment.ts'
 import { prisma } from '../utils/prisma.ts'
 import { rethrowUniqueViolation, type Db } from './transaction.repository.ts'
 
@@ -19,6 +20,7 @@ export interface NewOrderLine {
 export interface NewOrder {
   code: string
   userId: string
+  paymentMethod: PaymentMethod
   subtotal: number
   shippingFee: number
   total: number

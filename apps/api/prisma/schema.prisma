@@ -286,6 +286,7 @@ enum OrderStatus {
 
 enum PaymentMethod {
   COD
+  ONLINE
 
   @@map("payment_method")
 }
@@ -332,6 +333,7 @@ model Order {
   items             OrderItem[]
   history           OrderStatusHistory[]
   outboxEvents      OutboxEvent[]
+  payments          Payment[]
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt(sort: Desc)])
@@ -402,4 +404,31 @@ model OutboxEvent {
 
   @@index([orderId])
   @@map("outbox_events")
+}
+
+/// SRS mục 3.2. PENDING → SUCCEEDED, FAILED hoặc EXPIRED; EXPIRED → SUCCEEDED khi tiền về trễ (BR-17).
+enum PaymentTransactionStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+
+  @@map("payment_transaction_status")
+}
+
+/// Một lần khách thanh toán online một đơn (FR-PAY-01). `id` cũng là mã giao dịch gửi sang cổng.
+/// Một đơn có thể có nhiều giao dịch (thanh toán lại, FR-PAY-05), nhưng tối đa một PENDING:
+/// unique index một phần `payments_one_pending_per_order`, xem migration.
+model Payment {
+  id        String                   @id @default(uuid(7)) @db.Uuid
+  orderId   String                   @map("order_id") @db.Uuid
+  /// VND (ADR-0004), bằng `orders.total` lúc tạo. CHECK amount > 0
+  amount    Int
+  status    PaymentTransactionStatus @default(PENDING)
+  createdAt DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  order     Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("payments")
 }

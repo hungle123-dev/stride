@@ -317,12 +317,12 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 | Method | Path | | Mô tả | FR |
 |---|---|---|---|---|
-| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07 |
+| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, paymentMethod? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
 | GET | `/api/v1/orders` | 🔑 | Đơn của tôi | ORD-08 |
 | GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
 | POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
 
-`POST /orders` đặt **toàn bộ** giỏ thành một đơn COD:
+`POST /orders` đặt **toàn bộ** giỏ thành một đơn, mặc định COD:
 
 ```http
 POST /api/v1/orders
@@ -360,10 +360,13 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   ],
   "cancelledAt": null,
   "cancelReason": null,
-  "createdAt": "2026-12-22T08:00:00.000Z"
+  "createdAt": "2026-12-22T08:00:00.000Z",
+  "paymentUrl": null
 }
 ```
 
+- `paymentMethod`: `COD` (mặc định) hoặc `ONLINE`; giá trị khác → 400 `VALIDATION_ERROR`. Đơn `ONLINE` có thêm một giao dịch `PENDING` với số tiền bằng `total`, ghi cùng transaction (FR-PAY-01), và `paymentUrl` là trang thanh toán ở cổng. Đơn COD có `paymentUrl: null`.
+- `paymentUrl` có dạng `{PAYMENT_GATEWAY_URL}/pay?paymentId&orderCode&amount&expiresAt&returnUrl&signature`. `signature` là HMAC-SHA256 hex, khoá `PAYMENT_GATEWAY_SECRET`, trên chuỗi các tham số còn lại xếp theo tên, dạng `tên=giá trị` nối bằng `&`, chưa mã hoá URL ([ADR-0012](adr/0012-cong-thanh-toan-gia-lap.md)). `expiresAt` là lúc đặt cộng `PAYMENT_TTL` (BR-14); `returnUrl` là trang chi tiết đơn trên web. Gửi lại cùng key trả lại đúng URL của giao dịch đang chờ.
 - `Idempotency-Key`: 8–100 ký tự chữ, số, `_`, `-` (thường là UUID). Thiếu hoặc sai dạng → 400 `VALIDATION_ERROR` với `path: "idempotency-key"`.
 - Gửi lại cùng key với cùng body → **200** với đúng đơn đã tạo, không trừ kho thêm (FR-ORD-04). Cùng key, body khác → 409 `IDEMPOTENCY_KEY_REUSED`. Key tính riêng cho từng khách; key gắn với đơn nên không hết hạn sau 24 giờ.
 - Yêu cầu bị lỗi nghiệp vụ không giữ key: sửa lại rồi gửi cùng key thì server chạy lại từ đầu. Client sinh một key cho mỗi lần bấm "Đặt hàng" và dùng lại key đó khi thử lại vì lỗi mạng.
