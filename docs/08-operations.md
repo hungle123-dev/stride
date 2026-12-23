@@ -13,8 +13,7 @@ Bản 1 chỉ chạy trên máy dev. Các mục có ghi mốc là kế hoạch, 
 | `local` | Máy dev | PostgreSQL trong Docker Compose | Phát triển | M0 |
 | `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test (`pnpm --filter api test:int`) | M0 |
 | `e2e` | Máy dev và CI | Testcontainers, migrate và seed mỗi lần chạy; Redis và Mailpit cũng chạy bằng Testcontainers | E2E (`pnpm e2e`): API :3100, worker, web bản build :4173 | M4 |
-| `staging` | VPS có sẵn, sau Cloudflare (chốt cách đưa traffic vào và cách deploy bằng ADR ở M8) | PostgreSQL trong Docker trên VPS | Demo, E2E, diễn tập sự cố | M8 |
-| `production` | Không có ở bản 1 | | | |
+| `production` | VPS có sẵn, sau Cloudflare và Nginx (ADR-0014) | PostgreSQL trong Docker trên VPS | Bản demo công khai (VNPay sandbox, email thật), E2E chỉ đọc, đo tải ở M7, diễn tập sự cố | M6 |
 
 Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở biến môi trường** (12-Factor, bài G6.03).
 
@@ -125,7 +124,7 @@ docker run --rm -i -e API_URL=http://host.docker.internal:3000 grafana/k6 run - 
 |---|---|---|---|---|---|---|
 | 2026-12-22 | M1 (sơ bộ) | Máy dev Windows, `tsx watch`, PostgreSQL 17 trong Docker | 95 ms | 118 ms | 0% | 316 request/s |
 
-Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn ở M6, chạy bằng Docker Compose trên máy.
+Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn trên VPS ở M7.
 
 ### Chạy thử VNPay sandbox
 
@@ -164,13 +163,13 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 |---|---|
 | M5 | ✅ Metrics (thời gian phản hồi theo route, số đơn tạo mới, số lỗi `OUT_OF_STOCK`, hàng đợi, outbox); Prometheus và Grafana trong Docker Compose ([mục 3](#metrics-nfr-13)) |
 | M5 | ✅ Runbook: "Database đầy kết nối", "Phát hiện tồn kho âm", "Hàng đợi email bị nghẽn" ([mục 9](#9-runbook)) |
-| M8 | Dockerfile nhiều tầng (multi-stage) cho API, phục vụ luôn file tĩnh của web; CI/CD: build → test → scan → push image → deploy lên VPS → chạy `prisma migrate deploy` → smoke test `/readyz` |
-| M8 | Runbook "Deploy lỗi, cần rollback"; SLO sơ bộ: 99% request `GET /products` < 500 ms trong 28 ngày |
+| M6 | Dockerfile nhiều tầng (multi-stage) cho API và worker; Nginx trả file tĩnh của web và làm reverse proxy; CI/CD: build → test → scan → push image lên GHCR → deploy lên VPS → chạy `prisma migrate deploy` → smoke test `/readyz` |
+| M6 | Runbook "Dựng VPS từ đầu", "Deploy lỗi, cần rollback", "Khôi phục từ backup"; SLO sơ bộ: 99% request `GET /products` < 500 ms trong 28 ngày |
 | M9 | Diễn tập sự cố và viết postmortem theo mẫu blameless (bài G7.05) |
 
 ## 8. Sao lưu
 
-Ở `local` không cần. Ở `staging` (M8) chạy `pg_dump` hằng ngày, giữ vài bản trên VPS và một bản ở ngoài VPS, và **thử khôi phục một lần** để chắc chắn backup dùng được.
+Ở `local` không cần. Ở `production` (M6) chạy `pg_dump` hằng ngày, giữ vài bản trên VPS và bản sao trên Cloudflare R2, và **thử khôi phục một lần** để chắc chắn backup dùng được.
 
 ## 9. Runbook
 
@@ -205,7 +204,7 @@ FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0;
 
 1. Có phiên `idle in transaction` hay phiên chặn những phiên khác mà không phải của API (thường là `psql` quên `COMMIT`): kết thúc nó bằng `SELECT pg_terminate_backend(<pid>);`. Transaction của API tự bị huỷ sau 15 giây (`timeout`), nên một phiên của API giữ lâu hơn thế là chuyện bất thường, cần đọc log quanh `requestId` của nó.
 2. Đếm lại: (số tiến trình API + số worker) × `DATABASE_POOL_SIZE` phải nhỏ hơn `max_connections`, chừa khoảng 10 kết nối cho `psql` và `prisma migrate deploy`. Vượt thì giảm `DATABASE_POOL_SIZE` hoặc giảm số bản chạy, rồi khởi động lại.
-3. Một truy vấn chậm giữ kết nối lâu thì `EXPLAIN ANALYZE` câu đó; thêm index là việc của M6.
+3. Một truy vấn chậm giữ kết nối lâu thì `EXPLAIN ANALYZE` câu đó; thêm index là việc của M7.
 4. Hết nghẽn thì `/readyz` trả 200 lại và p95 quay về mức cũ; xem lại sau 15 phút.
 
 ### Phát hiện tồn kho âm

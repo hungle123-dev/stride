@@ -18,4 +18,4 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0012](0012-cong-thanh-toan-gia-lap.md) | Cổng thanh toán giả lập, URL và webhook ký HMAC | Thay thế bởi 0013 |
 | [0013](0013-vnpay-sandbox.md) | Thanh toán online qua VNPay (sandbox) | Chấp nhận |
 
-**Dự kiến:** chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M6) · cách deploy lên VPS (M8).
+**Dự kiến:** cách deploy lên VPS (M6, ADR-0014) · chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).

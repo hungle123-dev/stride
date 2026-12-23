@@ -53,7 +53,7 @@ flowchart LR
 | Worker | Cùng code và `config.ts` với API, BullMQ | Chuyển sự kiện từ outbox sang hàng đợi, gửi email, job theo lịch ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) | Nhận request HTTP |
 | Redis | Redis 8, `noeviction`, AOF | Giữ job của BullMQ | Lưu dữ liệu nghiệp vụ. API không kết nối Redis |
 
-**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M8):** API phục vụ luôn file tĩnh của web, hoặc đặt cả hai sau một reverse proxy cùng domain ([08. Vận hành](08-operations.md)).
+**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M6):** Nginx đứng sau Cloudflare, trả file tĩnh của web và chuyển `/api/` sang API, nên vẫn chỉ có một origin ([08. Vận hành](08-operations.md), ADR-0014).
 
 ## 3. Mức 3: thành phần bên trong API (MVC + Service + Repository)
 
@@ -255,5 +255,5 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 |---|---|---|
 | Có trên ~10 nhóm tính năng | Xếp lại thư mục theo module (`modules/order/…`), vẫn MVC + Service | Toàn bộ service và model |
 | M5: email | Hàng đợi BullMQ trên Redis, worker riêng; service đặt hàng ghi sự kiện vào bảng outbox ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) | Luồng đặt hàng |
-| M6: listing chậm | Thêm index trigram, cache Redis cho cây danh mục và trang danh sách | Controller, API contract |
-| M7: drop | Hàng đợi vào cửa, rate limit theo người dùng | Trừ kho có điều kiện |
+| M7: listing chậm | Thêm index trigram, cache Redis cho cây danh mục và trang danh sách | Controller, API contract |
+| M8: drop | Hàng đợi vào cửa, rate limit theo người dùng | Trừ kho có điều kiện |

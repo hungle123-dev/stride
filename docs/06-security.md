@@ -76,7 +76,7 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 - CI bật GitHub secret scanning và push protection.
 - Job `secrets` của CI chạy gitleaks trên **toàn bộ lịch sử git** ở mỗi PR và mỗi lần đẩy lên `main` (NFR-10); chạy tay bằng `gitleaks git --redact .`. Luật mặc định của gitleaks cộng allowlist trong `.gitleaks.toml`. Allowlist ghi đúng **giá trị** mẫu (mật khẩu của tài khoản test, `Idempotency-Key` mẫu), không bỏ qua cả file, để secret thật lỡ dán vào file test vẫn bị bắt. Lần quét đầu (INF-18, 109 commit) chỉ thấy hai giá trị mẫu đó.
 - gitleaks báo một secret thật: coi như đã lộ, vì repo công khai. **Xoay khoá trước** (tạo khoá mới ở nơi cấp, thu hồi khoá cũ), rồi mới gỡ khỏi code. Viết lại lịch sử git không thu hồi được bản đã có người clone.
-- Xoay vòng `JWT_SECRET`: hỗ trợ hai khoá (`kid`) trong một khoảng chuyển tiếp (làm ở M6).
+- Xoay vòng `JWT_SECRET`: hỗ trợ hai khoá (`kid`) trong một khoảng chuyển tiếp (làm ở M7).
 
 ## 7. Checklist cho mỗi PR
 

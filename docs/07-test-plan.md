@@ -14,9 +14,9 @@ Chứng minh bằng test tự động rằng các **rào chắn** trong PRD luô
 |---|---|---|---|---|---|
 | **Unit** | `models/` (Money, pricing, máy trạng thái, mã đơn), service có logic rẽ nhánh | Vitest | Không | Mỗi lần lưu file, mỗi PR | ~70% |
 | **Integration** | Route → controller → service → PostgreSQL thật: transaction, ràng buộc, đồng thời, phân quyền | Vitest + Supertest + Testcontainers (PostgreSQL 17) | Container riêng cho mỗi lần chạy | Mỗi PR (CI) | ~25% |
-| **E2E** | 4 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL, Redis, Mailpit mới (Testcontainers), API, worker và web bản build; từ M8 chạy thêm trên VPS | Mỗi PR từ M4 (job `e2e`); hằng đêm trên VPS từ M8 | ~5% |
+| **E2E** | 4 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL, Redis, Mailpit mới (Testcontainers), API, worker và web bản build; từ M6 chạy thêm các hành trình chỉ đọc trên VPS | Mỗi PR từ M4 (job `e2e`); sau mỗi lần deploy từ M6 | ~5% |
 | **Hiệu năng trang** | NFR-07: LCP, CLS ở trang chủ, danh sách, chi tiết | Lighthouse (`pnpm perf`) | Như E2E | Mỗi PR từ M4.5 (job `perf`, chưa bắt buộc) | |
-| **Load** | NFR-01, đợt drop (M7) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
+| **Load** | NFR-01, đợt drop (M8) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
 
 Component React có logic (bộ lọc, chọn size) được test bằng Vitest + Testing Library. Không viết snapshot test cho giao diện.
 

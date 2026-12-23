@@ -22,7 +22,7 @@ REST, JSON, tiền tố `/api/v1`. Từ M1, tài liệu chi tiết từng endpoi
 | Xác thực | `Authorization: Bearer <accessToken>`; refresh token chỉ nằm trong cookie `stride_rt` (path `/api/v1/auth`) |
 | Idempotency | `POST /orders` **bắt buộc** header `Idempotency-Key` (UUID do client sinh mỗi lần mở trang thanh toán) |
 | Truy vết | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id` |
-| Phiên bản | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ. Trước M8 (deploy) chỉ có web trong repo gọi API, nên thay đổi phá vỡ vẫn ở `/api/v1`, miễn sửa web cùng PR |
+| Phiên bản | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ. Trước M6 (deploy) chỉ có web trong repo gọi API, nên thay đổi phá vỡ vẫn ở `/api/v1`, miễn sửa web cùng PR |
 
 ## 2. Mã trạng thái HTTP
 
