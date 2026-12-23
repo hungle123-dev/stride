@@ -46,6 +46,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `VNPAY_API_URL` | | `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction` | API tra cứu giao dịch (`querydr`) cho đối soát (FR-PAY-06) |
 | `PAYMENT_TTL` | | `15m` | Hạn thanh toán đơn online, tính từ lúc đặt (BR-14) |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ seed đọc. Ở production chỉ có admin: `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (luật như đăng ký: 8–72 ký tự, không phải mật khẩu phổ biến) truyền lúc chạy, hoặc ghi tạm vào `.env` rồi xoá ngay sau khi seed ([Dựng VPS từ đầu](#dựng-vps-từ-đầu)) |
+| `RESEND_API_KEY`, `GRAFANA_ALERT_EMAIL` | ở production | | Chỉ Grafana đọc, để gửi cảnh báo ([Cảnh báo](#cảnh-báo)): key Resend như trong `SMTP_URL`, email nhận. Thiếu thì Grafana vẫn chạy nhưng không gửi được |
 | `STRIDE_TAG`, `POSTGRES_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | ✅ ở production | | Chỉ `compose.prod.yaml` đọc: tag image trên GHCR (SHA của commit, `deploy.sh` ghi), mật khẩu PostgreSQL, mật khẩu admin của Grafana. Compose ghép `DATABASE_URL`, `REDIS_URL` từ đó; mẫu ở `infra/deploy/env.example` |
 
 `apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).
@@ -148,6 +149,18 @@ docker run --env-file <file env> -e HEALTHCHECK_URL=http://127.0.0.1:9465/metric
 Nginx đọc `SERVER_NAME` (mặc định `stride.huzgle.me`), `API_UPSTREAM` (mặc định `api:3000`) và chứng chỉ ở `/etc/nginx/certs/origin.pem`, `origin.key`. `NGINX_ALLOW_NON_CLOUDFLARE=1` chỉ dùng khi không có Cloudflare đứng trước (CI, máy dev).
 
 Image API đặt sẵn `NODE_ENV=production`, nên `JWT_SECRET`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` phải khác giá trị mẫu của `.env.example`. Image không đọc `.env`: biến môi trường truyền vào qua `--env-file` hoặc Compose. `HEALTHCHECK` của image gọi `/healthz`; worker không có HTTP nên đặt `HEALTHCHECK_URL` trỏ tới cổng metrics của nó. Tiến trình chạy bằng user `node`; `docker stop` gửi `SIGTERM` và cả hai tiến trình tắt êm ([mục 6](#6-tắt-êm-graceful-shutdown)).
+
+### Cảnh báo
+
+Grafana trên VPS (INF-32) gửi email qua SMTP của Resend tới `GRAFANA_ALERT_EMAIL`, nhắc lại 4 giờ một lần nếu chưa hết. Quy tắc nằm ở `infra/observability/grafana/provisioning/alerting/stride.yml`, mỗi quy tắc có `runbook_url`:
+
+| Cảnh báo | Khi nào | Runbook |
+|---|---|---|
+| SLO `GET /products` dưới 99% trong 1 giờ | Công thức như [SLO sơ bộ](#slo-sơ-bộ), cửa sổ 1 giờ, kéo dài 5 phút | [SLO sơ bộ](#slo-sơ-bộ) |
+| API hay worker không trả `/metrics` | `up` = 0 quá 5 phút | [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback) |
+| Có job email thất bại mới | `queue_jobs{state="failed"}` tăng trong 15 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
+
+Job `deploy` đỏ thì GitHub đã gửi email cho người kích hoạt workflow (cài đặt Notifications của tài khoản GitHub), không cần quy tắc riêng. Thử cảnh báo: `docker compose stop worker`, chờ khoảng 6 phút tới khi có email, rồi `docker compose start worker`; email "đã hết" tới sau vài phút. Trong lúc dừng, email đơn hàng chờ trong outbox và gửi bù khi worker chạy lại.
 
 ### Đo tải (NFR-01)
 

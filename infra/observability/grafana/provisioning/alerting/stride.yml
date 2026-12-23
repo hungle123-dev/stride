@@ -1,0 +1,104 @@
+# INF-32: cảnh báo gửi email qua Resend (SMTP của Grafana đặt trong compose.prod.yaml). Mỗi cảnh
+# báo trỏ tới runbook trong docs/08-operations.md. Grafana thay ${...} bằng biến môi trường.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: chu-du-an
+    receivers:
+      - uid: chu-du-an-email
+        type: email
+        settings:
+          addresses: ${GRAFANA_ALERT_EMAIL}
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: chu-du-an
+    group_by: ['alertname']
+    group_wait: 30s
+    group_interval: 5m
+    # Chưa xử lý xong thì 4 giờ nhắc lại một lần, không gửi dồn
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: stride
+    folder: Stride
+    interval: 1m
+    rules:
+      # Cùng công thức với SLO 28 ngày (08, "SLO sơ bộ") nhưng cửa sổ 1 giờ, để biết sớm.
+      # Không có request nào thì phép chia rỗng: coi là ổn, không báo
+      - uid: slo-products-1h
+        title: SLO GET /products dưới 99% trong 1 giờ
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(increase(http_request_duration_seconds_bucket{method="GET", route="/api/v1/products", le="0.5"}[1h]))
+                / sum(increase(http_request_duration_seconds_count{method="GET", route="/api/v1/products"}[1h]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [0.99] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: Dưới 99% request GET /products trả trong 500 ms suốt 1 giờ qua.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#slo-sơ-bộ
+      # `up` = 0 khi Prometheus không hỏi được /metrics: container chết, treo, hay đang khởi động lại
+      - uid: metrics-down
+        title: API hay worker không trả /metrics
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'up{job=~"api|worker"}' }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        # Không còn số liệu nào (cả Prometheus đã mất mục tiêu) cũng là hỏng
+        noDataState: Alerting
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'Prometheus không đọc được /metrics của {{ $labels.job }} quá 5 phút.'
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#deploy-lỗi-cần-rollback
+      - uid: queue-failed
+        title: Có job email thất bại mới
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'delta(queue_jobs{state="failed"}[15m])' }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: Số job thất bại của hàng đợi email tăng trong 15 phút qua.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#hàng-đợi-email-bị-nghẽn
