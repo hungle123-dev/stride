@@ -25,6 +25,8 @@
     "size": "tsx scripts/size.ts",
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",
+    "obs:up": "docker compose --profile obs up -d prometheus grafana",
+    "obs:down": "docker compose --profile obs stop prometheus grafana",
     "db:migrate": "pnpm --filter api db:migrate",
     "db:seed": "pnpm --filter api db:seed",
     "db:studio": "pnpm --filter api db:studio"

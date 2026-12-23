@@ -1,0 +1,10 @@
+# Dashboard nằm trong repo (infra/observability/grafana/dashboards); sửa trên giao diện thì xuất JSON về đây.
+apiVersion: 1
+
+providers:
+  - name: stride
+    folder: Stride
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
