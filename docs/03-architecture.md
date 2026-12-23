@@ -165,7 +165,7 @@ compose.prod.yaml                production trên VPS: image từ GHCR, migrate,
 infra/deploy/                    env.example (mẫu /opt/stride/.env), deploy.sh (chạy trên VPS mỗi lần deploy, INF-27)
 infra/nginx/                     conf.d/ (dùng chung cho máy: TLS, gzip, chặn tên miền lạ), templates/ (Cloudflare, khối server của Stride)
 infra/ci/                        image-smoke.sh chạy thử compose.prod.yaml với image vừa build (job `image`); compose.smoke.yaml đổi cổng, tên miền; trivy-scan.sh quét lỗ hổng image
-infra/observability/             Prometheus (prometheus.yml) và Grafana (provisioning/, dashboards/) của profile `obs` (NFR-13)
+infra/observability/             Prometheus (prometheus.yml cho máy dev, prometheus.prod.yml cho VPS) và Grafana (provisioning/, dashboards/) (NFR-13, INF-29)
 ```
 
 Trong mỗi tính năng để phẳng, tên file nói vai trò:

@@ -9,3 +9,6 @@ services:
       SERVER_NAME: localhost
       # curl trên máy CI không đi qua Cloudflare
       NGINX_ALLOW_NON_CLOUDFLARE: '1'
+  # Cổng 3001 của máy dev có thể là Grafana của `pnpm obs:up`; smoke chỉ cần gọi bên trong container
+  grafana:
+    ports: !reset []
