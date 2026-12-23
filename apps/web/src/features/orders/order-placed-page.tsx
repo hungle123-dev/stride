@@ -2,9 +2,10 @@ import { useParams } from 'react-router'
 import { ButtonLink } from '../../shared/ui/button-link.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
-import { OrderSummary } from '../cart/index.ts'
+import { OrderTotals } from '../cart/index.ts'
 import { productListPath } from '../catalog/index.ts'
-import { OrderItems, ShippingAddress } from './order-items.tsx'
+import { OrderItems } from './order-items.tsx'
+import { ShippingAddress } from './shipping-address.tsx'
 import { useOrder } from './use-orders.ts'
 
 /** Trang đặt hàng thành công (WEB-10): `/dat-hang-thanh-cong/{code}`. */
@@ -23,7 +24,7 @@ export function OrderPlacedPage() {
       </p>
       <ShippingAddress address={order.data.shippingAddress} />
       <OrderItems items={order.data.items} />
-      <OrderSummary
+      <OrderTotals
         subtotal={order.data.subtotal}
         shippingFee={order.data.shippingFee}
         total={order.data.total}

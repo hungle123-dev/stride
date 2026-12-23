@@ -1,4 +1,6 @@
 import { Link, useParams } from 'react-router'
+import { isNotFound } from '../../shared/api-client.ts'
+import { NotFoundPage } from '../../shared/not-found-page.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { Tag } from '../../shared/ui/tag.tsx'
@@ -13,7 +15,10 @@ export function AdminProductPage() {
   const { update } = useProductMutations()
 
   if (product.isPending) return <LoadingMessage what="sản phẩm" />
-  if (product.isError) return <ErrorMessage what="sản phẩm" error={product.error} />
+  if (product.isError) {
+    if (isNotFound(product.error)) return <NotFoundPage />
+    return <ErrorMessage what="sản phẩm" error={product.error} />
+  }
   return (
     <section className="max-w-3xl space-y-6">
       <title>{`${product.data.name} | Quản trị Stride`}</title>

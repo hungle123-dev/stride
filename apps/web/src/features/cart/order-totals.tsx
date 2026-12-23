@@ -1,7 +1,7 @@
 import { formatVnd } from '../../shared/format-vnd.ts'
 
 /** Tạm tính, phí giao hàng và tổng đúng như API tính (BR-07); giao diện không tự cộng. */
-export function OrderSummary({
+export function OrderTotals({
   subtotal,
   shippingFee,
   total,

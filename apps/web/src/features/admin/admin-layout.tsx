@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
+import { SkipLink } from '../../shared/ui/skip-link.tsx'
 import { AccountMenu, useSession } from '../auth/index.ts'
 import { ADMIN_SECTIONS } from './admin-sections.ts'
 
@@ -13,12 +14,7 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-neutral-50 text-neutral-900">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:bg-white focus:p-2"
-      >
-        Bỏ qua tới nội dung chính
-      </a>
+      <SkipLink />
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
           <Link to="/admin" className="font-black tracking-tight">

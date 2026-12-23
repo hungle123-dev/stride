@@ -1,15 +1,17 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
-import { GENDER_MENU, productListPath } from '../features/catalog/catalog-links.ts'
-import type { CategoryNode } from '../features/catalog/categories-api.ts'
-import type { Sport } from '../features/catalog/sports-api.ts'
+import {
+  GENDER_MENU,
+  productListPath,
+  type CategoryNode,
+  type MenuGender,
+  type Sport,
+} from '../features/catalog/index.ts'
 
 interface MenuData {
   categories: CategoryNode[]
   sports: Sport[]
 }
-
-type Gender = (typeof GENDER_MENU)[number]['gender']
 
 function GenderPanel({
   gender,
@@ -17,7 +19,7 @@ function GenderPanel({
   categories,
   sports,
   onNavigate,
-}: MenuData & { gender: Gender; label: string; onNavigate: () => void }) {
+}: MenuData & { gender: MenuGender; label: string; onNavigate: () => void }) {
   return (
     <div className="mx-auto grid max-w-7xl grid-cols-4 gap-8 px-4 py-8 text-sm">
       {categories.map((root) => (
@@ -72,8 +74,8 @@ function GenderPanel({
  * mỗi mục là một nút mở bảng liên kết; Esc đóng và trả focus về nút; focus rời menu thì đóng.
  */
 export function MegaMenu({ categories, sports }: MenuData) {
-  const [open, setOpen] = useState<Gender | null>(null)
-  const buttons = useRef(new Map<Gender, HTMLButtonElement>())
+  const [open, setOpen] = useState<MenuGender | null>(null)
+  const buttons = useRef(new Map<MenuGender, HTMLButtonElement>())
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || open === null) return

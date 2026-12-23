@@ -1,6 +1,6 @@
 import { useRef, type FormEvent } from 'react'
 import { readText } from '../../shared/form-data.ts'
-import { GENDER_LABELS } from '../../shared/labels.ts'
+import { GENDER_LABELS, GENDERS, type Gender } from '../../shared/labels.ts'
 import { Button } from '../../shared/ui/button.tsx'
 import { FormAlert } from '../../shared/ui/form-alert.tsx'
 import { NoticeText } from '../../shared/ui/notice-text.tsx'
@@ -8,10 +8,9 @@ import { Select } from '../../shared/ui/select.tsx'
 import { TextField } from '../../shared/ui/text-field.tsx'
 import { useFormSubmit } from '../../shared/use-form-submit.ts'
 import { useCategories, useSports, type CategoryNode } from '../catalog/index.ts'
-import type { AdminProduct, Gender, ProductInput } from './admin-products-api.ts'
+import type { AdminProduct, ProductInput } from './admin-products-api.ts'
 import { slugify } from './slugify.ts'
 
-const GENDERS: Gender[] = ['MEN', 'WOMEN', 'KIDS', 'UNISEX']
 const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
 
 /** Danh mục phẳng để chọn, kèm tên danh mục cha: "Giày › Chạy bộ". */

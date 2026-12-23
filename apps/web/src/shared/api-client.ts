@@ -67,6 +67,14 @@ function fieldErrors(value: unknown): FieldError[] {
   )
 }
 
+/**
+ * Tài nguyên không có: 404, hoặc 400 khi định danh trên URL sai định dạng (gõ tay, link hỏng).
+ * Trang chi tiết hiện trang "Không tìm thấy" cho cả hai.
+ */
+export function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 400)
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   const requestId = response.headers.get('X-Request-Id') ?? undefined
   if (response.headers.get('Content-Type')?.includes('application/problem+json')) {

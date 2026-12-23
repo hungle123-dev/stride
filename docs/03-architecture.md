@@ -169,7 +169,7 @@ Trong mỗi tính năng để phẳng, tên file nói vai trò:
 Test nằm cạnh file nó test.
 
 Luật phụ thuộc (`.dependency-cruiser.cjs`):
-- Tính năng khác chỉ dùng một tính năng qua `index.ts` của nó.
+- Tính năng khác, và `app/`, chỉ dùng một tính năng qua `index.ts` của nó. Riêng `app/router.tsx` import thẳng các trang để tách chunk bằng `lazy`.
 - `shared/` không import `features/` hay `app/`.
 - Không tính năng nào import `app/`.
 - Trong một tính năng, giữ chiều trang → component → hook → api: component không import trang; `*-api.ts`, hook và `*-errors.ts` không import component; `*-api.ts` không import hook.

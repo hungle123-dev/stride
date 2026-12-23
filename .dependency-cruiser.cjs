@@ -170,6 +170,17 @@ module.exports = {
       },
     },
     {
+      name: 'web-app-features-through-index',
+      severity: 'error',
+      comment:
+        'app/ cũng chỉ dùng tính năng qua index.ts; riêng router.tsx import thẳng các trang để tải riêng trang quản trị (lazy).',
+      from: { path: `${WEB}app/`, pathNot: `${WEB}app/router\\.tsx$` },
+      to: {
+        path: `${WEB}features/[^/]+/`,
+        pathNot: `${WEB}features/[^/]+/index\\.ts$`,
+      },
+    },
+    {
       name: 'web-components-no-pages',
       severity: 'error',
       comment: 'Component dùng lại được ở nhiều trang, nên không được phụ thuộc vào một trang.',

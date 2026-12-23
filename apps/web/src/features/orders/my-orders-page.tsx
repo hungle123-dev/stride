@@ -6,7 +6,7 @@ import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
 import { readPage } from '../../shared/url-params.ts'
 import { productListPath } from '../catalog/index.ts'
-import { OrderStatusBadge } from './order-status.tsx'
+import { OrderStatusBadge } from './order-status-badge.tsx'
 import type { OrderSummary } from './orders-api.ts'
 import { useOrders } from './use-orders.ts'
 

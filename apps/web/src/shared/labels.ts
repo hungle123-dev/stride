@@ -1,4 +1,7 @@
-// Nhãn tiếng Việt cho giá trị enum của API (docs/05-api.md).
+// Giá trị enum của API và nhãn tiếng Việt của chúng (docs/05-api.md).
+export const GENDERS = ['MEN', 'WOMEN', 'KIDS', 'UNISEX'] as const
+export type Gender = (typeof GENDERS)[number]
+
 export const GENDER_LABELS: Record<string, string> = {
   MEN: 'Nam',
   WOMEN: 'Nữ',

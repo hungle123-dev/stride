@@ -16,16 +16,3 @@ export function OrderItems({ items }: { items: OrderDetail['items'] }) {
     </ul>
   )
 }
-
-export function ShippingAddress({ address }: { address: OrderDetail['shippingAddress'] }) {
-  return (
-    <div className="text-sm">
-      <h2 className="font-semibold">Giao tới</h2>
-      <p>
-        {address.recipientName} · {address.phone}
-        <br />
-        {address.street}, {address.ward}, {address.district}, {address.province}
-      </p>
-    </div>
-  )
-}

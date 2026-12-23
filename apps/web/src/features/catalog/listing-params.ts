@@ -36,5 +36,3 @@ export function apiQuery(params: URLSearchParams, keys: readonly string[] = LIST
 }
 
 export const facetQuery = (params: URLSearchParams) => apiQuery(params, FILTER_KEYS)
-
-export const hasFilters = (params: URLSearchParams) => facetQuery(params) !== ''

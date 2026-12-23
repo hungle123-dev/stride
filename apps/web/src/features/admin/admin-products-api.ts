@@ -1,7 +1,7 @@
 import { apiRequest, type Paged } from '../../shared/api-client.ts'
+import type { Gender } from '../../shared/labels.ts'
 
 // Định dạng ở docs/05-api.md mục 4.6
-export type Gender = 'MEN' | 'WOMEN' | 'KIDS' | 'UNISEX'
 
 export interface AdminProductSummary {
   id: string
