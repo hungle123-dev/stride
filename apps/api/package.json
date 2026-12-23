@@ -15,7 +15,6 @@
     "test:int": "vitest run --project integration",
     "test:watch": "vitest",
     "test:mutation": "stryker run",
-    "perf": "tsx perf/run.ts",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev && prisma generate",

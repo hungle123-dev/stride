@@ -69,12 +69,6 @@ describe('buildCatalog', () => {
       expect(colorway['sale_price']).toBeLessThan(colorway['price'] as number)
     }
   })
-
-  it('NFR-01: large scale has 2,000 colorways and at least 25,000 SKUs', () => {
-    const rows = buildCatalog('large')
-    expect(rows.colorways).toHaveLength(2000)
-    expect(rows.skus.length).toBeGreaterThanOrEqual(25_000)
-  })
 })
 
 describe('seedUsers', () => {

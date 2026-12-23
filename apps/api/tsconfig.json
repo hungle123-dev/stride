@@ -7,5 +7,5 @@
     "rewriteRelativeImportExtensions": true,
     "outDir": "dist"
   },
-  "include": ["src", "tests", "prisma", "perf", "*.config.ts"]
+  "include": ["src", "tests", "prisma", "*.config.ts"]
 }
