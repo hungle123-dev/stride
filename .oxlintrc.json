@@ -54,7 +54,7 @@
       }
     ]
   },
-  "ignorePatterns": ["**/dist/**", "**/coverage/**", "**/generated/**"],
+  "ignorePatterns": ["**/dist/**", "**/dist-seed/**", "**/coverage/**", "**/generated/**"],
   "overrides": [
     {
       "files": ["apps/api/prisma/seed/upsert.ts", "apps/api/tests/support/database.ts"],

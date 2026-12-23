@@ -2,6 +2,7 @@
 *.md
 pnpm-lock.yaml
 **/dist/
+**/dist-seed/
 **/coverage/
 **/generated/
 **/migrations/

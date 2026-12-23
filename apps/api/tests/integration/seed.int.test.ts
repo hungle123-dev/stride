@@ -109,4 +109,20 @@ describe('seedUsers', () => {
   it('AUTH-01: fails clearly when a seed password is missing', () => {
     expect(() => seedAccounts({ SEED_ADMIN_PASSWORD: 'x' })).toThrow(/SEED_CUSTOMER_PASSWORD/)
   })
+
+  it('INF-26: seeds only one admin in production, with a long password', () => {
+    const env = { NODE_ENV: 'production', SEED_ADMIN_EMAIL: 'ops@example.com' }
+    expect(seedAccounts({ ...env, SEED_ADMIN_PASSWORD: 'a'.repeat(16) })).toEqual([
+      {
+        email: 'ops@example.com',
+        fullName: 'Quản trị Stride',
+        role: 'ADMIN',
+        password: 'a'.repeat(16),
+      },
+    ])
+    expect(() => seedAccounts({ ...env, SEED_ADMIN_PASSWORD: 'a'.repeat(15) })).toThrow(/16/)
+    expect(() =>
+      seedAccounts({ NODE_ENV: 'production', SEED_ADMIN_PASSWORD: 'a'.repeat(16) }),
+    ).toThrow(/SEED_ADMIN_EMAIL/)
+  })
 })

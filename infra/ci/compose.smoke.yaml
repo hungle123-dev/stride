@@ -1,0 +1,11 @@
+# Ghép sau compose.prod.yaml trong infra/ci/image-smoke.sh: chỉ đổi những gì máy CI khác VPS.
+services:
+  web:
+    # Cổng 80, 443 của máy chạy CI có thể đã bị dùng; chỉ nghe trên 127.0.0.1
+    ports: !override
+      - '127.0.0.1:18080:80'
+      - '127.0.0.1:18443:443'
+    environment:
+      SERVER_NAME: localhost
+      # curl trên máy CI không đi qua Cloudflare
+      NGINX_ALLOW_NON_CLOUDFLARE: '1'
