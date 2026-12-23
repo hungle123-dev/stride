@@ -224,7 +224,41 @@ Tổng 19 điểm, đều P0. Thứ tự: INF-13 trước để có số đo n�
 - Thanh thông báo chưa ghi mức miễn phí giao hàng: con số nằm trong cấu hình API (BR-07), web không chép lại. Cần thì thêm endpoint cấu hình công khai ở mốc sau.
 - Q5 (giỏ tạm khi chưa đăng nhập): vẫn để ở M5.
 
-## 9. Rủi ro tiến độ
+## 9. Backlog M5
+
+Docker, CI/CD, staging. Điều kiện đóng mốc: **gộp vào `main` thì tự deploy lên staging, và E2E chạy được trên staging**. Kế hoạch gốc: [08. Vận hành](08-operations.md) mục 1, 7, 8. Luật: NFR-04 (OWASP Top 10, phần M5), NFR-10 (secret scanning). Ngân sách hạ tầng: 0 đồng ([01. PRD](01-prd.md)), nên staging dùng gói miễn phí.
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| INF-15 | Dockerfile nhiều tầng; API phục vụ luôn web bản build | 5 | Image chạy chỉ với biến môi trường (12-Factor), người dùng không phải root, có `HEALTHCHECK` gọi `/healthz`, kích thước ≤ 300 MB; route web không khớp file thì trả `index.html` (SPA), còn `/api/*` không khớp vẫn trả 404 JSON; file có hash cache 1 năm, `index.html` không cache; `/healthz` trả kèm SHA của commit; tắt êm khi nhận `SIGTERM` như mục 6 của 08 |
+| INF-16 | Docker Compose cho cả hệ thống | 2 | `docker compose --profile app up` dựng PostgreSQL, chạy migration rồi API từ image của INF-15, mở được `http://localhost:8080`; profile mặc định vẫn chỉ có PostgreSQL như trước; hướng dẫn trong 08 mục 3 |
+| INF-17 | ADR-0011 nền tảng staging; dựng staging | 3 | ADR so sánh các lựa chọn (giá kiểm lại ngày chốt); staging có URL HTTPS; biến môi trường chỉ nằm trong dashboard và GitHub secrets; dữ liệu: seed danh mục, không có tài khoản mẫu, tài khoản admin tạo bằng script với mật khẩu từ secret; `TRUST_PROXY` đúng số proxy; thử khôi phục database từ backup một lần, ghi thời gian vào 08 mục 8 |
+| INF-18 | CD: gộp vào `main` thì deploy staging | 5 | Job `deploy` chỉ chạy trên `main`, sau khi `check` và `e2e` xanh: build image → quét bằng Trivy (lỗ hổng HIGH, CRITICAL có bản sửa thì dừng) → push lên GHCR với tag là SHA → `prisma migrate deploy` → deploy đúng image đó → đợi `/readyz` và `/healthz` trả đúng SHA (tối đa 5 phút, tính cả lúc staging đang ngủ); mỗi lần chỉ một deploy chạy; rollback bằng deploy lại tag trước, có runbook trong 08 |
+| INF-19 | E2E trên staging | 3 | `E2E_BASE_URL` cho Playwright chạy thẳng vào một URL có sẵn, không dựng môi trường; workflow chạy hằng đêm và chạy tay được, đánh thức staging trước khi chạy; ba hành trình và spec trang chủ đạt trên staging; lỗi thì lưu trace như job `e2e` |
+| INF-20 | Quét bảo mật: gitleaks và OWASP ZAP | 3 | gitleaks chạy trên mỗi PR, lần đầu quét cả lịch sử repo (NFR-10); ZAP baseline quét staging hằng đêm, không có cảnh báo mức High (NFR-04); cảnh báo còn lại ghi lý do chấp nhận trong 06 mục 5 |
+| INF-21 | *(P1)* Mutation testing (Stryker) trên `models/` | 2 | Chạy hằng tuần, không chặn PR; điểm ≥ 70% ([07. Test plan](07-test-plan.md) mục 5); ghi điểm đầu tiên vào PR |
+| CART-03 | *(P1, từ M3)* `POST /cart/merge` | 3 | Như ở backlog M3. Chờ Q5 |
+| WEB-12 | *(P1, từ M3)* Giỏ tạm khi chưa đăng nhập | 3 | Như ở backlog M3. Chờ Q5 |
+
+Tổng 29 điểm (21 điểm P0). Thứ tự: INF-15 → INF-16 (chạy được image trên máy trước), INF-17, INF-18, INF-19 (**INF-18 và INF-19 đạt là điều kiện đóng mốc**), INF-20; các story P1 để cuối. M4.5 làm được 19 điểm, M4 làm được 51 điểm. Nếu M5 vượt 150% ước lượng thì dời INF-21 sang M6.
+
+**Việc chỉ chủ repo làm được** (cần trước INF-17): tạo tài khoản ở nền tảng staging và database, kết nối GitHub, thêm GitHub secrets (URL database staging, khoá deploy, mật khẩu admin staging). Các bước sẽ ghi sẵn trong PR của INF-17.
+
+**Cần chốt trong M5:**
+
+- Nền tảng staging. Đề xuất: **Render** chạy image (web service miễn phí, ngủ sau 15 phút không có request, đánh thức mất khoảng một phút; 750 giờ mỗi tháng) và **Neon** cho PostgreSQL (gói miễn phí không hết hạn: 1 GB mỗi project, compute tự tắt khi rảnh, khôi phục theo thời điểm trong 6 giờ). Lý do:
+  - PostgreSQL miễn phí của Render hết hạn sau 30 ngày rồi bị xoá, nên không dùng;
+  - gói miễn phí của Fly.io và Railway cần thẻ hoặc chỉ là credit nhỏ;
+  - cả hai nền tảng đề xuất đều không cần thẻ.
+  Cái giá: lần mở đầu tiên sau khi staging ngủ mất khoảng một phút, nên link demo hơi chậm lúc đầu; INF-18, INF-19 phải đánh thức trước khi đo. Con số lấy theo trang so sánh tháng 12/2026, kiểm lại trên trang giá khi viết ADR-0011.
+- Registry image: GHCR (đi cùng GitHub, miễn phí cho repo này).
+- Migration chạy từ CI trước khi image mới lên. Vì vậy mọi migration phải **tương thích ngược** với code đang chạy (thêm trước, xoá sau, kiểu expand/contract); ghi quy tắc này vào [04. Database](04-database.md) trong INF-18.
+- Dữ liệu staging: seed danh mục, không có `customer@stride.local`; E2E tự tạo khách như hiện nay, đăng nhập admin bằng mật khẩu từ secret.
+- Upload ảnh sản phẩm (M4 ghi "xét lại ở M5"). Đề xuất: **dời sang bản 2**. Cần kho file (ví dụ Cloudflare R2, S3), kiểm tra loại và kích thước file, tạo ảnh nhỏ, mà không giúp gì cho mục tiêu của M5. Nhập URL và alt vẫn đủ cho bản 1.
+- Q5 (giỏ tạm khi chưa đăng nhập): **chưa chốt**, quyết định CART-03 và WEB-12 có làm ở M5 hay không.
+- Job `perf` vào ruleset: tiếp tục đếm. Xanh 4 lần liên tiếp tính tới cuối M4.5 (#144 → #149); đủ 10 lần và trung vị LCP lệch nhau dưới 0,3 s thì thêm vào ruleset.
+
+## 10. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.
 - Nếu M1 vượt 150% ước lượng thì cắt CAT-07 (facets) và WEB-04 sang M4.
