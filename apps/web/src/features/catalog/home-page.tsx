@@ -11,24 +11,47 @@ const GENDER_IMAGES: Record<string, string> = {
   KIDS: 'https://placehold.co/800x1000/png?text=Tr%E1%BA%BB+em',
 }
 
+// Nút dạng viên thuốc dùng chung cho banner; màu truyền vào theo nền của banner
+const PILL = 'rounded-full px-6 py-3 font-medium motion-safe:transition-colors'
+
+/**
+ * Banner chính. Chưa có ảnh nên dùng nền màu; khi có ảnh (tự host, có giấy phép) thì đặt `<img>` phủ
+ * cả khối, có `fetchpriority="high"`, và giữ chữ ở trên. Khối chữ là phần tử LCP nên không ẩn lúc đầu.
+ */
 function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="flex flex-col items-start gap-4 bg-neutral-900 px-8 py-16 text-white md:py-24"
+      className="-mx-4 -mt-8 flex min-h-[26rem] flex-col items-center justify-center gap-5 bg-neutral-900 px-6 py-16 text-center text-white sm:mx-0 sm:mt-0 md:min-h-[32rem]"
     >
-      <h1 id="hero-title" className="text-4xl font-black tracking-tight md:text-6xl">
-        Chạy xa hơn mỗi ngày
+      <p className="text-sm font-medium uppercase tracking-widest text-neutral-300">
+        Hàng mới mỗi tuần
+      </p>
+      <h1
+        id="hero-title"
+        className="text-5xl font-black uppercase leading-none tracking-tight md:text-7xl"
+      >
+        Chạy xa hơn
+        <br />
+        mỗi ngày
       </h1>
-      <p className="max-w-xl text-neutral-300">
+      <p className="max-w-xl text-neutral-300 md:text-lg">
         Giày, quần áo và phụ kiện thể thao cho chạy bộ, tập luyện và sân bóng.
       </p>
-      <Link
-        to={productListPath({ sort: 'newest' })}
-        className="bg-white px-6 py-3 font-medium text-neutral-900 hover:bg-neutral-200"
-      >
-        Xem hàng mới
-      </Link>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link
+          to={productListPath({ sort: 'newest' })}
+          className={`${PILL} bg-white text-neutral-900 hover:bg-neutral-200`}
+        >
+          Xem hàng mới
+        </Link>
+        <a
+          href="#gender-title"
+          className={`${PILL} border border-white text-white hover:bg-white hover:text-neutral-900`}
+        >
+          Mua theo giới tính
+        </a>
+      </div>
     </section>
   )
 }
@@ -109,17 +132,17 @@ function SaleBanner() {
   return (
     <section
       aria-labelledby="sale-title"
-      className="flex flex-wrap items-center justify-between gap-4 bg-red-700 px-8 py-10 text-white"
+      className="flex flex-col items-start gap-4 bg-red-700 px-8 py-12 text-white md:flex-row md:items-center md:justify-between"
     >
-      <div>
-        <h2 id="sale-title" className="text-2xl font-bold">
+      <div className="space-y-2">
+        <h2 id="sale-title" className="text-3xl font-black uppercase tracking-tight md:text-4xl">
           Đang giảm giá
         </h2>
-        <p>Giá sale đã gồm mức giảm; % giảm ghi trên từng sản phẩm.</p>
+        <p className="text-red-50">Giá sale đã gồm mức giảm; % giảm ghi trên từng sản phẩm.</p>
       </div>
       <Link
         to={productListPath({ onSale: 'true' })}
-        className="bg-white px-6 py-3 font-medium text-red-800 hover:bg-neutral-100"
+        className={`${PILL} bg-white text-red-800 hover:bg-neutral-100`}
       >
         Xem hàng sale
       </Link>
