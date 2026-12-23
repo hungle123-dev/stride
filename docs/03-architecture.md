@@ -151,6 +151,7 @@ apps/web/src/                    chia theo tính năng (ADR-0009)
 │   ├── account/                 sổ địa chỉ
 │   ├── cart/                    giỏ hàng, nút thêm vào giỏ, liên kết giỏ trên header, giỏ tạm khi chưa đăng nhập (localStorage, gộp khi tải giỏ lần đầu sau đăng nhập)
 │   ├── orders/                  thanh toán, đặt hàng thành công, đơn của tôi, huỷ đơn
+│   ├── favorites/               nút tim trên thẻ và trang chi tiết; trang "Yêu thích" (tải riêng). Phần nút tim không import catalog/, vì thẻ của catalog/ dùng nó
 │   └── admin/                   trang quản trị /admin, tải riêng (lazy); khung kiểm quyền, menu; sản phẩm, tồn kho, đơn hàng
 ├── shared/                      api-client.ts (fetch, ApiError, tự refresh token), ui/, format-vnd, format-date, labels, form-errors…
 └── test/                        render.tsx, mock-api.ts, fake-store.ts (server giả có giỏ, địa chỉ, đơn)

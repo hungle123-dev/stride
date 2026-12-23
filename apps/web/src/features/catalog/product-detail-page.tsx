@@ -6,6 +6,7 @@ import { NotFoundPage } from '../../shared/not-found-page.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Price } from '../../shared/ui/price.tsx'
 import { AddToCart } from '../cart/index.ts'
+import { FavoriteButton } from '../favorites/index.ts'
 import { productListPath } from './catalog-links.ts'
 import { ColorwayPicker } from './colorway-picker.tsx'
 import type { Colorway, ProductDetail } from './products-api.ts'
@@ -87,8 +88,11 @@ function ProductView({ product }: { product: ProductDetail }) {
       <Gallery colorway={colorway} />
       <div className="space-y-6">
         <Breadcrumb path={product.categoryPath} />
-        <div>
+        <div className="flex items-start justify-between gap-4">
           <h1 className="text-2xl font-bold">{product.name}</h1>
+          <FavoriteButton slug={product.slug} productName={product.name} />
+        </div>
+        <div>
           <p className="text-neutral-600">{colorway.name}</p>
           {colorway.badges.length > 0 && (
             <p className="mt-2 flex gap-2 text-xs font-semibold">

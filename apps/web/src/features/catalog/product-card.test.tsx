@@ -1,6 +1,8 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeStore } from '../../test/fake-store.ts'
 import { ProductCard } from './product-card.tsx'
 import type { ProductCard as ProductCardData } from './products-api.ts'
 
@@ -19,12 +21,21 @@ const card: ProductCardData = {
   isSoldOut: false,
 }
 
-const renderCard = (data: ProductCardData) =>
-  render(
-    <MemoryRouter>
-      <ProductCard card={data} />
-    </MemoryRouter>,
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+// Thẻ có nút tim (WEB-24), nút tim hỏi phiên đăng nhập: chưa đăng nhập thì không gọi gì thêm
+const renderCard = (data: ProductCardData) => {
+  fakeStore({ signedIn: false })
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <ProductCard card={data} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
+}
 
 describe('ProductCard', () => {
   it('FR-CAT-09: shows badges, the sale price, the crossed-out price and the discount', () => {
