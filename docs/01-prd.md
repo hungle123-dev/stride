@@ -34,7 +34,7 @@ Stride là thương hiệu đồ thể thao (giày, quần áo, phụ kiện) b�
 
 | Không làm | Lý do | Xét lại ở |
 |---|---|---|
-| Thanh toán online (thẻ, ví, VNPay, MoMo) | Cần webhook, idempotency, đối soát; làm riêng cho kỹ | M5 (cổng giả lập trước) |
+| Thanh toán online (thẻ, ví, VNPay, MoMo) | Cần webhook, idempotency, đối soát; làm riêng cho kỹ | M5 (VNPay sandbox) |
 | Sàn nhiều người bán | Gấp đôi khối lượng (tách đơn, hoa hồng, trả tiền người bán) | Sau bản 2 |
 | Đợt ra mắt giới hạn (drop, mở bán theo giờ) | Cần hàng đợi và chống bot; bản 1 chỉ cần không bán quá số hàng còn | M7 |
 | Đổi trả, hoàn hàng | Quy trình nghiệp vụ riêng (nhận hàng, kiểm tra, hoàn kho) | Bản 2 |
@@ -133,7 +133,7 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 Chi tiết ở [09. Lộ trình và backlog](09-roadmap.md).
 
 - M0: tài liệu, khung dự án. → M1: danh mục. → M2: tài khoản. → M3: giỏ hàng và đặt hàng. → M4: quản trị và trạng thái đơn. → **Bản 1 hoàn chỉnh sau M4.**
-- M4.5: trang chủ kiểu cửa hàng. → M5: thanh toán giả lập, email qua hàng đợi, metrics. → M6: hiệu năng, yêu thích, đánh giá. → M7: drop. → M8: Docker, CI/CD, deploy một lần lên VPS. → M9: diễn tập sự cố, portfolio.
+- M4.5: trang chủ kiểu cửa hàng. → M5: thanh toán online qua VNPay sandbox, email qua hàng đợi, metrics. → M6: hiệu năng, yêu thích, đánh giá. → M7: drop. → M8: Docker, CI/CD, deploy một lần lên VPS. → M9: diễn tập sự cố, portfolio.
 - Deploy dời về M8 (2026-12-23): làm xong các tính năng rồi mới deploy một lần.
 
 ## 13. Lịch sử thay đổi

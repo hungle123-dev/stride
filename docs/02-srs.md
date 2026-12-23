@@ -2,7 +2,7 @@
 
 | Trạng thái | Phiên bản | Cập nhật | Nguồn |
 |---|---|---|---|
-| Đã duyệt | 0.3 | 2026-12-23 | [01. PRD](01-prd.md) v0.2 |
+| Đã duyệt | 0.4 | 2026-12-23 | [01. PRD](01-prd.md) v0.2 |
 
 ## 1. Quy ước
 
@@ -154,16 +154,16 @@ Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác 
 
 ### 4.6. Thanh toán online (PAY, từ M5)
 
-Cổng là cổng **giả lập** (`apps/mock-gateway`), mô phỏng luồng chuyển hướng và webhook của các cổng thật ở Việt Nam.
+Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnpay-sandbox.md)): khách được chuyển sang trang VNPay bằng URL có chữ ký; VNPay báo kết quả cho hệ thống qua IPN và chuyển khách về trang của Stride; hệ thống tra cứu giao dịch bằng API `querydr`.
 
 | ID | Yêu cầu | Story |
 |---|---|---|
 | FR-PAY-01 | Khi khách đặt hàng với `paymentMethod = ONLINE`, hệ thống phải tạo đơn như FR-ORD-01 → 05, cùng một giao dịch `PENDING` có số tiền bằng `total`, rồi trả về `paymentUrl` của cổng. | US-13 |
-| FR-PAY-02 | Nếu thông báo webhook sai chữ ký HMAC, hoặc thời điểm ký lệch quá 5 phút, thì hệ thống phải từ chối với `INVALID_SIGNATURE` và không đổi gì. | US-13 |
-| FR-PAY-03 | Khi cùng một thông báo (cùng `eventId`) tới nhiều lần, kể cả cùng lúc, hệ thống phải xử lý đúng một lần và trả 200 cho mọi lần. | US-13 |
+| FR-PAY-02 | Nếu IPN sai chữ ký (`vnp_SecureHash`), hệ thống phải từ chối với `RspCode 97` và không đổi gì; giao dịch không tồn tại → `01`; số tiền lệch → `04` (BR-16). | US-13 |
+| FR-PAY-03 | Khi cùng một IPN (cùng `vnp_TxnRef` và kết quả) tới nhiều lần, kể cả cùng lúc, hệ thống phải xử lý đúng một lần; mọi lần đều trả HTTP 200, các lần sau với `RspCode 02`. | US-13 |
 | FR-PAY-04 | Khi thông báo tới trễ hoặc sai thứ tự, hệ thống chỉ được đổi trạng thái theo mục 3.2; giao dịch thành công thì đặt `paymentStatus = PAID` trong cùng transaction (BR-15 → 17). | US-13 |
 | FR-PAY-05 | Trong khi đơn `ONLINE` còn `PENDING`, chưa trả và chưa quá hạn, khách phải thanh toán lại được: giao dịch `PENDING` cũ chuyển `EXPIRED`, giao dịch mới được tạo. Đơn đã trả, đã huỷ, hoặc là đơn COD → `PAYMENT_NOT_ALLOWED`. | US-13 |
-| FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở cổng và áp dụng như một thông báo webhook, để webhook bị mất không làm treo đơn. | US-13 |
+| FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở VNPay (`querydr`) và áp dụng như một IPN, để IPN bị mất không làm treo đơn. | US-13 |
 | FR-PAY-07 | Hệ thống phải huỷ đơn quá hạn theo BR-14 (chạy mỗi phút), ghi lịch sử với lý do "Quá hạn thanh toán". | US-13 |
 
 ### 4.7. Thông báo qua email (NTF, từ M5)
@@ -190,7 +190,7 @@ Cổng là cổng **giả lập** (`apps/mock-gateway`), mô phỏng luồng chu
 | NFR-09 | Mọi request có `requestId` xuyên suốt log; log dạng JSON | Kiểm tra log | M1 |
 | NFR-10 | Cấu hình hoàn toàn qua biến môi trường; không có secret trong repo | Review; secret scanning trên CI | M0, M5 |
 | NFR-11 | Trong khi người dùng bật `prefers-reduced-motion`, trang không được có chuyển động trang trí (phóng ảnh khi rê chuột, cuộn mượt). Trang không được có nội dung tự chạy hoặc tự chuyển (banner xoay vòng, băng chuyền tự cuộn) | E2E test (`home.spec.ts`) | M4.5 |
-| NFR-12 | Cùng một thông báo thanh toán gửi 10 lần song song, và các thông báo gửi theo thứ tự đảo: trạng thái cuối của giao dịch và của đơn đúng như mục 3.2, đúng một email "thanh toán thành công". Lặp 20 lần, không có lần nào sai | Integration test (`payment-webhook-concurrency.int.test.ts`) | M5 |
+| NFR-12 | Cùng một IPN gửi 10 lần song song, và các IPN gửi theo thứ tự đảo: trạng thái cuối của giao dịch và của đơn đúng như mục 3.2, đúng một email "thanh toán thành công". Lặp 20 lần, không có lần nào sai | Integration test (`payment-webhook-concurrency.int.test.ts`) | M5 |
 | NFR-13 | API và worker xuất metrics dạng Prometheus: thời gian phản hồi theo route (histogram), số đơn tạo mới, số lỗi `OUT_OF_STOCK`, độ sâu hàng đợi, độ trễ của outbox. Cổng metrics không đi qua cổng công khai của API | Integration test | M5 |
 
 ## 6. Ma trận truy vết
@@ -205,3 +205,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.1 | 2026-12-22 | Duyệt bản 0.1 |
 | 0.2 | 2026-12-23 | Backlog M4.5: NFR-07 thêm trang chi tiết và CLS; thêm NFR-11 (chuyển động và tiếp cận) |
 | 0.3 | 2026-12-23 | Backlog M5: BR-14 → 18, máy trạng thái thanh toán (mục 3.2), FR-PAY-01 → 07, FR-NTF-01 → 04, NFR-12, NFR-13; NFR-01, NFR-07 đổi mốc theo thứ tự mốc mới |
+| 0.4 | 2026-12-23 | Cổng thanh toán là VNPay sandbox thay cổng giả lập (ADR-0013): FR-PAY-02, 03, 06 và NFR-12 theo IPN của VNPay; bỏ kiểm thời điểm ký vì IPN không có |

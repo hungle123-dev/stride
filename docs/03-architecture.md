@@ -14,12 +14,12 @@ flowchart LR
     admin["👤 Nhân viên<br/>Quản lý hàng, xử lý đơn"]
     stride["🟦 Stride<br/>Website bán đồ thể thao"]
     email["⬜ Dịch vụ email<br/>(M5)"]
-    pay["⬜ Cổng thanh toán giả lập<br/>(M5)"]
+    pay["⬜ VNPay (sandbox)<br/>(M5)"]
 
     customer -- HTTPS --> stride
     admin -- HTTPS --> stride
     stride -. gửi email xác nhận .-> email
-    stride -. tạo giao dịch / nhận webhook .-> pay
+    stride -. chuyển khách sang trả / nhận IPN, tra cứu .-> pay
 ```
 
 Bản 1 không phụ thuộc hệ thống bên ngoài nào. Đường chấm là phần làm ở mốc sau.
