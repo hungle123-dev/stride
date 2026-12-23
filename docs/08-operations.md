@@ -434,20 +434,21 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
 **Đo.**
 
 1. Ghi "CPU Credits Remaining" của VPS (Azure Portal → máy ảo → Metrics) trước mỗi lần đo.
-2. Trên VPS, lấy file của commit cần đo, dừng bản demo, bật bộ đo kèm trang bảo trì:
+2. Trên VPS, lấy file của bộ đo, dừng bản demo, bật bộ đo kèm trang bảo trì:
 
    ```sh
    cd /opt/stride && export COMPOSE_FILE=/opt/stride/compose.prod.yaml
    sha=<SHA đầy đủ của commit cần đo>
-   curl -fsSL "https://codeload.github.com/hungle123-dev/stride/tar.gz/$sha" |
-     tar -xz --strip-components=1 "stride-$sha/compose.perf.yaml" "stride-$sha/infra/perf"
+   main=<SHA mới nhất của main>             # file của bộ đo; commit cũ có thể chưa có
+   curl -fsSL "https://codeload.github.com/hungle123-dev/stride/tar.gz/$main" |
+     tar -xz --strip-components=1 "stride-$main/compose.perf.yaml" "stride-$main/infra/perf"
    docker compose stop                       # dừng bản demo, giữ nguyên volume
    STRIDE_TAG=$sha PERF_ADMIN_PASSWORD=$(openssl rand -hex 16) \
      docker compose -f compose.perf.yaml up -d --wait   # lần đầu seed lớn mất vài phút
    ```
 
 3. Trong lúc đo, ghi CPU và RAM từng container: `while sleep 5; do date -u +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; done > stats.log`.
-4. Trên máy k6, với hai file `apps/api/perf/*.js` của cùng commit:
+4. Trên máy k6, với hai file `apps/api/perf/*.js` của main:
 
    ```sh
    k6() { docker run --rm -i -v "$PWD:/out" -w /out -e API_URL=https://stride.huzgle.me:8443 \
@@ -464,7 +465,8 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    docker compose -f compose.perf.yaml exec postgres psql -U stride -c "SELECT pg_stat_statements_reset()"
    ```
 
-6. Đo hai mức CPU: lần đầu khi còn credit; lần sau khi credit đã cạn, chỉ còn mức nền. Credit còn nhiều thì chạy `breakpoint-k6.js` với `-e LEVELS=300 -e STEP_SECONDS=600` cho tới khi metric về gần 0, rồi đo lại. Ghi credit trước và sau mỗi lần.
+6. Mốc gốc của M7 đo API ở commit trước FAV-01 nhưng dữ liệu phải giống các lần sau: thêm `SEED_TAG=<SHA mới nhất>` khi `up`, để migrate và seed chạy bằng image mới còn API chạy bằng `STRIDE_TAG` cũ.
+7. Đo hai mức CPU: lần đầu khi còn credit; lần sau khi credit đã cạn, chỉ còn mức nền. Credit còn nhiều thì chạy `breakpoint-k6.js` với `-e LEVELS=300 -e STEP_SECONDS=600` cho tới khi metric về gần 0, rồi đo lại. Ghi credit trước và sau mỗi lần.
 
 **Kết thúc.**
 

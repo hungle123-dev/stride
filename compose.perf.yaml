@@ -11,6 +11,9 @@ x-service: &service
   security_opt: ['no-new-privileges:true']
 
 x-api-image: &api-image ghcr.io/hungle123-dev/stride-api:${STRIDE_TAG:?đặt STRIDE_TAG là SHA cần đo}
+# Migrate và seed có thể dùng image mới hơn API (SEED_TAG): mốc gốc đo API cũ trên cùng dữ liệu
+# với các lần sau. Bản cũ chạy được trên schema mới vì migration chỉ thêm (expand → contract).
+x-seed-image: &seed-image ghcr.io/hungle123-dev/stride-api:${SEED_TAG:-${STRIDE_TAG}}
 
 # Mật khẩu chỉ dùng trong mạng riêng của bộ đo, database không mở cổng nào ra ngoài
 x-database-url: &database-url postgresql://stride:perf@postgres:5432/stride
@@ -42,7 +45,7 @@ services:
 
   migrate:
     <<: *service
-    image: *api-image
+    image: *seed-image
     command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
     environment:
       DATABASE_URL: *database-url
@@ -52,7 +55,7 @@ services:
   # Seed lớn của NFR-01 (2.000 phối màu, ≥ 25.000 SKU); chạy lại không sinh thêm dòng
   seed:
     <<: *service
-    image: *api-image
+    image: *seed-image
     command: ['node', 'dist-seed/prisma/seed.js']
     environment:
       DATABASE_URL: *database-url
