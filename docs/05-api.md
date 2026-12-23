@@ -403,7 +403,28 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 - Trong cùng một transaction: đơn sang `CANCELLED`, `cancelledAt` và `cancelReason` được ghi, `version` tăng, mọi dòng được cộng trả kho (BR-09), thêm dòng lịch sử `PENDING → CANCELLED` kèm lý do.
 - Hai yêu cầu huỷ cùng lúc: chỉ một yêu cầu đổi được trạng thái (điều kiện `status` và `version` trong câu UPDATE), yêu cầu kia nhận 409; kho chỉ được trả một lần.
 
-### 4.6. Quản trị
+### 4.6. Thanh toán
+
+| Method | Path | | Mô tả |
+|---|---|---|---|
+| GET | `/payments/vnpay/ipn` | 🔓 | VNPay báo kết quả một giao dịch (IPN); xác thực bằng chữ ký, không bằng phiên |
+
+VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query ([ADR-0013](adr/0013-vnpay-sandbox.md)). Phản hồi **luôn là HTTP 200** với body `{ "RspCode", "Message" }` VNPay đọc được, không theo dạng lỗi ở mục 3:
+
+| `RspCode` | Khi nào | Thay đổi |
+|---|---|---|
+| `97` | `vnp_SecureHash` thiếu hoặc sai: HMAC-SHA512 khoá `VNPAY_HASH_SECRET` trên các tham số `vnp_*` khác, xếp và mã hoá như `paymentUrl` (BR-15) | Không |
+| `01` | `vnp_TxnRef` không phải id của giao dịch nào | Không |
+| `04` | `vnp_Amount` khác số tiền của giao dịch × 100 (BR-16); log `warn` | Không |
+| `02` | Giao dịch đã xử lý, hoặc kết quả đòi một chuyển ✗ ở SRS mục 3.2 (IPN trùng, tới trễ, sai thứ tự; FR-PAY-03) | Không |
+| `00` | Đã ghi nhận | Giao dịch `SUCCEEDED` (lưu `vnp_TransactionNo`) hoặc `FAILED` |
+
+- Thành công khi `vnp_ResponseCode` và `vnp_TransactionStatus` đều là `00`; mọi kết quả khác (khách huỷ là `24`) là thất bại, đơn vẫn `UNPAID` để khách thanh toán lại.
+- Thành công thì đơn sang `paymentStatus = PAID` trong cùng transaction (FR-PAY-04), kể cả khi đơn đã huỷ: giao dịch `EXPIRED` vẫn nhận tiền về trễ, đơn giữ `CANCELLED` và cần hoàn tiền (BR-17).
+- Dòng giao dịch bị khoá trong lúc xử lý, nên cùng một IPN tới nhiều lần cùng lúc chỉ được ghi một lần; các lần sau nhận `02`.
+- Lỗi không lường trước (database không trả lời) thì trả 500 như mọi endpoint khác, để VNPay gửi lại sau.
+
+### 4.7. Quản trị
 
 | Method | Path | | Mô tả | FR |
 |---|---|---|---|---|
