@@ -67,3 +67,23 @@ export async function expirePendingPayments(orderId: string, db: Db = prisma): P
     data: { status: 'EXPIRED' },
   })
 }
+
+export interface StalePayment {
+  id: string
+  createdAt: Date
+  order: { code: string }
+}
+
+/** Giao dịch còn chờ, tạo trước `createdBefore`: IPN có thể đã mất (FR-PAY-06). */
+export async function findStalePendingPayments(
+  createdBefore: Date,
+  limit: number,
+  db: Db = prisma,
+): Promise<StalePayment[]> {
+  return db.payment.findMany({
+    where: { status: 'PENDING', createdAt: { lt: createdBefore } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    take: limit,
+    select: { id: true, createdAt: true, order: { select: { code: true } } },
+  })
+}

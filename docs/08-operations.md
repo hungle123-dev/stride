@@ -66,7 +66,7 @@ Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đ
 | Redis | `56379` | Hàng đợi của worker (ADR-0011). API không kết nối Redis |
 | Mailpit | `1025` (SMTP), `8025` (giao diện web) | Hộp thư giả: mọi email worker gửi đều nằm ở http://localhost:8025, không ra ngoài |
 
-Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, không mở cổng HTTP. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút huỷ đơn online quá hạn thanh toán (BR-14), mỗi giờ dọn outbox. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
+Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, không mở cổng HTTP. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút (FR-PAY-06), mỗi giờ dọn outbox. Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
 
 Email thông báo (FR-NTF-02, 03):
 
@@ -112,7 +112,7 @@ Test và CI không gọi VNPay: chữ ký được tính lại bằng khoá mẫ
 1. Đăng ký tài khoản merchant sandbox ở `https://sandbox.vnpayment.vn/devreg/`. Email trả về có mã website (`vnp_TmnCode`) và khoá ký (`vnp_HashSecret`).
 2. Đặt hai giá trị đó vào `.env` ở `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, rồi khởi động lại API. Không dán khoá vào issue, PR hay log.
 3. Đặt một đơn với phương thức "Thanh toán online", mở `paymentUrl`, chọn ngân hàng NCB và nhập thẻ test VNPay công bố cho sandbox (số thẻ, tên chủ thẻ, ngày phát hành, OTP có trong email đăng ký và trang tài liệu sandbox).
-4. Để VNPay gọi được IPN (`GET /api/v1/payments/vnpay/ipn`, có từ PAY-03) về máy dev, mở một tunnel HTTPS tới cổng 3000, ví dụ `cloudflared tunnel --url http://localhost:3000`, rồi khai `{URL tunnel}/api/v1/payments/vnpay/ipn` làm URL IPN trong trang quản trị merchant sandbox. Không có tunnel thì khách vẫn trả được, nhưng đơn chỉ chuyển "Đã thanh toán" khi job đối soát (PAY-04) tra cứu lại.
+4. Để VNPay gọi được IPN (`GET /api/v1/payments/vnpay/ipn`, có từ PAY-03) về máy dev, mở một tunnel HTTPS tới cổng 3000, ví dụ `cloudflared tunnel --url http://localhost:3000`, rồi khai `{URL tunnel}/api/v1/payments/vnpay/ipn` làm URL IPN trong trang quản trị merchant sandbox. Không có tunnel thì khách vẫn trả được, nhưng đơn chỉ chuyển "Đã thanh toán" khi job đối soát tra cứu lại, chừng 5–6 phút sau, và chỉ khi worker đang chạy.
 
 `paymentUrl` sai chữ ký thì VNPay báo "Sai chữ ký" ngay trên trang thanh toán: kiểm lại `VNPAY_HASH_SECRET` có thừa khoảng trắng không.
 
