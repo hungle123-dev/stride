@@ -14,6 +14,7 @@ import {
   postAdminProduct,
   postAdminSku,
 } from '../controllers/product-admin.controller.ts'
+import { getAdminReviews, patchAdminReview } from '../controllers/review-admin.controller.ts'
 import { authenticate, requireRole } from '../middlewares/authenticate.ts'
 
 /** Mọi route quản trị (05-api mục 4.6). */
@@ -35,3 +36,5 @@ adminRouter.get('/admin/skus/low-stock', getLowStock)
 adminRouter.get('/admin/orders', getAdminOrders)
 adminRouter.get('/admin/orders/:code', getAdminOrder)
 adminRouter.post('/admin/orders/:code/transitions', postAdminTransition)
+adminRouter.get('/admin/reviews', getAdminReviews)
+adminRouter.patch('/admin/reviews/:id', patchAdminReview)

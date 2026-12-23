@@ -509,6 +509,8 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund` | ADM-05 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |
+| GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
+| PATCH | `/api/v1/admin/reviews/{id}` | 🛡️ | `{ isHidden }` | REV-05 |
 
 Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRole('ADMIN')` trước khi tới route con. Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 
@@ -588,3 +590,8 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - mã style trùng → 409 `STYLE_CODE_TAKEN`;
   - size đã có trong phối màu → 409 `SIZE_TAKEN`;
   - giá sai BR-02 → 400 `VALIDATION_ERROR` chỉ đúng ô `price` hoặc `salePrice`.
+
+**Đánh giá** *(REV-02, M7)*:
+
+- `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
+- `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.
