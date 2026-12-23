@@ -15,6 +15,8 @@ ls:
     .service.ts: exists:0
     .repository.ts: exists:0
     .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
     .test.ts: exists:0
     .int.test.ts: exists:0
 
@@ -28,6 +30,8 @@ ls:
     .service.ts: exists:0
     .repository.ts: exists:0
     .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
     .test.ts: exists:0
     .int.test.ts: exists:0
   apps/api/src/models: *plain-api-dir
@@ -42,6 +46,8 @@ ls:
     .service.ts: exists:0
     .repository.ts: exists:0
     .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
   apps/api/src/controllers:
     .ts: exists:0
     .controller.ts: kebab-case
@@ -49,6 +55,8 @@ ls:
     .service.ts: exists:0
     .repository.ts: exists:0
     .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
   apps/api/src/services:
     .ts: exists:0
     .service.ts: kebab-case
@@ -56,6 +64,8 @@ ls:
     .routes.ts: exists:0
     .controller.ts: exists:0
     .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
   apps/api/src/repositories:
     .ts: exists:0
     .repository.ts: kebab-case
@@ -63,6 +73,8 @@ ls:
     .controller.ts: exists:0
     .service.ts: exists:0
     .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
   apps/api/src/validators:
     .ts: exists:0
     .schema.ts: kebab-case
@@ -70,6 +82,28 @@ ls:
     .controller.ts: exists:0
     .service.ts: exists:0
     .repository.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
+
+  # Worker (ADR-0011): jobs/ nhận job và gọi service, queues/ bọc BullMQ
+  apps/api/src/jobs:
+    .ts: exists:0
+    .job.ts: kebab-case
+    .queue.ts: exists:0
+    .routes.ts: exists:0
+    .controller.ts: exists:0
+    .service.ts: exists:0
+    .repository.ts: exists:0
+    .schema.ts: exists:0
+  apps/api/src/queues:
+    .ts: exists:0
+    .queue.ts: kebab-case
+    .job.ts: exists:0
+    .routes.ts: exists:0
+    .controller.ts: exists:0
+    .service.ts: exists:0
+    .repository.ts: exists:0
+    .schema.ts: exists:0
 
   # Test: unit test trong tests/unit, integration test trong tests/integration (07-test-plan mục 3)
   apps/api/tests/unit:

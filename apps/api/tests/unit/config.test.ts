@@ -46,4 +46,13 @@ describe('loadConfig', () => {
       SHIPPING_FEE: 0,
     })
   })
+
+  it('rejects a REDIS_URL that is not redis:// or rediss://', () => {
+    expect(() => loadConfig({ ...VALID_ENV, REDIS_URL: 'http://localhost:6379' })).toThrow(
+      /REDIS_URL/,
+    )
+    expect(loadConfig({ ...VALID_ENV, REDIS_URL: 'rediss://cache:6380' }).REDIS_URL).toBe(
+      'rediss://cache:6380',
+    )
+  })
 })
