@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Button } from '../../shared/ui/button.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { AddressCard } from './address-card.tsx'
 import { AddressForm } from './address-form.tsx'
 import { MAX_ADDRESSES, type Address } from './addresses-api.ts'
@@ -18,15 +20,13 @@ export function AddressBookPage() {
     <section className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Sổ địa chỉ</h1>
-        <button
-          type="button"
+        <Button
           disabled={full || editing === 'new'}
           aria-describedby={full ? 'address-limit' : undefined}
           onClick={() => setEditing('new')}
-          className="rounded bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
           Thêm địa chỉ
-        </button>
+        </Button>
       </div>
       {full && (
         <p id="address-limit" className="text-sm text-neutral-600">
@@ -56,7 +56,7 @@ function AddressBookBody({ items, loading, editing, setEditing }: BodyProps) {
   const close = () => setEditing(null)
   const busy = update.isPending || remove.isPending
 
-  if (loading) return <p>Đang tải sổ địa chỉ…</p>
+  if (loading) return <LoadingMessage what="sổ địa chỉ" />
   return (
     <>
       {editing === 'new' && (

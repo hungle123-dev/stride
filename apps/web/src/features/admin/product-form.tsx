@@ -1,12 +1,18 @@
-import { useRef, useState, type FormEvent } from 'react'
-import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../../shared/form-errors.ts'
+import { useRef, type FormEvent } from 'react'
+import { readText } from '../../shared/form-data.ts'
 import { GENDER_LABELS } from '../../shared/labels.ts'
+import { Button } from '../../shared/ui/button.tsx'
+import { FormAlert } from '../../shared/ui/form-alert.tsx'
+import { NoticeText } from '../../shared/ui/notice-text.tsx'
+import { Select } from '../../shared/ui/select.tsx'
 import { TextField } from '../../shared/ui/text-field.tsx'
+import { useFormSubmit } from '../../shared/use-form-submit.ts'
 import { useCategories, useSports, type CategoryNode } from '../catalog/index.ts'
 import type { AdminProduct, Gender, ProductInput } from './admin-products-api.ts'
 import { slugify } from './slugify.ts'
 
 const GENDERS: Gender[] = ['MEN', 'WOMEN', 'KIDS', 'UNISEX']
+const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
 
 /** Danh mục phẳng để chọn, kèm tên danh mục cha: "Giày › Chạy bộ". */
 function categoryOptions(nodes: CategoryNode[], parent = ''): { slug: string; label: string }[] {
@@ -18,13 +24,14 @@ function categoryOptions(nodes: CategoryNode[], parent = ''): { slug: string; la
 
 function readInput(form: HTMLFormElement): ProductInput {
   const data = new FormData(form)
-  const text = (name: string) => String(data.get(name) ?? '').trim()
+  const description = readText(data, 'description')
   return {
-    name: text('name'),
-    slug: text('slug'),
-    description: text('description') === '' ? null : text('description'),
-    gender: text('gender') as Gender,
-    category: text('category'),
+    name: readText(data, 'name'),
+    slug: readText(data, 'slug'),
+    description: description === '' ? null : description,
+    // Ô chọn chỉ có các giá trị của GENDERS
+    gender: readText(data, 'gender') as Gender,
+    category: readText(data, 'category'),
     sports: data.getAll('sports').map(String),
     isActive: data.get('isActive') === 'on',
   }
@@ -42,25 +49,13 @@ export function ProductForm({
 }) {
   const categories = categoryOptions(useCategories().data ?? [])
   const sports = useSports().data ?? []
-  const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
   const slugRef = useRef<HTMLInputElement>(null)
   const chosenSports = new Set(initial?.sports.map((sport) => sport.slug))
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSaving(true)
-    setSaved(false)
-    try {
-      await onSave(readInput(event.currentTarget))
-      setErrors(NO_ERRORS)
-      setSaved(true)
-    } catch (error) {
-      setErrors(formErrorsFrom(error))
-    } finally {
-      setSaving(false)
-    }
+    void submit(readInput(event.currentTarget))
   }
   // Tạo mới: gợi ý slug theo tên cho tới khi nhân viên tự sửa slug
   const suggestSlug = (name: string) => {
@@ -71,15 +66,12 @@ export function ProductForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
-      onSubmit={submit}
+      onSubmit={onSubmit}
       className="space-y-4 rounded border border-neutral-200 bg-white p-6"
     >
-      {errors.form && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">
-          {errors.form}
-        </p>
-      )}
+      <FormAlert message={errors.form} />
       <TextField
         name="name"
         label="Tên sản phẩm"
@@ -106,45 +98,30 @@ export function ProductForm({
         />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block space-y-1 text-sm font-medium">
-          Giới tính
-          <select
-            name="gender"
-            defaultValue={initial?.gender ?? 'MEN'}
-            className="block w-full rounded border border-neutral-300 px-3 py-2 font-normal"
-          >
-            {GENDERS.map((gender) => (
-              <option key={gender} value={gender}>
-                {GENDER_LABELS[gender]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block space-y-1 text-sm font-medium">
-          Danh mục
-          <select
-            // Danh mục tải xong mới vẽ lại để giá trị ban đầu được chọn đúng
-            key={categories.length}
-            name="category"
-            defaultValue={initial?.category.slug ?? ''}
-            aria-invalid={errors.fields['category'] ? true : undefined}
-            className="block w-full rounded border border-neutral-300 px-3 py-2 font-normal"
-          >
-            <option value="" disabled>
-              Chọn danh mục
+        <Select name="gender" label="Giới tính" defaultValue={initial?.gender ?? 'MEN'}>
+          {GENDERS.map((gender) => (
+            <option key={gender} value={gender}>
+              {GENDER_LABELS[gender]}
             </option>
-            {categories.map((category) => (
-              <option key={category.slug} value={category.slug}>
-                {category.label}
-              </option>
-            ))}
-          </select>
-          {errors.fields['category'] && (
-            <span className="block text-sm font-normal text-red-700">
-              {errors.fields['category']}
-            </span>
-          )}
-        </label>
+          ))}
+        </Select>
+        <Select
+          // Danh mục tải xong mới vẽ lại để giá trị ban đầu được chọn đúng
+          key={categories.length}
+          name="category"
+          label="Danh mục"
+          defaultValue={initial?.category.slug ?? ''}
+          error={errors.fields['category']}
+        >
+          <option value="" disabled>
+            Chọn danh mục
+          </option>
+          {categories.map((category) => (
+            <option key={category.slug} value={category.slug}>
+              {category.label}
+            </option>
+          ))}
+        </Select>
       </div>
       <fieldset key={sports.length}>
         <legend className="mb-2 text-sm font-medium">Môn thể thao</legend>
@@ -167,16 +144,10 @@ export function ProductForm({
         Đang bán (bỏ chọn để ẩn với khách)
       </label>
       <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
+        <Button type="submit" disabled={saving}>
           {saving ? 'Đang lưu…' : submitLabel}
-        </button>
-        <p aria-live="polite" className="text-sm text-green-800">
-          {saved && 'Đã lưu.'}
-        </p>
+        </Button>
+        <NoticeText notice={saved ? SAVED : null} />
       </div>
     </form>
   )

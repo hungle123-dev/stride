@@ -1,25 +1,31 @@
-import { useState, type FormEvent } from 'react'
-import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../../shared/form-errors.ts'
+import type { FormEvent } from 'react'
+import { readText } from '../../shared/form-data.ts'
 import { COLOR_LABELS } from '../../shared/labels.ts'
+import { Button } from '../../shared/ui/button.tsx'
+import { FormAlert } from '../../shared/ui/form-alert.tsx'
+import { NoticeText } from '../../shared/ui/notice-text.tsx'
 import { TextField } from '../../shared/ui/text-field.tsx'
+import { useFormSubmit } from '../../shared/use-form-submit.ts'
 import type { AdminColorway, ColorwayInput } from './admin-products-api.ts'
 import { ImageListField } from './image-list-field.tsx'
 import { useImageRows } from './use-image-rows.ts'
 
 function readInput(form: HTMLFormElement, images: ColorwayInput['images']): ColorwayInput {
   const data = new FormData(form)
-  const text = (name: string) => String(data.get(name) ?? '').trim()
+  const salePrice = readText(data, 'salePrice')
   return {
-    styleCode: text('styleCode'),
-    name: text('name'),
+    styleCode: readText(data, 'styleCode'),
+    name: readText(data, 'name'),
     colors: data.getAll('colors').map(String),
     // Ô số để trống gửi NaN cho API báo lỗi đúng ô, thay vì lặng lẽ thành 0
-    price: Number(text('price') || Number.NaN),
-    salePrice: text('salePrice') === '' ? null : Number(text('salePrice')),
+    price: Number(readText(data, 'price') || Number.NaN),
+    salePrice: salePrice === '' ? null : Number(salePrice),
     isActive: data.get('isActive') === 'on',
     images,
   }
 }
+
+const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
 
 /** Form tạo và sửa phối màu (WEB-15): giá theo BR-02, ảnh có alt, thứ tự ảnh theo danh sách. */
 export function ColorwayForm({
@@ -32,34 +38,18 @@ export function ColorwayForm({
   onSave: (input: ColorwayInput) => Promise<unknown>
 }) {
   const images = useImageRows(initial?.images ?? [])
-  const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
   const chosen = new Set(initial?.colors)
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSaving(true)
-    setSaved(false)
-    try {
-      await onSave(readInput(event.currentTarget, images.filled))
-      setErrors(NO_ERRORS)
-      setSaved(true)
-    } catch (error) {
-      setErrors(formErrorsFrom(error))
-    } finally {
-      setSaving(false)
-    }
+    void submit(readInput(event.currentTarget, images.filled))
   }
   const field = (name: string) => errors.fields[name]
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-4">
-      {errors.form && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">
-          {errors.form}
-        </p>
-      )}
+    <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-4">
+      <FormAlert message={errors.form} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           name="styleCode"
@@ -114,16 +104,10 @@ export function ColorwayForm({
         Đang bán (bỏ chọn để ẩn phối màu này)
       </label>
       <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
+        <Button type="submit" disabled={saving}>
           {saving ? 'Đang lưu…' : submitLabel}
-        </button>
-        <p aria-live="polite" className="text-sm text-green-800">
-          {saved && 'Đã lưu.'}
-        </p>
+        </Button>
+        <NoticeText notice={saved ? SAVED : null} />
       </div>
     </form>
   )

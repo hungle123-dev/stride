@@ -1,7 +1,13 @@
 import { Link, useSearchParams, type SetURLSearchParams } from 'react-router'
+import { readText } from '../../shared/form-data.ts'
 import { GENDER_LABELS } from '../../shared/labels.ts'
+import { ButtonLink } from '../../shared/ui/button-link.tsx'
+import { Button } from '../../shared/ui/button.tsx'
+import { DataTable } from '../../shared/ui/data-table.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
+import { Tag } from '../../shared/ui/tag.tsx'
 import { readPage, withParam } from '../../shared/url-params.ts'
 import { useAdminProducts } from './use-admin-products.ts'
 
@@ -17,57 +23,41 @@ export function AdminProductsPage() {
       <title>Sản phẩm | Quản trị Stride</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">Sản phẩm</h1>
-        <Link
-          to="/admin/san-pham/moi"
-          className="rounded bg-neutral-900 px-4 py-2 text-sm text-white"
-        >
-          Thêm sản phẩm
-        </Link>
+        <ButtonLink to="/admin/san-pham/moi">Thêm sản phẩm</ButtonLink>
       </div>
       <SearchForm key={q} q={q} params={params} setParams={setParams} />
       {products.isPending ? (
-        <p>Đang tải…</p>
+        <LoadingMessage />
       ) : products.isError ? (
         <ErrorMessage what="sản phẩm" error={products.error} />
       ) : products.data.meta.total === 0 ? (
         <p>Không có sản phẩm nào{q && ` khớp "${q}"`}.</p>
       ) : (
         <>
-          <table className="w-full border-collapse bg-white text-left text-sm">
-            <thead>
-              <tr className="border-b border-neutral-200">
-                <th className="p-3">Tên</th>
-                <th className="hidden p-3 sm:table-cell">Danh mục</th>
-                <th className="hidden p-3 sm:table-cell">Giới tính</th>
-                <th className="p-3">Phối màu</th>
-                <th className="p-3">Trạng thái</th>
+          <DataTable
+            columns={[
+              { label: 'Tên' },
+              { label: 'Danh mục', wideOnly: true },
+              { label: 'Giới tính', wideOnly: true },
+              { label: 'Phối màu' },
+              { label: 'Trạng thái' },
+            ]}
+          >
+            {products.data.data.map((product) => (
+              <tr key={product.id}>
+                <td>
+                  <Link to={`/admin/san-pham/${product.id}`} className="font-medium underline">
+                    {product.name}
+                  </Link>
+                  <span className="block text-xs text-neutral-500">{product.slug}</span>
+                </td>
+                <td className="hidden sm:table-cell">{product.category.name}</td>
+                <td className="hidden sm:table-cell">{GENDER_LABELS[product.gender]}</td>
+                <td>{product.colorwayCount}</td>
+                <td>{product.isActive ? 'Đang bán' : <Tag>Đang ẩn</Tag>}</td>
               </tr>
-            </thead>
-            <tbody>
-              {products.data.data.map((product) => (
-                <tr key={product.id} className="border-b border-neutral-100">
-                  <td className="p-3">
-                    <Link to={`/admin/san-pham/${product.id}`} className="font-medium underline">
-                      {product.name}
-                    </Link>
-                    <span className="block text-xs text-neutral-500">{product.slug}</span>
-                  </td>
-                  <td className="hidden p-3 sm:table-cell">{product.category.name}</td>
-                  <td className="hidden p-3 sm:table-cell">{GENDER_LABELS[product.gender]}</td>
-                  <td className="p-3">{product.colorwayCount}</td>
-                  <td className="p-3">
-                    {product.isActive ? (
-                      'Đang bán'
-                    ) : (
-                      <span className="rounded bg-neutral-200 px-2 py-0.5 text-xs font-medium">
-                        Đang ẩn
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            ))}
+          </DataTable>
           <Pagination params={params} page={page} totalPages={products.data.meta.totalPages} />
         </>
       )}
@@ -90,7 +80,7 @@ function SearchForm({
       className="flex gap-2"
       onSubmit={(event) => {
         event.preventDefault()
-        const value = String(new FormData(event.currentTarget).get('q') ?? '').trim()
+        const value = readText(new FormData(event.currentTarget), 'q')
         // withParam bỏ `page`: tìm mới thì về trang 1
         setParams(withParam(params, 'q', value))
       }}
@@ -106,9 +96,9 @@ function SearchForm({
         placeholder="Tìm theo tên hoặc slug"
         className="w-full max-w-sm rounded border border-neutral-300 px-3 py-2 text-sm"
       />
-      <button type="submit" className="rounded border border-neutral-300 px-4 py-2 text-sm">
+      <Button type="submit" variant="secondary">
         Tìm
-      </button>
+      </Button>
     </form>
   )
 }

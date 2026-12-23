@@ -1,5 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
+import { Tag } from '../../shared/ui/tag.tsx'
 import { ColorwaySection } from './colorway-section.tsx'
 import { ProductForm } from './product-form.tsx'
 import { useAdminProduct, useProductMutations } from './use-admin-products.ts'
@@ -10,7 +12,7 @@ export function AdminProductPage() {
   const product = useAdminProduct(id)
   const { update } = useProductMutations()
 
-  if (product.isPending) return <p>Đang tải…</p>
+  if (product.isPending) return <LoadingMessage what="sản phẩm" />
   if (product.isError) return <ErrorMessage what="sản phẩm" error={product.error} />
   return (
     <section className="max-w-3xl space-y-6">
@@ -21,9 +23,10 @@ export function AdminProductPage() {
       <h1 className="text-2xl font-bold">
         {product.data.name}
         {!product.data.isActive && (
-          <span className="ml-3 rounded bg-neutral-200 px-2 py-0.5 align-middle text-xs font-medium">
-            Đang ẩn
-          </span>
+          <>
+            {' '}
+            <Tag>Đang ẩn</Tag>
+          </>
         )}
       </h1>
       <ProductForm

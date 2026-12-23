@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { formatDateTime } from '../../shared/format-date.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
 import { readPage } from '../../shared/url-params.ts'
 import { productListPath } from '../catalog/index.ts'
@@ -25,7 +26,7 @@ function OrderList() {
   const page = readPage(params)
   const orders = useOrders(page)
 
-  if (orders.isPending) return <p>Đang tải đơn hàng…</p>
+  if (orders.isPending) return <LoadingMessage what="đơn hàng" />
   if (orders.isError) return <ErrorMessage what="đơn hàng" error={orders.error} />
   if (orders.data.meta.total === 0) {
     return (

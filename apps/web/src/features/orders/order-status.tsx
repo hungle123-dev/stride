@@ -1,21 +1,18 @@
 import { formatDateTime } from '../../shared/format-date.ts'
 import { labelOf, ORDER_STATUS_LABELS } from '../../shared/labels.ts'
+import { Tag, type TagTone } from '../../shared/ui/tag.tsx'
 import type { OrderDetail, OrderStatus } from './orders-api.ts'
 
-const TONE: Record<OrderStatus, string> = {
-  PENDING: 'bg-amber-100 text-amber-900',
-  CONFIRMED: 'bg-blue-100 text-blue-900',
-  SHIPPING: 'bg-blue-100 text-blue-900',
-  DELIVERED: 'bg-green-100 text-green-900',
-  CANCELLED: 'bg-neutral-200 text-neutral-700',
+const TONE: Record<OrderStatus, TagTone> = {
+  PENDING: 'warning',
+  CONFIRMED: 'info',
+  SHIPPING: 'info',
+  DELIVERED: 'success',
+  CANCELLED: 'neutral',
 }
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  return (
-    <span className={`rounded px-2 py-0.5 text-xs font-medium ${TONE[status]}`}>
-      {labelOf(ORDER_STATUS_LABELS, status)}
-    </span>
-  )
+  return <Tag tone={TONE[status]}>{labelOf(ORDER_STATUS_LABELS, status)}</Tag>
 }
 
 /** Lịch sử trạng thái theo thời gian, cũ trước (FR-ORD-11). */

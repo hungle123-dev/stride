@@ -1,5 +1,9 @@
 import { Link, useSearchParams, type SetURLSearchParams } from 'react-router'
+import { readText } from '../../shared/form-data.ts'
+import { Button } from '../../shared/ui/button.tsx'
+import { DataTable } from '../../shared/ui/data-table.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
 import { readPage, withParam } from '../../shared/url-params.ts'
 import { DEFAULT_THRESHOLD } from './admin-inventory-api.ts'
@@ -25,48 +29,45 @@ export function AdminLowStockPage() {
       <h1 className="text-2xl font-bold">Sắp hết hàng</h1>
       <ThresholdForm key={threshold} threshold={threshold} params={params} setParams={setParams} />
       {rows.isPending ? (
-        <p>Đang tải…</p>
+        <LoadingMessage />
       ) : rows.isError ? (
         <ErrorMessage what="tồn kho" error={rows.error} />
       ) : rows.data.meta.total === 0 ? (
         <p>Không có size nào đang bán có tồn từ {threshold} trở xuống.</p>
       ) : (
         <>
-          <table className="w-full border-collapse bg-white text-left text-sm">
-            <thead>
-              <tr className="border-b border-neutral-200">
-                <th className="p-3">Sản phẩm</th>
-                <th className="p-3">Phối màu</th>
-                <th className="p-3">Size</th>
-                <th className="p-3">Tồn</th>
+          <DataTable
+            columns={[
+              { label: 'Sản phẩm' },
+              { label: 'Phối màu' },
+              { label: 'Size' },
+              { label: 'Tồn' },
+            ]}
+          >
+            {rows.data.data.map((sku) => (
+              <tr key={sku.id} className="align-top">
+                <td>
+                  <Link
+                    to={`/admin/san-pham/${sku.colorway.product.id}`}
+                    className="font-medium underline"
+                  >
+                    {sku.colorway.product.name}
+                  </Link>
+                </td>
+                <td>
+                  {sku.colorway.styleCode} · {sku.colorway.name}
+                </td>
+                <td>{sku.size}</td>
+                <td>
+                  <StockEditor
+                    sku={sku}
+                    label={`Tồn ${sku.colorway.styleCode} size ${sku.size}`}
+                    hideLabel
+                  />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.data.data.map((sku) => (
-                <tr key={sku.id} className="border-b border-neutral-100 align-top">
-                  <td className="p-3">
-                    <Link
-                      to={`/admin/san-pham/${sku.colorway.product.id}`}
-                      className="font-medium underline"
-                    >
-                      {sku.colorway.product.name}
-                    </Link>
-                  </td>
-                  <td className="p-3">
-                    {sku.colorway.styleCode} · {sku.colorway.name}
-                  </td>
-                  <td className="p-3">{sku.size}</td>
-                  <td className="p-3">
-                    <StockEditor
-                      sku={sku}
-                      label={`Tồn ${sku.colorway.styleCode} size ${sku.size}`}
-                      hideLabel
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            ))}
+          </DataTable>
           <Pagination params={params} page={page} totalPages={rows.data.meta.totalPages} />
         </>
       )}
@@ -88,7 +89,7 @@ function ThresholdForm({
       className="flex items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault()
-        const value = String(new FormData(event.currentTarget).get('threshold') ?? '').trim()
+        const value = readText(new FormData(event.currentTarget), 'threshold')
         setParams(withParam(params, 'threshold', value))
       }}
     >
@@ -106,9 +107,9 @@ function ThresholdForm({
           className="w-32 rounded border border-neutral-300 px-3 py-2 text-sm"
         />
       </div>
-      <button type="submit" className="rounded border border-neutral-300 px-4 py-2 text-sm">
+      <Button type="submit" variant="secondary">
         Xem
-      </button>
+      </Button>
     </form>
   )
 }

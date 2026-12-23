@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../../shared/form-errors.ts'
+import type { FormEvent } from 'react'
+import { readText } from '../../shared/form-data.ts'
+import type { FormErrors } from '../../shared/form-errors.ts'
+import { Button } from '../../shared/ui/button.tsx'
+import { FormAlert } from '../../shared/ui/form-alert.tsx'
 import { TextField } from '../../shared/ui/text-field.tsx'
+import { useFormSubmit } from '../../shared/use-form-submit.ts'
 import type { Address, AddressFields } from './addresses-api.ts'
 
 const FIELDS: { name: keyof AddressFields; label: string; autoComplete: string; empty: string }[] =
@@ -43,7 +47,7 @@ const PHONE = /^(0|\+84)[35789]\d{8}$/
 
 function readAddress(data: FormData): { input: AddressFields; errors: FormErrors['fields'] } {
   const input = Object.fromEntries(
-    FIELDS.map(({ name }) => [name, String(data.get(name) ?? '').trim()]),
+    FIELDS.map(({ name }) => [name, readText(data, name)]),
   ) as unknown as AddressFields
   const errors: Record<string, string> = {}
   for (const { name, empty } of FIELDS) if (input[name] === '') errors[name] = empty
@@ -62,27 +66,14 @@ interface AddressFormProps {
 }
 
 export function AddressForm({ initial, allowDefault, onSave, onCancel }: AddressFormProps) {
-  const formRef = useRef<HTMLFormElement>(null)
-  const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
-  const [saving, setSaving] = useState(false)
+  const { formRef, errors, setErrors, saving, submit } = useFormSubmit(onSave)
 
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus()
-  }, [errors])
-
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const { input, errors: fields } = readAddress(data)
     if (Object.keys(fields).length > 0) return setErrors({ fields })
-    setSaving(true)
-    try {
-      await onSave({ ...input, ...(allowDefault && { isDefault: data.get('isDefault') === 'on' }) })
-    } catch (error) {
-      setErrors(formErrorsFrom(error))
-    } finally {
-      setSaving(false)
-    }
+    void submit({ ...input, ...(allowDefault && { isDefault: data.get('isDefault') === 'on' }) })
   }
 
   return (
@@ -92,11 +83,7 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
       onSubmit={onSubmit}
       className="space-y-4 rounded border border-neutral-200 p-4"
     >
-      {errors.form && (
-        <p role="alert" tabIndex={-1} className="rounded bg-red-50 p-3 text-sm text-red-700">
-          {errors.form}
-        </p>
-      )}
+      <FormAlert message={errors.form} />
       <div className="grid gap-4 sm:grid-cols-2">
         {FIELDS.map(({ name, label, autoComplete }) => (
           <TextField
@@ -115,20 +102,12 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
         </label>
       )}
       <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
+        <Button type="submit" disabled={saving}>
           {saving ? 'Đang lưu…' : 'Lưu địa chỉ'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded border border-neutral-300 px-4 py-2 text-sm"
-        >
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
           Huỷ
-        </button>
+        </Button>
       </div>
     </form>
   )

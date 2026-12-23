@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { loginPath } from './auth-links.ts'
 import { useSession } from './use-session.ts'
 
@@ -10,7 +11,7 @@ export function RequireLogin() {
   const { user, isPending } = useSession()
   const location = useLocation()
 
-  if (isPending) return <p>Đang tải…</p>
+  if (isPending) return <LoadingMessage />
   if (user === null) return <Navigate to={loginPath(location)} replace />
   return <Outlet />
 }

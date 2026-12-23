@@ -1,5 +1,7 @@
 import { useId, type FormEvent } from 'react'
+import { readText } from '../../shared/form-data.ts'
 import { COLOR_LABELS, GENDER_LABELS, labelOf } from '../../shared/labels.ts'
+import { Button } from '../../shared/ui/button.tsx'
 import { selectedValues, type MultiKey } from './listing-params.ts'
 import type { ProductFacets } from './products-api.ts'
 
@@ -66,8 +68,8 @@ function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    onSet('minPrice', String(form.get('minPrice') ?? ''))
-    onSet('maxPrice', String(form.get('maxPrice') ?? ''))
+    onSet('minPrice', readText(form, 'minPrice'))
+    onSet('maxPrice', readText(form, 'maxPrice'))
   }
   return (
     <form onSubmit={submit} className="border-b border-neutral-200 py-4 text-sm">
@@ -85,7 +87,7 @@ function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
             step={1000}
             placeholder="Từ"
             defaultValue={params.get('minPrice') ?? ''}
-            className="w-full border border-neutral-300 px-2 py-1"
+            className="w-full rounded border border-neutral-300 px-2 py-1"
           />
           <label htmlFor={`${id}-max`} className="sr-only">
             Giá đến
@@ -98,12 +100,12 @@ function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
             step={1000}
             placeholder="Đến"
             defaultValue={params.get('maxPrice') ?? ''}
-            className="w-full border border-neutral-300 px-2 py-1"
+            className="w-full rounded border border-neutral-300 px-2 py-1"
           />
         </div>
-        <button type="submit" className="mt-2 underline">
+        <Button type="submit" variant="link" className="mt-2">
           Áp dụng
-        </button>
+        </Button>
       </fieldset>
     </form>
   )

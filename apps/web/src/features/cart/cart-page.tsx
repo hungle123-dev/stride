@@ -1,5 +1,7 @@
-import { Link } from 'react-router'
+import { ButtonLink } from '../../shared/ui/button-link.tsx'
+import { Button } from '../../shared/ui/button.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { productListPath } from '../catalog/index.ts'
 import type { Cart } from './cart-api.ts'
 import { CartLineItem } from './cart-line.tsx'
@@ -10,7 +12,7 @@ import { useCart, useCartMutations } from './use-cart.ts'
 export function CartPage() {
   const cart = useCart()
 
-  if (cart.isPending) return <p>Đang tải giỏ hàng…</p>
+  if (cart.isPending) return <LoadingMessage what="giỏ hàng" />
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
   return (
     <section className="mx-auto max-w-5xl space-y-6">
@@ -25,9 +27,9 @@ function EmptyCart() {
   return (
     <div className="space-y-4">
       <p>Giỏ hàng của bạn đang trống.</p>
-      <Link to={productListPath()} className="inline-block bg-neutral-900 px-6 py-3 text-white">
+      <ButtonLink to={productListPath()} className="inline-block">
         Tiếp tục mua sắm
-      </Link>
+      </ButtonLink>
     </div>
   )
 }
@@ -45,31 +47,21 @@ function CartBody({ cart }: { cart: Cart }) {
             <CartLineItem key={line.skuId} line={line} />
           ))}
         </ul>
-        <button
-          type="button"
-          onClick={clearAll}
-          disabled={clear.isPending}
-          className="mt-4 text-sm underline disabled:opacity-50"
-        >
+        <Button variant="link" onClick={clearAll} disabled={clear.isPending} className="mt-4">
           Xoá cả giỏ
-        </button>
+        </Button>
       </div>
       <aside aria-label="Tóm tắt đơn hàng" className="space-y-4 bg-neutral-50 p-6">
         <OrderSummary subtotal={cart.subtotal} shippingFee={cart.shippingFee} total={cart.total} />
         {cart.canCheckout ? (
-          <Link to="/thanh-toan" className="block bg-neutral-900 py-3 text-center text-white">
+          <ButtonLink to="/thanh-toan" size="block">
             Thanh toán
-          </Link>
+          </ButtonLink>
         ) : (
           <>
-            <button
-              type="button"
-              disabled
-              aria-describedby="checkout-blocked"
-              className="w-full bg-neutral-900 py-3 text-white opacity-50"
-            >
+            <Button size="block" disabled aria-describedby="checkout-blocked">
               Thanh toán
-            </button>
+            </Button>
             <p id="checkout-blocked" className="text-sm text-neutral-600">
               Hãy xử lý các sản phẩm có cảnh báo trước khi thanh toán.
             </p>

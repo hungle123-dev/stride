@@ -1,8 +1,12 @@
 import { Link, useSearchParams } from 'react-router'
+import { readText } from '../../shared/form-data.ts'
 import { formatDateTime } from '../../shared/format-date.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
 import { ORDER_STATUS_LABELS } from '../../shared/labels.ts'
+import { Button } from '../../shared/ui/button.tsx'
+import { DataTable } from '../../shared/ui/data-table.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
 import { readPage } from '../../shared/url-params.ts'
 import { OrderStatusBadge } from '../orders/index.ts'
@@ -40,46 +44,43 @@ export function AdminOrdersPage() {
         onApply={(next) => setParams(next)}
       />
       {orders.isPending ? (
-        <p>Đang tải…</p>
+        <LoadingMessage />
       ) : orders.isError ? (
         <ErrorMessage what="đơn hàng" error={orders.error} />
       ) : orders.data.meta.total === 0 ? (
         <p>{filtered ? 'Không có đơn nào khớp bộ lọc.' : 'Chưa có đơn nào.'}</p>
       ) : (
         <>
-          <table className="w-full border-collapse bg-white text-left text-sm">
-            <thead>
-              <tr className="border-b border-neutral-200">
-                <th className="p-3">Mã đơn</th>
-                <th className="p-3">Khách</th>
-                <th className="p-3">Trạng thái</th>
-                <th className="hidden p-3 sm:table-cell">Số món</th>
-                <th className="p-3">Tổng</th>
-                <th className="hidden p-3 sm:table-cell">Đặt lúc</th>
+          <DataTable
+            columns={[
+              { label: 'Mã đơn' },
+              { label: 'Khách' },
+              { label: 'Trạng thái' },
+              { label: 'Số món', wideOnly: true },
+              { label: 'Tổng' },
+              { label: 'Đặt lúc', wideOnly: true },
+            ]}
+          >
+            {orders.data.data.map((order) => (
+              <tr key={order.code}>
+                <td>
+                  <Link to={`/admin/don-hang/${order.code}`} className="font-medium underline">
+                    {order.code}
+                  </Link>
+                </td>
+                <td>
+                  {order.customer.fullName}
+                  <span className="block text-xs text-neutral-500">{order.customer.email}</span>
+                </td>
+                <td>
+                  <OrderStatusBadge status={order.status} />
+                </td>
+                <td className="hidden sm:table-cell">{order.itemCount}</td>
+                <td>{formatVnd(order.total)}</td>
+                <td className="hidden sm:table-cell">{formatDateTime(order.createdAt)}</td>
               </tr>
-            </thead>
-            <tbody>
-              {orders.data.data.map((order) => (
-                <tr key={order.code} className="border-b border-neutral-100">
-                  <td className="p-3">
-                    <Link to={`/admin/don-hang/${order.code}`} className="font-medium underline">
-                      {order.code}
-                    </Link>
-                  </td>
-                  <td className="p-3">
-                    {order.customer.fullName}
-                    <span className="block text-xs text-neutral-500">{order.customer.email}</span>
-                  </td>
-                  <td className="p-3">
-                    <OrderStatusBadge status={order.status} />
-                  </td>
-                  <td className="hidden p-3 sm:table-cell">{order.itemCount}</td>
-                  <td className="p-3">{formatVnd(order.total)}</td>
-                  <td className="hidden p-3 sm:table-cell">{formatDateTime(order.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            ))}
+          </DataTable>
           <Pagination
             params={params}
             page={filters.page}
@@ -110,7 +111,7 @@ function FilterForm({
         const next = new URLSearchParams()
         // Lọc mới thì về trang 1: không giữ `page`
         for (const key of FILTER_KEYS) {
-          const value = String(data.get(key) ?? '').trim()
+          const value = readText(data, key)
           if (value !== '') next.set(key, value)
         }
         onApply(next)
@@ -139,9 +140,9 @@ function FilterForm({
         <span className="block font-medium">Mã đơn hoặc email</span>
         <input type="search" name="q" defaultValue={filters.q} className={field} />
       </label>
-      <button type="submit" className="rounded border border-neutral-300 px-4 py-2 text-sm">
+      <Button type="submit" variant="secondary">
         Lọc
-      </button>
+      </Button>
     </form>
   )
 }

@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import type { SessionUser } from '../../shared/api-client.ts'
 import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../../shared/form-errors.ts'
 import { safeNextPath } from '../../shared/safe-redirect.ts'
+import { useFocusFirstError } from '../../shared/use-focus-first-error.ts'
 import { sessionKeys } from './use-session.ts'
 
 /**
@@ -18,8 +19,8 @@ export function useAuthForm<T>(
   const [params] = useSearchParams()
   const next = safeNextPath(params.get('tiep'))
   const queryClient = useQueryClient()
-  const formRef = useRef<HTMLFormElement>(null)
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
+  const formRef = useFocusFirstError(errors)
 
   const mutation = useMutation({
     mutationFn: action,
@@ -29,10 +30,6 @@ export function useAuthForm<T>(
     },
     onError: (error) => setErrors(formErrorsFrom(error)),
   })
-
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus()
-  }, [errors])
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -44,5 +41,3 @@ export function useAuthForm<T>(
 
   return { formRef, errors, onSubmit, isPending: mutation.isPending, next }
 }
-
-export const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
