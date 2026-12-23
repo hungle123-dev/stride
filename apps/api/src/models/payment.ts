@@ -1,9 +1,12 @@
-import { createHmac } from 'node:crypto'
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Money } from './money.ts'
 import { VIETNAM_OFFSET_MS } from './vietnam-day.ts'
 
 export type PaymentMethod = 'COD' | 'ONLINE'
 export type PaymentStatus = 'UNPAID' | 'PAID'
+export type PaymentTransactionStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED'
+/** Kết quả cổng báo cho một giao dịch. */
+export type GatewayOutcome = 'SUCCEEDED' | 'FAILED'
 
 /** BR-18: đơn ONLINE chỉ được xác nhận khi đã trả; đơn COD trả khi nhận hàng (BR-12). */
 export function awaitsPayment(order: {
@@ -33,6 +36,11 @@ export interface VnpayMerchant {
   hashSecret: string
 }
 
+/** VNPay tính tiền theo đơn vị nhỏ nhất: 10.000 ₫ là `1000000`. */
+export function vnpayAmount(amount: Money): string {
+  return String(amount * 100)
+}
+
 /** `vnp_TxnRef`: id giao dịch viết liền, vì VNPay chỉ nhận chữ và số. */
 export function vnpayTxnRef(paymentId: string): string {
   return paymentId.replaceAll('-', '')
@@ -44,8 +52,7 @@ export function vnpayPaymentUrl(request: PaymentRequest, merchant: VnpayMerchant
     vnp_Version: '2.1.0',
     vnp_Command: 'pay',
     vnp_TmnCode: merchant.tmnCode,
-    // VNPay tính tiền theo đơn vị nhỏ nhất: 10.000 ₫ gửi là 1000000
-    vnp_Amount: String(request.amount * 100),
+    vnp_Amount: vnpayAmount(request.amount),
     vnp_CurrCode: 'VND',
     vnp_TxnRef: vnpayTxnRef(request.paymentId),
     // VNPay yêu cầu tiếng Việt không dấu, không ký tự đặc biệt
@@ -85,4 +92,49 @@ export function vnpayDate(date: Date): string {
 function ipv4(ip: string | null): string {
   if (ip === null || ip === '::1') return '127.0.0.1'
   return ip.startsWith('::ffff:') ? ip.slice('::ffff:'.length) : ip
+}
+
+/**
+ * SRS mục 3.2: giao dịch đang chờ nhận mọi kết quả; giao dịch đã hết hạn chỉ nhận "thành công"
+ * (tiền về trễ, BR-17). Mọi chuyển khác bị bỏ qua, nên cổng gửi lại hay gửi sai thứ tự không
+ * làm sai trạng thái.
+ */
+export function canSettle(from: PaymentTransactionStatus, outcome: GatewayOutcome): boolean {
+  return from === 'PENDING' || (from === 'EXPIRED' && outcome === 'SUCCEEDED')
+}
+
+/** Chữ ký của IPN (hay URL quay về): ký lại mọi tham số `vnp_*` trừ chính chữ ký rồi so. */
+export function vnpaySignatureValid(params: Record<string, string>, hashSecret: string): boolean {
+  const { vnp_SecureHash: received = '', vnp_SecureHashType: _type, ...signed } = params
+  const expected = Buffer.from(vnpaySign(vnpayQuery(signed), hashSecret))
+  const actual = Buffer.from(received.toLowerCase())
+  // So thời gian hằng để không lộ chữ ký đúng qua thời gian phản hồi
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
+}
+
+/** Id giao dịch từ `vnp_TxnRef`; không đúng dạng thì không có giao dịch nào như vậy. */
+export function paymentIdFromTxnRef(txnRef: string): string | null {
+  const match = /^([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/.exec(txnRef)
+  return match === null ? null : match.slice(1).join('-')
+}
+
+/** ADR-0013: chỉ thành công khi cả mã phản hồi lẫn trạng thái giao dịch là `00`. */
+export function vnpayOutcome(params: Record<string, string>): GatewayOutcome {
+  const paid = params['vnp_ResponseCode'] === '00' && params['vnp_TransactionStatus'] === '00'
+  return paid ? 'SUCCEEDED' : 'FAILED'
+}
+
+export type VnpayIpnCode = '00' | '01' | '02' | '04' | '97'
+
+// Câu trả lời VNPay mong đợi cho từng mã; VNPay đọc `RspCode`, `Message` chỉ để người xem
+const IPN_MESSAGES: Record<VnpayIpnCode, string> = {
+  '00': 'Confirm Success',
+  '01': 'Order not found',
+  '02': 'Order already confirmed',
+  '04': 'Invalid amount',
+  '97': 'Invalid signature',
+}
+
+export function vnpayIpnReply(code: VnpayIpnCode): { RspCode: VnpayIpnCode; Message: string } {
+  return { RspCode: code, Message: IPN_MESSAGES[code] }
 }

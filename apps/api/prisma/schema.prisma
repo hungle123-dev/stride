@@ -385,6 +385,7 @@ model OrderStatusHistory {
 enum OutboxEventType {
   ORDER_PLACED
   ORDER_STATUS_CHANGED
+  PAYMENT_SUCCEEDED
 
   @@map("outbox_event_type")
 }
@@ -395,7 +396,7 @@ model OutboxEvent {
   id           String          @id @default(uuid(7)) @db.Uuid
   type         OutboxEventType
   orderId      String          @map("order_id") @db.Uuid
-  /// ORDER_STATUS_CHANGED: { from, to, reason }; ORDER_PLACED: {}
+  /// ORDER_STATUS_CHANGED: { from, to, reason }; ORDER_PLACED, PAYMENT_SUCCEEDED: {}
   payload      Json            @db.JsonB
   createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
   /// NULL: chưa chuyển sang hàng đợi. Partial index cho relay nằm trong migration
@@ -420,14 +421,16 @@ enum PaymentTransactionStatus {
 /// Một đơn có thể có nhiều giao dịch (thanh toán lại, FR-PAY-05), nhưng tối đa một PENDING:
 /// unique index một phần `payments_one_pending_per_order`, xem migration.
 model Payment {
-  id        String                   @id @default(uuid(7)) @db.Uuid
-  orderId   String                   @map("order_id") @db.Uuid
+  id                   String                   @id @default(uuid(7)) @db.Uuid
+  orderId              String                   @map("order_id") @db.Uuid
   /// VND (ADR-0004), bằng `orders.total` lúc tạo. CHECK amount > 0
-  amount    Int
-  status    PaymentTransactionStatus @default(PENDING)
-  createdAt DateTime                 @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  order     Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  amount               Int
+  status               PaymentTransactionStatus @default(PENDING)
+  /// `vnp_TransactionNo` VNPay cấp khi trả xong; cần khi hoàn tiền tay ở cổng (BR-17)
+  gatewayTransactionNo String?                  @map("gateway_transaction_no")
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  order                Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
   @@map("payments")
