@@ -129,6 +129,18 @@ describe('HomePage', () => {
     )
   })
 
+  it('FR-CAT-01: offers a tile for each top-level category, naming only the category', async () => {
+    mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+
+    renderApp('/')
+
+    const tiles = within(await main().findByRole('region', { name: 'Mua theo loại hàng' }))
+    const shoes = tiles.getByRole('link', { name: 'Giày' })
+    expect(shoes).toHaveAttribute('href', '/san-pham?category=giay')
+    expect(tiles.getByText('Chạy bộ · Bóng rổ')).toBeInTheDocument()
+    expect(tiles.getAllByRole('link')).toHaveLength(CATEGORY_TREE.length)
+  })
+
   it('still renders when the API is down', async () => {
     mockApi({})
 
@@ -136,6 +148,7 @@ describe('HomePage', () => {
 
     expect(main().getByRole('link', { name: 'Xem hàng sale' })).toBeInTheDocument()
     expect(main().queryByRole('heading', { name: 'Mua theo môn' })).not.toBeInTheDocument()
+    expect(main().queryByRole('heading', { name: 'Mua theo loại hàng' })).not.toBeInTheDocument()
     expect(await main().findByRole('heading', { name: 'Mua theo giới tính' })).toBeInTheDocument()
     await vi.waitFor(() =>
       expect(main().queryByRole('heading', { name: 'Hàng mới' })).not.toBeInTheDocument(),

@@ -1,14 +1,7 @@
 import { Link } from 'react-router'
 import { ProductRail } from './product-rail.tsx'
-import { useSports } from './use-sports.ts'
-import { GENDER_MENU, productListPath } from './catalog-links.ts'
-
-// Ảnh minh hoạ tạm (cùng nguồn với seed); thay bằng ảnh thật khi có.
-const GENDER_IMAGES: Record<string, string> = {
-  MEN: 'https://placehold.co/800x1000/png?text=Nam',
-  WOMEN: 'https://placehold.co/800x1000/png?text=N%E1%BB%AF',
-  KIDS: 'https://placehold.co/800x1000/png?text=Tr%E1%BA%BB+em',
-}
+import { ShopByCategory, ShopByGender, ShopBySport } from './home-tiles.tsx'
+import { productListPath } from './catalog-links.ts'
 
 // Nút dạng viên thuốc dùng chung cho banner; màu truyền vào theo nền của banner
 const PILL = 'rounded-full px-6 py-3 font-medium motion-safe:transition-colors'
@@ -55,29 +48,6 @@ function Hero() {
   )
 }
 
-function ShopByGender() {
-  return (
-    <section aria-labelledby="gender-title" className="space-y-4">
-      <h2 id="gender-title" className="text-2xl font-bold">
-        Mua theo giới tính
-      </h2>
-      <ul className="grid gap-4 sm:grid-cols-3">
-        {GENDER_MENU.map(({ gender, label }) => (
-          <li key={gender} className="relative">
-            <img src={GENDER_IMAGES[gender]} alt="" className="aspect-[4/5] w-full object-cover" />
-            <Link
-              to={productListPath({ gender })}
-              className="absolute bottom-4 left-4 bg-white px-4 py-2 font-medium after:absolute after:inset-0"
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 // Mỗi băng chuyền 12 sản phẩm: đủ vài lần bấm "xem tiếp", vẫn nhẹ cho trang chủ
 const RAIL_LIMIT = 12
 
@@ -98,31 +68,6 @@ function Rail({ index }: { index: number }) {
       query={query}
       moreHref={productListPath(rail.params)}
     />
-  )
-}
-
-function ShopBySport() {
-  const sports = useSports()
-  // Trang chủ không phụ thuộc API: lỗi thì chỉ ẩn phần này (như các băng chuyền)
-  if (!sports.data || sports.data.length === 0) return null
-  return (
-    <section aria-labelledby="sport-title" className="space-y-4">
-      <h2 id="sport-title" className="text-2xl font-bold">
-        Mua theo môn
-      </h2>
-      <ul className="flex flex-wrap gap-3">
-        {sports.data.map((sport) => (
-          <li key={sport.id}>
-            <Link
-              to={productListPath({ sport: sport.slug })}
-              className="block border border-neutral-300 px-5 py-2 hover:border-neutral-900"
-            >
-              {sport.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 
@@ -156,6 +101,7 @@ export function HomePage() {
       <Hero />
       <Rail index={0} />
       <ShopByGender />
+      <ShopByCategory />
       <Rail index={1} />
       <ShopBySport />
       <SaleBanner />
