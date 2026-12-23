@@ -1,12 +1,14 @@
 /* global __ENV */
 // NFR-01 (docs/02-srs.md): GET /products với tối đa 3 bộ lọc, 20 người dùng đồng thời,
-// seed lớn (SEED_SCALE=large). Cách chạy: docs/08-operations.md mục "Đo tải".
+// seed lớn (SEED_SCALE=large). Cách chạy: docs/08-operations.md mục "Đo tải", hoặc
+// `pnpm --filter api perf load` (docs/11-nhat-ky-hieu-nang.md).
 import { check } from 'k6'
 import http from 'k6/http'
 
+// VUS, DURATION để `perf/run.ts load` tăng dần tải tới khi hỏng; mặc định là mức của NFR-01
 export const options = {
-  vus: 20,
-  duration: '30s',
+  vus: Number(__ENV.VUS || 20),
+  duration: __ENV.DURATION || '30s',
   thresholds: {
     http_req_duration: ['p(95)<300', 'p(99)<800'],
     http_req_failed: ['rate<0.01'],

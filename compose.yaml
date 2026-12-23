@@ -39,6 +39,33 @@ services:
       - '127.0.0.1:1025:1025'
       - '127.0.0.1:8025:8025'
 
+  # M6: PostgreSQL riêng cho đo tải (`pnpm perf:db`), để seed lớn không đè dữ liệu dev. Bật
+  # pg_stat_statements để biết truy vấn nào tốn thời gian nhất (docs/11-nhat-ky-hieu-nang.md).
+  postgres-perf:
+    image: postgres:17-alpine
+    profiles: [perf]
+    command:
+      [
+        'postgres',
+        '-c',
+        'shared_preload_libraries=pg_stat_statements',
+        '-c',
+        'pg_stat_statements.track=all',
+      ]
+    environment:
+      POSTGRES_USER: stride
+      POSTGRES_PASSWORD: stride
+      POSTGRES_DB: stride_perf
+    ports:
+      - '127.0.0.1:55433:5432'
+    volumes:
+      - perfdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U stride -d stride_perf']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
   # NFR-13: chỉ chạy khi gọi `pnpm obs:up` (profile obs). Prometheus hỏi cổng metrics của API, worker
   # chạy trên máy; Grafana ở http://localhost:3001 (admin/admin), dashboard lấy từ infra/observability.
   prometheus:
@@ -74,4 +101,5 @@ volumes:
   pgdata:
   redisdata:
   promdata:
+  perfdata:
   grafanadata:

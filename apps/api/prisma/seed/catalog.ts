@@ -190,9 +190,10 @@ export function buildCatalog(scale: SeedScale): CatalogRows {
     skus: [],
   }
 
-  // Bản large lặp giày (nhiều size) thêm hai lần để đạt ~25.000 SKU cho NFR-01
+  // Bản large lặp giày (nhiều size) thêm bốn lần để có đủ 25.000 SKU của NFR-01
   const shoes = PRODUCT_LINES.filter((line) => line.sizes === 'shoe')
-  const templates = scale === 'large' ? [...PRODUCT_LINES, ...shoes, ...shoes] : PRODUCT_LINES
+  const templates =
+    scale === 'large' ? [...PRODUCT_LINES, ...shoes, ...shoes, ...shoes, ...shoes] : PRODUCT_LINES
   const productCount =
     scale === 'large'
       ? Math.ceil(LARGE_COLORWAY_TARGET / COLORWAYS_PER_PRODUCT)
