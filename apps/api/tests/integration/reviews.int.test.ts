@@ -33,6 +33,7 @@ async function customer() {
     mine: (slug: string) => request(app).get(url(slug)).set(auth),
     save: (slug: string, body: Record<string, unknown>) =>
       request(app).put(url(slug)).set(auth).send(body),
+    remove: (slug: string) => request(app).delete(url(slug)).set(auth),
   }
 }
 
@@ -103,6 +104,18 @@ describe('my review', () => {
     expect(html.body.comment).toBe('<b>đẹp</b>')
   })
 
+  it('FR-REV-01: deleting gives the points back; deleting again is still 204', async () => {
+    const shoe = await product()
+    const me = await customer()
+    await me.buys(shoe.skuId)
+    await me.save(shoe.slug, { rating: 5 })
+
+    expect((await me.remove(shoe.slug)).status).toBe(204)
+    expect((await me.remove(shoe.slug)).status).toBe(204)
+    expect((await me.remove('khong-co')).status).toBe(204)
+    expect(await ratingOf(shoe.id)).toEqual({ ratingCount: 0, ratingSum: 0 })
+  })
+
   it('BR-21: a hidden review stays hidden when edited and never counts', async () => {
     const shoe = await product()
     const me = await customer()
@@ -118,6 +131,8 @@ describe('my review', () => {
     const res = await me.save(shoe.slug, { rating: 1 })
 
     expect(res.body).toMatchObject({ rating: 1, isHidden: true })
+    expect(await ratingOf(shoe.id)).toEqual({ ratingCount: 0, ratingSum: 0 })
+    await me.remove(shoe.slug)
     expect(await ratingOf(shoe.id)).toEqual({ ratingCount: 0, ratingSum: 0 })
   })
 
@@ -146,7 +161,8 @@ describe('my review', () => {
     const anonymous = await Promise.all([
       request(app).get(url),
       request(app).put(url).send({ rating: 5 }),
+      request(app).delete(url),
     ])
-    expect(anonymous.map((r) => r.status)).toEqual([401, 401])
+    expect(anonymous.map((r) => r.status)).toEqual([401, 401, 401])
   })
 })

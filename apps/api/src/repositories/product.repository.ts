@@ -241,3 +241,9 @@ export async function findVisibleProductId(slug: string, db: Db = prisma): Promi
   })
   return product?.id ?? null
 }
+
+/** Id của sản phẩm theo slug, kể cả sản phẩm đang ẩn. */
+export async function findProductIdBySlug(slug: string, db: Db = prisma): Promise<string | null> {
+  const product = await db.product.findUnique({ where: { slug }, select: { id: true } })
+  return product?.id ?? null
+}
