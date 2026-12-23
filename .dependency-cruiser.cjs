@@ -142,6 +142,21 @@ module.exports = {
       from: { path: API, pathNot: `${API}(services/|queues/|worker\\.ts)` },
       to: { path: `${API}queues/` },
     },
+    {
+      name: 'mail-library-via-mailer',
+      severity: 'error',
+      comment: 'nodemailer chỉ nằm ở utils/mailer.ts; đổi cách gửi email thì chỉ sửa ở đó.',
+      from: { path: API, pathNot: `${API}utils/mailer\\.ts` },
+      to: { path: '(^|/)node_modules/nodemailer/' },
+    },
+    {
+      name: 'api-never-reaches-redis-or-smtp',
+      severity: 'error',
+      comment:
+        'FR-NTF-04: API không chạm Redis hay SMTP, kể cả gián tiếp, nên chúng hỏng thì đặt hàng vẫn chạy (ADR-0011).',
+      from: { path: `${API}(app|server)\\.ts$` },
+      to: { path: `${API}(queues/|utils/(redis|mailer)\\.ts)`, reachable: true },
+    },
     // Web chia theo tính năng (ADR-0009): app/ lắp ráp, features/<x>/ là nghiệp vụ, shared/ dùng chung.
     {
       name: 'web-shared-is-leaf',

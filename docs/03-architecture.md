@@ -107,7 +107,7 @@ Ngoài bảng trên còn năm quy tắc: không có import vòng; Prisma Client 
 | `jobs/` | services, models, utils | routes, controllers, middlewares, repositories, prisma, `bullmq` | Giống controller: nhận dữ liệu job (không phải đối tượng `Job` của BullMQ), gọi service |
 | `queues/` | `bullmq`, utils, models (kiểu) | services, repositories, jobs, routes, controllers | Chỉ bọc BullMQ: tên hàng đợi, tạo `Queue`/`Worker`, tuỳ chọn thử lại |
 
-Chỉ `queues/`, `utils/redis.ts` và `worker.ts` được import `bullmq` và `ioredis`; chỉ `worker.ts` được import `jobs/`; chỉ `services/` và `worker.ts` được import `queues/`.
+Chỉ `queues/`, `utils/redis.ts` và `worker.ts` được import `bullmq` và `ioredis`; chỉ `utils/mailer.ts` được import `nodemailer`; chỉ `worker.ts` được import `jobs/`; chỉ `services/` và `worker.ts` được import `queues/`. `app.ts` và `server.ts` không được với tới `queues/`, `utils/redis.ts` hay `utils/mailer.ts`, kể cả gián tiếp: Redis hay SMTP hỏng thì API vẫn chạy (FR-NTF-04).
 
 Mọi quy tắc nằm trong `.dependency-cruiser.cjs`, được kiểm tra bằng `pnpm boundaries` trên CI (INF-05). Muốn nới một quy tắc thì sửa cả file đó và bảng này trong cùng PR.
 
@@ -129,13 +129,13 @@ apps/api/
 │   ├── services/                <tài nguyên>.service.ts; phía quản trị <tài nguyên>-admin.service.ts (product-admin, colorway-admin, order-admin…)
 │   ├── repositories/            product.repository.ts, sku.repository.ts (tồn kho), order.repository.ts ... (truy vấn Prisma, SQL)
 │   ├── models/                  hàm và kiểu miền thuần: money.ts, order-status.ts, pricing.ts, order-code.ts, page.ts, outbox-event.ts, order-email.ts…
-│   ├── jobs/                    *.job.ts: nhận dữ liệu job, gọi service; outbox.job.ts (relay, dọn outbox)
+│   ├── jobs/                    *.job.ts: nhận dữ liệu job, gọi service; outbox.job.ts (relay, dọn outbox), notification.job.ts (gửi email)
 │   ├── queues/                  *.queue.ts: bọc BullMQ, tên hàng đợi, tuỳ chọn thử lại; notification.queue.ts
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
 │   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts
 │   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
 │   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
-│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), repeat.ts (vòng lặp của worker), validate.ts (Zod → 400)
+│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), mailer.ts (SMTP, nodemailer), repeat.ts (vòng lặp của worker), validate.ts (Zod → 400)
 └── tests/
     ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật

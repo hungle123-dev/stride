@@ -1,8 +1,10 @@
 import type { Worker } from 'bullmq'
 import { config } from './config.ts'
+import { sendOrderEmailJob } from './jobs/notification.job.ts'
 import { purgeOutboxJob, relayOutboxJob } from './jobs/outbox.job.ts'
-import { closeNotificationQueue } from './queues/notification.queue.ts'
+import { closeNotificationQueue, createNotificationWorker } from './queues/notification.queue.ts'
 import { logger } from './utils/logger.ts'
+import { closeMailer } from './utils/mailer.ts'
 import { prisma } from './utils/prisma.ts'
 import { createRedisConnection } from './utils/redis.ts'
 import { repeatEvery } from './utils/repeat.ts'
@@ -18,7 +20,20 @@ const redis = createRedisConnection(config.REDIS_URL, 'consumer')
 redis.on('error', (error) => logger.warn({ err: error }, 'redis connection error'))
 
 // Mỗi loại job thêm một Worker của BullMQ vào đây, dùng chung kết nối `redis`.
-const workers: Worker[] = []
+const workers: Worker[] = [
+  createNotificationWorker(sendOrderEmailJob, {
+    connection: redis,
+    onFailure: (event, error, retrying) => {
+      const context = { err: error, eventId: event.id, orderId: event.orderId }
+      // FR-NTF-03: hết 5 lần thì email không tự gửi nữa, cần người xem hàng lỗi
+      if (retrying) logger.warn(context, 'order email failed, will retry')
+      else logger.error(context, 'order email failed, moved to dead-letter')
+    },
+  }),
+]
+for (const worker of workers) {
+  worker.on('error', (error) => logger.warn({ err: error }, 'queue worker error'))
+}
 
 await redis.ping()
 
@@ -50,6 +65,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   await Promise.all(loops.map((loop) => loop.stop()))
   await Promise.all(workers.map((worker) => worker.close()))
   await closeNotificationQueue()
+  closeMailer()
   await redis.quit()
   await prisma.$disconnect()
   clearTimeout(forceExit)
