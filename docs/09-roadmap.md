@@ -329,7 +329,7 @@ Tổng 30 điểm. Thứ tự: INF-24 → INF-25 → INF-26 (cần VPS) → INF-
 
 Hiệu năng đo trên VPS, yêu thích, đánh giá. Bảng dưới là thứ tự dự kiến; sau khi deploy xong có thể đổi theo số đo trên VPS. Luật chi tiết: SRS BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-01, NFR-07, NFR-14, NFR-15.
 
-**Bắt đầu khi nào.** M7 bắt đầu khi INF-31 đã gộp, không đợi PAY-06 và INF-30: hai story đó chỉ chờ chủ dự án đăng ký VNPay sandbox và tạo bucket R2, làm xen vào lúc có. M6 vẫn chỉ đóng khi PAY-06 xong.
+**Bắt đầu khi nào.** M7 bắt đầu khi INF-31 đã gộp (#234), không đợi PAY-06 và INF-30: hai story đó chỉ chờ chủ dự án đăng ký VNPay sandbox và tạo bucket R2, làm xen vào lúc có. M6 vẫn chỉ đóng khi PAY-06 xong.
 
 **Máy đo là máy đang chạy bản demo** (Azure B2als v2: 2 vCPU, 4 GB RAM, CPU loại burstable). Ba điều phải tính trước khi đo:
 
@@ -386,13 +386,16 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 - Điểm đánh giá giữ sẵn trên `products` (`rating_count`, `rating_sum`), không tính bằng `AVG` mỗi lần mở trang danh sách.
 - Mã lỗi mới: `FAVORITES_FULL` (422, FAV-01), `REVIEW_NOT_ALLOWED` (403, REV-01), thêm vào [05. API](05-api.md) mục 3 trong PR của story đó.
 
+**Đã chốt cách đo (2026-12-24, chủ dự án giao cho đề xuất):**
+
+- k6 chạy trên **một máy ảo Azure tạm cùng vùng Southeast Asia** với VPS: máy tạo tải ở gần thì số đo là của máy chủ, không phải của đường mạng. Chỉ bật lúc đo rồi xoá. Chủ dự án tạo máy, không gửi IP qua chat, issue.
+- Đo **thẳng vào VPS**, không qua Cloudflare: lúc đo mở cổng 443 cho đúng IP của máy k6 (tường lửa Azure và Nginx), xong thì đóng. Đường qua Cloudflare đã có E2E chỉ đọc của INF-31 kiểm.
+- **Khung bảo trì buổi tối**, báo trước một ngày trong issue của story; bản demo trả trang "đang bảo trì" trong lúc đo.
+- Mốc gốc đo trên image theo SHA của commit trước FAV-01, nên làm tính năng trước khi có máy đo không làm mất mốc gốc.
+
 **Cần chốt trong M7:**
 
 - Công cụ cho thành phần mới, hỏi chủ dự án trước khi viết ADR: nơi cache (PERF-03), pooler kết nối (PERF-06). Bộ chia tải của PERF-04 là Nginx, đã chốt ở M6.
-- Trước PERF-01, hỏi chủ dự án:
-  - k6 chạy từ đâu: máy dev (miễn phí, nhưng băng thông mạng nhà có thể là chỗ nghẽn trước VPS), runner GitHub Actions (miễn phí, ở xa nên độ trễ cao), hay một máy ảo nhỏ tạm thời cùng vùng Azure (gần, có phí theo giờ).
-  - Đo qua Cloudflare hay thẳng vào VPS.
-  - Có chấp nhận bản demo tạm dừng trong lúc đo không, và khung giờ nào.
 
 ## 12. Rủi ro tiến độ
 
