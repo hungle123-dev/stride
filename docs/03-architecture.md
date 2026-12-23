@@ -147,7 +147,7 @@ apps/web/src/                    chia theo tính năng (ADR-0009)
 │   ├── catalog/                 trang chủ, danh sách, chi tiết sản phẩm; bộ lọc, thẻ sản phẩm, size
 │   ├── auth/                    phiên (use-session), đăng nhập, đăng ký, menu tài khoản
 │   ├── account/                 sổ địa chỉ
-│   ├── cart/                    giỏ hàng, nút thêm vào giỏ, liên kết giỏ trên header
+│   ├── cart/                    giỏ hàng, nút thêm vào giỏ, liên kết giỏ trên header, giỏ tạm khi chưa đăng nhập (localStorage, gộp khi tải giỏ lần đầu sau đăng nhập)
 │   ├── orders/                  thanh toán, đặt hàng thành công, đơn của tôi, huỷ đơn
 │   └── admin/                   trang quản trị /admin, tải riêng (lazy); khung kiểm quyền, menu; sản phẩm, tồn kho, đơn hàng
 ├── shared/                      api-client.ts (fetch, ApiError, tự refresh token), ui/, format-vnd, format-date, labels, form-errors…

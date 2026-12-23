@@ -132,19 +132,27 @@ describe('Add to cart', () => {
     expect(await main().findByText(/Giỏ đã đủ 20 sản phẩm/)).toBeInTheDocument()
   })
 
-  it('FR-CART-01: sends a signed-out shopper to sign in and back to this product', async () => {
-    const { user, router, store } = setup(
-      { signedIn: false },
-      '/san-pham/stride-pace-men?mau=SP-001',
-    )
+  it('WEB-12 (US-12): a signed-out shopper adds to the guest cart without signing in', async () => {
+    const { user, router, store } = setup({ signedIn: false })
+
+    await addSize(user, '42')
+    await addSize(user, '42')
+
+    expect(await main().findByText('Đã thêm vào giỏ.')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/san-pham/stride-pace-men')
+    expect(screen.getByRole('link', { name: 'Giỏ hàng: 2 món' })).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('stride.guest-cart.v1') ?? '[]')).toEqual([
+      { skuId: 'k42', quantity: 2 },
+    ])
+    expect(store.writes()).toEqual([])
+  })
+
+  it('WEB-12, BR-10: the guest cart also stops at five of one size', async () => {
+    localStorage.setItem('stride.guest-cart.v1', JSON.stringify([{ skuId: 'k42', quantity: 5 }]))
+    const { user } = setup({ signedIn: false })
 
     await addSize(user, '42')
 
-    expect(router.state.location.pathname).toBe('/dang-nhap')
-    expect(router.state.location.search).toBe(
-      `?tiep=${encodeURIComponent('/san-pham/stride-pace-men?mau=SP-001')}`,
-    )
-    expect(screen.getByRole('link', { name: 'Giỏ hàng' })).toBeInTheDocument()
-    expect(store.requests.some((request) => request.path === '/cart')).toBe(false)
+    expect(main().getByText(/mức tối đa cho mỗi size/)).toBeInTheDocument()
   })
 })

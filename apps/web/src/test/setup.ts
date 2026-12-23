@@ -4,4 +4,6 @@ import { afterEach } from 'vitest'
 
 afterEach(() => {
   cleanup()
+  // Giỏ tạm nằm ở localStorage (WEB-12): test sau không thấy giỏ của test trước
+  localStorage.clear()
 })

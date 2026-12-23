@@ -18,6 +18,12 @@ export function CartPage() {
     <section className="mx-auto max-w-5xl space-y-6">
       <title>Giỏ hàng | Stride</title>
       <h1 className="text-2xl font-bold">Giỏ hàng</h1>
+      {(cart.data.adjustments?.length ?? 0) > 0 && (
+        <p role="status" className="bg-amber-50 p-4 text-sm">
+          Đã gộp giỏ tạm vào giỏ của bạn. Một số sản phẩm không thêm được đủ số lượng vì hết hàng,
+          ngừng bán hoặc vượt giới hạn của giỏ.
+        </p>
+      )}
       {cart.data.items.length === 0 ? <EmptyCart /> : <CartBody cart={cart.data} />}
     </section>
   )

@@ -81,7 +81,7 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 
 ### 4.5. E2E (Playwright)
 
-1. **Mua hàng:** trang chủ → lọc giày chạy nam size 42 → chọn phối màu → thêm vào giỏ → đăng nhập → đặt hàng → thấy mã đơn → đơn có trong "Đơn của tôi".
+1. **Mua hàng:** trang chủ → lọc giày chạy nam size 42 → chọn phối màu → thêm vào giỏ tạm khi chưa đăng nhập (WEB-12) → xem giỏ → đăng nhập → giỏ tạm được gộp vào giỏ (FR-CART-06) → đặt hàng → thấy mã đơn → đơn có trong "Đơn của tôi".
 2. **Xử lý đơn:** nhân viên đăng nhập → thấy đơn mới → xác nhận → đang giao → đã giao.
 3. **Huỷ đơn:** khách huỷ đơn `PENDING` → trang chi tiết sản phẩm hiện lại size đó còn hàng.
 4. **Thanh toán online (M5):** khách chọn VNPay ở trang thanh toán → đặt hàng → sang trang VNPay → VNPay gửi IPN → khách quay về chi tiết đơn, thấy "Đã thanh toán" → Mailpit có email đặt hàng và email thanh toán.
