@@ -28,7 +28,7 @@ import { getOrderDetail } from './order.service.ts'
 import { withUserLock } from './user-lock.service.ts'
 
 const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
-const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
+export const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
 const VNPAY: VnpayMerchant = {
   paymentUrl: config.VNPAY_PAYMENT_URL,
   tmnCode: config.VNPAY_TMN_CODE,

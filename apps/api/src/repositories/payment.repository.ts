@@ -52,3 +52,18 @@ export async function updatePaymentSettled(
   const { id, ...data } = settlement
   await db.payment.update({ where: { id }, data })
 }
+
+/** Khoá giao dịch đang chờ của đơn, như IPN khoá, trước khi đụng tới đơn (04-database mục 3.6). */
+export async function lockPendingPayments(orderId: string, db: Db = prisma): Promise<void> {
+  await db.$queryRaw`
+    SELECT id FROM payments WHERE order_id = ${orderId}::uuid AND status = 'PENDING' FOR UPDATE
+  `
+}
+
+/** SRS mục 3.2: giao dịch đang chờ của đơn hết hạn cùng đơn. */
+export async function expirePendingPayments(orderId: string, db: Db = prisma): Promise<void> {
+  await db.payment.updateMany({
+    where: { orderId, status: 'PENDING' },
+    data: { status: 'EXPIRED' },
+  })
+}

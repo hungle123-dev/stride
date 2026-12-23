@@ -2,6 +2,7 @@ import type { Worker } from 'bullmq'
 import { config } from './config.ts'
 import { sendOrderEmailJob } from './jobs/notification.job.ts'
 import { purgeOutboxJob, relayOutboxJob } from './jobs/outbox.job.ts'
+import { expireOverdueOrdersJob } from './jobs/payment.job.ts'
 import { closeNotificationQueue, createNotificationWorker } from './queues/notification.queue.ts'
 import { logger } from './utils/logger.ts'
 import { closeMailer } from './utils/mailer.ts'
@@ -15,6 +16,8 @@ const SHUTDOWN_TIMEOUT_MS = 10_000
 // Email trễ tối đa chừng này sau khi đơn đổi trạng thái
 const RELAY_INTERVAL_MS = 1_000
 const PURGE_INTERVAL_MS = 60 * 60 * 1_000
+// FR-PAY-07: đơn quá hạn bị huỷ trễ nhất một phút sau hạn
+const EXPIRY_INTERVAL_MS = 60 * 1_000
 
 const redis = createRedisConnection(config.REDIS_URL, 'consumer')
 redis.on('error', (error) => logger.warn({ err: error }, 'redis connection error'))
@@ -44,6 +47,9 @@ const loops = [
   }),
   repeatEvery(PURGE_INTERVAL_MS, purgeOutboxJob, (error) => {
     logger.error({ err: error }, 'outbox purge failed')
+  }),
+  repeatEvery(EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {
+    logger.error({ err: error }, 'overdue order expiry failed')
   }),
 ]
 logger.info({ workers: workers.length, loops: loops.length }, 'worker ready')

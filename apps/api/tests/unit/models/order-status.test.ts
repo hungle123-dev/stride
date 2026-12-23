@@ -14,19 +14,21 @@ const ALLOWED: ReadonlyArray<[OrderStatus, OrderStatus, Actor]> = [
   ['PENDING', 'CONFIRMED', 'ADMIN'],
   ['PENDING', 'CANCELLED', 'CUSTOMER'],
   ['PENDING', 'CANCELLED', 'ADMIN'],
+  // BR-14: hệ thống huỷ đơn quá hạn thanh toán
+  ['PENDING', 'CANCELLED', 'SYSTEM'],
   ['CONFIRMED', 'SHIPPING', 'ADMIN'],
   ['CONFIRMED', 'CANCELLED', 'ADMIN'],
   ['SHIPPING', 'DELIVERED', 'ADMIN'],
 ]
 
-const ACTORS: Actor[] = ['CUSTOMER', 'ADMIN']
+const ACTORS: Actor[] = ['CUSTOMER', 'ADMIN', 'SYSTEM']
 const EVERY_CELL = ORDER_STATUSES.flatMap((from) =>
   ORDER_STATUSES.flatMap((to) => ACTORS.map((actor) => [from, to, actor] as const)),
 )
 
 describe('order state machine', () => {
-  it('TC-ST-01: covers 5 × 5 cells × 2 roles', () => {
-    expect(EVERY_CELL).toHaveLength(50)
+  it('TC-ST-01: covers 5 × 5 cells × 3 actors', () => {
+    expect(EVERY_CELL).toHaveLength(75)
   })
 
   it.each(EVERY_CELL)('TC-ST-01: %s → %s by %s (SRS 3.1)', (from, to, actor) => {

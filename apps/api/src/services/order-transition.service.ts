@@ -11,7 +11,8 @@ import type { Db } from '../repositories/transaction.repository.ts'
 export interface Transition {
   order: OrderForTransition
   to: OrderStatus
-  userId: string
+  /** null: hệ thống chuyển (BR-14) */
+  userId: string | null
   reason: string | null
   now: Date
 }
