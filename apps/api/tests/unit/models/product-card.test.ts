@@ -43,6 +43,19 @@ describe('toProductCard', () => {
     expect(toProductCard({ ...row, imageUrl: null, imageAlt: null }, now).image).toBeNull()
   })
 
+  it('FR-CAT-09: has no image when either the URL or the alt text is missing', () => {
+    expect(toProductCard({ ...row, imageAlt: null }, now).image).toBeNull()
+    expect(toProductCard({ ...row, imageUrl: null }, now).image).toBeNull()
+  })
+
+  it.each([
+    ['WOMEN', 'Nữ'],
+    ['KIDS', 'Trẻ em'],
+    ['UNISEX', 'Unisex'],
+  ] as const)('FR-CAT-09: names the %s line in Vietnamese', (gender, label) => {
+    expect(toProductCard({ ...row, gender }, now).subtitle).toBe(`Chạy bộ · ${label}`)
+  })
+
   it('FR-REV-03: shows the kept rating rounded to one decimal, or null with no reviews', () => {
     expect(toProductCard({ ...row, ratingCount: 3, ratingSum: 13 }, now).rating).toEqual({
       average: 4.3,
