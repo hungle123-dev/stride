@@ -1,10 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { config } from '../config.ts'
 import { orderTotals, priceLine, shippingRule, toCartLineInput } from '../models/cart.ts'
+import { durationToMs } from '../models/duration.ts'
 import { bySkuId } from '../models/lock-order.ts'
-import type { Money } from '../models/money.ts'
+import { toMoney, type Money } from '../models/money.ts'
 import { orderCode } from '../models/order-code.ts'
 import type { OrderDetail } from '../models/order-detail.ts'
+import { paymentUrl } from '../models/payment.ts'
 import { findOwnedAddress } from '../repositories/address.repository.ts'
 import {
   deleteOrderedLines,
@@ -17,6 +19,7 @@ import {
   type NewOrderLine,
 } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
+import { findPendingPayment, insertPayment } from '../repositories/payment.repository.ts'
 import { decrementStock, findStocks } from '../repositories/sku.repository.ts'
 import { UniqueViolationError, type Db } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
@@ -25,6 +28,7 @@ import { getOrderDetail } from './order.service.ts'
 import { withUserLock } from './user-lock.service.ts'
 
 const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
+const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
 
 /** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
 const WRITE_ATTEMPTS = 3
@@ -38,12 +42,14 @@ export interface PlaceOrderRequest {
 
 export interface PlacedOrder {
   order: OrderDetail
+  /** Trang thanh toán ở cổng cho đơn ONLINE còn giao dịch đang chờ; đơn COD thì null (FR-PAY-01). */
+  paymentUrl: string | null
   /** true khi trả lại đơn đã tạo bằng cùng Idempotency-Key (200 thay vì 201). */
   replayed: boolean
 }
 
 /**
- * Đặt toàn bộ giỏ thành một đơn COD (FR-ORD-01 → 07). Mọi bước nằm trong một transaction đã
+ * Đặt toàn bộ giỏ thành một đơn COD hoặc ONLINE (FR-ORD-01 → 07, FR-PAY-01). Mọi bước nằm trong một transaction đã
  * khoá user: hoặc trừ kho mọi dòng, ghi đơn và xoá giỏ, hoặc không có gì thay đổi (BR-05).
  */
 export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrder> {
@@ -66,16 +72,20 @@ export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrde
  */
 async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedOrder> {
   const existing = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey, tx)
-  if (existing === null) return { order: await createOrder(tx, request), replayed: false }
+  if (existing === null) {
+    const id = await createOrder(tx, request)
+    return { ...(await withPaymentUrl(id, tx)), replayed: false }
+  }
   if (existing.requestHash !== requestHash(request.input)) {
     throw new AppError('IDEMPOTENCY_KEY_REUSED', {
       detail: 'Idempotency-Key này đã dùng cho một yêu cầu đặt hàng khác.',
     })
   }
-  return { order: await getOrderDetail(existing.id, tx), replayed: true }
+  // Gửi lại thì trả cùng giao dịch đang chờ, không mở giao dịch thứ hai
+  return { ...(await withPaymentUrl(existing.id, tx)), replayed: true }
 }
 
-async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<OrderDetail> {
+async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> {
   const { userId, input } = request
   const rows = await findCartLines(userId, tx)
   assertOrderable(rows)
@@ -96,6 +106,7 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<OrderDet
     {
       code: orderCode(request.now, randomBytes(6)),
       userId,
+      paymentMethod: input.paymentMethod,
       ...totals,
       shipRecipientName: address.recipientName,
       shipPhone: address.phone,
@@ -117,7 +128,31 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<OrderDet
   )
   // Cùng transaction với đơn (FR-NTF-01): email xác nhận không bao giờ đi trước đơn thật
   await insertOutboxEvent({ type: 'ORDER_PLACED', orderId: id, payload: {} }, tx)
-  return getOrderDetail(id, tx)
+  // Cùng transaction (FR-PAY-01): không có đơn ONLINE nào thiếu giao dịch để trả
+  if (input.paymentMethod === 'ONLINE')
+    await insertPayment({ orderId: id, amount: totals.total }, tx)
+  return id
+}
+
+async function withPaymentUrl(
+  orderId: string,
+  tx: Db,
+): Promise<Pick<PlacedOrder, 'order' | 'paymentUrl'>> {
+  const order = await getOrderDetail(orderId, tx)
+  const payment = order.paymentMethod === 'ONLINE' ? await findPendingPayment(orderId, tx) : null
+  if (payment === null) return { order, paymentUrl: null }
+  const request = {
+    paymentId: payment.id,
+    orderCode: order.code,
+    amount: toMoney(payment.amount),
+    // BR-14: hạn tính từ lúc đặt, không từ lúc mở giao dịch
+    expiresAt: new Date(order.createdAt.getTime() + PAYMENT_TTL_MS),
+    returnUrl: new URL(`/tai-khoan/don-hang/${order.code}`, config.WEB_ORIGIN).href,
+  }
+  return {
+    order,
+    paymentUrl: paymentUrl(config.PAYMENT_GATEWAY_URL, request, config.PAYMENT_GATEWAY_SECRET),
+  }
 }
 
 /** FR-ORD-07: giỏ rỗng hoặc có dòng ngừng bán thì không đặt được. */
@@ -185,6 +220,13 @@ async function takeStock(lines: NewOrderLine[], tx: Db): Promise<void> {
  * đơn khác (FR-ORD-04). Các trường đặt theo thứ tự cố định nên thứ tự trong JSON khách gửi không ảnh hưởng.
  */
 export function requestHash(input: PlaceOrderInput): string {
-  const canonical = JSON.stringify([input.addressId, input.note ?? null, input.expectedTotal])
+  const fields: (string | number | null)[] = [
+    input.addressId,
+    input.note ?? null,
+    input.expectedTotal,
+  ]
+  // Đơn COD giữ đúng chuỗi cũ, để key của đơn đặt trước PAY-01 vẫn khớp khi gửi lại
+  if (input.paymentMethod === 'ONLINE') fields.push('ONLINE')
+  const canonical = JSON.stringify(fields)
   return createHash('sha256').update(canonical).digest('hex')
 }

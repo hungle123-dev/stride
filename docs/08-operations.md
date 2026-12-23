@@ -38,6 +38,9 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `REDIS_URL` | | `redis://localhost:56379` | Chỉ worker dùng (ADR-0011); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
 | `SMTP_URL` | | `smtp://localhost:1025` | Chỉ worker dùng. Ở máy dev là Mailpit |
 | `MAIL_FROM` | | `Stride <no-reply@stride.local>` | Người gửi của mọi email |
+| `PAYMENT_GATEWAY_URL` | | `http://localhost:4000` | Cổng thanh toán; `paymentUrl` trỏ tới `{URL}/pay` (ADR-0012) |
+| `PAYMENT_GATEWAY_SECRET` | ✅ ở production | giá trị mẫu, bị từ chối ở production | Khoá HMAC chung với cổng, ≥ 32 byte |
+| `PAYMENT_TTL` | | `15m` | Hạn thanh toán đơn online, tính từ lúc đặt (BR-14) |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ `pnpm db:seed` đọc; không dùng ở staging |
 
 `apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).

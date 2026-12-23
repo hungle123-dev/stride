@@ -29,6 +29,7 @@ erDiagram
     skus ||--o{ order_items : ""
     orders ||--|{ order_status_history : "ghi"
     orders ||--o{ outbox_events : "phát"
+    orders ||--o{ payments : "thanh toán"
 
     products {
         uuid id PK
@@ -87,8 +88,9 @@ erDiagram
 | `role` | `CUSTOMER`, `ADMIN` |
 | `color_family` | `BLACK`, `WHITE`, `GREY`, `RED`, `BLUE`, `GREEN`, `YELLOW`, `ORANGE`, `PINK`, `PURPLE`, `BROWN`, `MULTI` |
 | `order_status` | `PENDING`, `CONFIRMED`, `SHIPPING`, `DELIVERED`, `CANCELLED` |
-| `payment_method` | `COD` (thêm `ONLINE` ở M5) |
+| `payment_method` | `COD`, `ONLINE` (PAY-01) |
 | `payment_status` | `UNPAID`, `PAID` (thêm `REFUNDED` ở bản 2) |
+| `payment_transaction_status` | `PENDING`, `SUCCEEDED`, `FAILED`, `EXPIRED` (SRS mục 3.2) |
 | `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED` (thêm sự kiện thanh toán ở PAY-03) |
 
 ## 3. Bảng
@@ -205,6 +207,14 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal + shipping_fe
 - Payload chỉ mang điều vừa xảy ra; worker đọc phần còn lại từ đơn, vốn là bản chụp không đổi (BR-11).
 - Worker xoá sự kiện đã chuyển quá 7 ngày, mỗi giờ một lần. Sự kiện chưa chuyển không bao giờ bị xoá.
 
+### 3.6. Thanh toán
+
+**`payments`** (FR-PAY-01, SRS mục 3.2): mỗi dòng là một lần khách thanh toán online một đơn. `order_id` (FK, `ON DELETE RESTRICT`), `amount` (VND, bằng `orders.total` lúc tạo; CHECK `payments_amount_positive`), `status` (mặc định `PENDING`), `created_at`, `updated_at`. `id` cũng là mã giao dịch gửi sang cổng.
+
+- Đơn `ONLINE` và giao dịch `PENDING` đầu tiên ghi trong cùng transaction với đặt hàng. Đơn COD không có dòng nào.
+- Một đơn có thể có nhiều giao dịch (thanh toán lại, FR-PAY-05), nhưng tối đa một `PENDING`: unique index một phần `payments_one_pending_per_order`. Thanh toán lại phải chuyển giao dịch cũ sang `EXPIRED` trước khi thêm giao dịch mới.
+- Hạn thanh toán không lưu: tính từ `orders.created_at` cộng `PAYMENT_TTL` (BR-14).
+
 ## 4. Index
 
 Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng khi cần" (bài G4.05).
@@ -224,6 +234,8 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
 | `outbox_events` | `(created_at) WHERE dispatched_at IS NULL` | Relay lấy sự kiện chưa chuyển, cũ nhất trước. Sự kiện đã chuyển chiếm gần hết bảng nên không nằm trong index |
 | `outbox_events` | `(order_id)` | Sự kiện của một đơn; FK `ON DELETE RESTRICT` |
+| `payments` | `(order_id)` | Giao dịch của một đơn; FK `ON DELETE RESTRICT` |
+| `payments` | UNIQUE `(order_id) WHERE status = 'PENDING'` | Tối đa một giao dịch đang chờ mỗi đơn (SRS mục 3.2) |
 | `refresh_tokens` | `(user_id) WHERE revoked_at IS NULL` | Thu hồi mọi phiên |
 | `refresh_tokens` | `(family_id)` | Thu hồi cả family khi token bị dùng lại (FR-AUTH-04) |
 | `addresses` | UNIQUE `(user_id) WHERE is_default` | FR-AUTH-06: tối đa một địa chỉ mặc định |

@@ -16,13 +16,13 @@ export const postOrder: RequestHandler = async (req, res) => {
   const headers = parseInput(orderHeadersSchema, req.headers)
   const idempotencyKey = headers['idempotency-key']
   const input = parseInput(placeOrderSchema, req.body)
-  const { order, replayed } = await orderPlacementService.placeOrder({
+  const { order, paymentUrl, replayed } = await orderPlacementService.placeOrder({
     userId: authOf(req).userId,
     idempotencyKey,
     input,
     now: new Date(),
   })
-  res.status(replayed ? 200 : 201).json(order)
+  res.status(replayed ? 200 : 201).json({ ...order, paymentUrl })
 }
 
 export const getOrders: RequestHandler = async (req, res) => {

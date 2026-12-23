@@ -40,6 +40,13 @@ describe('loadConfig', () => {
     expect(() => loadConfig(env)).toThrow(/giá trị mẫu/)
   })
 
+  it('NFR-10: rejects the sample PAYMENT_GATEWAY_SECRET in production', () => {
+    const env = { ...VALID_ENV, NODE_ENV: 'production' }
+
+    expect(() => loadConfig(env)).toThrow(/PAYMENT_GATEWAY_SECRET: vẫn là giá trị mẫu/)
+    expect(() => loadConfig({ ...env, PAYMENT_GATEWAY_SECRET: 'y'.repeat(32) })).not.toThrow()
+  })
+
   it('NFR-10: reads numbers from strings', () => {
     expect(loadConfig({ ...VALID_ENV, PORT: '8080', SHIPPING_FEE: '0' })).toMatchObject({
       PORT: 8080,

@@ -20,6 +20,10 @@ export const placeOrderSchema = z.strictObject({
     .max(500, 'Ghi chú tối đa 500 ký tự')
     .optional()
     .transform((note) => (note === '' ? undefined : note)),
+  /** Mặc định COD, như trước PAY-01; ONLINE thì phản hồi có `paymentUrl` (FR-PAY-01). */
+  paymentMethod: z
+    .enum(['COD', 'ONLINE'], 'Phương thức thanh toán là COD hoặc ONLINE')
+    .default('COD'),
   /** Tổng khách đã thấy; khác tổng server tính → PRICE_CHANGED (BR-06). */
   expectedTotal: z.number('Thiếu tổng tiền').int().nonnegative(),
 })

@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 // Giá trị mẫu trong .env.example; dùng ở production nghĩa là quên cấu hình secret thật.
 const SAMPLE_JWT_SECRET = 'dev-only-secret-change-me-dev-only-secret-change-me'
+const SAMPLE_PAYMENT_SECRET = 'dev-only-gateway-secret-dev-only-gateway-secret'
 const MIN_SECRET_BYTES = 32
 
 const durationSchema = z.string().regex(/^\d+[smhd]$/, 'phải có dạng 15m, 7d, 3600s')
@@ -36,12 +37,24 @@ const envSchema = z
       .url({ protocol: /^smtps?$/, error: 'phải là URL smtp:// hoặc smtps://' })
       .default('smtp://localhost:1025'),
     MAIL_FROM: z.string().min(3).default('Stride <no-reply@stride.local>'),
+    // Cổng thanh toán (ADR-0012): nơi `paymentUrl` trỏ tới, khoá HMAC chung với cổng, hạn trả (BR-14)
+    PAYMENT_GATEWAY_URL: z.url().default('http://localhost:4000'),
+    PAYMENT_GATEWAY_SECRET: z
+      .string()
+      .refine((value) => Buffer.byteLength(value) >= MIN_SECRET_BYTES, {
+        error: `phải dài ít nhất ${MIN_SECRET_BYTES} byte`,
+      })
+      .default(SAMPLE_PAYMENT_SECRET),
+    PAYMENT_TTL: durationSchema.default('15m'),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === 'production' && env.JWT_SECRET === SAMPLE_JWT_SECRET) {
+    if (env.NODE_ENV !== 'production') return
+    const samples = { JWT_SECRET: SAMPLE_JWT_SECRET, PAYMENT_GATEWAY_SECRET: SAMPLE_PAYMENT_SECRET }
+    for (const [name, sample] of Object.entries(samples)) {
+      if (env[name as keyof typeof samples] !== sample) continue
       ctx.addIssue({
         code: 'custom',
-        path: ['JWT_SECRET'],
+        path: [name],
         message: 'vẫn là giá trị mẫu của .env.example; không được dùng ở production',
       })
     }
