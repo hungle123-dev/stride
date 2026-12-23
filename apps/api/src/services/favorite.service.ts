@@ -1,6 +1,11 @@
+import { pageWindow, toPage, type Page } from '../models/page.ts'
+import { toProductCard, type ProductCard } from '../models/product-card.ts'
 import {
   countFavorites,
+  countVisibleFavorites,
   deleteFavoriteBySlug,
+  findFavoriteCards,
+  findFavoriteSlugs,
   hasFavorite,
   insertFavorite,
 } from '../repositories/favorite.repository.ts'
@@ -33,4 +38,26 @@ export function addFavorite(userId: string, slug: string): Promise<void> {
 /** Bỏ sản phẩm khỏi danh sách; không có thì cũng coi là xong (FR-FAV-01). */
 export function removeFavorite(userId: string, slug: string): Promise<void> {
   return deleteFavoriteBySlug(userId, slug)
+}
+
+/** Danh sách yêu thích, mới thêm trước, mỗi dòng là thẻ của phối màu đầu tiên (FR-FAV-02). */
+export async function listFavorites(
+  userId: string,
+  { page, limit }: { page: number; limit: number },
+  now: Date,
+): Promise<Page<ProductCard>> {
+  const [total, rows] = await Promise.all([
+    countVisibleFavorites(userId),
+    findFavoriteCards(userId, pageWindow({ page, limit })),
+  ])
+  return toPage(
+    rows.map((row) => toProductCard(row, now)),
+    { page, limit },
+    total,
+  )
+}
+
+/** FR-FAV-03 */
+export function listFavoriteSlugs(userId: string): Promise<string[]> {
+  return findFavoriteSlugs(userId)
 }

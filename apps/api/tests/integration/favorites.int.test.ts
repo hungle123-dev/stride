@@ -28,6 +28,8 @@ async function signedIn() {
     user,
     add: (slug: string) => request(app).put(`/api/v1/me/favorites/${slug}`).set(auth),
     remove: (slug: string) => request(app).delete(`/api/v1/me/favorites/${slug}`).set(auth),
+    list: (query = '') => request(app).get(`/api/v1/me/favorites${query}`).set(auth),
+    slugs: () => request(app).get('/api/v1/me/favorites/slugs').set(auth),
   }
 }
 
@@ -110,12 +112,78 @@ describe('favorites', () => {
     expect(await prisma.favorite.count({ where: { userId: me.user.id } })).toBe(MAX_FAVORITES)
   })
 
+  it('FR-FAV-02: newest first, paged, each row a card of the first active colorway', async () => {
+    const me = await signedIn()
+    const older = await makeProduct({ name: 'Giày cũ' })
+    await makeColorway({ productId: older.id, styleCode: 'OLD-001', isActive: false, position: 0 })
+    await makeColorway({ productId: older.id, styleCode: 'OLD-002', position: 1 })
+    await makeColorway({ productId: older.id, styleCode: 'OLD-003', position: 2 })
+    const newer = await visibleProduct()
+    await makeFavorite({
+      userId: me.user.id,
+      productId: older.id,
+      createdAt: new Date('2026-12-01T00:00:00Z'),
+    })
+    await makeFavorite({
+      userId: me.user.id,
+      productId: newer.id,
+      createdAt: new Date('2026-12-02T00:00:00Z'),
+    })
+    await makeFavorite({ productId: older.id })
+
+    const first = await me.list('?limit=1')
+    const second = await me.list('?limit=1&page=2')
+
+    expect(first.status).toBe(200)
+    expect(first.body.data.map((c: { productSlug: string }) => c.productSlug)).toEqual([newer.slug])
+    expect(first.body.meta).toEqual({ page: 1, limit: 1, total: 2, totalPages: 2 })
+    expect(second.body.data).toEqual([
+      expect.objectContaining({
+        productSlug: older.slug,
+        styleCode: 'OLD-002',
+        name: 'Giày cũ',
+        colorwayCount: 2,
+        badges: expect.any(Array),
+      }),
+    ])
+    expect((await me.list('?limit=49')).status).toBe(400)
+  })
+
+  it('BR-22: a hidden product stays in the list, is not shown, and comes back when sold again', async () => {
+    const me = await signedIn()
+    const product = await visibleProduct()
+    await me.add(product.slug)
+
+    await prisma.product.update({ where: { id: product.id }, data: { isActive: false } })
+    const hidden = await me.list()
+    await prisma.product.update({ where: { id: product.id }, data: { isActive: true } })
+    const shown = await me.list()
+
+    expect(hidden.body).toEqual({ data: [], meta: { page: 1, limit: 24, total: 0, totalPages: 0 } })
+    expect(await prisma.favorite.count({ where: { userId: me.user.id } })).toBe(1)
+    expect(shown.body.data).toHaveLength(1)
+  })
+
+  it('FR-FAV-03: lists the slugs of every favorite, newest first, only for the caller', async () => {
+    const me = await signedIn()
+    const [a, b] = [await visibleProduct(), await visibleProduct()]
+    await makeFavorite({ userId: me.user.id, productId: a.id, createdAt: new Date('2026-12-01') })
+    await makeFavorite({ userId: me.user.id, productId: b.id, createdAt: new Date('2026-12-02') })
+    await makeFavorite({ productId: (await visibleProduct()).id })
+
+    const res = await me.slugs()
+
+    expect(res.body).toEqual({ data: [b.slug, a.slug] })
+  })
+
   it('FR-FAV-01: every favorites route needs a signed-in customer', async () => {
     const product = await visibleProduct()
     const responses = await Promise.all([
+      request(app).get('/api/v1/me/favorites'),
+      request(app).get('/api/v1/me/favorites/slugs'),
       request(app).put(`/api/v1/me/favorites/${product.slug}`),
       request(app).delete(`/api/v1/me/favorites/${product.slug}`),
     ])
-    expect(responses.map((r) => r.status)).toEqual([401, 401])
+    expect(responses.map((r) => r.status)).toEqual([401, 401, 401, 401])
   })
 })
