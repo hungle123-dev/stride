@@ -1,9 +1,14 @@
 import { Link } from 'react-router'
+import { useSession } from '../auth/index.ts'
+import { useGuestItemCount } from './guest-cart.ts'
 import { useCart } from './use-cart.ts'
 
-/** Liên kết giỏ trên header kèm số món (FR-CART-04); chưa đăng nhập thì không có số. */
+/** Liên kết giỏ trên header kèm số món (FR-CART-04); chưa đăng nhập thì đếm giỏ tạm (WEB-12). */
 export function CartLink() {
-  const count = useCart().data?.itemCount ?? 0
+  const { user } = useSession()
+  const serverCount = useCart().data?.itemCount ?? 0
+  const guestCount = useGuestItemCount()
+  const count = user === null ? guestCount : serverCount
   return (
     <Link to="/gio-hang" className="relative text-sm font-medium hover:underline">
       Giỏ hàng

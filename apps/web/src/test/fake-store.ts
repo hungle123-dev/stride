@@ -91,12 +91,28 @@ function cartOf(state: StoreState): Cart {
   return { items, ...totals(items) }
 }
 
+/** Như server (FR-CART-06): cộng dồn, tối đa 5 một dòng; dòng chạm 5 có trong `adjustments`. */
+function mergeInto(state: StoreState, body: unknown): Cart {
+  const adjustments = []
+  for (const { skuId, quantity } of (body as { items: { skuId: string; quantity: number }[] })
+    .items) {
+    const had = state.quantities.get(skuId) ?? 0
+    const total = Math.min(5, had + quantity)
+    state.quantities.set(skuId, total)
+    const added = total - had
+    if (added < quantity)
+      adjustments.push({ skuId, requested: quantity, added, reason: 'QUANTITY_LIMIT' })
+  }
+  return { ...cartOf(state), adjustments }
+}
+
 function cartRoute(state: StoreState, { method, path, body }: Request): Response | undefined {
   if (path === '/cart' && method === 'GET') return json(cartOf(state))
   if (path === '/cart' && method === 'DELETE') {
     state.quantities.clear()
     return noContent()
   }
+  if (path === '/cart/merge' && method === 'POST') return json(mergeInto(state, body))
   const skuId = /^\/cart\/items\/(.+)$/.exec(path)?.[1]
   if (skuId === undefined) return undefined
   if (method === 'PUT') {

@@ -40,6 +40,9 @@ test('NFR-06: mua hàng từ trang chủ tới đặt hàng chỉ bằng bàn ph
   await pickSizeByKeyboard(page)
   await tabTo(page, page.getByRole('button', { name: 'Thêm vào giỏ' }))
   await page.keyboard.press('Enter')
+  // Chưa đăng nhập: vào giỏ tạm (WEB-12); xem giỏ thì đăng nhập, rồi giỏ tạm được gộp vào
+  await tabTo(page, page.getByRole('link', { name: 'Xem giỏ hàng' }))
+  await page.keyboard.press('Enter')
 
   await expect(page).toHaveURL(/\/dang-nhap/)
   await tabTo(page, page.getByLabel('Email'))
@@ -47,13 +50,7 @@ test('NFR-06: mua hàng từ trang chủ tới đặt hàng chỉ bằng bàn ph
   await tabTo(page, page.getByLabel('Mật khẩu'))
   await page.keyboard.type(CUSTOMER.password)
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/san-pham\//)
-
-  await pickSizeByKeyboard(page)
-  await tabTo(page, page.getByRole('button', { name: 'Thêm vào giỏ' }))
-  await page.keyboard.press('Enter')
-  await tabTo(page, page.getByRole('link', { name: 'Xem giỏ hàng' }))
-  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/gio-hang/)
   const summary = page.getByRole('complementary', { name: 'Tóm tắt đơn hàng' })
   await tabTo(page, summary.getByRole('link', { name: 'Thanh toán' }))
   await page.keyboard.press('Enter')
