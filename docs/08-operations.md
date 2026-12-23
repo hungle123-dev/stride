@@ -63,6 +63,13 @@ Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đ
 
 Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, không mở cổng HTTP. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi.
 
+Email thông báo (FR-NTF-02, 03):
+
+- Mỗi sự kiện của đơn là một job trong hàng đợi `notifications`, xử lý lần lượt từng job để email của một đơn tới đúng thứ tự.
+- Gửi lỗi thì thử lại sau 30 giây, 1, 2, 4 phút; mỗi lần lỗi ghi log `warn` `order email failed, will retry`.
+- Sau 5 lần, job nằm ở hàng lỗi (tập `failed` của BullMQ, giữ 30 ngày) và log `error` `order email failed, moved to dead-letter` kèm `eventId`, `orderId`. Email đó không tự gửi nữa.
+- Log không ghi địa chỉ email của khách; tra bằng `orderId`.
+
 Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá sạch dữ liệu: `docker compose down -v`.
 
 ### E2E

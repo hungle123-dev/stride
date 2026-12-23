@@ -13,3 +13,5 @@ process.env['JWT_SECRET'] ??= 'test-only-secret-test-only-secret-test-only'
 process.env['DATABASE_URL'] = databaseUrl ?? 'postgresql://unit:unit@127.0.0.1:1/unit'
 // Unit test không có Redis; chỉ worker mở kết nối, API không bao giờ dùng biến này.
 process.env['REDIS_URL'] = redisUrl ?? 'redis://127.0.0.1:1'
+// Test không gửi email thật: service nhận `send` giả. Cổng 1 luôn đóng, nên SMTP thật thì lỗi ngay.
+process.env['SMTP_URL'] = 'smtp://127.0.0.1:1'

@@ -117,6 +117,21 @@ export async function findOrderDetailById(
   return db.order.findUnique({ where: { id }, select: ORDER_DETAIL_SELECT })
 }
 
+const ORDER_EMAIL_SELECT = {
+  ...ORDER_DETAIL_SELECT,
+  user: { select: { email: true, fullName: true } },
+} as const satisfies Prisma.OrderSelect
+
+export type OrderEmailRow = Prisma.OrderGetPayload<{ select: typeof ORDER_EMAIL_SELECT }>
+
+/** Chi tiết đơn cùng email và tên của chủ đơn, người nhận email thông báo (FR-NTF-02). */
+export async function findOrderEmailById(
+  id: string,
+  db: Db = prisma,
+): Promise<OrderEmailRow | null> {
+  return db.order.findUnique({ where: { id }, select: ORDER_EMAIL_SELECT })
+}
+
 /** Chỉ tìm trong đơn của `userId`: đơn của người khác coi như không tồn tại (FR-ORD-09). */
 export async function findOwnedOrderDetail(
   userId: string,
