@@ -331,6 +331,7 @@ model Order {
   user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
   items             OrderItem[]
   history           OrderStatusHistory[]
+  outboxEvents      OutboxEvent[]
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt(sort: Desc)])
@@ -376,4 +377,29 @@ model OrderStatusHistory {
   @@index([orderId, createdAt])
   @@index([changedByUserId])
   @@map("order_status_history")
+}
+
+/// Loại sự kiện của đơn trong outbox (FR-NTF-01). Thanh toán thêm ở PAY-03.
+enum OutboxEventType {
+  ORDER_PLACED
+  ORDER_STATUS_CHANGED
+
+  @@map("outbox_event_type")
+}
+
+/// Sự kiện ghi cùng transaction với thay đổi của đơn; worker chuyển sang hàng đợi (ADR-0011).
+model OutboxEvent {
+  /// Cũng là jobId trong BullMQ: đẩy lại cùng sự kiện thì không thành job thứ hai
+  id           String          @id @default(uuid(7)) @db.Uuid
+  type         OutboxEventType
+  orderId      String          @map("order_id") @db.Uuid
+  /// ORDER_STATUS_CHANGED: { from, to, reason }; ORDER_PLACED: {}
+  payload      Json            @db.JsonB
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  /// NULL: chưa chuyển sang hàng đợi. Partial index cho relay nằm trong migration
+  dispatchedAt DateTime?       @map("dispatched_at") @db.Timestamptz
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("outbox_events")
 }
