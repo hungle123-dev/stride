@@ -12,3 +12,14 @@ export function toMoney(value: number): Money {
   }
   return value as Money
 }
+
+const VND = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: 'VND',
+  maximumFractionDigits: 0,
+})
+
+/** 3290000 → "3.290.000 ₫", như trên web; dùng cho email. */
+export function formatVnd(amount: Money): string {
+  return VND.format(amount)
+}

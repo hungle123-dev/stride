@@ -1,0 +1,151 @@
+import { formatVnd } from './money.ts'
+import type { OrderDetail } from './order-detail.ts'
+import type { OrderStatus } from './order-status.ts'
+import type { OrderEvent } from './outbox-event.ts'
+
+/** Email gửi khách. Luôn có bản text, cho trình đọc mail không hiện HTML. */
+export interface OrderEmail {
+  subject: string
+  text: string
+  html: string
+}
+
+export interface OrderEmailInput {
+  event: OrderEvent
+  order: OrderDetail
+  customerName: string
+  /** Trang chi tiết đơn trên web. */
+  orderUrl: string
+}
+
+type EmailKind = 'PLACED' | Exclude<OrderStatus, 'PENDING'>
+
+// FR-NTF-02: mỗi sự kiện một tiêu đề và một câu mở đầu; phần đơn hàng bên dưới giống nhau.
+const COPY: Record<EmailKind, { subject: (code: string) => string; lead: string }> = {
+  PLACED: {
+    subject: (code) => `Stride đã nhận đơn ${code}`,
+    lead: 'Cảm ơn bạn đã đặt hàng. Stride sẽ xác nhận đơn sớm nhất có thể.',
+  },
+  CONFIRMED: {
+    subject: (code) => `Đơn ${code} đã được xác nhận`,
+    lead: 'Stride đang chuẩn bị hàng để giao cho bạn.',
+  },
+  SHIPPING: {
+    subject: (code) => `Đơn ${code} đang được giao`,
+    lead: 'Đơn đã rời kho và đang trên đường tới địa chỉ của bạn.',
+  },
+  DELIVERED: {
+    subject: (code) => `Đơn ${code} đã giao thành công`,
+    lead: 'Cảm ơn bạn đã mua sắm tại Stride.',
+  },
+  CANCELLED: { subject: (code) => `Đơn ${code} đã bị huỷ`, lead: 'Đơn của bạn đã bị huỷ.' },
+}
+
+/** Nội dung chung của hai bản text và HTML, để hai bản không bao giờ nói khác nhau. */
+interface Content {
+  greeting: string
+  paragraphs: string[]
+  code: string
+  items: string[]
+  totals: [label: string, value: string][]
+  address: string[]
+  orderUrl: string
+}
+
+/** Email cho một sự kiện của đơn (FR-NTF-02). Đọc trạng thái từ sự kiện, không từ đơn hiện tại. */
+export function renderOrderEmail(input: OrderEmailInput): OrderEmail {
+  const copy = COPY[emailKind(input.event)]
+  const content = toContent(input, copy.lead)
+  return {
+    subject: copy.subject(input.order.code),
+    text: renderText(content),
+    html: renderHtml(content),
+  }
+}
+
+function emailKind(event: OrderEvent): EmailKind {
+  if (event.type === 'ORDER_PLACED') return 'PLACED'
+  const { to } = event.payload
+  // Máy trạng thái (SRS mục 3.1) không có cạnh nào quay về PENDING
+  if (to === 'PENDING') throw new Error('Không có email cho đơn chuyển về PENDING')
+  return to
+}
+
+function toContent(
+  { event, order, customerName, orderUrl }: OrderEmailInput,
+  lead: string,
+): Content {
+  const reason = event.type === 'ORDER_STATUS_CHANGED' ? event.payload.reason : null
+  const { shippingAddress: to } = order
+  return {
+    greeting: `Chào ${customerName},`,
+    paragraphs: reason === null ? [lead] : [lead, `Lý do: ${reason}`],
+    code: order.code,
+    items: order.items.map(
+      (item) =>
+        `${item.productName} (${item.colorwayName}, size ${item.size}) × ${item.quantity}: ${formatVnd(item.lineTotal)}`,
+    ),
+    totals: [
+      ['Tạm tính', formatVnd(order.subtotal)],
+      ['Phí giao hàng', order.shippingFee === 0 ? 'Miễn phí' : formatVnd(order.shippingFee)],
+      ['Tổng cộng', formatVnd(order.total)],
+      ['Thanh toán', order.paymentStatus === 'PAID' ? 'Đã thanh toán' : 'Khi nhận hàng (COD)'],
+    ],
+    address: [
+      `${to.recipientName}, ${to.phone}`,
+      [to.street, to.ward, to.district, to.province].join(', '),
+    ],
+    orderUrl,
+  }
+}
+
+function renderText(content: Content): string {
+  return [
+    content.greeting,
+    '',
+    ...content.paragraphs,
+    '',
+    `Đơn ${content.code}`,
+    ...content.items.map((item) => `- ${item}`),
+    '',
+    ...content.totals.map(([label, value]) => `${label}: ${value}`),
+    '',
+    `Giao tới: ${content.address.join('\n')}`,
+    '',
+    `Xem đơn: ${content.orderUrl}`,
+    '',
+    'Stride',
+  ].join('\n')
+}
+
+// Tên, địa chỉ, lý do huỷ do người dùng nhập: phải escape, nếu không một dòng "<img onerror>"
+// trong tên sẽ chạy trong trình đọc mail của khách.
+function renderHtml(content: Content): string {
+  const e = escapeHtml
+  const rows = content.totals
+    .map(([label, value]) => `<tr><td>${e(label)}</td><td align="right">${e(value)}</td></tr>`)
+    .join('')
+  return [
+    '<!DOCTYPE html><html lang="vi"><body style="font-family:sans-serif;line-height:1.5">',
+    `<p>${e(content.greeting)}</p>`,
+    ...content.paragraphs.map((paragraph) => `<p>${e(paragraph)}</p>`),
+    `<h2 style="font-size:16px">Đơn ${e(content.code)}</h2>`,
+    `<ul>${content.items.map((item) => `<li>${e(item)}</li>`).join('')}</ul>`,
+    `<table cellpadding="4">${rows}</table>`,
+    `<p>Giao tới:<br>${content.address.map(e).join('<br>')}</p>`,
+    `<p><a href="${e(content.orderUrl)}">Xem đơn</a></p>`,
+    '<p>Stride</p></body></html>',
+  ].join('\n')
+}
+
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char)
+}
