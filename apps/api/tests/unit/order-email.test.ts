@@ -42,6 +42,7 @@ const ORDER: OrderDetail = {
 }
 
 const PLACED: OrderEvent = { type: 'ORDER_PLACED', orderId: 'order-1', payload: {} }
+const PAID: OrderEvent = { type: 'PAYMENT_SUCCEEDED', orderId: 'order-1', payload: {} }
 
 function changed(to: OrderStatus, reason: string | null = null): OrderEvent {
   return {
@@ -68,6 +69,7 @@ describe('renderOrderEmail', () => {
     ['shipping', changed('SHIPPING'), 'Đơn DH-20261223-0001 đang được giao'],
     ['delivered', changed('DELIVERED'), 'Đơn DH-20261223-0001 đã giao thành công'],
     ['cancelled', changed('CANCELLED'), 'Đơn DH-20261223-0001 đã bị huỷ'],
+    ['payment', PAID, 'Stride đã nhận thanh toán đơn DH-20261223-0001'],
   ])('FR-NTF-02: the %s email has a Vietnamese subject naming the order', (_, event, subject) => {
     expect(render({ event }).subject).toBe(subject)
   })
@@ -98,6 +100,21 @@ describe('renderOrderEmail', () => {
 
     expect(text).toMatch(/Phí giao hàng: 30\.000\s₫/)
     expect(text).toContain('Thanh toán: Đã thanh toán')
+  })
+
+  it('FR-NTF-02: an online order not paid yet says so instead of cash on delivery', () => {
+    const { text } = render({ order: { ...ORDER, paymentMethod: 'ONLINE' } })
+
+    expect(text).toContain('Thanh toán: Online, chưa thanh toán')
+  })
+
+  it('BR-17: a payment email for a cancelled order promises a refund', () => {
+    const order = { ...ORDER, status: 'CANCELLED' as const, paymentStatus: 'PAID' as const }
+
+    expect(render({ event: PAID, order }).text).toContain('sẽ hoàn lại toàn bộ số tiền')
+    expect(render({ event: PAID, order: { ...order, status: 'PENDING' } }).text).not.toContain(
+      'hoàn lại',
+    )
   })
 
   it('NTF-02: escapes what customers typed, so it cannot inject markup into the HTML', () => {

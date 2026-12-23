@@ -59,6 +59,10 @@ describe('GET /api/v1/payments/vnpay/ipn', () => {
     expect(await stateOf(payment)).toEqual({ payment: 'SUCCEEDED', order: 'PENDING', paid: 'PAID' })
     const row = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })
     expect(row.gatewayTransactionNo).toBe('14700001')
+    // FR-NTF-02: email "thanh toán thành công" đi qua outbox như mọi email của đơn
+    expect(await prisma.outboxEvent.findMany({ select: { type: true, orderId: true } })).toEqual([
+      { type: 'PAYMENT_SUCCEEDED', orderId: payment.orderId },
+    ])
   })
 
   it('FR-PAY-02: a tampered or unsigned IPN is 97 and changes nothing', async () => {

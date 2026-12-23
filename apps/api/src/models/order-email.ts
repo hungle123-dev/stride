@@ -18,13 +18,17 @@ export interface OrderEmailInput {
   orderUrl: string
 }
 
-type EmailKind = 'PLACED' | Exclude<OrderStatus, 'PENDING'>
+type EmailKind = 'PLACED' | 'PAID' | Exclude<OrderStatus, 'PENDING'>
 
 // FR-NTF-02: mỗi sự kiện một tiêu đề và một câu mở đầu; phần đơn hàng bên dưới giống nhau.
 const COPY: Record<EmailKind, { subject: (code: string) => string; lead: string }> = {
   PLACED: {
     subject: (code) => `Stride đã nhận đơn ${code}`,
     lead: 'Cảm ơn bạn đã đặt hàng. Stride sẽ xác nhận đơn sớm nhất có thể.',
+  },
+  PAID: {
+    subject: (code) => `Stride đã nhận thanh toán đơn ${code}`,
+    lead: 'Stride đã nhận đủ tiền cho đơn của bạn qua VNPay.',
   },
   CONFIRMED: {
     subject: (code) => `Đơn ${code} đã được xác nhận`,
@@ -65,6 +69,7 @@ export function renderOrderEmail(input: OrderEmailInput): OrderEmail {
 
 function emailKind(event: OrderEvent): EmailKind {
   if (event.type === 'ORDER_PLACED') return 'PLACED'
+  if (event.type === 'PAYMENT_SUCCEEDED') return 'PAID'
   const { to } = event.payload
   // Máy trạng thái (SRS mục 3.1) không có cạnh nào quay về PENDING
   if (to === 'PENDING') throw new Error('Không có email cho đơn chuyển về PENDING')
@@ -75,11 +80,10 @@ function toContent(
   { event, order, customerName, orderUrl }: OrderEmailInput,
   lead: string,
 ): Content {
-  const reason = event.type === 'ORDER_STATUS_CHANGED' ? event.payload.reason : null
   const { shippingAddress: to } = order
   return {
     greeting: `Chào ${customerName},`,
-    paragraphs: reason === null ? [lead] : [lead, `Lý do: ${reason}`],
+    paragraphs: [lead, ...extraParagraphs(event, order)],
     code: order.code,
     items: order.items.map(
       (item) =>
@@ -89,7 +93,7 @@ function toContent(
       ['Tạm tính', formatVnd(order.subtotal)],
       ['Phí giao hàng', order.shippingFee === 0 ? 'Miễn phí' : formatVnd(order.shippingFee)],
       ['Tổng cộng', formatVnd(order.total)],
-      ['Thanh toán', order.paymentStatus === 'PAID' ? 'Đã thanh toán' : 'Khi nhận hàng (COD)'],
+      ['Thanh toán', paymentLabel(order)],
     ],
     address: [
       `${to.recipientName}, ${to.phone}`,
@@ -97,6 +101,20 @@ function toContent(
     ],
     orderUrl,
   }
+}
+
+/** Lý do huỷ; hoặc tiền về sau khi đơn đã huỷ, Stride phải hoàn (BR-17). */
+function extraParagraphs(event: OrderEvent, order: OrderDetail): string[] {
+  if (event.type === 'ORDER_STATUS_CHANGED' && event.payload.reason !== null)
+    return [`Lý do: ${event.payload.reason}`]
+  if (event.type === 'PAYMENT_SUCCEEDED' && order.status === 'CANCELLED')
+    return ['Đơn này đã bị huỷ trước khi tiền về, nên Stride sẽ hoàn lại toàn bộ số tiền cho bạn.']
+  return []
+}
+
+function paymentLabel(order: OrderDetail): string {
+  if (order.paymentStatus === 'PAID') return 'Đã thanh toán'
+  return order.paymentMethod === 'ONLINE' ? 'Online, chưa thanh toán' : 'Khi nhận hàng (COD)'
 }
 
 function renderText(content: Content): string {
