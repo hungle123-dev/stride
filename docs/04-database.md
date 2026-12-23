@@ -314,7 +314,7 @@ UPDATE outbox_events SET dispatched_at = now() WHERE id = ANY($ids);
 - Cây danh mục: Giày (Lifestyle, Chạy bộ, Bóng đá, Bóng rổ, Tập luyện) · Quần áo (Áo, Quần short, Quần dài & legging, Áo khoác, Hoodie) · Phụ kiện (Balo & túi, Tất, Mũ).
 - 6 môn thể thao. Khoảng 50 sản phẩm, 150 phối màu, đủ size; có hàng sale, hàng hết size, hàng mới.
 - Tài khoản `admin@stride.local` và `customer@stride.local` (mật khẩu chỉ dùng ở máy dev, lấy từ `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD`; mẫu trong `.env.example`). Chạy lại seed chỉ băm lại khi mật khẩu trong `.env` đã đổi.
-- Tuỳ chọn `SEED_SCALE=large` sinh 2.000 phối màu / khoảng 24.000 SKU để đo NFR-01.
+- Tuỳ chọn `SEED_SCALE=large` sinh 2.000 phối màu / 26.103 SKU để đo NFR-01.
 
 Cách giữ seed cố định (`apps/api/prisma/seed/`):
 - **id suy ra từ khoá** bằng UUID v5 (`colorway:SR2-001`, `sku:SR2-001:42`), nên chạy lại không sinh id mới. Dòng seed vì vậy không phải UUIDv7, nhưng dòng do ứng dụng tạo thì vẫn là UUIDv7.

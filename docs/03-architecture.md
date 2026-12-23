@@ -119,6 +119,7 @@ apps/api/
 │   ├── schema.prisma            Model dữ liệu (nguồn sinh migration)
 │   ├── migrations/
 │   └── seed.ts                  Dữ liệu mẫu: danh mục, ~50 sản phẩm
+├── perf/                        products-k6.js (kịch bản k6), run.ts (môi trường đo và tăng tải của M6, 08-operations "Đo tải")
 ├── src/
 │   ├── app.ts                   createApp(): lắp middleware và routes, không listen
 │   ├── server.ts                Đọc config, listen, tắt êm (graceful shutdown)
