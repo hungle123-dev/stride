@@ -3,11 +3,12 @@ import { awaitsPayment } from '../models/payment.ts'
 import {
   findOrderForTransition,
   findOverdueOnlineOrderIds,
+  lockOrder,
 } from '../repositories/order.repository.ts'
-import { expirePendingPayments, lockPendingPayments } from '../repositories/payment.repository.ts'
+import { expirePendingPayments } from '../repositories/payment.repository.ts'
 import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
-import { PAYMENT_TTL_MS } from './order-placement.service.ts'
 import { applyTransition } from './order-transition.service.ts'
+import { PAYMENT_TTL_MS } from './order.service.ts'
 
 /** Số đơn huỷ tối đa mỗi lần chạy; còn nữa thì lần sau (một phút sau) làm tiếp. */
 const BATCH_SIZE = 100
@@ -27,8 +28,8 @@ export async function expireOverdueOrders(now: Date): Promise<number> {
 }
 
 async function expireOrder(tx: Db, orderId: string, now: Date): Promise<boolean> {
-  // Khoá giao dịch trước: IPN đang ghi nhận tiền thì đợi nó xong rồi mới đọc đơn
-  await lockPendingPayments(orderId, tx)
+  // Khoá đơn trước khi đọc: IPN đang ghi nhận tiền thì đợi nó xong, rồi thấy đơn đã trả
+  await lockOrder(orderId, tx)
   const order = await findOrderForTransition(orderId, tx)
   if (order === null || !awaitsPayment(order)) return false
   if (!canTransition(order.status, 'CANCELLED', 'SYSTEM')) return false

@@ -1,7 +1,10 @@
+import { config } from '../config.ts'
+import { durationToMs } from '../models/duration.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { toOrderDetail, type OrderDetail } from '../models/order-detail.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import { pageWindow, toPage, type Page } from '../models/page.ts'
+import { paymentDueAt, type PaymentMethod, type PaymentStatus } from '../models/payment.ts'
 import {
   countOwnedOrders,
   findOrderDetailById,
@@ -13,10 +16,16 @@ import type { Db } from '../repositories/transaction.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import type { OrderListQuery } from '../validators/order.schema.ts'
 
+/** Hạn trả của đơn online, tính từ lúc đặt (BR-14). */
+export const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
+
 /** Một dòng trong "Đơn của tôi" (FR-ORD-08). */
 export interface OrderSummary {
   code: string
   status: OrderStatus
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  paymentDueAt: Date | null
   total: Money
   /** Tổng số món trong đơn. */
   itemCount: number
@@ -29,7 +38,7 @@ export interface OrderSummary {
 export async function getOrderDetail(id: string, db: Db): Promise<OrderDetail> {
   const row = await findOrderDetailById(id, db)
   if (row === null) throw notFound('đơn hàng')
-  return toOrderDetail(row)
+  return toOrderDetail(row, PAYMENT_TTL_MS)
 }
 
 /** Đơn của khách, mới nhất trước (FR-ORD-08). */
@@ -52,7 +61,7 @@ export async function listMyOrders(
 export async function getMyOrder(userId: string, code: string): Promise<OrderDetail> {
   const row = await findOwnedOrderDetail(userId, code)
   if (row === null) throw notFound('đơn hàng')
-  return toOrderDetail(row)
+  return toOrderDetail(row, PAYMENT_TTL_MS)
 }
 
 function toOrderSummary(row: OrderSummaryRow): OrderSummary {
@@ -60,6 +69,9 @@ function toOrderSummary(row: OrderSummaryRow): OrderSummary {
   return {
     code: row.code,
     status: row.status,
+    paymentMethod: row.paymentMethod,
+    paymentStatus: row.paymentStatus,
+    paymentDueAt: paymentDueAt(row, PAYMENT_TTL_MS),
     total: toMoney(row.total),
     itemCount: row.items.reduce((sum, item) => sum + item.quantity, 0),
     // Đơn luôn có ít nhất một dòng: đặt hàng từ chối giỏ rỗng (FR-ORD-07).

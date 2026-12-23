@@ -3,6 +3,7 @@ import { toMoney } from '../../src/models/money.ts'
 import {
   awaitsPayment,
   canSettle,
+  paymentDueAt,
   paymentIdFromTxnRef,
   vnpayDate,
   vnpayOutcome,
@@ -115,5 +116,27 @@ describe('VNPay IPN', () => {
     expect(vnpayOutcome({ vnp_ResponseCode: response, vnp_TransactionStatus: status })).toBe(
       expected,
     )
+  })
+})
+
+describe('paymentDueAt', () => {
+  const createdAt = new Date('2026-12-23T08:00:00Z')
+  const online = {
+    status: 'PENDING',
+    paymentMethod: 'ONLINE',
+    paymentStatus: 'UNPAID',
+    createdAt,
+  } as const
+
+  it('BR-14: an unpaid online order is due PAYMENT_TTL after it was placed', () => {
+    expect(paymentDueAt(online, 15 * 60_000)).toEqual(new Date('2026-12-23T08:15:00Z'))
+  })
+
+  it.each([
+    ['paid', { paymentStatus: 'PAID' }],
+    ['cancelled', { status: 'CANCELLED' }],
+    ['cash on delivery', { paymentMethod: 'COD' }],
+  ] as const)('BR-14: a %s order has no due time', (_, change) => {
+    expect(paymentDueAt({ ...online, ...change }, 15 * 60_000)).toBeNull()
   })
 })

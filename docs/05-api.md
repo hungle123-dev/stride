@@ -343,6 +343,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "status": "PENDING",
   "paymentMethod": "COD",
   "paymentStatus": "UNPAID",
+  "paymentDueAt": null,
   "subtotal": 5264000,
   "shippingFee": 0,
   "total": 5264000,
@@ -368,6 +369,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 }
 ```
 
+- `paymentDueAt`: hạn trả của đơn `ONLINE` còn `PENDING` và chưa trả, bằng lúc đặt cộng `PAYMENT_TTL` (BR-14), để web đếm ngược; đơn khác `null`. Có cả trong `GET /orders` và `GET /orders/{code}`.
 - `paymentMethod`: `COD` (mặc định) hoặc `ONLINE`; giá trị khác → 400 `VALIDATION_ERROR`. Đơn `ONLINE` có thêm một giao dịch `PENDING` với số tiền bằng `total`, ghi cùng transaction (FR-PAY-01), và `paymentUrl` là trang thanh toán VNPay. Đơn COD có `paymentUrl: null`.
 - `paymentUrl` là trang thanh toán VNPay 2.1.0 (`VNPAY_PAYMENT_URL`) với các tham số `vnp_*` ([ADR-0013](adr/0013-vnpay-sandbox.md)): `vnp_Amount` = `total` × 100, `vnp_TxnRef` là id giao dịch bỏ dấu gạch, `vnp_CreateDate` là lúc tạo giao dịch và `vnp_ExpireDate` là lúc đặt cộng `PAYMENT_TTL` (BR-14), cả hai dạng `yyyyMMddHHmmss` giờ Việt Nam; `vnp_IpAddr` là IP của khách; `vnp_ReturnUrl` là trang chi tiết đơn trên web. `vnp_SecureHash` là HMAC-SHA512 hex, khoá `VNPAY_HASH_SECRET`, trên chuỗi query đứng trước nó (tham số xếp theo tên, mã hoá URL, khoảng trắng thành `+`). Gửi lại cùng key trả lại URL của cùng giao dịch đang chờ (cùng `vnp_TxnRef`).
 - `Idempotency-Key`: 8–100 ký tự chữ, số, `_`, `-` (thường là UUID). Thiếu hoặc sai dạng → 400 `VALIDATION_ERROR` với `path: "idempotency-key"`.
@@ -387,6 +389,9 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
     {
       "code": "STR-261222-7KQ2MX",
       "status": "PENDING",
+      "paymentMethod": "COD",
+      "paymentStatus": "UNPAID",
+      "paymentDueAt": null,
       "total": 5264000,
       "itemCount": 2,
       "firstItem": { "productName": "Pegasus 41", "imageUrl": "https://…" },

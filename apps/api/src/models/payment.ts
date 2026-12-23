@@ -17,6 +17,20 @@ export function awaitsPayment(order: {
   return order.paymentMethod === 'ONLINE' && order.paymentStatus !== 'PAID'
 }
 
+/** Hạn trả của đơn online còn chờ trả (BR-14), để web đếm ngược; đơn khác không có hạn. */
+export function paymentDueAt(
+  order: {
+    status: OrderStatus
+    paymentMethod: PaymentMethod
+    paymentStatus: PaymentStatus
+    createdAt: Date
+  },
+  ttlMs: number,
+): Date | null {
+  if (order.status !== 'PENDING' || !awaitsPayment(order)) return null
+  return new Date(order.createdAt.getTime() + ttlMs)
+}
+
 /**
  * FR-PAY-05: chỉ thanh toán lại được đơn online còn chờ, chưa trả và còn hạn (BR-14); đơn quá hạn
  * sắp bị job huỷ, mở giao dịch mới chỉ làm khách trả tiền cho một đơn sẽ huỷ.

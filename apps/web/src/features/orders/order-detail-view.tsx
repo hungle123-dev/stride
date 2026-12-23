@@ -5,6 +5,7 @@ import { OrderTotals } from '../cart/index.ts'
 import { OrderItems } from './order-items.tsx'
 import { OrderStatusBadge } from './order-status-badge.tsx'
 import type { OrderDetail } from './orders-api.ts'
+import { PAYMENT_METHOD_LABELS } from './payment-labels.ts'
 import { ShippingAddress } from './shipping-address.tsx'
 import { StatusHistory } from './status-history.tsx'
 
@@ -13,8 +14,8 @@ interface OrderDetailViewProps {
   /** Nội dung thẻ `<title>`. */
   title: string
   back: { to: string; label: string }
-  /** Ghi thêm sau "Thanh toán khi nhận hàng", ví dụ trạng thái thu tiền cho nhân viên. */
-  paymentNote?: string
+  /** Ghi thêm sau phương thức thanh toán: trạng thái trả tiền của khách, thu tiền của nhân viên. */
+  paymentNote?: string | undefined
   /** Phần riêng của từng phía, đặt trước địa chỉ giao: thao tác và khách hàng ở trang quản trị. */
   children?: ReactNode
   /** Đặt cuối trang: nút huỷ của khách. */
@@ -41,7 +42,7 @@ export function OrderDetailView({
         <OrderStatusBadge status={order.status} />
       </div>
       <p className="text-sm text-neutral-600">
-        Đặt lúc {formatDateTime(order.createdAt)} · Thanh toán khi nhận hàng
+        Đặt lúc {formatDateTime(order.createdAt)} · {PAYMENT_METHOD_LABELS[order.paymentMethod]}
         {paymentNote !== undefined && ` · ${paymentNote}`}
       </p>
       {children}

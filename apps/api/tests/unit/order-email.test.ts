@@ -10,6 +10,7 @@ const ORDER: OrderDetail = {
   status: 'PENDING',
   paymentMethod: 'COD',
   paymentStatus: 'UNPAID',
+  paymentDueAt: null,
   subtotal: toMoney(6_580_000),
   shippingFee: toMoney(0),
   total: toMoney(6_580_000),

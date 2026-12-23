@@ -18,8 +18,10 @@ export interface OrderItem {
 export interface OrderDetail {
   code: string
   status: OrderStatus
-  paymentMethod: 'COD'
+  paymentMethod: 'COD' | 'ONLINE'
   paymentStatus: 'UNPAID' | 'PAID'
+  /** Đơn online còn chờ trả: hạn trả (BR-14) */
+  paymentDueAt: string | null
   subtotal: number
   shippingFee: number
   total: number
@@ -71,6 +73,9 @@ export function fetchOrder(code: string, signal?: AbortSignal): Promise<OrderDet
 export interface OrderSummary {
   code: string
   status: OrderStatus
+  paymentMethod: OrderDetail['paymentMethod']
+  paymentStatus: OrderDetail['paymentStatus']
+  paymentDueAt: string | null
   total: number
   itemCount: number
   firstItem: { productName: string; imageUrl: string | null }

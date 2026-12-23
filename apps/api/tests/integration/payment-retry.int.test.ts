@@ -81,7 +81,10 @@ describe('POST /api/v1/orders/{code}/payments', () => {
 
       const replies = await Promise.all(Array.from({ length: 5 }, () => retry(order.code, auth)))
 
-      expect(replies.map((reply) => reply.status)).toEqual(Array<number>(5).fill(201))
+      // Lỗi thì in cả body để thấy mã lỗi (deadlock từng làm một số yêu cầu thành 500)
+      expect(replies.map((reply) => (reply.status === 201 ? 201 : reply.body))).toEqual(
+        Array<number>(5).fill(201),
+      )
       expect(await prisma.payment.count({ where: { orderId: order.id, status: 'PENDING' } })).toBe(
         1,
       )

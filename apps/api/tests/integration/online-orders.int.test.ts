@@ -63,6 +63,10 @@ describe('POST /api/v1/orders with paymentMethod ONLINE', () => {
 
     expect(res.status).toBe(201)
     expect(res.body).toMatchObject({ paymentMethod: 'ONLINE', paymentStatus: 'UNPAID' })
+    // WEB-22: web đếm ngược tới hạn trả (BR-14)
+    expect(res.body.paymentDueAt).toBe(
+      new Date(Date.parse(res.body.createdAt) + TTL_MS).toISOString(),
+    )
     const payments = await prisma.payment.findMany()
     expect(payments).toEqual([expect.objectContaining({ status: 'PENDING', amount: 2 * PRICE })])
     const url = new URL(res.body.paymentUrl)

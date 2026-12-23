@@ -214,7 +214,7 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal + shipping_fe
 - Đơn `ONLINE` và giao dịch `PENDING` đầu tiên ghi trong cùng transaction với đặt hàng. Đơn COD không có dòng nào.
 - Một đơn có thể có nhiều giao dịch (thanh toán lại, FR-PAY-05), nhưng tối đa một `PENDING`: unique index một phần `payments_one_pending_per_order`. Thanh toán lại phải chuyển giao dịch cũ sang `EXPIRED` trước khi thêm giao dịch mới.
 - Hạn thanh toán không lưu: tính từ `orders.created_at` cộng `PAYMENT_TTL` (BR-14).
-- IPN đổi trạng thái theo SRS mục 3.2 trong một transaction khoá dòng giao dịch (`FOR UPDATE`) rồi mới cập nhật đơn. Job huỷ đơn quá hạn (FR-PAY-07) và thanh toán lại (FR-PAY-05) cũng khoá giao dịch `PENDING` của đơn trước rồi mới đổi đơn, để không deadlock. Ghi nhận đã trả tăng `orders.version`, nên một lần huỷ đã đọc đơn lúc chưa trả không còn khớp và bỏ qua.
+- Mọi luồng đụng cả đơn lẫn giao dịch khoá **đơn trước, giao dịch sau** (`FOR UPDATE`), để không deadlock: IPN và đối soát (SRS mục 3.2), job huỷ đơn quá hạn (FR-PAY-07), thanh toán lại (FR-PAY-05). Thanh toán lại vừa tạo giao dịch mới nên không thể khoá giao dịch trước: yêu cầu đến sau khoá được giao dịch mới rồi chờ đơn, trong khi yêu cầu kia giữ đơn và chờ giao dịch đó. Ghi nhận đã trả tăng `orders.version`, nên một lần huỷ đã đọc đơn lúc chưa trả không còn khớp và bỏ qua.
 
 ## 4. Index
 

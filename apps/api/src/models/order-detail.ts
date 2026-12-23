@@ -1,6 +1,6 @@
 import { toMoney, type Money } from './money.ts'
 import type { OrderStatus } from './order-status.ts'
-import type { PaymentMethod, PaymentStatus } from './payment.ts'
+import { paymentDueAt, type PaymentMethod, type PaymentStatus } from './payment.ts'
 
 /** Địa chỉ giao chụp vào đơn lúc đặt (BR-11). */
 export interface ShippingAddress {
@@ -17,6 +17,8 @@ export interface OrderDetail {
   status: OrderStatus
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus
+  /** Đơn online còn chờ trả: hạn trả (BR-14); đơn khác null */
+  paymentDueAt: Date | null
   subtotal: Money
   shippingFee: Money
   total: Money
@@ -73,12 +75,13 @@ export interface OrderDetailSource {
 }
 
 /** Phản hồi chi tiết đơn, dùng chung cho trang của khách và của nhân viên. */
-export function toOrderDetail(row: OrderDetailSource): OrderDetail {
+export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): OrderDetail {
   return {
     code: row.code,
     status: row.status,
     paymentMethod: row.paymentMethod,
     paymentStatus: row.paymentStatus,
+    paymentDueAt: paymentDueAt(row, paymentTtlMs),
     subtotal: toMoney(row.subtotal),
     shippingFee: toMoney(row.shippingFee),
     total: toMoney(row.total),
