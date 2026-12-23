@@ -29,6 +29,8 @@ export function formErrorsFrom(error: unknown): FormErrors {
       return { fields: { size: 'Phối màu này đã có size đó.' } }
     case 'ADDRESS_LIMIT_REACHED':
       return { form: 'Sổ địa chỉ đã đủ 10 địa chỉ. Hãy xoá bớt trước khi thêm.', fields: {} }
+    case 'REVIEW_NOT_ALLOWED':
+      return { form: 'Bạn chỉ đánh giá được sản phẩm đã nhận hàng.', fields: {} }
     case 'VALIDATION_ERROR': {
       const fields: Record<string, string> = {}
       for (const { path, message } of error.errors) fields[path] ??= message
