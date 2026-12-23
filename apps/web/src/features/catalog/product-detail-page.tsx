@@ -30,6 +30,45 @@ function Breadcrumb({ path }: { path: ProductDetail['categoryPath'] }) {
   )
 }
 
+type Colorway = ProductDetail['colorways'][number]
+
+// Ảnh đầu là ảnh chính (LCP): to hơn ở màn hẹp và tải trước; ảnh sau tải lười để không giành băng thông
+function Gallery({ colorway }: { colorway: Colorway }) {
+  return (
+    <ul className="grid grid-cols-2 gap-2" aria-label={`Ảnh ${colorway.name}`}>
+      {colorway.images.map((image, index) => (
+        <li key={image.url} className={index === 0 ? 'col-span-2 md:col-span-1' : undefined}>
+          <img
+            src={image.url}
+            alt={image.alt}
+            className="aspect-square w-full bg-neutral-100 object-cover"
+            {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Khung giữ chỗ cùng bố cục với trang thật, để nội dung tải xong không đẩy gì đi chỗ khác
+function DetailSkeleton() {
+  return (
+    <div aria-busy="true" className="grid gap-8 md:grid-cols-[3fr_2fr]">
+      <p className="sr-only">Đang tải sản phẩm…</p>
+      <div aria-hidden="true" className="grid grid-cols-2 gap-2">
+        <div className="col-span-2 aspect-square bg-neutral-100 md:col-span-1" />
+        <div className="aspect-square bg-neutral-100" />
+      </div>
+      <div aria-hidden="true" className="space-y-4">
+        <div className="h-4 w-1/3 bg-neutral-100" />
+        <div className="h-8 w-3/4 bg-neutral-100" />
+        <div className="h-6 w-1/4 bg-neutral-100" />
+        <div className="h-40 bg-neutral-100" />
+      </div>
+    </div>
+  )
+}
+
 function ProductView({ product }: { product: ProductDetail }) {
   const [params, setParams] = useSearchParams()
   const [skuId, setSkuId] = useState<string | null>(null)
@@ -47,13 +86,7 @@ function ProductView({ product }: { product: ProductDetail }) {
   return (
     <article className="grid gap-8 md:grid-cols-[3fr_2fr]">
       <title>{`${product.name} | Stride`}</title>
-      <ul className="grid grid-cols-2 gap-2" aria-label={`Ảnh ${colorway.name}`}>
-        {colorway.images.map((image) => (
-          <li key={image.url}>
-            <img src={image.url} alt={image.alt} className="aspect-square w-full object-cover" />
-          </li>
-        ))}
-      </ul>
+      <Gallery colorway={colorway} />
       <div className="space-y-6">
         <Breadcrumb path={product.categoryPath} />
         <div>
@@ -94,7 +127,7 @@ export function ProductDetailPage() {
   const { slug = '' } = useParams()
   const product = useProduct(slug)
 
-  if (product.isPending) return <p>Đang tải sản phẩm…</p>
+  if (product.isPending) return <DetailSkeleton />
   if (product.isError) {
     if (product.error instanceof ApiError && product.error.status === 404) return <NotFoundPage />
     return <ErrorMessage what="sản phẩm" error={product.error} />

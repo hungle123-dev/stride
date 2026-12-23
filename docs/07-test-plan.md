@@ -139,7 +139,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | NFR-04 | TC-SEC-06 | Đã viết (`log-redaction.int.test.ts`) |
 | NFR-05 | TC-SEC-05 | Đã viết (`auth-rate-limit.int.test.ts`) |
 | NFR-06 | | Đã viết (`e2e/tests/accessibility.spec.ts`: mua hàng chỉ bằng bàn phím, không cuộn ngang ở 360 px; `product-list-page.test.tsx`). Lighthouse Accessibility đo tay, ghi trong PR của WEB-17 |
-| NFR-07 | | Job `perf` (`e2e/perf.ts`, INF-13): Lighthouse mobile, 4G giả lập, trung vị 3 lần ở trang chủ, danh sách, chi tiết; ngân sách JS tải ngay: `pnpm size` trong job `check` (`scripts/size/size.test.ts`). Trước M4.5 đo tay, ghi trong PR của WEB-17 |
+| NFR-07 | | Job `perf` (`e2e/perf.ts`, INF-13): Lighthouse mobile, 4G giả lập, trung vị 3 lần ở trang chủ, danh sách, chi tiết; ngân sách JS tải ngay: `pnpm size` trong job `check` (`scripts/size/size.test.ts`). Ảnh chính tải trước, khung giữ chỗ: `product-detail-page.test.tsx`. Trước M4.5 đo tay, ghi trong PR của WEB-17 |
 | NFR-11 | | Chưa viết (INF-14: `e2e/tests/home.spec.ts`) |
 
 Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Có hai chế độ:
