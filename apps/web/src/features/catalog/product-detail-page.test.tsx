@@ -61,8 +61,9 @@ function setup(url: string, product: unknown = PRODUCT) {
 }
 
 const main = () => within(screen.getByRole('main'))
+// Chỉ đếm request lấy sản phẩm, không đếm request đánh giá (cùng tiền tố, tải riêng)
 const productFetches = (fetch: ReturnType<typeof setup>['fetch']) =>
-  fetch.mock.calls.filter(([input]) => String(input).startsWith('/api/v1/products/')).length
+  fetch.mock.calls.filter(([input]) => String(input) === '/api/v1/products/stride-pace-men').length
 
 describe('ProductDetailPage', () => {
   it('FR-CAT-07: shows the chosen colorway, its images and a breadcrumb', async () => {
