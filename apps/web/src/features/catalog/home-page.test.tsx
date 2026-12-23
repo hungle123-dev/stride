@@ -66,7 +66,7 @@ describe('HomePage', () => {
     )
   })
 
-  it('FR-CAT-09: shows the four newest products', async () => {
+  it('FR-CAT-09: shows three product rails, each linking to its listing', async () => {
     const fetch = mockApi({
       '/categories': { data: CATEGORY_TREE },
       '/sports': { data: SPORTS },
@@ -75,9 +75,47 @@ describe('HomePage', () => {
 
     renderApp('/')
 
-    expect(await main().findByRole('link', { name: 'Stride Pace' })).toBeInTheDocument()
-    expect(main().getByText('Mới')).toBeInTheDocument()
-    expect(fetch).toHaveBeenCalledWith('/api/v1/products?sort=newest&limit=4', expect.anything())
+    const rail = within(await main().findByRole('list', { name: 'Hàng mới' }))
+    expect(await rail.findByRole('link', { name: 'Stride Pace' })).toBeInTheDocument()
+    expect(rail.getByText('Mới')).toBeInTheDocument()
+    for (const query of ['sort=newest&limit=12', 'limit=12', 'onSale=true&limit=12']) {
+      expect(fetch).toHaveBeenCalledWith(`/api/v1/products?${query}`, expect.anything())
+    }
+    expect(main().getByRole('link', { name: 'Xem tất cả đang giảm giá' })).toHaveAttribute(
+      'href',
+      '/san-pham?onSale=true',
+    )
+    expect(main().getByRole('link', { name: 'Xem tất cả nổi bật' })).toHaveAttribute(
+      'href',
+      '/san-pham',
+    )
+  })
+
+  it('NFR-07: holds the space of a rail while it loads', () => {
+    mockApi({
+      '/categories': { data: CATEGORY_TREE },
+      '/sports': { data: SPORTS },
+      '/products': NEWEST,
+    })
+
+    renderApp('/')
+
+    const section = main().getByRole('heading', { name: 'Hàng mới' }).closest('section')
+    expect(section?.querySelector('ul[aria-hidden="true"] li')).not.toBeNull()
+  })
+
+  it('NFR-11: rail buttons only scroll on demand and are off at both ends', async () => {
+    mockApi({
+      '/categories': { data: CATEGORY_TREE },
+      '/sports': { data: SPORTS },
+      '/products': NEWEST,
+    })
+
+    renderApp('/')
+
+    await main().findByRole('list', { name: 'Hàng mới' })
+    expect(main().getByRole('button', { name: 'Hàng mới: xem trước' })).toBeDisabled()
+    expect(main().getByRole('button', { name: 'Hàng mới: xem tiếp' })).toBeDisabled()
   })
 
   it('FR-CAT-01: lists sports from the API', async () => {
@@ -98,6 +136,10 @@ describe('HomePage', () => {
 
     expect(main().getByRole('link', { name: 'Xem hàng sale' })).toBeInTheDocument()
     expect(main().queryByRole('heading', { name: 'Mua theo môn' })).not.toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Mua theo giới tính' })).toBeInTheDocument()
+    await vi.waitFor(() =>
+      expect(main().queryByRole('heading', { name: 'Hàng mới' })).not.toBeInTheDocument(),
+    )
   })
 })
 

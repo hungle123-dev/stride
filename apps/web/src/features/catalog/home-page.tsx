@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
-import { ProductCard } from './product-card.tsx'
-import { useProducts } from './use-products.ts'
+import { ProductRail } from './product-rail.tsx'
 import { useSports } from './use-sports.ts'
 import { GENDER_MENU, productListPath } from './catalog-links.ts'
 
@@ -79,33 +78,32 @@ function ShopByGender() {
   )
 }
 
-function NewArrivals() {
-  const products = useProducts('sort=newest&limit=4')
-  if (!products.data || products.data.data.length === 0) return null
+// Mỗi băng chuyền 12 sản phẩm: đủ vài lần bấm "xem tiếp", vẫn nhẹ cho trang chủ
+const RAIL_LIMIT = 12
+
+const RAILS = [
+  { id: 'new-title', title: 'Hàng mới', params: { sort: 'newest' } },
+  { id: 'featured-title', title: 'Nổi bật', params: {} },
+  { id: 'sale-rail-title', title: 'Đang giảm giá', params: { onSale: 'true' } },
+] as const
+
+function Rail({ index }: { index: number }) {
+  const rail = RAILS[index]
+  if (!rail) return null
+  const query = new URLSearchParams({ ...rail.params, limit: String(RAIL_LIMIT) }).toString()
   return (
-    <section aria-labelledby="new-title" className="space-y-4">
-      <div className="flex items-baseline justify-between">
-        <h2 id="new-title" className="text-2xl font-bold">
-          Hàng mới
-        </h2>
-        <Link to={productListPath({ sort: 'newest' })} className="text-sm underline">
-          Xem tất cả
-        </Link>
-      </div>
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {products.data.data.map((card) => (
-          <li key={card.styleCode}>
-            <ProductCard card={card} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ProductRail
+      id={rail.id}
+      title={rail.title}
+      query={query}
+      moreHref={productListPath(rail.params)}
+    />
   )
 }
 
 function ShopBySport() {
   const sports = useSports()
-  // Trang chủ không phụ thuộc API: lỗi thì chỉ ẩn phần này (như phần hàng mới)
+  // Trang chủ không phụ thuộc API: lỗi thì chỉ ẩn phần này (như các băng chuyền)
   if (!sports.data || sports.data.length === 0) return null
   return (
     <section aria-labelledby="sport-title" className="space-y-4">
@@ -150,16 +148,18 @@ function SaleBanner() {
   )
 }
 
-/** Trang chủ (WEB-04): nội dung tĩnh dẫn vào trang danh sách, kèm 4 sản phẩm mới nhất. */
+/** Trang chủ (WEB-04, M4.5): banner, ba băng chuyền sản phẩm, ô dẫn vào nhóm hàng. */
 export function HomePage() {
   return (
     <div className="space-y-12">
       <title>Stride: đồ thể thao</title>
       <Hero />
-      <NewArrivals />
+      <Rail index={0} />
       <ShopByGender />
+      <Rail index={1} />
       <ShopBySport />
       <SaleBanner />
+      <Rail index={2} />
     </div>
   )
 }
