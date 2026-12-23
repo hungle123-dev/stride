@@ -30,11 +30,11 @@ afterAll(async () => {
 
 async function orderWithCollidingCodes(collisions: number) {
   const user = await makeUser()
-  const address = await makeAddress(user.id)
+  const address = await makeAddress({ userId: user.id })
   const sku = await makeSku({ stock: 5 })
-  await makeCartItem(user.id, sku.id, { quantity: 2 })
+  await makeCartItem({ userId: user.id, skuId: sku.id, quantity: 2 })
   const taken = orderCode(new Date(), Buffer.alloc(6))
-  await makeOrder((await makeUser()).id, { code: taken })
+  await makeOrder({ code: taken })
   const token = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, new Date())
   forced.zeroBytes = collisions
   const res = await request(app)

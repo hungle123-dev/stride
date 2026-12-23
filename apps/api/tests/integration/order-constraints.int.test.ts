@@ -14,41 +14,43 @@ describe('order constraints', () => {
     const user = await makeUser()
 
     await expect(
-      makeOrder(user.id, { subtotal: 100, shippingFee: 30, total: 131 }),
+      makeOrder({ userId: user.id, subtotal: 100, shippingFee: 30, total: 131 }),
     ).rejects.toThrow(/orders_total_sum/)
   })
 
   it('FR-ORD-06: the code must follow STR-YYMMDD-XXXXXX without 0, O, 1, I', async () => {
     const user = await makeUser()
 
-    await expect(makeOrder(user.id, { code: 'STR-261222-ABC0EF' })).rejects.toThrow(
+    await expect(makeOrder({ userId: user.id, code: 'STR-261222-ABC0EF' })).rejects.toThrow(
       /orders_code_format/,
     )
-    await expect(makeOrder(user.id, { code: 'STR-261222-ABCDEF' })).resolves.toBeDefined()
+    await expect(makeOrder({ userId: user.id, code: 'STR-261222-ABCDEF' })).resolves.toBeDefined()
   })
 
   it('FR-ORD-04: one idempotency key per customer', async () => {
     const [a, b] = [await makeUser(), await makeUser()]
-    await makeOrder(a.id, { idempotencyKey: 'k1' })
+    await makeOrder({ userId: a.id, idempotencyKey: 'k1' })
 
-    await expect(makeOrder(a.id, { idempotencyKey: 'k1' })).rejects.toThrow(/idempotency_key/)
-    await expect(makeOrder(b.id, { idempotencyKey: 'k1' })).resolves.toBeDefined()
+    await expect(makeOrder({ userId: a.id, idempotencyKey: 'k1' })).rejects.toThrow(
+      /idempotency_key/,
+    )
+    await expect(makeOrder({ userId: b.id, idempotencyKey: 'k1' })).resolves.toBeDefined()
   })
 
-  it('a cancelled order must have cancelled_at, and only a cancelled one', async () => {
+  it('FR-ORD-10: a cancelled order must have cancelled_at, and only a cancelled one', async () => {
     const user = await makeUser()
 
-    await expect(makeOrder(user.id, { status: 'CANCELLED' })).rejects.toThrow(
+    await expect(makeOrder({ userId: user.id, status: 'CANCELLED' })).rejects.toThrow(
       /orders_cancelled_at_matches_status/,
     )
-    await expect(makeOrder(user.id, { cancelledAt: new Date() })).rejects.toThrow(
+    await expect(makeOrder({ userId: user.id, cancelledAt: new Date() })).rejects.toThrow(
       /orders_cancelled_at_matches_status/,
     )
   })
 
   it('BR-11: an order line total must equal unit price times quantity', async () => {
     const user = await makeUser()
-    const order = await makeOrder(user.id)
+    const order = await makeOrder({ userId: user.id })
     const sku = await makeSku()
     const line = {
       orderId: order.id,
@@ -70,7 +72,7 @@ describe('order constraints', () => {
 
   it('FR-ORD-11: status history can be added to but never changed or removed', async () => {
     const user = await makeUser()
-    const order = await makeOrder(user.id)
+    const order = await makeOrder({ userId: user.id })
 
     await expect(prisma.orderStatusHistory.updateMany({ data: { reason: 'sửa' } })).rejects.toThrow(
       /chỉ được thêm/,
@@ -89,7 +91,7 @@ describe('order constraints', () => {
 
   it('BR-11: a SKU with order lines cannot be deleted', async () => {
     const user = await makeUser()
-    const order = await makeOrder(user.id)
+    const order = await makeOrder({ userId: user.id })
     const [line] = await prisma.orderItem.findMany({ where: { orderId: order.id } })
 
     await expect(prisma.sku.delete({ where: { id: line!.skuId } })).rejects.toThrow()

@@ -88,12 +88,13 @@ describe('address book', () => {
 
   it('FR-AUTH-06: deleting the default promotes the newest remaining address', async () => {
     const me = await signedIn()
-    const old = await makeAddress(me.user.id, {
+    const old = await makeAddress({
+      userId: me.user.id,
       isDefault: true,
       createdAt: new Date('2026-01-01'),
     })
-    await makeAddress(me.user.id, { createdAt: new Date('2026-02-01') })
-    const newest = await makeAddress(me.user.id, { createdAt: new Date('2026-03-01') })
+    await makeAddress({ userId: me.user.id, createdAt: new Date('2026-02-01') })
+    const newest = await makeAddress({ userId: me.user.id, createdAt: new Date('2026-03-01') })
 
     expect((await me.remove(old.id)).status).toBe(204)
 
@@ -102,7 +103,7 @@ describe('address book', () => {
 
   it('FR-AUTH-06: an 11th address answers 422 ADDRESS_LIMIT_REACHED', async () => {
     const me = await signedIn()
-    for (let i = 0; i < 10; i += 1) await makeAddress(me.user.id, { isDefault: i === 0 })
+    for (let i = 0; i < 10; i += 1) await makeAddress({ userId: me.user.id, isDefault: i === 0 })
 
     const res = await me.create()
 
@@ -112,7 +113,7 @@ describe('address book', () => {
 
   it('FR-AUTH-06: concurrent creates cannot pass 10 addresses or make two defaults', async () => {
     const me = await signedIn()
-    for (let i = 0; i < 8; i += 1) await makeAddress(me.user.id)
+    for (let i = 0; i < 8; i += 1) await makeAddress({ userId: me.user.id })
 
     const results = await Promise.all(
       Array.from({ length: 4 }, () => me.create({ ...body, isDefault: true })),
@@ -126,7 +127,7 @@ describe('address book', () => {
   it('FR-AUTH-06: another customer’s address is 404 for update and delete', async () => {
     const me = await signedIn()
     const someoneElse = await makeUser()
-    const theirs = await makeAddress(someoneElse.id, { isDefault: true })
+    const theirs = await makeAddress({ userId: someoneElse.id, isDefault: true })
 
     expect((await me.update(theirs.id, { street: 'Đổi' })).status).toBe(404)
     expect((await me.remove(theirs.id)).status).toBe(404)
@@ -138,7 +139,7 @@ describe('address book', () => {
     })
   })
 
-  it('validates input and requires sign-in', async () => {
+  it('FR-AUTH-06: validates input and requires sign-in', async () => {
     const me = await signedIn()
 
     expect((await me.create({ ...body, phone: '0123' })).body.errors[0].path).toBe('phone')

@@ -23,7 +23,7 @@ describe('requestId', () => {
     expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/)
   })
 
-  it('replaces an id that is unsafe to log', async () => {
+  it('NFR-09: replaces an id that is unsafe to log', async () => {
     const res = await request(app).get('/').set('X-Request-Id', 'bad id\twith spaces')
 
     expect(res.headers['x-request-id']).not.toContain(' ')

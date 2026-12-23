@@ -30,7 +30,7 @@ describe('orderCode', () => {
     expect(all).toMatch(/^STR-\d{6}-[2-9A-HJ-NP-Z]{6}$/)
   })
 
-  it('rejects too few random bytes', () => {
+  it('FR-ORD-06: rejects too few random bytes', () => {
     expect(() => orderCode(new Date(), bytes(1, 2, 3))).toThrow(RangeError)
   })
 })

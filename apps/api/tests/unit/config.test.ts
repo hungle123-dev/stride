@@ -7,7 +7,7 @@ const VALID_ENV = {
 }
 
 describe('loadConfig', () => {
-  it('applies documented defaults', () => {
+  it('NFR-10: applies documented defaults', () => {
     const config = loadConfig(VALID_ENV)
 
     expect(config).toMatchObject({
@@ -26,11 +26,11 @@ describe('loadConfig', () => {
     expect(() => loadConfig(env)).toThrow(/DATABASE_URL: bị thiếu/)
   })
 
-  it('rejects a JWT_SECRET shorter than 32 bytes', () => {
+  it('NFR-10: rejects a JWT_SECRET shorter than 32 bytes', () => {
     expect(() => loadConfig({ ...VALID_ENV, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/)
   })
 
-  it('rejects the .env.example JWT_SECRET in production', () => {
+  it('NFR-10: rejects the .env.example JWT_SECRET in production', () => {
     const env = {
       ...VALID_ENV,
       NODE_ENV: 'production',
@@ -40,14 +40,14 @@ describe('loadConfig', () => {
     expect(() => loadConfig(env)).toThrow(/giá trị mẫu/)
   })
 
-  it('reads numbers from strings', () => {
+  it('NFR-10: reads numbers from strings', () => {
     expect(loadConfig({ ...VALID_ENV, PORT: '8080', SHIPPING_FEE: '0' })).toMatchObject({
       PORT: 8080,
       SHIPPING_FEE: 0,
     })
   })
 
-  it('rejects a REDIS_URL that is not redis:// or rediss://', () => {
+  it('NFR-10: rejects a REDIS_URL that is not redis:// or rediss://', () => {
     expect(() => loadConfig({ ...VALID_ENV, REDIS_URL: 'http://localhost:6379' })).toThrow(
       /REDIS_URL/,
     )

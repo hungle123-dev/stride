@@ -83,7 +83,7 @@ describe('POST /api/v1/auth/login', () => {
     expect(unknown).toBeGreaterThan(known / 3)
   })
 
-  it('rejects unexpected fields and an oversized password before hashing', async () => {
+  it('FR-AUTH-02: rejects unexpected fields and an oversized password before hashing', async () => {
     expect((await login({ email: 'an@example.com', password, role: 'ADMIN' })).status).toBe(400)
     expect((await login({ email: 'an@example.com', password: 'a'.repeat(73) })).status).toBe(400)
   })

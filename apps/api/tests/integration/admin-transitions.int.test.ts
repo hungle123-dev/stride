@@ -23,10 +23,6 @@ async function admin() {
       .send(body)
 }
 
-async function order(data: Parameters<typeof makeOrder>[1] = {}) {
-  return makeOrder((await makeUser()).id, data)
-}
-
 async function stockOfOrder(orderId: string) {
   const item = await prisma.orderItem.findFirstOrThrow({ where: { orderId } })
   return (await prisma.sku.findUniqueOrThrow({ where: { id: item.skuId } })).stock
@@ -35,7 +31,7 @@ async function stockOfOrder(orderId: string) {
 describe('POST /api/v1/admin/orders/:code/transitions', () => {
   it('FR-ADM-06: walks an order PENDING → CONFIRMED → SHIPPING → DELIVERED', async () => {
     const transition = await admin()
-    const { code } = await order()
+    const { code } = await makeOrder()
 
     const confirmed = await transition(code, { to: 'CONFIRMED', version: 0 })
     const shipping = await transition(code, { to: 'SHIPPING', version: 1 })
@@ -56,7 +52,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
   it('BR-12: delivering a COD order marks it paid (TC-ST-06)', async () => {
     const transition = await admin()
-    const { code } = await order({ status: 'SHIPPING' })
+    const { code } = await makeOrder({ status: 'SHIPPING' })
 
     const res = await transition(code, { to: 'DELIVERED', version: 0 })
 
@@ -65,7 +61,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
   it('FR-ADM-06: refuses a move not in the table → 409 INVALID_TRANSITION', async () => {
     const transition = await admin()
-    const { code } = await order()
+    const { code } = await makeOrder()
 
     const res = await transition(code, { to: 'DELIVERED', version: 0 })
 
@@ -76,7 +72,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
   it('FR-ADM-06: cancelling a confirmed order needs a reason (TC-ST-05)', async () => {
     const transition = await admin()
-    const { code, id } = await order({ status: 'CONFIRMED' })
+    const { code, id } = await makeOrder({ status: 'CONFIRMED' })
 
     const missing = await transition(code, { to: 'CANCELLED', version: 0 })
     const stock = await stockOfOrder(id)
@@ -91,7 +87,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
   it('BR-09: staff cancelling a pending order returns stock without a reason', async () => {
     const transition = await admin()
-    const { code, id } = await order()
+    const { code, id } = await makeOrder()
     const stock = await stockOfOrder(id)
 
     const res = await transition(code, { to: 'CANCELLED', version: 0 })
@@ -102,7 +98,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
   it('FR-ADM-07: refuses a stale version → 409 VERSION_CONFLICT with the current state', async () => {
     const transition = await admin()
-    const { code } = await order()
+    const { code } = await makeOrder()
     await transition(code, { to: 'CONFIRMED', version: 0 })
 
     const res = await transition(code, { to: 'SHIPPING', version: 0 })
@@ -114,7 +110,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
   it('FR-ADM-07: two staff confirming at once → one succeeds, one 409, one history row (TC-ST-04)', async () => {
     const [first, second] = [await admin(), await admin()]
-    const { code, id } = await order()
+    const { code, id } = await makeOrder()
 
     const results = await Promise.all([
       first(code, { to: 'CONFIRMED', version: 0 }),
@@ -131,7 +127,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
   it('FR-ADM-07: two staff cancelling at once return stock only once', async () => {
     const [first, second] = [await admin(), await admin()]
-    const { code, id } = await order()
+    const { code, id } = await makeOrder()
     const stock = await stockOfOrder(id)
 
     await Promise.all([
@@ -144,7 +140,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
   it('FR-ADM-06: answers 404 for an unknown code and 400 for a bad body', async () => {
     const transition = await admin()
-    const { code } = await order()
+    const { code } = await makeOrder()
 
     const unknown = await transition('STR-261222-ZZZZZZ', { to: 'CONFIRMED', version: 0 })
     const bad = await transition(code, { to: 'LOST', version: 0 })

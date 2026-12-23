@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CATEGORY_TREE, mockApi, SPORTS } from '../../test/mock-api.ts'
+import { CATEGORY_TREE, fakeApi, SPORTS } from '../../test/fake-api.ts'
 import { renderApp } from '../../test/render.tsx'
 
 const NEWEST = {
@@ -29,8 +29,8 @@ afterEach(() => {
 const main = () => within(screen.getByRole('main'))
 
 describe('HomePage', () => {
-  it('links to the listing for each gender, new arrivals and sale', async () => {
-    mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+  it('WEB-21: links to the listing for each gender, new arrivals and sale', async () => {
+    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
 
     renderApp('/')
 
@@ -49,8 +49,8 @@ describe('HomePage', () => {
     )
   })
 
-  it('shows the store promises and jumps from the banner to shopping by gender', () => {
-    mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+  it('WEB-19: shows the store promises and jumps from the banner to shopping by gender', () => {
+    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
 
     renderApp('/')
 
@@ -67,7 +67,7 @@ describe('HomePage', () => {
   })
 
   it('FR-CAT-09: shows three product rails, each linking to its listing', async () => {
-    const fetch = mockApi({
+    const fetch = fakeApi({
       '/categories': { data: CATEGORY_TREE },
       '/sports': { data: SPORTS },
       '/products': NEWEST,
@@ -92,7 +92,7 @@ describe('HomePage', () => {
   })
 
   it('NFR-07: holds the space of a rail while it loads', () => {
-    mockApi({
+    fakeApi({
       '/categories': { data: CATEGORY_TREE },
       '/sports': { data: SPORTS },
       '/products': NEWEST,
@@ -105,7 +105,7 @@ describe('HomePage', () => {
   })
 
   it('NFR-11: rail buttons only scroll on demand and are off at both ends', async () => {
-    mockApi({
+    fakeApi({
       '/categories': { data: CATEGORY_TREE },
       '/sports': { data: SPORTS },
       '/products': NEWEST,
@@ -119,7 +119,7 @@ describe('HomePage', () => {
   })
 
   it('FR-CAT-01: lists sports from the API', async () => {
-    mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
 
     renderApp('/')
 
@@ -130,7 +130,7 @@ describe('HomePage', () => {
   })
 
   it('FR-CAT-01: offers a tile for each top-level category, naming only the category', async () => {
-    mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
 
     renderApp('/')
 
@@ -141,8 +141,8 @@ describe('HomePage', () => {
     expect(tiles.getAllByRole('link')).toHaveLength(CATEGORY_TREE.length)
   })
 
-  it('still renders when the API is down', async () => {
-    mockApi({})
+  it('WEB-04: still renders when the API is down', async () => {
+    fakeApi({})
 
     renderApp('/')
 
@@ -157,8 +157,8 @@ describe('HomePage', () => {
 })
 
 describe('layout', () => {
-  it('renders the header navigation and a 404 page for unknown URLs', async () => {
-    mockApi({ '/categories': { data: [] }, '/sports': { data: [] } })
+  it('INF-08: renders the header navigation and a 404 page for unknown URLs', async () => {
+    fakeApi({ '/categories': { data: [] }, '/sports': { data: [] } })
 
     renderApp('/khong-co')
 

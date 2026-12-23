@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CATEGORY_TREE, mockApi, SPORTS } from '../../test/mock-api.ts'
+import { CATEGORY_TREE, fakeApi, SPORTS } from '../../test/fake-api.ts'
 import { renderApp } from '../../test/render.tsx'
 import type { ProductDetail } from './products-api.ts'
 
@@ -52,7 +52,7 @@ const PRODUCT: ProductDetail = {
 }
 
 function setup(url: string, product: unknown = { data: PRODUCT }) {
-  const fetch = mockApi({
+  const fetch = fakeApi({
     '/categories': { data: CATEGORY_TREE },
     '/sports': { data: SPORTS },
     '/products/stride-pace-men': product,
@@ -126,7 +126,7 @@ describe('ProductDetailPage', () => {
     expect(main().getByRole('img', { name: 'Ảnh 2' })).toHaveAttribute('loading', 'lazy')
   })
 
-  it('shows a size guide and an add-to-cart button', async () => {
+  it('WEB-03: shows a size guide and an add-to-cart button', async () => {
     const { user } = setup('/san-pham/stride-pace-men')
     await main().findByRole('heading', { name: 'Stride Pace' })
 
@@ -135,19 +135,19 @@ describe('ProductDetailPage', () => {
     expect(main().getByRole('columnheader', { name: 'EU' })).toBeVisible()
   })
 
-  it('falls back to the first colorway for an unknown style code', async () => {
+  it('WEB-03: falls back to the first colorway for an unknown style code', async () => {
     setup('/san-pham/stride-pace-men?mau=KHONG-CO')
 
     expect(await main().findByRole('img', { name: 'Stride Pace màu đen' })).toBeInTheDocument()
   })
 
-  it('shows the not-found page when the API answers 404', async () => {
+  it('WEB-03: shows the not-found page when the API answers 404', async () => {
     setup('/san-pham/khong-co')
 
     expect(await main().findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
   })
 
-  it('goes back to the listing after changing colorway', async () => {
+  it('WEB-03: goes back to the listing after changing colorway', async () => {
     const { user, router } = setup('/san-pham?gender=MEN')
     await act(() => router.navigate('/san-pham/stride-pace-men'))
     await main().findByRole('heading', { name: 'Stride Pace' })

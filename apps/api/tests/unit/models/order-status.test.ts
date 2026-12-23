@@ -25,11 +25,11 @@ const EVERY_CELL = ORDER_STATUSES.flatMap((from) =>
 )
 
 describe('order state machine', () => {
-  it('covers 5 × 5 cells × 2 roles', () => {
+  it('TC-ST-01: covers 5 × 5 cells × 2 roles', () => {
     expect(EVERY_CELL).toHaveLength(50)
   })
 
-  it.each(EVERY_CELL)('SRS 3.1: TC-ST-01 %s → %s by %s', (from, to, actor) => {
+  it.each(EVERY_CELL)('TC-ST-01: %s → %s by %s (SRS 3.1)', (from, to, actor) => {
     const allowed = ALLOWED.some(([f, t, a]) => f === from && t === to && a === actor)
 
     expect(canTransition(from, to, actor)).toBe(allowed)
@@ -40,7 +40,7 @@ describe('order state machine', () => {
     expect(requiresReason('PENDING', 'CANCELLED')).toBe(false)
   })
 
-  it('treats DELIVERED and CANCELLED as final', () => {
+  it('FR-ADM-06: treats DELIVERED and CANCELLED as final', () => {
     expect(ORDER_STATUSES.filter(isFinal)).toEqual(['DELIVERED', 'CANCELLED'])
   })
 })

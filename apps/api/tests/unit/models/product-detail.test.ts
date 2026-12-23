@@ -49,11 +49,11 @@ const row: ProductDetailRow = {
 const now = new Date('2026-12-22T00:00:00.000Z')
 
 describe('categoryPath', () => {
-  it('walks from the root to the category', () => {
+  it('FR-CAT-07: walks from the root to the category', () => {
     expect(categoryPath(categories, 'leaf').map((c) => c.slug)).toEqual(['giay', 'giay-chay-bo'])
   })
 
-  it('stops on a cycle and on an unknown id', () => {
+  it('FR-CAT-07: stops on a cycle and on an unknown id', () => {
     const cycle: CategoryRow[] = [
       { id: 'a', parentId: 'b', name: 'A', slug: 'a', position: 0 },
       { id: 'b', parentId: 'a', name: 'B', slug: 'b', position: 0 },

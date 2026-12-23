@@ -1,21 +1,8 @@
 // Dữ liệu gốc của seed: docs/04-database.md mục 7. Sửa ở đây rồi chạy lại `pnpm db:seed`.
 
+import type { ColorFamily, Gender } from '../../src/models/catalog.ts'
 import { APPAREL_SIZES } from '../../src/models/size.ts'
 
-export type GenderCode = 'MEN' | 'WOMEN' | 'KIDS' | 'UNISEX'
-export type ColorCode =
-  | 'BLACK'
-  | 'WHITE'
-  | 'GREY'
-  | 'RED'
-  | 'BLUE'
-  | 'GREEN'
-  | 'YELLOW'
-  | 'ORANGE'
-  | 'PINK'
-  | 'PURPLE'
-  | 'BROWN'
-  | 'MULTI'
 export type SizeSystem = 'shoe' | 'kids-shoe' | 'apparel' | 'sock' | 'one-size'
 
 export interface CategoryNode {
@@ -74,7 +61,7 @@ export interface ProductLine {
   code: string
   name: string
   category: string
-  gender: GenderCode
+  gender: Gender
   sports: readonly SportSlug[]
   /** Giá gốc, VND. */
   price: number
@@ -555,7 +542,7 @@ export const PRODUCT_LINES: readonly ProductLine[] = [
 ]
 
 /** Phối màu dùng xoay vòng cho mọi dòng sản phẩm. */
-export const PALETTE: readonly { name: string; colors: readonly ColorCode[] }[] = [
+export const PALETTE: readonly { name: string; colors: readonly ColorFamily[] }[] = [
   { name: 'Đen/Trắng', colors: ['BLACK', 'WHITE'] },
   { name: 'Trắng/Xám', colors: ['WHITE', 'GREY'] },
   { name: 'Xanh navy', colors: ['BLUE'] },
@@ -577,7 +564,7 @@ function shoeSizes(from: number, to: number, step: number): string[] {
 }
 
 /** Danh sách size theo hệ size và giới tính (04-database mục 3.1). */
-export function sizesFor(system: SizeSystem, gender: GenderCode): string[] {
+export function sizesFor(system: SizeSystem, gender: Gender): string[] {
   switch (system) {
     case 'shoe':
       if (gender === 'WOMEN') return shoeSizes(35.5, 42, 0.5)

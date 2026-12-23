@@ -2,7 +2,8 @@ import { vi } from 'vitest'
 import type { Address } from '../features/account/addresses-api.ts'
 import type { Cart, CartLine } from '../features/cart/cart-api.ts'
 import type { OrderDetail } from '../features/orders/orders-api.ts'
-import { CATEGORY_TREE, SPORTS } from './mock-api.ts'
+import { CATEGORY_TREE, SPORTS } from './fake-api.ts'
+import { json, noContent, problem, readRequest, type Request } from './fake-http.ts'
 
 export const SIGNED_IN_USER = {
   id: 'u1',
@@ -24,23 +25,6 @@ export interface FakeSku {
   maxQuantity: number
   /** Sản phẩm hoặc phối màu đã ngừng bán. */
   unavailable?: boolean
-}
-
-export interface Request {
-  method: string
-  path: string
-  body: unknown
-  /** Header `Idempotency-Key`, nếu có. */
-  idempotencyKey?: string
-}
-
-export const json = (body: unknown, status = 200) => Response.json(body, { status })
-
-export function problem(status: number, code: string, errors: unknown[] = []) {
-  return new Response(JSON.stringify({ status, code, title: code, errors }), {
-    status,
-    headers: { 'Content-Type': 'application/problem+json' },
-  })
 }
 
 /** BR-07 như cấu hình mặc định của API: 30.000 đ, miễn phí từ 2 triệu. */
@@ -78,7 +62,7 @@ function toLine(sku: FakeSku, quantity: number): CartLine {
   }
 }
 
-export const address = (n: number, extra: Partial<Address> = {}): Address => ({
+export const sampleAddress = (n: number, overrides: Partial<Address> = {}): Address => ({
   id: `a${n}`,
   recipientName: `Người nhận ${n}`,
   phone: '0901234567',
@@ -87,7 +71,7 @@ export const address = (n: number, extra: Partial<Address> = {}): Address => ({
   ward: 'Phường Kim Mã',
   street: `${n} Kim Mã`,
   isDefault: false,
-  ...extra,
+  ...overrides,
 })
 
 interface StoreState {
@@ -106,8 +90,6 @@ function cartOf(state: StoreState): Cart {
   })
   return { items, ...totals(items) }
 }
-
-const noContent = () => new Response(null, { status: 204 })
 
 function cartRoute(state: StoreState, { method, path, body }: Request): Response | undefined {
   if (path === '/cart' && method === 'GET') return json(cartOf(state))
@@ -128,7 +110,7 @@ function cartRoute(state: StoreState, { method, path, body }: Request): Response
 function addressRoute(state: StoreState, { method, path, body }: Request): Response | undefined {
   if (path !== '/me/addresses') return undefined
   if (method === 'GET') return json({ items: state.addresses })
-  const created = address(state.addresses.length + 100, body as Partial<Address>)
+  const created = sampleAddress(state.addresses.length + 100, body as Partial<Address>)
   state.addresses = [...state.addresses, created]
   return json(created, 201)
 }
@@ -173,7 +155,7 @@ function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): 
 }
 
 /** Đơn mẫu để dựng sẵn trong server giả; `n` quyết định mã và ngày đặt. */
-export function sampleOrder(n: number, extra: Partial<OrderDetail> = {}): OrderDetail {
+export function sampleOrder(n: number, overrides: Partial<OrderDetail> = {}): OrderDetail {
   const createdAt = new Date(Date.UTC(2026, 11, n, 8)).toISOString()
   return {
     code: `STR-2612${String(n).padStart(2, '0')}-ABCDE${'FGHJKLMNPQ'[n % 10]}`,
@@ -209,7 +191,7 @@ export function sampleOrder(n: number, extra: Partial<OrderDetail> = {}): OrderD
     cancelledAt: null,
     cancelReason: null,
     createdAt,
-    ...extra,
+    ...overrides,
   }
 }
 
@@ -262,16 +244,6 @@ function orderRoute(state: StoreState, request: Request): Response | undefined {
   const order = state.orders.get(decodeURIComponent(match[1] ?? ''))
   if (order === undefined) return problem(404, 'NOT_FOUND')
   return match[2] === undefined ? json(order) : cancel(state, order, request.body)
-}
-
-function readRequest(input: unknown, init: RequestInit | undefined): Request {
-  const key = new Headers(init?.headers).get('Idempotency-Key')
-  return {
-    method: init?.method ?? 'GET',
-    path: String(input).replace(/^\/api\/v1/, ''),
-    body: init?.body ? JSON.parse(String(init.body)) : undefined,
-    ...(key !== null && { idempotencyKey: key }),
-  }
 }
 
 /**

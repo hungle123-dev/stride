@@ -13,7 +13,7 @@ describe('password hashing', () => {
     expect(await hashPassword('same')).not.toBe(await hashPassword('same'))
   })
 
-  it('verifies the right password only', async () => {
+  it('NFR-04: verifies the right password only', async () => {
     const hashed = await hashPassword('dung-roi')
 
     expect(await verifyPassword(hashed, 'dung-roi')).toBe(true)

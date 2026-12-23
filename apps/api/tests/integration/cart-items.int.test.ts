@@ -78,7 +78,7 @@ describe('PUT /api/v1/cart/items/:skuId', () => {
   it('FR-CART-02: the 21st line → 422 CART_FULL, but changing an existing line still works', async () => {
     const me = await customer()
     const skus = await Promise.all(Array.from({ length: 21 }, () => makeSku()))
-    for (const sku of skus.slice(0, 20)) await makeCartItem(me.user.id, sku.id)
+    for (const sku of skus.slice(0, 20)) await makeCartItem({ userId: me.user.id, skuId: sku.id })
 
     const full = await me.put(skus[20]!.id, { quantity: 1 })
 
@@ -90,7 +90,7 @@ describe('PUT /api/v1/cart/items/:skuId', () => {
   it('FR-CART-02: concurrent adds cannot pass 20 lines', async () => {
     const me = await customer()
     const skus = await Promise.all(Array.from({ length: 23 }, () => makeSku()))
-    for (const sku of skus.slice(0, 18)) await makeCartItem(me.user.id, sku.id)
+    for (const sku of skus.slice(0, 18)) await makeCartItem({ userId: me.user.id, skuId: sku.id })
 
     const results = await Promise.all(skus.slice(18).map((sku) => me.put(sku.id, { quantity: 1 })))
 
@@ -98,7 +98,7 @@ describe('PUT /api/v1/cart/items/:skuId', () => {
     expect(await lines(me.user.id)).toHaveLength(20)
   })
 
-  it('answers 422 ITEM_UNAVAILABLE for a hidden product and 404 for an unknown SKU', async () => {
+  it('BR-13: answers 422 ITEM_UNAVAILABLE for a hidden product and 404 for an unknown SKU', async () => {
     const me = await customer()
     const hidden = await makeSku({
       colorwayId: (await makeColorway({ productId: (await makeProduct({ isActive: false })).id }))
@@ -109,7 +109,7 @@ describe('PUT /api/v1/cart/items/:skuId', () => {
     expect((await me.put('0190f0e0-0000-7000-8000-00000000abcd', { quantity: 1 })).status).toBe(404)
   })
 
-  it('validates the body and the SKU id', async () => {
+  it('FR-CART-02: validates the body and the SKU id', async () => {
     const me = await customer()
     const sku = await makeSku()
 
@@ -127,10 +127,10 @@ describe('DELETE /api/v1/cart/items/:skuId and /api/v1/cart', () => {
   it('FR-CART-05: removes one line, then the rest; both answer 204 even when nothing is left', async () => {
     const me = await customer()
     const [a, b] = [await makeSku(), await makeSku()]
-    await makeCartItem(me.user.id, a.id)
-    await makeCartItem(me.user.id, b.id)
+    await makeCartItem({ userId: me.user.id, skuId: a.id })
+    await makeCartItem({ userId: me.user.id, skuId: b.id })
     const someoneElse = await makeUser()
-    await makeCartItem(someoneElse.id, a.id)
+    await makeCartItem({ userId: someoneElse.id, skuId: a.id })
 
     expect((await me.removeLine(a.id)).status).toBe(204)
     expect(await lines(me.user.id)).toEqual([{ skuId: b.id, quantity: 1 }])

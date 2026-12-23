@@ -6,7 +6,7 @@ type Handler = unknown | ((url: URL) => unknown)
  * Giả lập API theo đường dẫn (không gồm query); handler trả Response để giả lập lỗi. Mỗi lần gọi tạo Response mới,
  * vì body của một Response chỉ đọc được một lần.
  */
-export function mockApi(routes: Record<string, Handler>) {
+export function fakeApi(routes: Record<string, Handler>) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = new URL(String(input), 'http://localhost')
     const path = url.pathname.replace(/^\/api\/v1/, '')

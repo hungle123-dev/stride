@@ -51,7 +51,7 @@ describe('discountPercent', () => {
     expect(discountPercent({ price: 100, salePrice: 71 })).toBe(29)
   })
 
-  it('is null without a sale price', () => {
+  it('FR-CAT-09: is null without a sale price', () => {
     expect(discountPercent({ price: 3_290_000, salePrice: null })).toBeNull()
   })
 

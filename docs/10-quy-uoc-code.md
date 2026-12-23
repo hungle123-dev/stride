@@ -254,5 +254,5 @@ Quy ước nào máy kiểm được thì giao cho máy; phần còn lại kiể
 | Import trùng | oxlint `import/no-duplicates` | Thêm cùng tài liệu này |
 | tsconfig chung, `exactOptionalPropertyTypes` | `tsc` | Thêm cùng tài liệu này |
 | Phiên bản dependency đồng bộ | `catalog:` của pnpm | Thêm cùng tài liệu này |
-| Test nào cũng có ID | `pnpm trace` liệt kê các test chưa có mã ở đầu tên; chặn CI sau khi REF-09 ghi đủ | Thêm cùng tài liệu này |
+| Test nào cũng có ID | `pnpm trace` chặn khi có test chưa có mã ở đầu tên, cả trên CI | Có (REF-09) |
 | Tên theo tầng, dạng lỗi, giao diện dùng chung, form | Review | Checklist trong PR template |

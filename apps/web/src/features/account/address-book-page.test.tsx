@@ -2,55 +2,38 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
-import { CATEGORY_TREE, SPORTS } from '../../test/mock-api.ts'
+import { CATEGORY_TREE, SPORTS } from '../../test/fake-api.ts'
+import { json, noContent, problem, readRequest, type Request } from '../../test/fake-http.ts'
+import { sampleAddress, SIGNED_IN_USER } from '../../test/fake-store.ts'
 import { renderApp } from '../../test/render.tsx'
 import type { Address } from './addresses-api.ts'
-
-const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' }
 
 afterEach(() => {
   setSession(null)
   vi.restoreAllMocks()
 })
 
-const address = (n: number, extra: Partial<Address> = {}): Address => ({
-  id: `a${n}`,
-  recipientName: `Người nhận ${n}`,
-  phone: '0901234567',
-  province: 'Hà Nội',
-  district: 'Quận Ba Đình',
-  ward: 'Phường Kim Mã',
-  street: `${n} Kim Mã`,
-  isDefault: false,
-  ...extra,
-})
-
-const json = (body: unknown, status = 200) => Response.json(body, { status })
-const problem = (status: number, code: string) =>
-  new Response(JSON.stringify({ status, code, title: code }), {
-    status,
-    headers: { 'Content-Type': 'application/problem+json' },
-  })
-
 /** Server giả có sổ địa chỉ trong bộ nhớ; ghi lại các request ghi để test kiểm tra. */
 function fakeServer(initial: Address[], { signedIn = true, createFails = '' } = {}) {
   let items = [...initial]
-  const writes: { method: string; path: string; body: unknown }[] = []
+  const writes: Request[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    const path = String(input).replace(/^\/api\/v1/, '')
-    const method = init?.method ?? 'GET'
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined
+    const request = readRequest(input, init)
+    const { method, path } = request
+    const body = request.body as Partial<Address>
     if (path === '/categories') return json({ data: CATEGORY_TREE })
     if (path === '/sports') return json({ data: SPORTS })
     if (path === '/auth/refresh')
-      return signedIn ? json({ accessToken: 't', user }) : problem(401, 'UNAUTHENTICATED')
-    if (method !== 'GET') writes.push({ method, path, body })
+      return signedIn
+        ? json({ accessToken: 't', user: SIGNED_IN_USER })
+        : problem(401, 'UNAUTHENTICATED')
+    if (method !== 'GET') writes.push(request)
     if (path === '/me/addresses' && method === 'GET') return json({ items })
     if (path === '/me/addresses' && method === 'POST') {
       if (createFails) return problem(422, createFails)
-      const created = address(items.length + 100, {
+      const created = sampleAddress(items.length + 100, {
         ...body,
-        isDefault: items.length === 0 || body.isDefault,
+        isDefault: items.length === 0 || body.isDefault === true,
       })
       items = [...items.map((a) => (created.isDefault ? { ...a, isDefault: false } : a)), created]
       return json(created, 201)
@@ -63,7 +46,7 @@ function fakeServer(initial: Address[], { signedIn = true, createFails = '' } = 
       return json(items.find((a) => a.id === id))
     }
     items = items.filter((a) => a.id !== id)
-    return new Response(null, { status: 204 })
+    return noContent()
   })
   return writes
 }
@@ -124,7 +107,7 @@ describe('address book page', () => {
   })
 
   it('WEB-07: makes another address the default', async () => {
-    const writes = fakeServer([address(1, { isDefault: true }), address(2)])
+    const writes = fakeServer([sampleAddress(1, { isDefault: true }), sampleAddress(2)])
     renderApp('/tai-khoan/dia-chi')
     const ui = userEvent.setup()
 
@@ -140,7 +123,7 @@ describe('address book page', () => {
   })
 
   it('WEB-07: edits an address without touching the default flag', async () => {
-    const writes = fakeServer([address(1, { isDefault: true })])
+    const writes = fakeServer([sampleAddress(1, { isDefault: true })])
     renderApp('/tai-khoan/dia-chi')
     const ui = userEvent.setup()
 
@@ -155,7 +138,7 @@ describe('address book page', () => {
   })
 
   it('WEB-07: deletes only after confirmation', async () => {
-    const writes = fakeServer([address(1, { isDefault: true }), address(2)])
+    const writes = fakeServer([sampleAddress(1, { isDefault: true }), sampleAddress(2)])
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     renderApp('/tai-khoan/dia-chi')
     const ui = userEvent.setup()
@@ -171,7 +154,7 @@ describe('address book page', () => {
   })
 
   it('WEB-07: explains why adding is blocked at 10 addresses', async () => {
-    fakeServer(Array.from({ length: 10 }, (_, i) => address(i + 1, { isDefault: i === 0 })))
+    fakeServer(Array.from({ length: 10 }, (_, i) => sampleAddress(i + 1, { isDefault: i === 0 })))
     renderApp('/tai-khoan/dia-chi')
 
     const add = await screen.findByRole('button', { name: 'Thêm địa chỉ' })
@@ -181,7 +164,7 @@ describe('address book page', () => {
   })
 
   it('WEB-07: shows ADDRESS_LIMIT_REACHED from the server clearly', async () => {
-    fakeServer([address(1, { isDefault: true })], { createFails: 'ADDRESS_LIMIT_REACHED' })
+    fakeServer([sampleAddress(1, { isDefault: true })], { createFails: 'ADDRESS_LIMIT_REACHED' })
     renderApp('/tai-khoan/dia-chi')
     const ui = userEvent.setup()
 

@@ -4,6 +4,7 @@ import { createApp } from '../../src/app.ts'
 import { prisma } from '../../src/utils/prisma.ts'
 import { resetDatabase } from '../support/database.ts'
 import {
+  linkSport,
   makeCategory,
   makeColorway,
   makeProduct,
@@ -57,8 +58,7 @@ beforeAll(async () => {
   ] as const
   for (const [i, spec] of specs.entries()) {
     const product = await makeProduct({ categoryId: spec.cat, gender: spec.gender })
-    if (i < 2)
-      await prisma.productSport.create({ data: { productId: product.id, sportId: sport.id } })
+    if (i < 2) await linkSport({ productId: product.id, sportId: sport.id })
     const colorway = await makeColorway({
       productId: product.id,
       colors: [...spec.colors],
@@ -129,7 +129,7 @@ describe('GET /api/v1/products/facets', () => {
     expect((await facets({ q: 'khong co' })).price).toBeNull()
   })
 
-  it('validates the filters like the listing does', async () => {
+  it('FR-CAT-03: validates the filters like the listing does', async () => {
     const res = await request(app).get('/api/v1/products/facets').query({ page: '2' })
     expect(res.status).toBe(400)
   })

@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
-import { fakeStore, problem, type FakeSku } from '../../test/fake-store.ts'
+import { problem } from '../../test/fake-http.ts'
+import { fakeStore, type FakeSku } from '../../test/fake-store.ts'
 import { renderApp } from '../../test/render.tsx'
 
 afterEach(() => {

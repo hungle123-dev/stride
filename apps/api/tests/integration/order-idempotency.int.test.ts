@@ -18,7 +18,7 @@ afterAll(async () => {
 
 async function customer() {
   const user = await makeUser()
-  const address = await makeAddress(user.id)
+  const address = await makeAddress({ userId: user.id })
   const token = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, new Date())
   return {
     user,
@@ -40,7 +40,7 @@ describe('Idempotency-Key on POST /api/v1/orders', () => {
   it('NFR-03, FR-ORD-04: ten parallel requests with one key make exactly one order', async () => {
     const me = await customer()
     const sku = await makeSku({ stock: 5 })
-    await makeCartItem(me.user.id, sku.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 1 })
 
     const results = await Promise.all(Array.from({ length: 10 }, () => me.order(me.body(PRICE))))
 
@@ -55,9 +55,9 @@ describe('Idempotency-Key on POST /api/v1/orders', () => {
   it('FR-ORD-04: replays the same order even after the cart was emptied', async () => {
     const me = await customer()
     const sku = await makeSku({ stock: 5 })
-    await makeCartItem(me.user.id, sku.id, { quantity: 2 })
+    await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 2 })
     const first = await me.order(me.body(2 * PRICE))
-    await makeCartItem(me.user.id, sku.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 1 })
 
     const again = await me.order(me.body(2 * PRICE))
 
@@ -71,7 +71,7 @@ describe('Idempotency-Key on POST /api/v1/orders', () => {
   it('FR-ORD-04: refuses the same key with a different body', async () => {
     const me = await customer()
     const sku = await makeSku({ stock: 5 })
-    await makeCartItem(me.user.id, sku.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 1 })
     await me.order(me.body(PRICE))
 
     const res = await me.order({ ...me.body(PRICE), note: 'Giao buổi sáng' })
@@ -84,7 +84,7 @@ describe('Idempotency-Key on POST /api/v1/orders', () => {
   it('FR-ORD-04: a business error does not keep the key', async () => {
     const me = await customer()
     const sku = await makeSku({ stock: 5 })
-    await makeCartItem(me.user.id, sku.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 1 })
 
     const stale = await me.order(me.body(PRICE - 1))
     const retried = await me.order(me.body(PRICE))
@@ -97,8 +97,8 @@ describe('Idempotency-Key on POST /api/v1/orders', () => {
     const sku = await makeSku({ stock: 5 })
     const first = await customer()
     const second = await customer()
-    await makeCartItem(first.user.id, sku.id, { quantity: 1 })
-    await makeCartItem(second.user.id, sku.id, { quantity: 1 })
+    await makeCartItem({ userId: first.user.id, skuId: sku.id, quantity: 1 })
+    await makeCartItem({ userId: second.user.id, skuId: sku.id, quantity: 1 })
 
     const a = await first.order(first.body(PRICE))
     const b = await second.order(second.body(PRICE))

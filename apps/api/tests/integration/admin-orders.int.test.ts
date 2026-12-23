@@ -27,8 +27,8 @@ describe('GET /api/v1/admin/orders', () => {
     const get = await admin()
     const an = await makeUser({ email: 'an@example.com', fullName: 'Nguyễn An' })
     const binh = await makeUser({ email: 'binh@example.com' })
-    const older = await makeOrder(an.id, { createdAt: new Date('2026-12-01T08:00:00Z') })
-    const newer = await makeOrder(binh.id, { createdAt: new Date('2026-12-02T08:00:00Z') })
+    const older = await makeOrder({ userId: an.id, createdAt: new Date('2026-12-01T08:00:00Z') })
+    const newer = await makeOrder({ userId: binh.id, createdAt: new Date('2026-12-02T08:00:00Z') })
 
     const res = await get('/admin/orders?limit=1')
 
@@ -49,8 +49,8 @@ describe('GET /api/v1/admin/orders', () => {
   it('FR-ADM-05: filters by status', async () => {
     const get = await admin()
     const user = await makeUser()
-    await makeOrder(user.id)
-    const confirmed = await makeOrder(user.id, { status: 'CONFIRMED' })
+    await makeOrder({ userId: user.id })
+    const confirmed = await makeOrder({ userId: user.id, status: 'CONFIRMED' })
 
     expect(codesOf(await get('/admin/orders?status=CONFIRMED'))).toEqual([confirmed.code])
   })
@@ -59,11 +59,11 @@ describe('GET /api/v1/admin/orders', () => {
     const get = await admin()
     const user = await makeUser()
     // 23:30 ngày 30/11 giờ Việt Nam: chưa sang 01/12
-    await makeOrder(user.id, { createdAt: new Date('2026-11-30T16:30:00Z') })
+    await makeOrder({ userId: user.id, createdAt: new Date('2026-11-30T16:30:00Z') })
     // 00:30 ngày 01/12 và 23:30 ngày 02/12 giờ Việt Nam
-    const first = await makeOrder(user.id, { createdAt: new Date('2026-11-30T17:30:00Z') })
-    const last = await makeOrder(user.id, { createdAt: new Date('2026-12-02T16:30:00Z') })
-    await makeOrder(user.id, { createdAt: new Date('2026-12-02T17:30:00Z') })
+    const first = await makeOrder({ userId: user.id, createdAt: new Date('2026-11-30T17:30:00Z') })
+    const last = await makeOrder({ userId: user.id, createdAt: new Date('2026-12-02T16:30:00Z') })
+    await makeOrder({ userId: user.id, createdAt: new Date('2026-12-02T17:30:00Z') })
 
     const res = await get('/admin/orders?from=2026-12-01&to=2026-12-02')
 
@@ -73,8 +73,8 @@ describe('GET /api/v1/admin/orders', () => {
   it('FR-ADM-05: finds by part of the code or of the customer email, ignoring case', async () => {
     const get = await admin()
     const an = await makeUser({ email: 'an.nguyen@example.com' })
-    const byEmail = await makeOrder(an.id)
-    const byCode = await makeOrder((await makeUser()).id)
+    const byEmail = await makeOrder({ userId: an.id })
+    const byCode = await makeOrder()
 
     expect(codesOf(await get('/admin/orders?q=AN.NGUYEN'))).toEqual([byEmail.code])
     expect(codesOf(await get(`/admin/orders?q=${byCode.code.slice(-6).toLowerCase()}`))).toEqual([
@@ -96,7 +96,7 @@ describe('GET /api/v1/admin/orders/:code', () => {
   it('FR-ADM-05: shows any order with its customer, version and next statuses', async () => {
     const get = await admin()
     const user = await makeUser({ email: 'an@example.com', fullName: 'Nguyễn An' })
-    const order = await makeOrder(user.id, { status: 'CONFIRMED', version: 1 })
+    const order = await makeOrder({ userId: user.id, status: 'CONFIRMED', version: 1 })
 
     const res = await get(`/admin/orders/${order.code.toLowerCase()}`)
 

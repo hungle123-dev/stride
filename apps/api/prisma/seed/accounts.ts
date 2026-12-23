@@ -1,11 +1,12 @@
 import type { PrismaClient } from '../../src/generated/prisma/client.ts'
 import { hashPassword, verifyPassword } from '../../src/utils/password.ts'
+import type { Role } from '../../src/utils/tokens.ts'
 import { seedId } from './deterministic.ts'
 
 export interface SeedAccount {
   email: string
   fullName: string
-  role: 'ADMIN' | 'CUSTOMER'
+  role: Role
   password: string
 }
 

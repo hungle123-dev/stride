@@ -30,8 +30,8 @@ describe('GET /api/v1/orders', () => {
     const days = ['2026-12-01', '2026-12-03', '2026-12-02']
     const orders = []
     for (const day of days)
-      orders.push(await makeOrder(me.user.id, { createdAt: new Date(`${day}T08:00:00Z`) }))
-    await makeOrder(other.user.id)
+      orders.push(await makeOrder({ userId: me.user.id, createdAt: new Date(`${day}T08:00:00Z`) }))
+    await makeOrder({ userId: other.user.id })
 
     const first = await me.get('/orders?limit=2')
     const second = await me.get('/orders?limit=2&page=2')
@@ -73,7 +73,7 @@ describe('GET /api/v1/orders', () => {
 describe('GET /api/v1/orders/{code}', () => {
   it('FR-ORD-08, FR-ORD-11: shows one order with its status history', async () => {
     const me = await customer()
-    const order = await makeOrder(me.user.id, { note: 'Gọi trước khi giao' })
+    const order = await makeOrder({ userId: me.user.id, note: 'Gọi trước khi giao' })
 
     const res = await me.get(`/orders/${order.code.toLowerCase()}`)
 
@@ -92,7 +92,7 @@ describe('GET /api/v1/orders/{code}', () => {
   it("FR-ORD-09: answers 404 for another customer's order", async () => {
     const me = await customer()
     const other = await customer()
-    const theirs = await makeOrder(other.user.id)
+    const theirs = await makeOrder({ userId: other.user.id })
 
     const res = await me.get(`/orders/${theirs.code}`)
 
@@ -102,7 +102,7 @@ describe('GET /api/v1/orders/{code}', () => {
 
   it('BR-13: an order stays visible after its product is hidden', async () => {
     const me = await customer()
-    const order = await makeOrder(me.user.id)
+    const order = await makeOrder({ userId: me.user.id })
     await prisma.product.updateMany({ data: { isActive: false } })
     await prisma.colorway.updateMany({ data: { isActive: false } })
 

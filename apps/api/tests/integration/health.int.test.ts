@@ -9,14 +9,14 @@ afterAll(async () => {
 })
 
 describe('GET /readyz', () => {
-  it('answers 200 when PostgreSQL responds', async () => {
+  it('INF-03: answers 200 when PostgreSQL responds', async () => {
     const res = await request(createApp()).get('/readyz')
 
     expect(res.status).toBe(200)
     expect(res.body).toEqual({ status: 'ok' })
   })
 
-  it('reports not ready when the query exceeds the timeout', async () => {
+  it('INF-03: reports not ready when the query exceeds the timeout', async () => {
     expect(await isDatabaseReady(0)).toBe(false)
   })
 })

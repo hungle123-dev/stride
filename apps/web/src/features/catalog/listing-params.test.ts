@@ -13,7 +13,7 @@ describe('listing params', () => {
     ])
   })
 
-  it('toggles a value and goes back to page 1', () => {
+  it('WEB-02: toggles a value and goes back to page 1', () => {
     expect(toggleValue(params('color=BLACK&page=3'), 'color', 'WHITE').toString()).toBe(
       'color=BLACK%2CWHITE',
     )
@@ -23,12 +23,12 @@ describe('listing params', () => {
     expect(toggleValue(params('color=BLACK'), 'color', 'BLACK').toString()).toBe('')
   })
 
-  it('keeps the page when only the page changes', () => {
+  it('WEB-02: keeps the page when only the page changes', () => {
     expect(withParam(params('sort=newest'), 'page', '2').toString()).toBe('sort=newest&page=2')
     expect(withParam(params('sort=newest&page=2'), 'sort', '').toString()).toBe('')
   })
 
-  it('sends only parameters the API knows', () => {
+  it('WEB-02: sends only parameters the API knows', () => {
     expect(apiQuery(params('gender=MEN&utm_source=x&page=2&sort=newest'))).toBe(
       'gender=MEN&sort=newest&page=2',
     )

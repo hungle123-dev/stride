@@ -22,7 +22,7 @@ describe('skus constraints', () => {
     expect((await prisma.sku.findUniqueOrThrow({ where: { id: sku.id } })).stock).toBe(1)
   })
 
-  it('rejects the same size twice in one colorway', async () => {
+  it('FR-ADM-02: rejects the same size twice in one colorway', async () => {
     const sku = await makeSku({ size: '42' })
 
     await expect(makeSku({ colorwayId: sku.colorwayId, size: '42' })).rejects.toThrow()
@@ -46,11 +46,11 @@ describe('colorways constraints', () => {
     expect(colorway.salePrice).toBe(800_000)
   })
 
-  it('rejects a colorway without any color', async () => {
+  it('INF-04: rejects a colorway without any color', async () => {
     await expect(makeColorway({ colors: [] })).rejects.toThrow(/colorways_colors_not_empty/)
   })
 
-  it('rejects a duplicate style code', async () => {
+  it('FR-ADM-02: rejects a duplicate style code', async () => {
     await makeColorway({ styleCode: 'SR2-001' })
 
     await expect(makeColorway({ styleCode: 'SR2-001' })).rejects.toThrow()
@@ -58,7 +58,7 @@ describe('colorways constraints', () => {
 })
 
 describe('referential integrity', () => {
-  it('refuses to delete a product that still has colorways', async () => {
+  it('FR-ADM-01: refuses to delete a product that still has colorways', async () => {
     const product = await makeProduct()
     await makeColorway({ productId: product.id })
 

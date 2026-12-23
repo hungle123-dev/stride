@@ -9,9 +9,9 @@ import type {
 } from '../features/admin/admin-products-api.ts'
 import type { OrderStatus } from '../features/orders/index.ts'
 import { adminOrderRoute, moveOrder } from './fake-admin-orders.ts'
+import { CATEGORY_TREE, SPORTS } from './fake-api.ts'
+import { json, problem, readRequest, type Request } from './fake-http.ts'
 import { changeStock, inventoryRoute } from './fake-inventory.ts'
-import { json, problem, type Request } from './fake-store.ts'
-import { CATEGORY_TREE, SPORTS } from './mock-api.ts'
 
 export const ADMIN_USER = {
   id: 'u-admin',
@@ -20,7 +20,7 @@ export const ADMIN_USER = {
   role: 'ADMIN',
 } as const
 
-export function sampleProduct(n: number, extra: Partial<AdminProduct> = {}): AdminProduct {
+export function sampleProduct(n: number, overrides: Partial<AdminProduct> = {}): AdminProduct {
   return {
     id: `p${n}`,
     name: `Sản phẩm ${n}`,
@@ -33,7 +33,7 @@ export function sampleProduct(n: number, extra: Partial<AdminProduct> = {}): Adm
     category: { slug: 'giay', name: 'Giày' },
     sports: [],
     colorways: [],
-    ...extra,
+    ...overrides,
   }
 }
 
@@ -108,7 +108,7 @@ function productRoute(
   return product ? json(product) : problem(404, 'NOT_FOUND')
 }
 
-export function sampleColorway(n: number, extra: Partial<AdminColorway> = {}): AdminColorway {
+export function sampleColorway(n: number, overrides: Partial<AdminColorway> = {}): AdminColorway {
   return {
     id: `cw${n}`,
     styleCode: `TST-${String(n).padStart(3, '0')}`,
@@ -120,7 +120,7 @@ export function sampleColorway(n: number, extra: Partial<AdminColorway> = {}): A
     position: n,
     images: [],
     skus: [],
-    ...extra,
+    ...overrides,
   }
 }
 
@@ -196,14 +196,6 @@ function colorwayRoute(products: Products, { method, path, body }: Request) {
   }
   const sku = { id: `sku-${colorway.id}-${size}`, size: size.toUpperCase(), stock, version: 0 }
   return saveColorway(products, product, { ...colorway, skus: [...colorway.skus, sku] }, 201)
-}
-
-function readRequest(input: unknown, init: RequestInit | undefined): Request {
-  return {
-    method: init?.method ?? 'GET',
-    path: String(input).replace(/^\/api\/v1/, ''),
-    body: init?.body ? JSON.parse(String(init.body)) : undefined,
-  }
 }
 
 /** Server giả của trang quản trị, đăng nhập sẵn bằng nhân viên; dữ liệu nằm trong bộ nhớ. */

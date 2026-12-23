@@ -84,7 +84,7 @@ describe('POST /api/v1/auth/refresh', () => {
     expect(await activeTokens()).toBe(0)
   })
 
-  it('answers 401 UNAUTHENTICATED for a missing, unknown or expired token', async () => {
+  it('FR-AUTH-04: answers 401 UNAUTHENTICATED for a missing, unknown or expired token', async () => {
     const token = await signUp()
     await prisma.refreshToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } })
 
@@ -94,7 +94,7 @@ describe('POST /api/v1/auth/refresh', () => {
     }
   })
 
-  it('rejects a missing or foreign Origin with 403 and keeps the token', async () => {
+  it('FR-AUTH-04: rejects a missing or foreign Origin with 403 and keeps the token', async () => {
     const token = await signUp()
 
     for (const res of [await refresh(token, null), await refresh(token, 'https://evil.example')]) {
@@ -127,7 +127,7 @@ describe('POST /api/v1/auth/logout', () => {
     expect((await logout()).status).toBe(204)
   })
 
-  it('rejects a foreign Origin', async () => {
+  it('FR-AUTH-05: rejects a foreign Origin', async () => {
     const token = await signUp()
 
     const res = await request(app)

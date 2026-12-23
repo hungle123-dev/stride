@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CATEGORY_TREE, mockApi, SPORTS } from '../test/mock-api.ts'
+import { CATEGORY_TREE, fakeApi, SPORTS } from '../test/fake-api.ts'
 import { renderApp } from '../test/render.tsx'
 
 afterEach(() => {
@@ -9,7 +9,7 @@ afterEach(() => {
 })
 
 function setup() {
-  mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+  fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
   renderApp('/')
   return userEvent.setup()
 }
@@ -67,7 +67,7 @@ describe('mega menu', () => {
     expect(kids).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('shows only one panel at a time', async () => {
+  it('FR-CAT-01: shows only one panel at a time', async () => {
     const user = setup()
     await user.click(within(nav()).getByRole('button', { name: 'Nam' }))
     await user.click(within(nav()).getByRole('button', { name: 'Nữ' }))

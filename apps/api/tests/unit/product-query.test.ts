@@ -67,7 +67,7 @@ describe('product list query', () => {
     [{ sort: 'cheapest' }, 'sort'],
     [{ size: '42;DROP' }, 'size.0'],
     [{ foo: '1' }, 'foo'],
-  ])('rejects %o at %s', (query, path) => {
+  ])('FR-CAT-03: rejects %o at %s', (query, path) => {
     expect(errorOf(query).errors).toContainEqual({ path, message: expect.any(String) })
   })
 })

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
 import { safeNextPath } from '../../shared/safe-redirect.ts'
-import { CATEGORY_TREE, mockApi, SPORTS } from '../../test/mock-api.ts'
+import { CATEGORY_TREE, fakeApi, SPORTS } from '../../test/fake-api.ts'
 import { renderApp } from '../../test/render.tsx'
 
 const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' }
@@ -33,7 +33,7 @@ async function fillLogin(email: string, password: string) {
 
 describe('login page', () => {
   it('WEB-05: signs in and goes back to the page in ?tiep=', async () => {
-    mockApi({ ...catalog, '/auth/refresh': signedOut, '/auth/login': { accessToken: 't', user } })
+    fakeApi({ ...catalog, '/auth/refresh': signedOut, '/auth/login': { accessToken: 't', user } })
     const { router } = renderApp(`/dang-nhap?tiep=${encodeURIComponent('/san-pham?gender=MEN')}`)
 
     await fillLogin('an@example.com', 'Chay-bo-moi-sang-7')
@@ -45,7 +45,7 @@ describe('login page', () => {
   })
 
   it('WEB-05: shows INVALID_CREDENTIALS as one message and keeps the form', async () => {
-    mockApi({
+    fakeApi({
       ...catalog,
       '/auth/refresh': signedOut,
       '/auth/login': () => problem(401, { code: 'INVALID_CREDENTIALS' }),
@@ -60,7 +60,7 @@ describe('login page', () => {
   })
 
   it('WEB-05: says how long to wait after TOO_MANY_REQUESTS', async () => {
-    mockApi({
+    fakeApi({
       ...catalog,
       '/auth/refresh': signedOut,
       '/auth/login': () => problem(429, { code: 'TOO_MANY_REQUESTS' }, { 'Retry-After': '540' }),
@@ -73,7 +73,7 @@ describe('login page', () => {
   })
 
   it('WEB-05: ties empty-field errors to the inputs and focuses the first one', async () => {
-    const fetchMock = mockApi({ ...catalog, '/auth/refresh': signedOut })
+    const fetchMock = fakeApi({ ...catalog, '/auth/refresh': signedOut })
     renderApp('/dang-nhap')
     const ui = userEvent.setup()
 
@@ -88,7 +88,7 @@ describe('login page', () => {
   })
 
   it('WEB-05: sends a signed-in visitor straight on', async () => {
-    mockApi({ ...catalog, '/auth/refresh': { accessToken: 't', user } })
+    fakeApi({ ...catalog, '/auth/refresh': { accessToken: 't', user } })
     const { router } = renderApp('/dang-nhap?tiep=%2Fsan-pham')
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/san-pham'))
@@ -105,7 +105,7 @@ describe('register page', () => {
   }
 
   it('WEB-05: creates the account and signs in', async () => {
-    mockApi({
+    fakeApi({
       ...catalog,
       '/auth/refresh': signedOut,
       '/auth/register': { accessToken: 't', user },
@@ -119,7 +119,7 @@ describe('register page', () => {
   })
 
   it('WEB-05: puts EMAIL_TAKEN on the email field', async () => {
-    mockApi({
+    fakeApi({
       ...catalog,
       '/auth/refresh': signedOut,
       '/auth/register': () => problem(409, { code: 'EMAIL_TAKEN' }),
@@ -134,7 +134,7 @@ describe('register page', () => {
   })
 
   it('WEB-05: maps VALIDATION_ERROR paths to fields, e.g. a common password', async () => {
-    mockApi({
+    fakeApi({
       ...catalog,
       '/auth/refresh': signedOut,
       '/auth/register': () =>
@@ -153,7 +153,7 @@ describe('register page', () => {
   })
 
   it('WEB-05: checks password length before sending', async () => {
-    mockApi({ ...catalog, '/auth/refresh': signedOut })
+    fakeApi({ ...catalog, '/auth/refresh': signedOut })
     renderApp('/dang-ky')
 
     await fillRegister('ngan')

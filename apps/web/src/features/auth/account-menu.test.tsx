@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
-import { CATEGORY_TREE, mockApi, SPORTS } from '../../test/mock-api.ts'
+import { CATEGORY_TREE, fakeApi, SPORTS } from '../../test/fake-api.ts'
 import { renderApp } from '../../test/render.tsx'
 
 const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' }
@@ -20,7 +20,7 @@ afterEach(() => {
 
 describe('account menu', () => {
   it('WEB-06: offers sign-in with the current page to come back to', async () => {
-    mockApi({ ...catalog, '/auth/refresh': unauthenticated })
+    fakeApi({ ...catalog, '/auth/refresh': unauthenticated })
 
     renderApp('/san-pham?gender=MEN')
 
@@ -31,7 +31,7 @@ describe('account menu', () => {
   })
 
   it('WEB-06: restores the session from the cookie after a reload, then signs out', async () => {
-    const fetchMock = mockApi({
+    const fetchMock = fakeApi({
       ...catalog,
       '/auth/refresh': { accessToken: 'token', user },
       '/auth/logout': () => new Response(null, { status: 204 }),
