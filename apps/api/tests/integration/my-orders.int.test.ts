@@ -45,6 +45,9 @@ describe('GET /api/v1/orders', () => {
     expect(first.body.data[0]).toEqual({
       code: orders[1]?.code,
       status: 'PENDING',
+      paymentMethod: 'COD',
+      paymentStatus: 'UNPAID',
+      paymentDueAt: null,
       total: 3_290_000,
       itemCount: 1,
       firstItem: { productName: 'Sản phẩm', imageUrl: null },

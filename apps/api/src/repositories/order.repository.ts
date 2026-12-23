@@ -146,6 +146,8 @@ export async function findOwnedOrderDetail(
 const SUMMARY_SELECT = {
   code: true,
   status: true,
+  paymentMethod: true,
+  paymentStatus: true,
   total: true,
   createdAt: true,
   items: {
@@ -313,11 +315,19 @@ export async function findOwnedOrderPaymentState(
   return db.order.findFirst({ where: { code, userId }, select: PAYMENT_STATE_SELECT })
 }
 
-/** Khoá đơn tới hết transaction rồi đọc lại: hai lần thanh toán lại cùng lúc chạy lần lượt. */
+/**
+ * Khoá đơn tới hết transaction. Mọi luồng đụng cả đơn lẫn giao dịch (IPN, đối soát, huỷ quá
+ * hạn, thanh toán lại) khoá đơn trước rồi mới tới giao dịch, nên không deadlock với nhau.
+ */
+export async function lockOrder(id: string, db: Db = prisma): Promise<void> {
+  await db.$queryRaw`SELECT id FROM orders WHERE id = ${id}::uuid FOR UPDATE`
+}
+
+/** Đọc lại sau khi khoá đơn: hai lần thanh toán lại cùng lúc chạy lần lượt. */
 export async function lockOrderPaymentState(
   id: string,
   db: Db = prisma,
 ): Promise<OrderPaymentState> {
-  await db.$queryRaw`SELECT id FROM orders WHERE id = ${id}::uuid FOR UPDATE`
+  await lockOrder(id, db)
   return db.order.findUniqueOrThrow({ where: { id }, select: PAYMENT_STATE_SELECT })
 }

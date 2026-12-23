@@ -5,9 +5,11 @@ import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
 import { readPage } from '../../shared/url-params.ts'
+import { useNow } from '../../shared/use-now.ts'
 import { productListPath } from '../catalog/index.ts'
 import { OrderStatusBadge } from './order-status-badge.tsx'
 import type { OrderSummary } from './orders-api.ts'
+import { paymentStateLabel } from './payment-labels.ts'
 import { useOrders } from './use-orders.ts'
 
 /** "Đơn của tôi" (WEB-11): `/tai-khoan/don-hang?page=n`, mới nhất trước. */
@@ -51,6 +53,8 @@ function OrderList() {
 }
 
 function OrderRow({ order }: { order: OrderSummary }) {
+  const now = useNow(30_000)
+  const payment = paymentStateLabel(order, now)
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-4">
       <div className="space-y-1">
@@ -61,6 +65,7 @@ function OrderRow({ order }: { order: OrderSummary }) {
           {formatDateTime(order.createdAt)} · {order.firstItem.productName}
           {order.itemCount > 1 && ` và ${order.itemCount - 1} món khác`}
         </p>
+        {payment !== null && <p className="text-sm text-neutral-600">{payment}</p>}
       </div>
       <div className="flex items-center gap-4">
         <OrderStatusBadge status={order.status} />

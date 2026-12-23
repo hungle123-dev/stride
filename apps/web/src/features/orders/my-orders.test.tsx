@@ -36,6 +36,21 @@ describe('MyOrdersPage', () => {
     )
   })
 
+  it('WEB-22: shows whether an online order is paid and how long is left to pay', async () => {
+    const dueAt = new Date(Date.now() + 10 * 60_000).toISOString()
+    const orders = [
+      sampleOrder(1, { paymentMethod: 'ONLINE', paymentStatus: 'PAID' }),
+      sampleOrder(2, { paymentMethod: 'ONLINE', paymentDueAt: dueAt }),
+      sampleOrder(3),
+    ]
+    setup('/tai-khoan/don-hang', { orders })
+
+    expect(await main().findByText('Chờ thanh toán, còn 10 phút')).toBeInTheDocument()
+    expect(main().getByText('Đã thanh toán')).toBeInTheDocument()
+    // Đơn COD chưa giao không có gì để báo về tiền
+    expect(main().getAllByText(/thanh toán/i)).toHaveLength(2)
+  })
+
   it('FR-ORD-08: invites a shopper with no orders to start shopping', async () => {
     setup('/tai-khoan/don-hang')
 
@@ -62,6 +77,18 @@ describe('MyOrdersPage', () => {
 })
 
 describe('OrderDetailPage', () => {
+  it('WEB-22: an unpaid online order shows its method and the time left to pay', async () => {
+    const online = sampleOrder(6, {
+      paymentMethod: 'ONLINE',
+      paymentDueAt: new Date(Date.now() + 4.5 * 60_000).toISOString(),
+    })
+    setup(`/tai-khoan/don-hang/${online.code}`, { orders: [online] })
+
+    expect(
+      await main().findByText(/Thanh toán online qua VNPay · Chờ thanh toán, còn 5 phút/),
+    ).toBeInTheDocument()
+  })
+
   const pending = sampleOrder(5, { note: 'Gọi trước khi giao' })
   const detailUrl = `/tai-khoan/don-hang/${pending.code}`
 

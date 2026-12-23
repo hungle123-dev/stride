@@ -13,6 +13,7 @@ import {
 } from '../repositories/order-admin.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import type { AdminOrderListQuery } from '../validators/order-admin.schema.ts'
+import { PAYMENT_TTL_MS } from './order.service.ts'
 
 interface Customer {
   email: string
@@ -58,7 +59,7 @@ export async function getAdminOrder(code: string): Promise<AdminOrderDetail> {
   const row = await findAdminOrderByCode(code)
   if (row === null) throw notFound('đơn hàng')
   return {
-    ...toOrderDetail(row),
+    ...toOrderDetail(row, PAYMENT_TTL_MS),
     version: row.version,
     customer: row.user,
     // BR-18: nút xác nhận chỉ hiện khi đơn online đã trả

@@ -9,9 +9,10 @@ import {
   type GatewayResult,
   type VnpayIpnCode,
 } from '../models/payment.ts'
-import { updateOrderPaid } from '../repositories/order.repository.ts'
+import { lockOrder, updateOrderPaid } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import {
+  findPaymentOrderId,
   lockPaymentForSettlement,
   updatePaymentSettled,
 } from '../repositories/payment.repository.ts'
@@ -45,7 +46,10 @@ export function settlePayment(paymentId: string, result: GatewayResult): Promise
 }
 
 async function settle(tx: Db, paymentId: string, result: GatewayResult): Promise<VnpayIpnCode> {
-  // Khoá giao dịch trước, đơn sau; job huỷ đơn quá hạn (PAY-04) cũng khoá theo thứ tự này
+  // Khoá đơn trước, giao dịch sau, như mọi luồng khác (04-database mục 3.6)
+  const lockedOrderId = await findPaymentOrderId(paymentId, tx)
+  if (lockedOrderId === null) return '01'
+  await lockOrder(lockedOrderId, tx)
   const payment = await lockPaymentForSettlement(paymentId, tx)
   if (payment === null) return '01'
   // BR-16: thu khác số tiền của giao dịch thì không ghi nhận gì

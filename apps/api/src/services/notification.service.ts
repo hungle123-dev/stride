@@ -5,6 +5,7 @@ import type { StoredOrderEvent } from '../models/outbox-event.ts'
 import { findOrderEmailById } from '../repositories/order.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import { sendMail, type MailMessage } from '../utils/mailer.ts'
+import { PAYMENT_TTL_MS } from './order.service.ts'
 
 export type SendMail = (message: MailMessage) => Promise<void>
 
@@ -25,7 +26,7 @@ export async function sendOrderEmail(
   const { user, ...order } = row
   const email = renderOrderEmail({
     event,
-    order: toOrderDetail(order),
+    order: toOrderDetail(order, PAYMENT_TTL_MS),
     customerName: user.fullName,
     orderUrl: new URL(`/tai-khoan/don-hang/${order.code}`, config.WEB_ORIGIN).href,
   })

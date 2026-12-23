@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { config } from '../config.ts'
 import { orderTotals, priceLine, shippingRule, toCartLineInput } from '../models/cart.ts'
-import { durationToMs } from '../models/duration.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { orderCode } from '../models/order-code.ts'
@@ -24,11 +23,10 @@ import { decrementStock, findStocks } from '../repositories/sku.repository.ts'
 import { UniqueViolationError, type Db } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
 import type { PlaceOrderInput } from '../validators/order.schema.ts'
-import { getOrderDetail } from './order.service.ts'
+import { getOrderDetail, PAYMENT_TTL_MS } from './order.service.ts'
 import { withUserLock } from './user-lock.service.ts'
 
 const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
-export const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
 const VNPAY: VnpayMerchant = {
   paymentUrl: config.VNPAY_PAYMENT_URL,
   tmnCode: config.VNPAY_TMN_CODE,
