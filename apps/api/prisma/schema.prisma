@@ -99,12 +99,17 @@ model Product {
   /// Thuộc tính theo loại, ví dụ {"shoeHeight":"LOW"}. Chỉ để hiển thị và lọc phụ.
   attributes  Json           @default("{}")
   isActive    Boolean        @default(true) @map("is_active")
+  /// Giữ sẵn từ các đánh giá đang hiện (FR-REV-03, BR-21); đổi trong cùng transaction với đánh
+  /// giá. CHECK: count ≥ 0, count ≤ sum ≤ 5 × count.
+  ratingCount Int            @default(0) @map("rating_count")
+  ratingSum   Int            @default(0) @map("rating_sum")
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   sports      ProductSport[]
   colorways   Colorway[]
   favorites   Favorite[]
+  reviews     Review[]
 
   // Index (category_id, gender) WHERE is_active: partial index, xem migration
   @@map("products")
@@ -194,6 +199,7 @@ model User {
   orders        Order[]
   statusChanges OrderStatusHistory[]
   favorites     Favorite[]
+  reviews       Review[]
 
   @@map("users")
 }
@@ -250,6 +256,26 @@ model Favorite {
 
   @@id([userId, productId])
   @@map("favorites")
+}
+
+/// Đánh giá của khách đã nhận hàng (BR-19), mỗi khách một đánh giá cho một sản phẩm (BR-20).
+/// CHECK: rating 1–5, comment tối đa 2.000 ký tự. Index (product_id, created_at DESC, id)
+/// WHERE NOT is_hidden cho danh sách đang hiện: partial index, xem migration.
+model Review {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  rating    Int      @db.SmallInt
+  comment   String?
+  /// Nhân viên ẩn đánh giá vi phạm (BR-21); đánh giá ẩn không tính vào điểm của sản phẩm.
+  isHidden  Boolean  @default(false) @map("is_hidden")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, userId])
+  @@map("reviews")
 }
 
 /// Bộ đếm giới hạn tần suất (NFR-05): một dòng mỗi khoá, cửa sổ cố định.
