@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 // Giá trị mẫu trong .env.example; dùng ở production nghĩa là quên cấu hình secret thật.
 const SAMPLE_JWT_SECRET = 'dev-only-secret-change-me-dev-only-secret-change-me'
-const SAMPLE_PAYMENT_SECRET = 'dev-only-gateway-secret-dev-only-gateway-secret'
+const SAMPLE_VNPAY_TMN_CODE = 'DEVONLY0'
+const SAMPLE_VNPAY_HASH_SECRET = 'DEVONLYHASHSECRETDEVONLYHASHSEC0'
 const MIN_SECRET_BYTES = 32
 
 const durationSchema = z.string().regex(/^\d+[smhd]$/, 'phải có dạng 15m, 7d, 3600s')
@@ -37,19 +38,27 @@ const envSchema = z
       .url({ protocol: /^smtps?$/, error: 'phải là URL smtp:// hoặc smtps://' })
       .default('smtp://localhost:1025'),
     MAIL_FROM: z.string().min(3).default('Stride <no-reply@stride.local>'),
-    // Cổng thanh toán (ADR-0012): nơi `paymentUrl` trỏ tới, khoá HMAC chung với cổng, hạn trả (BR-14)
-    PAYMENT_GATEWAY_URL: z.url().default('http://localhost:4000'),
-    PAYMENT_GATEWAY_SECRET: z
+    // VNPay (ADR-0013): mã website và khoá ký lấy từ trang đăng ký sandbox, đặt trong .env
+    VNPAY_TMN_CODE: z
       .string()
-      .refine((value) => Buffer.byteLength(value) >= MIN_SECRET_BYTES, {
-        error: `phải dài ít nhất ${MIN_SECRET_BYTES} byte`,
-      })
-      .default(SAMPLE_PAYMENT_SECRET),
+      .regex(/^[A-Z0-9]{8}$/, 'là 8 chữ hoa hoặc số')
+      .default(SAMPLE_VNPAY_TMN_CODE),
+    VNPAY_HASH_SECRET: z
+      .string()
+      .min(16, 'phải dài ít nhất 16 ký tự')
+      .default(SAMPLE_VNPAY_HASH_SECRET),
+    VNPAY_PAYMENT_URL: z.url().default('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),
+    VNPAY_API_URL: z.url().default('https://sandbox.vnpayment.vn/merchant_webapi/api/transaction'),
+    // Hạn trả của một giao dịch (BR-14)
     PAYMENT_TTL: durationSchema.default('15m'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return
-    const samples = { JWT_SECRET: SAMPLE_JWT_SECRET, PAYMENT_GATEWAY_SECRET: SAMPLE_PAYMENT_SECRET }
+    const samples = {
+      JWT_SECRET: SAMPLE_JWT_SECRET,
+      VNPAY_TMN_CODE: SAMPLE_VNPAY_TMN_CODE,
+      VNPAY_HASH_SECRET: SAMPLE_VNPAY_HASH_SECRET,
+    }
     for (const [name, sample] of Object.entries(samples)) {
       if (env[name as keyof typeof samples] !== sample) continue
       ctx.addIssue({

@@ -21,6 +21,7 @@ export const postOrder: RequestHandler = async (req, res) => {
     idempotencyKey,
     input,
     now: new Date(),
+    clientIp: req.ip ?? null,
   })
   res.status(replayed ? 200 : 201).json({ ...order, paymentUrl })
 }

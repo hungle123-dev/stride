@@ -13,9 +13,9 @@ export async function insertPayment(
 export async function findPendingPayment(
   orderId: string,
   db: Db = prisma,
-): Promise<{ id: string; amount: number } | null> {
+): Promise<{ id: string; amount: number; createdAt: Date } | null> {
   return db.payment.findFirst({
     where: { orderId, status: 'PENDING' },
-    select: { id: true, amount: true },
+    select: { id: true, amount: true, createdAt: true },
   })
 }

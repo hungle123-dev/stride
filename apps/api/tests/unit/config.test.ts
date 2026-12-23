@@ -40,11 +40,17 @@ describe('loadConfig', () => {
     expect(() => loadConfig(env)).toThrow(/giá trị mẫu/)
   })
 
-  it('NFR-10: rejects the sample PAYMENT_GATEWAY_SECRET in production', () => {
+  it('NFR-10: rejects the sample VNPay merchant code and hash secret in production', () => {
     const env = { ...VALID_ENV, NODE_ENV: 'production' }
+    const own = { VNPAY_TMN_CODE: 'STRIDE01', VNPAY_HASH_SECRET: 'Y'.repeat(32) }
 
-    expect(() => loadConfig(env)).toThrow(/PAYMENT_GATEWAY_SECRET: vẫn là giá trị mẫu/)
-    expect(() => loadConfig({ ...env, PAYMENT_GATEWAY_SECRET: 'y'.repeat(32) })).not.toThrow()
+    expect(() => loadConfig(env)).toThrow(/VNPAY_TMN_CODE: vẫn là giá trị mẫu/)
+    expect(() => loadConfig(env)).toThrow(/VNPAY_HASH_SECRET: vẫn là giá trị mẫu/)
+    expect(() => loadConfig({ ...env, ...own })).not.toThrow()
+  })
+
+  it('NFR-10: a VNPay merchant code is 8 upper-case letters or digits', () => {
+    expect(() => loadConfig({ ...VALID_ENV, VNPAY_TMN_CODE: 'stride' })).toThrow(/VNPAY_TMN_CODE/)
   })
 
   it('NFR-10: reads numbers from strings', () => {
