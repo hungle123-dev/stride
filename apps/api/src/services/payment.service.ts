@@ -6,6 +6,7 @@ import {
   vnpayAmount,
   vnpayOutcome,
   vnpaySignatureValid,
+  type GatewayResult,
   type VnpayIpnCode,
 } from '../models/payment.ts'
 import { updateOrderPaid } from '../repositories/order.repository.ts'
@@ -30,24 +31,28 @@ export async function handleVnpayIpn(params: Record<string, string>): Promise<Ip
   if (!vnpaySignatureValid(params, config.VNPAY_HASH_SECRET)) return { code: '97', paymentId: null }
   const paymentId = paymentIdFromTxnRef(params['vnp_TxnRef'] ?? '')
   if (paymentId === null) return { code: '01', paymentId }
-  const code = await runInTransaction((tx) => settle(tx, paymentId, params))
-  return { code, paymentId }
+  const result = {
+    vnpAmount: params['vnp_Amount'] ?? '',
+    outcome: vnpayOutcome(params),
+    transactionNo: params['vnp_TransactionNo'] ?? null,
+  }
+  return { code: await settlePayment(paymentId, result), paymentId }
 }
 
-async function settle(
-  tx: Db,
-  paymentId: string,
-  params: Record<string, string>,
-): Promise<VnpayIpnCode> {
+/** Ghi nhận kết quả cổng cho một giao dịch, từ IPN hay từ đối soát (FR-PAY-04, 06). */
+export function settlePayment(paymentId: string, result: GatewayResult): Promise<VnpayIpnCode> {
+  return runInTransaction((tx) => settle(tx, paymentId, result))
+}
+
+async function settle(tx: Db, paymentId: string, result: GatewayResult): Promise<VnpayIpnCode> {
   // Khoá giao dịch trước, đơn sau; job huỷ đơn quá hạn (PAY-04) cũng khoá theo thứ tự này
   const payment = await lockPaymentForSettlement(paymentId, tx)
   if (payment === null) return '01'
   // BR-16: thu khác số tiền của giao dịch thì không ghi nhận gì
-  if (params['vnp_Amount'] !== vnpayAmount(toMoney(payment.amount))) return '04'
-  const outcome = vnpayOutcome(params)
+  if (result.vnpAmount !== vnpayAmount(toMoney(payment.amount))) return '04'
+  const { outcome, transactionNo: gatewayTransactionNo } = result
   // Trùng hoặc sai thứ tự (SRS mục 3.2): bỏ qua, VNPay nhận 02 và thôi gửi lại
   if (!canSettle(payment.status, outcome)) return '02'
-  const gatewayTransactionNo = params['vnp_TransactionNo'] ?? null
   await updatePaymentSettled({ id: paymentId, status: outcome, gatewayTransactionNo }, tx)
   // BR-17: đơn đã huỷ vẫn ghi đã trả, để nhân viên thấy cần hoàn tiền. Email (FR-NTF-02) chỉ
   // gửi khi đơn vừa chuyển sang PAID, nên một đơn không bao giờ nhận hai email thanh toán

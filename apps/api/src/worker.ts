@@ -2,7 +2,7 @@ import type { Worker } from 'bullmq'
 import { config } from './config.ts'
 import { sendOrderEmailJob } from './jobs/notification.job.ts'
 import { purgeOutboxJob, relayOutboxJob } from './jobs/outbox.job.ts'
-import { expireOverdueOrdersJob } from './jobs/payment.job.ts'
+import { expireOverdueOrdersJob, reconcilePaymentsJob } from './jobs/payment.job.ts'
 import { closeNotificationQueue, createNotificationWorker } from './queues/notification.queue.ts'
 import { logger } from './utils/logger.ts'
 import { closeMailer } from './utils/mailer.ts'
@@ -50,6 +50,10 @@ const loops = [
   }),
   repeatEvery(EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {
     logger.error({ err: error }, 'overdue order expiry failed')
+  }),
+  // FR-PAY-06: cùng nhịp một phút; mỗi giao dịch chờ được hỏi tối đa vài lần trước khi đơn hết hạn
+  repeatEvery(EXPIRY_INTERVAL_MS, reconcilePaymentsJob, (error) => {
+    logger.error({ err: error }, 'payment reconciliation failed')
   }),
 ]
 logger.info({ workers: workers.length, loops: loops.length }, 'worker ready')

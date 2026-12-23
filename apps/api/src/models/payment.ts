@@ -118,6 +118,14 @@ export function paymentIdFromTxnRef(txnRef: string): string | null {
   return match === null ? null : match.slice(1).join('-')
 }
 
+/** Kết quả cổng báo, qua IPN hay `querydr`, đủ để ghi nhận một giao dịch. */
+export interface GatewayResult {
+  /** `vnp_Amount` như VNPay gửi, để so với số tiền của giao dịch (BR-16) */
+  vnpAmount: string
+  outcome: GatewayOutcome
+  transactionNo: string | null
+}
+
 /** ADR-0013: chỉ thành công khi cả mã phản hồi lẫn trạng thái giao dịch là `00`. */
 export function vnpayOutcome(params: Record<string, string>): GatewayOutcome {
   const paid = params['vnp_ResponseCode'] === '00' && params['vnp_TransactionStatus'] === '00'
@@ -137,4 +145,83 @@ const IPN_MESSAGES: Record<VnpayIpnCode, string> = {
 
 export function vnpayIpnReply(code: VnpayIpnCode): { RspCode: VnpayIpnCode; Message: string } {
   return { RspCode: code, Message: IPN_MESSAGES[code] }
+}
+
+export interface QuerydrInput {
+  paymentId: string
+  orderCode: string
+  /** Lúc tạo giao dịch: VNPay tìm giao dịch theo `vnp_TxnRef` và ngày này */
+  paymentCreatedAt: Date
+  /** Mã của lần tra cứu, không được lặp trong ngày */
+  requestId: string
+  now: Date
+  serverIp: string
+}
+
+/** Body `querydr` (FR-PAY-06); chữ ký trên các trường nối bằng `|` theo thứ tự VNPay quy định. */
+export function vnpayQuerydrRequest(
+  input: QuerydrInput,
+  merchant: Pick<VnpayMerchant, 'tmnCode' | 'hashSecret'>,
+): Record<string, string> {
+  const body = {
+    vnp_RequestId: input.requestId,
+    vnp_Version: '2.1.0',
+    vnp_Command: 'querydr',
+    vnp_TmnCode: merchant.tmnCode,
+    vnp_TxnRef: vnpayTxnRef(input.paymentId),
+    vnp_TransactionDate: vnpayDate(input.paymentCreatedAt),
+    vnp_CreateDate: vnpayDate(input.now),
+    vnp_IpAddr: input.serverIp,
+    vnp_OrderInfo: `Tra cuu don ${input.orderCode}`,
+  }
+  // Thứ tự khai báo ở trên chính là thứ tự ký
+  const data = Object.values(body).join('|')
+  return { ...body, vnp_SecureHash: vnpaySign(data, merchant.hashSecret) }
+}
+
+// Thứ tự ký phản hồi `querydr`; trường tuỳ chọn vắng mặt ký như chuỗi rỗng
+const QUERYDR_RESPONSE_FIELDS = [
+  'vnp_ResponseId',
+  'vnp_Command',
+  'vnp_ResponseCode',
+  'vnp_Message',
+  'vnp_TmnCode',
+  'vnp_TxnRef',
+  'vnp_Amount',
+  'vnp_BankCode',
+  'vnp_PayDate',
+  'vnp_TransactionNo',
+  'vnp_TransactionType',
+  'vnp_TransactionStatus',
+  'vnp_OrderInfo',
+  'vnp_PromotionCode',
+  'vnp_PromotionAmount',
+] as const
+
+/** Phản hồi do VNPay ký và đúng là của giao dịch đã hỏi, không phải của giao dịch khác. */
+export function vnpayQuerydrResponseValid(
+  response: Record<string, string>,
+  txnRef: string,
+  hashSecret: string,
+): boolean {
+  const data = QUERYDR_RESPONSE_FIELDS.map((name) => response[name] ?? '').join('|')
+  const expected = Buffer.from(vnpaySign(data, hashSecret))
+  const actual = Buffer.from((response['vnp_SecureHash'] ?? '').toLowerCase())
+  const signed = actual.length === expected.length && timingSafeEqual(actual, expected)
+  return signed && response['vnp_TxnRef'] === txnRef
+}
+
+/**
+ * Kết quả cuối mà `querydr` cho biết; null khi VNPay chưa có (khách chưa trả xong, `01`, hay
+ * chưa từng mở trang, `91`). Trạng thái khác như "đảo giao dịch" để người xem, không tự ghi.
+ */
+export function querydrResult(response: Record<string, string>): GatewayResult | null {
+  if (response['vnp_ResponseCode'] !== '00') return null
+  const status = response['vnp_TransactionStatus']
+  if (status !== '00' && status !== '02') return null
+  return {
+    vnpAmount: response['vnp_Amount'] ?? '',
+    outcome: status === '00' ? 'SUCCEEDED' : 'FAILED',
+    transactionNo: response['vnp_TransactionNo'] || null,
+  }
 }
