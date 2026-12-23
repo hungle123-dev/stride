@@ -4,6 +4,7 @@ import { formatVnd } from '../../shared/format-vnd.ts'
 import { ORDER_STATUS_LABELS } from '../../shared/labels.ts'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
+import { readPage } from '../../shared/url-params.ts'
 import { OrderStatusBadge } from '../orders/index.ts'
 import type { AdminOrderFilters } from './admin-orders-api.ts'
 import { useAdminOrders } from './use-admin-orders.ts'
@@ -17,7 +18,7 @@ function readFilters(params: URLSearchParams): AdminOrderFilters {
     from: value('from'),
     to: value('to'),
     q: value('q'),
-    page: Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1),
+    page: readPage(params),
   }
 }
 

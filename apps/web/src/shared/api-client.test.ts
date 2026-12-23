@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiGet, onSessionChange, setSession } from './api-client.ts'
+import { ApiError, apiRequest, onSessionChange, setSession } from './api-client.ts'
 
 const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' as const }
 const problem = (status: number, code: string) =>
@@ -40,7 +40,7 @@ describe('api client', () => {
     const calls = fakeServer()
     setSession({ accessToken: 'stale', user })
 
-    await expect(apiGet('/me')).resolves.toEqual({ ok: true })
+    await expect(apiRequest('/me')).resolves.toEqual({ ok: true })
 
     expect(calls.refresh).toBe(1)
     expect(calls.tokens).toEqual(['Bearer stale', 'Bearer fresh'])
@@ -50,7 +50,7 @@ describe('api client', () => {
     const calls = fakeServer()
     setSession({ accessToken: 'stale', user })
 
-    await Promise.all([apiGet('/me'), apiGet('/me/addresses'), apiGet('/me')])
+    await Promise.all([apiRequest('/me'), apiRequest('/me/addresses'), apiRequest('/me')])
 
     expect(calls.refresh).toBe(1)
   })
@@ -61,7 +61,7 @@ describe('api client', () => {
     const seen: unknown[] = []
     const stop = onSessionChange((next) => seen.push(next))
 
-    await expect(apiGet('/me')).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' })
+    await expect(apiRequest('/me')).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' })
 
     expect(seen).toEqual([null])
     stop()
@@ -81,7 +81,7 @@ describe('api client', () => {
       ),
     )
 
-    const error = await apiGet('/cart').catch((caught: unknown) => caught)
+    const error = await apiRequest('/cart').catch((caught: unknown) => caught)
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({

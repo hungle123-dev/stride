@@ -9,13 +9,17 @@ import {
   type AdminOrderFilters,
 } from './admin-orders-api.ts'
 
-// Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts)
-const ADMIN_ORDERS_KEY = ['me', 'admin', 'orders'] as const
-const orderKey = (code: string) => [...ADMIN_ORDERS_KEY, 'detail', code] as const
+/** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
+const adminOrderKeys = {
+  all: ['me', 'admin', 'orders'] as const,
+  lists: () => [...adminOrderKeys.all, 'list'] as const,
+  list: (filters: AdminOrderFilters) => [...adminOrderKeys.lists(), filters] as const,
+  detail: (code: string) => [...adminOrderKeys.all, 'detail', code] as const,
+}
 
 export function useAdminOrders(filters: AdminOrderFilters) {
   return useQuery({
-    queryKey: [...ADMIN_ORDERS_KEY, 'list', filters],
+    queryKey: adminOrderKeys.list(filters),
     queryFn: ({ signal }) => fetchAdminOrders(filters, signal),
     placeholderData: keepPreviousData,
   })
@@ -23,7 +27,7 @@ export function useAdminOrders(filters: AdminOrderFilters) {
 
 export function useAdminOrder(code: string) {
   return useQuery({
-    queryKey: orderKey(code),
+    queryKey: adminOrderKeys.detail(code),
     queryFn: ({ signal }) => fetchAdminOrder(code, signal),
   })
 }
@@ -39,8 +43,7 @@ export const isStaleOrder = (error: unknown) =>
  */
 export function useTransitionOrder(order: AdminOrderDetail) {
   const queryClient = useQueryClient()
-  const refreshList = () =>
-    queryClient.invalidateQueries({ queryKey: [...ADMIN_ORDERS_KEY, 'list'] })
+  const refreshList = () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() })
   return useMutation({
     mutationFn: ({ to, reason }: { to: OrderStatus; reason?: string }) =>
       transitionOrder(order.code, {
@@ -49,12 +52,12 @@ export function useTransitionOrder(order: AdminOrderDetail) {
         ...(reason !== undefined && { reason }),
       }),
     onSuccess: (next) => {
-      queryClient.setQueryData(orderKey(next.code), next)
+      queryClient.setQueryData(adminOrderKeys.detail(next.code), next)
       void refreshList()
     },
     onError: (error) => {
       if (!isStaleOrder(error)) return
-      void queryClient.invalidateQueries({ queryKey: orderKey(order.code) })
+      void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(order.code) })
       void refreshList()
     },
   })

@@ -2,13 +2,13 @@ import { Link, useParams } from 'react-router'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { ColorwaySection } from './colorway-section.tsx'
 import { ProductForm } from './product-form.tsx'
-import { useAdminProduct, useSaveProduct } from './use-admin-products.ts'
+import { useAdminProduct, useProductMutations } from './use-admin-products.ts'
 
 /** `/admin/san-pham/:id`: sửa, ẩn hoặc hiện (WEB-14); phối màu, ảnh, size (WEB-15). */
 export function AdminProductPage() {
   const { id = '' } = useParams()
   const product = useAdminProduct(id)
-  const { update } = useSaveProduct()
+  const { update } = useProductMutations()
 
   if (product.isPending) return <p>Đang tải…</p>
   if (product.isError) return <ErrorMessage what="sản phẩm" error={product.error} />

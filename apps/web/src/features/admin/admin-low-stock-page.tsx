@@ -1,7 +1,7 @@
 import { Link, useSearchParams, type SetURLSearchParams } from 'react-router'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
-import { withParam } from '../../shared/url-params.ts'
+import { readPage, withParam } from '../../shared/url-params.ts'
 import { DEFAULT_THRESHOLD } from './admin-inventory-api.ts'
 import { StockEditor } from './stock-editor.tsx'
 import { useLowStock } from './use-inventory.ts'
@@ -16,7 +16,7 @@ function readThreshold(params: URLSearchParams): number {
 export function AdminLowStockPage() {
   const [params, setParams] = useSearchParams()
   const threshold = readThreshold(params)
-  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1)
+  const page = readPage(params)
   const rows = useLowStock(threshold, page)
 
   return (

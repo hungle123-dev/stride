@@ -1,4 +1,4 @@
-import { apiGet } from '../../shared/api-client.ts'
+import { apiRequest, type Paged } from '../../shared/api-client.ts'
 
 // Định dạng phản hồi ở docs/05-api.md mục 4.2.
 export type Badge = 'NEW' | 'SALE' | 'SOLD_OUT'
@@ -17,11 +17,6 @@ export interface ProductCard {
   colorwayCount: number
   badges: Badge[]
   isSoldOut: boolean
-}
-
-export interface ProductPage {
-  data: ProductCard[]
-  meta: { page: number; limit: number; total: number; totalPages: number }
 }
 
 export interface FacetCount {
@@ -61,18 +56,16 @@ export interface ProductDetail {
   }[]
 }
 
-const withSignal = (signal?: AbortSignal) => (signal ? { signal } : {})
-
-export function fetchProducts(query: string, signal?: AbortSignal): Promise<ProductPage> {
-  return apiGet<ProductPage>(`/products${query ? `?${query}` : ''}`, withSignal(signal))
+export function fetchProducts(query: string, signal?: AbortSignal): Promise<Paged<ProductCard>> {
+  return apiRequest<Paged<ProductCard>>(`/products${query ? `?${query}` : ''}`, { signal })
 }
 
 export async function fetchFacets(query: string, signal?: AbortSignal): Promise<ProductFacets> {
   const path = `/products/facets${query ? `?${query}` : ''}`
-  return (await apiGet<{ data: ProductFacets }>(path, withSignal(signal))).data
+  return (await apiRequest<{ data: ProductFacets }>(path, { signal })).data
 }
 
 export async function fetchProduct(slug: string, signal?: AbortSignal): Promise<ProductDetail> {
   const path = `/products/${encodeURIComponent(slug)}`
-  return (await apiGet<{ data: ProductDetail }>(path, withSignal(signal))).data
+  return (await apiRequest<{ data: ProductDetail }>(path, { signal })).data
 }

@@ -1,9 +1,9 @@
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { formatDateTime } from '../../shared/format-date.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
-import { useSession } from '../auth/index.ts'
+import { readPage } from '../../shared/url-params.ts'
 import { productListPath } from '../catalog/index.ts'
 import { OrderStatusBadge } from './order-status.tsx'
 import type { OrderSummary } from './orders-api.ts'
@@ -11,14 +11,6 @@ import { useOrders } from './use-orders.ts'
 
 /** "Đơn của tôi" (WEB-11): `/tai-khoan/don-hang?page=n`, mới nhất trước. */
 export function MyOrdersPage() {
-  const { user, isPending } = useSession()
-  const location = useLocation()
-
-  if (isPending) return <p>Đang tải…</p>
-  if (user === null) {
-    const back = encodeURIComponent(`${location.pathname}${location.search}`)
-    return <Navigate to={`/dang-nhap?tiep=${back}`} replace />
-  }
   return (
     <section className="mx-auto max-w-3xl space-y-6">
       <title>Đơn của tôi | Stride</title>
@@ -30,7 +22,7 @@ export function MyOrdersPage() {
 
 function OrderList() {
   const [params] = useSearchParams()
-  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1)
+  const page = readPage(params)
   const orders = useOrders(page)
 
   if (orders.isPending) return <p>Đang tải đơn hàng…</p>

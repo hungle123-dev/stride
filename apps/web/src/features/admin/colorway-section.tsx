@@ -4,11 +4,11 @@ import { formatVnd } from '../../shared/format-vnd.ts'
 import type { AdminColorway, AdminProduct } from './admin-products-api.ts'
 import { ColorwayForm } from './colorway-form.tsx'
 import { StockEditor } from './stock-editor.tsx'
-import { useSaveColorway } from './use-admin-products.ts'
+import { useColorwayMutations } from './use-admin-products.ts'
 
 /** Phối màu của một sản phẩm ở trang sửa (WEB-15): sửa từng phối màu, thêm size, thêm phối màu. */
 export function ColorwaySection({ product }: { product: AdminProduct }) {
-  const save = useSaveColorway(product.id)
+  const save = useColorwayMutations(product.id)
   // Đổi key sau khi tạo để form thêm mới trống lại
   const [created, setCreated] = useState(0)
   return (
@@ -27,7 +27,7 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
             key={created}
             submitLabel="Thêm phối màu"
             onSave={async (input) => {
-              await save.add.mutateAsync(input)
+              await save.create.mutateAsync(input)
               setCreated((n) => n + 1)
             }}
           />
@@ -37,7 +37,7 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
   )
 }
 
-type Save = ReturnType<typeof useSaveColorway>
+type Save = ReturnType<typeof useColorwayMutations>
 
 function ColorwayCard({ colorway, save }: { colorway: AdminColorway; save: Save }) {
   const title = `${colorway.styleCode} · ${colorway.name}`
@@ -80,7 +80,7 @@ function SizeList({ colorway, save }: { colorway: AdminColorway; save: Save }) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     try {
-      await save.addSize.mutateAsync({ colorwayId: colorway.id, size: size.trim() })
+      await save.createSku.mutateAsync({ colorwayId: colorway.id, size: size.trim() })
       setError(null)
       setSize('')
     } catch (caught) {
@@ -114,7 +114,7 @@ function SizeList({ colorway, save }: { colorway: AdminColorway; save: Save }) {
         />
         <button
           type="submit"
-          disabled={save.addSize.isPending}
+          disabled={save.createSku.isPending}
           className="rounded border border-neutral-300 px-3 py-1 text-sm"
         >
           Thêm

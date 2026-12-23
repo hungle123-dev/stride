@@ -156,6 +156,12 @@ export function refreshSession(): Promise<SessionUser | null> {
   return refreshing
 }
 
+/** Phản hồi có phân trang (05-api mục 1). */
+export interface Paged<T> {
+  data: T[]
+  meta: { page: number; limit: number; total: number; totalPages: number }
+}
+
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
@@ -189,9 +195,4 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!response.ok) throw await toApiError(response)
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
-}
-
-/** GET tới /api/v1. */
-export function apiGet<T>(path: string, init: { signal?: AbortSignal } = {}): Promise<T> {
-  return apiRequest<T>(path, { signal: init.signal })
 }

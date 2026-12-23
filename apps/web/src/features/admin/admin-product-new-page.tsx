@@ -1,10 +1,10 @@
 import { Link, useNavigate } from 'react-router'
 import { ProductForm } from './product-form.tsx'
-import { useSaveProduct } from './use-admin-products.ts'
+import { useProductMutations } from './use-admin-products.ts'
 
 /** `/admin/san-pham/moi` (WEB-14): tạo xong thì sang trang sửa để thêm phối màu. */
 export function AdminProductNewPage() {
-  const { create } = useSaveProduct()
+  const { create } = useProductMutations()
   const navigate = useNavigate()
   return (
     <section className="max-w-3xl space-y-6">

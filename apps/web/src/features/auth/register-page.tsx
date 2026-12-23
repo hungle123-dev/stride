@@ -2,6 +2,7 @@ import { Link, Navigate } from 'react-router'
 import { TextField } from '../../shared/ui/text-field.tsx'
 import { register, type RegisterInput } from './auth-api.ts'
 import { AuthFormShell } from './auth-form-shell.tsx'
+import { loginPath } from './auth-links.ts'
 import { text, useAuthForm } from './use-auth-form.ts'
 import { useSession } from './use-session.ts'
 
@@ -24,7 +25,6 @@ export function RegisterPage() {
   const form = useAuthForm(register, readRegister)
   if (user !== null) return <Navigate to={form.next} replace />
 
-  const tiep = `?tiep=${encodeURIComponent(form.next)}`
   const emailError = form.errors.fields['email']
   return (
     <AuthFormShell
@@ -37,7 +37,7 @@ export function RegisterPage() {
       footer={
         <>
           Đã có tài khoản?{' '}
-          <Link to={`/dang-nhap${tiep}`} className="font-medium underline">
+          <Link to={loginPath(form.next)} className="font-medium underline">
             Đăng nhập
           </Link>
         </>

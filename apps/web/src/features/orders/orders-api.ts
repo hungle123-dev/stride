@@ -1,4 +1,4 @@
-import { apiRequest } from '../../shared/api-client.ts'
+import { apiRequest, type Paged } from '../../shared/api-client.ts'
 
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED'
 
@@ -77,16 +77,13 @@ export interface OrderSummary {
   createdAt: string
 }
 
-export interface OrderPage {
-  data: OrderSummary[]
-  meta: { page: number; limit: number; total: number; totalPages: number }
-}
-
 /** 10 đơn một trang: danh sách đơn ngắn hơn danh sách sản phẩm. */
 export const ORDERS_PER_PAGE = 10
 
-export function fetchOrders(page: number, signal?: AbortSignal): Promise<OrderPage> {
-  return apiRequest<OrderPage>(`/orders?page=${page}&limit=${ORDERS_PER_PAGE}`, { signal })
+export function fetchOrders(page: number, signal?: AbortSignal): Promise<Paged<OrderSummary>> {
+  return apiRequest<Paged<OrderSummary>>(`/orders?page=${page}&limit=${ORDERS_PER_PAGE}`, {
+    signal,
+  })
 }
 
 /** Chỉ huỷ được đơn PENDING (BR-08); server trả lại đơn đã huỷ. */

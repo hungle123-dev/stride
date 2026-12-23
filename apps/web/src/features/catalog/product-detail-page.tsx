@@ -11,7 +11,7 @@ import { ColorwayPicker } from './colorway-picker.tsx'
 import type { ProductDetail } from './products-api.ts'
 import { SizeGrid } from './size-grid.tsx'
 import { SizeGuide } from './size-guide.tsx'
-import { useProduct } from './use-product.ts'
+import { useProduct } from './use-products.ts'
 
 function Breadcrumb({ path }: { path: ProductDetail['categoryPath'] }) {
   return (

@@ -1,6 +1,5 @@
-import { apiRequest } from '../../shared/api-client.ts'
+import { apiRequest, type Paged } from '../../shared/api-client.ts'
 import type { OrderDetail, OrderStatus } from '../orders/index.ts'
-import type { Paged } from './admin-products-api.ts'
 
 // Định dạng ở docs/05-api.md mục 4.6, phần "Đơn hàng"
 export interface Customer {
@@ -42,11 +41,11 @@ export function fetchAdminOrders(
 ): Promise<Paged<AdminOrderSummary>> {
   const params = new URLSearchParams({ page: String(page), limit: String(ADMIN_ORDERS_PER_PAGE) })
   for (const [key, value] of Object.entries(filters)) if (value !== '') params.set(key, value)
-  return apiRequest(`/admin/orders?${params}`, signal ? { signal } : {})
+  return apiRequest(`/admin/orders?${params}`, { signal })
 }
 
 export function fetchAdminOrder(code: string, signal?: AbortSignal): Promise<AdminOrderDetail> {
-  return apiRequest(`/admin/orders/${encodeURIComponent(code)}`, signal ? { signal } : {})
+  return apiRequest(`/admin/orders/${encodeURIComponent(code)}`, { signal })
 }
 
 export function transitionOrder(

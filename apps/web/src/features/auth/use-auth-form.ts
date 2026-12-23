@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import type { SessionUser } from '../../shared/api-client.ts'
 import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../../shared/form-errors.ts'
 import { safeNextPath } from '../../shared/safe-redirect.ts'
-import { SESSION_KEY } from './use-session.ts'
+import { sessionKeys } from './use-session.ts'
 
 /**
  * Phần chung của form đăng nhập và đăng ký: kiểm tra trước ở trình duyệt, gửi, đổi lỗi API
@@ -24,7 +24,7 @@ export function useAuthForm<T>(
   const mutation = useMutation({
     mutationFn: action,
     onSuccess: (user) => {
-      queryClient.setQueryData(SESSION_KEY, user)
+      queryClient.setQueryData(sessionKeys.all, user)
       void navigate(next, { replace: true })
     },
     onError: (error) => setErrors(formErrorsFrom(error)),

@@ -1,4 +1,4 @@
-import { apiRequest } from '../../shared/api-client.ts'
+import { apiRequest, type Paged } from '../../shared/api-client.ts'
 
 // Định dạng ở docs/05-api.md mục 4.6
 export type Gender = 'MEN' | 'WOMEN' | 'KIDS' | 'UNISEX'
@@ -58,11 +58,6 @@ export interface ProductInput {
   isActive?: boolean
 }
 
-export interface Paged<T> {
-  data: T[]
-  meta: { page: number; limit: number; total: number; totalPages: number }
-}
-
 export const ADMIN_PRODUCTS_PER_PAGE = 20
 
 export function fetchAdminProducts(
@@ -71,11 +66,11 @@ export function fetchAdminProducts(
 ): Promise<Paged<AdminProductSummary>> {
   const params = new URLSearchParams({ page: String(page), limit: String(ADMIN_PRODUCTS_PER_PAGE) })
   if (q !== '') params.set('q', q)
-  return apiRequest(`/admin/products?${params}`, signal ? { signal } : {})
+  return apiRequest(`/admin/products?${params}`, { signal })
 }
 
 export function fetchAdminProduct(id: string, signal?: AbortSignal): Promise<AdminProduct> {
-  return apiRequest(`/admin/products/${encodeURIComponent(id)}`, signal ? { signal } : {})
+  return apiRequest(`/admin/products/${encodeURIComponent(id)}`, { signal })
 }
 
 export function createProduct(input: ProductInput): Promise<AdminProduct> {
@@ -97,7 +92,7 @@ export interface ColorwayInput {
 }
 
 // Ba endpoint dưới đều trả chi tiết sản phẩm (05-api mục 4.6)
-export function addColorway(productId: string, input: ColorwayInput): Promise<AdminProduct> {
+export function createColorway(productId: string, input: ColorwayInput): Promise<AdminProduct> {
   return apiRequest(`/admin/products/${encodeURIComponent(productId)}/colorways`, {
     method: 'POST',
     body: input,
@@ -108,7 +103,7 @@ export function updateColorway(id: string, patch: Partial<ColorwayInput>): Promi
   return apiRequest(`/admin/colorways/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
 }
 
-export function addSku(
+export function createSku(
   colorwayId: string,
   input: { size: string; stock: number },
 ): Promise<AdminProduct> {
