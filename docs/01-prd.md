@@ -122,7 +122,7 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 | Bán quá tồn kho khi đặt hàng đồng thời | Trung bình | Rất cao | Trừ kho nguyên tử trong transaction ([ADR-0005](adr/0005-chong-ban-qua-ton-kho.md)); test đồng thời (NFR-02) |
 | Giá thay đổi giữa lúc thêm vào giỏ và lúc đặt | Trung bình | Trung bình | Server tính lại tổng; lệch thì báo khách xác nhận (BR-06) |
 | Phạm vi phình to (thêm tính năng "tiện tay") | Cao | Cao | Bảng ngoài phạm vi (mục 3); chỉ nhận story có trong backlog |
-| Frontend có hiệu ứng làm chậm tiến độ backend | Cao | Trung bình | Hiệu ứng chỉ ở trang chủ, làm ở mốc riêng sau M3 |
+| Frontend có hiệu ứng làm chậm tiến độ backend | Cao | Trung bình | Bỏ hiệu ứng trang trí; trang chủ theo bố cục cửa hàng quen thuộc, chỉ dùng CSS ([ADR-0010](adr/0010-khong-dung-thu-vien-hieu-ung.md)) |
 | Một người làm, dễ bỏ test và review | Cao | Cao | CI bắt buộc test xanh; PR có checklist (`.github/pull_request_template.md`) |
 
 ## 12. Kế hoạch phát hành

@@ -149,7 +149,7 @@ Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác 
 | NFR-08 | Coverage của `services/`, `repositories/` và `models/` ≥ 80% (dòng và nhánh) | Vitest coverage trên CI | M1 trở đi |
 | NFR-09 | Mọi request có `requestId` xuyên suốt log; log dạng JSON | Kiểm tra log | M1 |
 | NFR-10 | Cấu hình hoàn toàn qua biến môi trường; không có secret trong repo | Review; secret scanning trên CI | M0, M5 |
-| NFR-11 | Trong khi người dùng bật `prefers-reduced-motion`, trang không được có chuyển động trang trí. Nội dung tự chạy quá 5 s phải có nút tạm dừng; không phần nào nhấp nháy quá 3 lần mỗi giây. Nếu chunk hiệu ứng chưa tải hoặc lỗi, thì trang vẫn phải hiện đủ nội dung và link | E2E test (`home-motion.spec.ts`) | M4.5 |
+| NFR-11 | Trong khi người dùng bật `prefers-reduced-motion`, trang không được có chuyển động trang trí (phóng ảnh khi rê chuột, cuộn mượt). Trang không được có nội dung tự chạy hoặc tự chuyển (banner xoay vòng, băng chuyền tự cuộn) | E2E test (`home.spec.ts`) | M4.5 |
 
 ## 6. Ma trận truy vết
 
@@ -161,4 +161,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 |---|---|---|
 | 0.1 | 2026-12-22 | Bản nháp đầu |
 | 0.1 | 2026-12-22 | Duyệt bản 0.1 |
-| 0.2 | 2026-12-23 | Backlog M4.5: NFR-07 thêm trang chi tiết và CLS; thêm NFR-11 (hiệu ứng và tiếp cận) |
+| 0.2 | 2026-12-23 | Backlog M4.5: NFR-07 thêm trang chi tiết và CLS; thêm NFR-11 (chuyển động và tiếp cận) |

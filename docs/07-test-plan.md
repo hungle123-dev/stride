@@ -139,7 +139,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | NFR-05 | TC-SEC-05 | Đã viết (`auth-rate-limit.int.test.ts`) |
 | NFR-06 | | Đã viết (`e2e/tests/accessibility.spec.ts`: mua hàng chỉ bằng bàn phím, không cuộn ngang ở 360 px; `product-list-page.test.tsx`). Lighthouse Accessibility đo tay, ghi trong PR của WEB-17 |
 | NFR-07 | | Đo tay bằng Lighthouse (mobile, 4G giả lập), ghi trong PR của WEB-17; từ M4.5 đo bằng job `perf` (INF-13) |
-| NFR-11 | | Chưa viết (INF-14: `e2e/tests/home-motion.spec.ts`) |
+| NFR-11 | | Chưa viết (INF-14: `e2e/tests/home.spec.ts`) |
 
 Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Có hai chế độ:
 - **`pnpm trace`** (trên máy): mã thoát 1 khi mốc hiện tại hoặc mốc trước còn yêu cầu P0 chưa có test. Phải thoát mã 0 thì mới **đóng mốc** và đổi "Mốc hiện tại".

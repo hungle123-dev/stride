@@ -31,7 +31,7 @@
 
 - **API:** Node.js ≥ 22, Express 5, TypeScript (strict), Zod (validate, sinh OpenAPI), Prisma, pino, Vitest + Supertest + Testcontainers.
 - **Database:** PostgreSQL 17.
-- **Web:** React 19, Vite, React Router, TanStack Query, Tailwind CSS. Hiệu ứng: thư viện Motion (M4.5).
+- **Web:** React 19, Vite, React Router, TanStack Query, Tailwind CSS. Không dùng thư viện hiệu ứng ([ADR-0010](0010-khong-dung-thu-vien-hieu-ung.md)); ban đầu dự định dùng Motion ở M4.5.
 - **Công cụ:** pnpm workspace ([ADR-0006](0006-monorepo-pnpm.md)), oxlint, Prettier, Docker Compose, GitHub Actions.
 
 ## Hệ quả

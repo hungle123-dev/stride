@@ -19,7 +19,7 @@ Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, k
 | **M2** | Tài khoản | Đăng ký, đăng nhập, xoay vòng refresh token, rate limit; TC-SEC-03 → 06 đạt | G8.02, G8.04 |
 | **M3** ⭐ | Giỏ hàng và đặt hàng | **NFR-02, NFR-03 đạt** (TC-ORD-04 → 06); TC-ORD-* đạt | G4.06, G4.07, G4.12, G0.15 |
 | **M4** | Quản trị và trạng thái đơn | Hai luồng E2E đầu chạy được; TC-ST-* đạt. **→ Bản 1 hoàn chỉnh** | G3.05 (State), G8.03 |
-| M4.5 | Trang chủ có hiệu ứng (lấy cảm hứng từ motionsites) | LCP ≤ 2,5 s ở trang chủ, danh sách, chi tiết, đo bằng job `perf` (NFR-07); chunk JS đầu tăng không quá 3 kB gzip; NFR-11 đạt | |
+| M4.5 | Trang chủ kiểu cửa hàng thể thao: banner, băng chuyền sản phẩm, ô danh mục; không dùng thư viện hiệu ứng | LCP ≤ 2,5 s ở trang chủ, danh sách, chi tiết, đo bằng job `perf` (NFR-07); chunk JS đầu ≤ 131 kB gzip; NFR-11 đạt | |
 | M5 | Docker, CI/CD, staging | Gộp vào `main` thì tự deploy lên staging; E2E chạy trên staging | G6.01 → G6.04 |
 | M6 | Thanh toán giả lập, email qua hàng đợi, metrics | Webhook gửi trùng hoặc trễ không làm sai trạng thái thanh toán | G4.11, G4.12, G7.02 → G7.04 |
 | M7 | Hiệu năng, yêu thích, đánh giá | NFR-01 đạt trên staging với seed lớn | G4.10, G5.04 |
@@ -180,32 +180,30 @@ Tổng 57 điểm (51 điểm P0). Thứ tự: INF-11 trước, để có test t
 
 ## 8. Backlog M4.5
 
-Trang chủ có hiệu ứng, lấy cảm hứng từ các trang trên motionsites: chữ lớn chuyển động, nội dung hiện dần khi cuộn, dải chữ chạy, parallax nhẹ. Thiết kế là của Stride, không chép một trang cụ thể nào. Hiệu ứng **chỉ ở trang chủ**; các trang khác không tải thêm byte nào. Luật: SRS NFR-07 (LCP, thêm trang chi tiết), NFR-11 (hiệu ứng và tiếp cận). Thư viện: Motion ([ADR-0001](adr/0001-technology-stack.md)).
+Trang chủ theo bố cục quen thuộc của các cửa hàng đồ thể thao lớn: banner lớn, các băng chuyền sản phẩm cuộn ngang, ô dẫn vào nhóm hàng. Thiết kế là của Stride, không chép trang nào. **Không có hiệu ứng trang trí**: chỉ dùng chuyển động nhỏ bằng CSS (rê chuột, cuộn băng chuyền), không dùng thư viện ([ADR-0010](adr/0010-khong-dung-thu-vien-hieu-ung.md)). Luật: SRS NFR-07 (LCP, CLS; thêm trang chi tiết), NFR-11 (chuyển động và tiếp cận).
 
 Đo hiện tại (cuối M4): chunk JS đầu 127,7 kB gzip, chứa cả trang chủ; LCP trang chủ 1,5–2,1 s, danh sách 2,2–2,3 s, chi tiết 2,5–2,7 s (CLS 0,10).
 
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
-| INF-13 | Job `perf`: Lighthouse và ngân sách bundle trên CI | 3 | `pnpm perf` dựng môi trường như `pnpm e2e`, chạy Lighthouse (mobile, 4G giả lập) 3 lần mỗi trang ở trang chủ, danh sách, chi tiết, lấy trung vị; lỗi khi LCP > 2,5 s hoặc CLS > 0,1; lưu báo cáo HTML làm artifact; `pnpm size` lỗi khi chunk đầu vượt ngân sách (gzip), chạy trong job `check`. Ghi số đo nền vào PR |
-| WEB-18 | Đưa Motion vào mà không làm nặng trang khác; ADR-0010 | 2 | Phần tĩnh của trang chủ (chữ, link) vẫn nằm trong chunk đầu và hiện ngay; Motion và các hiệu ứng tải riêng (`LazyMotion`, import động); mở thẳng trang danh sách không tải chunk Motion (kiểm bằng E2E đếm request); chunk đầu tăng ≤ 3 kB gzip; `prefers-reduced-motion` đọc ở một hook dùng chung |
-| WEB-21 | Trang chi tiết: LCP ≤ 2,5 s, CLS ≤ 0,1 | 3 | Tìm nguyên nhân trong báo cáo Lighthouse và ghi vào PR; ảnh chính có kích thước giữ chỗ và `fetchpriority="high"`; khung trang giữ chỗ khi đang tải dữ liệu; job `perf` đạt cho trang chi tiết |
-| WEB-19 | Hero có hiệu ứng | 5 | Tiêu đề hiện đầy đủ ngay khung hình đầu (không bắt đầu từ `opacity: 0`, vì Chrome chỉ tính LCP khi phần tử hiện ra); chữ phụ và nút hiện dần, nền đồ hoạ chuyển động chậm theo chuột hoặc cuộn; nút chính có hiệu ứng nam châm chỉ khi `pointer: fine`; LCP trang chủ không tăng quá 0,2 s so với số đo nền của INF-13; reduced motion → bản tĩnh |
-| WEB-20 | Hiệu ứng khi cuộn | 5 | Các phần hàng mới, giới tính, môn, sale hiện dần khi vào màn hình, mỗi phần một lần; ảnh giới tính có parallax nhẹ; dải chữ tên môn chạy ngang, có nút tạm dừng (WCAG 2.2.2), link trong dải vẫn bấm được bằng bàn phím; chỉ animate `transform` và `opacity` nên CLS = 0; trình đọc màn hình đọc nội dung một lần (bản chạy lặp có `aria-hidden`) |
-| INF-14 | E2E trang chủ: NFR-11 | 2 | `home-motion.spec.ts` chạy với `reducedMotion: 'reduce'`: không phần tử nào đang chuyển động, mọi phần đã hiện mà không cần cuộn; chặn request chunk hiệu ứng: trang chủ vẫn đủ nội dung và link; nút tạm dừng dải chữ dùng được bằng bàn phím; Accessibility trang chủ vẫn 100 |
+| INF-13 | Job `perf`: Lighthouse và ngân sách bundle trên CI | 3 | `pnpm perf` dựng môi trường như `pnpm e2e`, chạy Lighthouse (mobile, 4G giả lập) 3 lần mỗi trang ở trang chủ, danh sách, chi tiết, lấy trung vị; lỗi khi LCP > 2,5 s hoặc CLS > 0,1; lưu báo cáo HTML làm artifact; `pnpm size` lỗi khi chunk đầu vượt 131 kB gzip, chạy trong job `check`. Ghi số đo nền vào PR |
+| WEB-18 | Trang chi tiết: LCP ≤ 2,5 s, CLS ≤ 0,1 | 3 | Tìm nguyên nhân trong báo cáo Lighthouse và ghi vào PR; ảnh chính có kích thước giữ chỗ và `fetchpriority="high"`; khung trang giữ chỗ khi đang tải dữ liệu; job `perf` đạt cho trang chi tiết |
+| WEB-19 | Banner trang chủ và thanh thông báo | 3 | Thanh mỏng trên cùng nêu điều cửa hàng cam kết (COD, huỷ khi đơn còn chờ xác nhận); banner lớn có tiêu đề, mô tả, hai nút (hàng mới, mua theo giới tính), có chỗ cho ảnh sau này nhưng hiện dùng nền màu; banner phụ cho hàng sale; dùng tốt ở 360 px; LCP trang chủ không tăng quá 0,2 s so với số đo nền |
+| WEB-20 | Băng chuyền sản phẩm | 5 | Component `ProductRail` cuộn ngang (`scroll-snap`), có nút trước, sau (ẩn hoặc tắt khi tới đầu, cuối), vuốt được trên điện thoại, cuộn được bằng bàn phím; ba băng chuyền: hàng mới, nổi bật, đang sale, mỗi cái 12 sản phẩm và link "Xem tất cả" tới trang danh sách đúng bộ lọc; khung giữ chỗ khi đang tải nên CLS = 0; API lỗi thì ẩn băng chuyền đó, phần còn lại vẫn hiện |
+| WEB-21 | Ô danh mục trên trang chủ | 3 | Ba ô lớn theo giới tính, các ô theo loại hàng cấp 1 (từ cây danh mục) và theo môn; mỗi ô là một link cả ô, có tên đọc được bởi trình đọc màn hình; ảnh nhỏ khi rê chuột chỉ ở `motion-safe` |
+| INF-14 | E2E trang chủ: NFR-11 và link | 2 | `home.spec.ts`: với `reducedMotion: 'reduce'` không phần tử nào có `transition` hay cuộn mượt; trang chủ không có nội dung tự chạy (chờ 6 s, vị trí cuộn băng chuyền không đổi); mọi link trên trang chủ mở trang danh sách có ít nhất một sản phẩm; Accessibility trang chủ vẫn 100 |
 
-Tổng 20 điểm, đều P0. Thứ tự: INF-13 trước để có số đo nền trước khi thêm hiệu ứng; rồi WEB-18, WEB-21 (độc lập, sửa sớm cho job `perf` xanh), WEB-19, WEB-20, INF-14. M4 làm được 51 điểm, nên mốc này nhỏ; rủi ro là trượt phạm vi khi chỉnh hiệu ứng. Nếu vượt 150% ước lượng thì cắt parallax và nút nam châm.
+Tổng 19 điểm, đều P0. Thứ tự: INF-13 trước để có số đo nền; rồi WEB-18 (cho job `perf` xanh sớm), WEB-19, WEB-20, WEB-21, INF-14. M4 làm được 51 điểm, nên mốc này nhỏ.
 
-**Không làm ở M4.5:**
+**Không làm ở M4.5:** banner tự xoay vòng (khách không kịp đọc, phải có nút dừng theo WCAG 2.2.2), parallax, chữ chạy, cuộn mượt kiểu Lenis, chuyển cảnh giữa các trang, video nền.
 
-- Cuộn mượt kiểu Lenis: chiếm thanh cuộn của trình duyệt, khó dùng với bàn phím và trình đọc màn hình.
-- Chuyển cảnh giữa các trang: chạm tới mọi trang, trái với "không làm chậm các trang khác".
-- WebGL, 3D, video nền: nặng và dễ làm LCP vượt 2,5 s trên 4G.
+**Đã chốt khi duyệt backlog:**
 
-**Cần chốt trong M4.5:**
-
-- Ảnh trang chủ. Đề xuất: hero dùng chữ và đồ hoạ SVG/CSS, các phần khác dùng ảnh sản phẩm từ API; ảnh banner thật (tự host, có giấy phép) để sau. Lý do: không có ảnh lớn ở hero thì LCP là khối chữ, dễ giữ dưới 2,5 s, và không lo bản quyền.
-- Job `perf` có vào ruleset không. Đề xuất: chạy trên mọi PR nhưng chưa bắt buộc; chỉ bắt buộc khi 10 lần chạy liên tiếp có trung vị LCP lệch nhau dưới 0,3 s. Lý do: Lighthouse trên máy CI dao động, một check đỏ ngẫu nhiên sẽ chặn PR không liên quan.
-- Ngân sách chunk đầu. Đề xuất: 131 kB gzip (127,7 kB hiện tại + 3 kB cho M4.5); tăng ngân sách thì sửa con số trong cùng PR và ghi lý do.
+- Không dùng thư viện hiệu ứng; bỏ dòng Motion trong ADR-0001 ([ADR-0010](adr/0010-khong-dung-thu-vien-hieu-ung.md)).
+- Ảnh trang chủ: banner dùng chữ và nền màu, các ô và băng chuyền dùng ảnh sản phẩm từ API; ảnh banner thật (tự host, có giấy phép) để sau. Lý do: không có ảnh lớn ở banner thì LCP là khối chữ, dễ giữ dưới 2,5 s, và không lo bản quyền.
+- Job `perf` chạy trên mọi PR nhưng chưa bắt buộc; chỉ bắt buộc khi 10 lần chạy liên tiếp có trung vị LCP lệch nhau dưới 0,3 s. Lý do: Lighthouse trên máy CI dao động, một check đỏ ngẫu nhiên sẽ chặn PR không liên quan.
+- Ngân sách chunk đầu: 131 kB gzip (127,7 kB hiện tại + 3 kB). Tăng ngân sách thì sửa con số trong cùng PR và ghi lý do.
+- Thanh thông báo chưa ghi mức miễn phí giao hàng: con số nằm trong cấu hình API (BR-07), web không chép lại. Cần thì thêm endpoint cấu hình công khai ở mốc sau.
 - Q5 (giỏ tạm khi chưa đăng nhập): vẫn để ở M5.
 
 ## 9. Rủi ro tiến độ
