@@ -53,7 +53,7 @@ flowchart LR
 | Worker | Cùng code và `config.ts` với API, BullMQ | Chuyển sự kiện từ outbox sang hàng đợi, gửi email, job theo lịch ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) | Nhận request HTTP |
 | Redis | Redis 8, `noeviction`, AOF | Giữ job của BullMQ | Lưu dữ liệu nghiệp vụ. API không kết nối Redis |
 
-**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M6):** Nginx đứng sau Cloudflare, trả file tĩnh của web và chuyển `/api/` sang API, nên vẫn chỉ có một origin ([08. Vận hành](08-operations.md), ADR-0014).
+**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M6):** Nginx đứng sau Cloudflare, trả file tĩnh của web và chuyển `/api/` sang API, nên vẫn chỉ có một origin ([08. Vận hành](08-operations.md), [ADR-0014](adr/0014-deploy-vps-docker-compose.md)).
 
 ## 3. Mức 3: thành phần bên trong API (MVC + Service + Repository)
 
@@ -115,6 +115,7 @@ Mọi quy tắc nằm trong `.dependency-cruiser.cjs`, được kiểm tra bằn
 
 ```
 apps/api/
+├── Dockerfile                   Image cho API, worker và `prisma migrate deploy` (ADR-0014); build từ gốc repo, `.dockerignore` ở gốc
 ├── prisma/
 │   ├── schema.prisma            Model dữ liệu (nguồn sinh migration)
 │   ├── migrations/
