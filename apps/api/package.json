@@ -14,6 +14,7 @@
     "test:unit": "vitest run --project unit",
     "test:int": "vitest run --project integration",
     "test:watch": "vitest",
+    "test:mutation": "stryker run",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev && prisma generate",
@@ -38,6 +39,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@testcontainers/postgresql": "catalog:",
     "@testcontainers/redis": "^12.2.3",
     "@types/express": "^5.0.6",
