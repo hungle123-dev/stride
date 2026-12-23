@@ -14,7 +14,7 @@ Chứng minh bằng test tự động rằng các **rào chắn** trong PRD luô
 |---|---|---|---|---|---|
 | **Unit** | `models/` (Money, pricing, máy trạng thái, mã đơn), service có logic rẽ nhánh | Vitest | Không | Mỗi lần lưu file, mỗi PR | ~70% |
 | **Integration** | Route → controller → service → PostgreSQL thật: transaction, ràng buộc, đồng thời, phân quyền | Vitest + Supertest + Testcontainers (PostgreSQL 17) | Container riêng cho mỗi lần chạy | Mỗi PR (CI) | ~25% |
-| **E2E** | 3 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL mới (Testcontainers), API và web bản build; từ M8 chạy thêm trên VPS | Mỗi PR từ M4 (job `e2e`); hằng đêm trên VPS từ M8 | ~5% |
+| **E2E** | 4 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL, Redis, Mailpit mới (Testcontainers), API, worker và web bản build; từ M8 chạy thêm trên VPS | Mỗi PR từ M4 (job `e2e`); hằng đêm trên VPS từ M8 | ~5% |
 | **Hiệu năng trang** | NFR-07: LCP, CLS ở trang chủ, danh sách, chi tiết | Lighthouse (`pnpm perf`) | Như E2E | Mỗi PR từ M4.5 (job `perf`, chưa bắt buộc) | |
 | **Load** | NFR-01, đợt drop (M7) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
 
@@ -84,11 +84,13 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 1. **Mua hàng:** trang chủ → lọc giày chạy nam size 42 → chọn phối màu → thêm vào giỏ → đăng nhập → đặt hàng → thấy mã đơn → đơn có trong "Đơn của tôi".
 2. **Xử lý đơn:** nhân viên đăng nhập → thấy đơn mới → xác nhận → đang giao → đã giao.
 3. **Huỷ đơn:** khách huỷ đơn `PENDING` → trang chi tiết sản phẩm hiện lại size đó còn hàng.
+4. **Thanh toán online (M5):** khách chọn VNPay ở trang thanh toán → đặt hàng → sang trang VNPay → VNPay gửi IPN → khách quay về chi tiết đơn, thấy "Đã thanh toán" → Mailpit có email đặt hàng và email thanh toán.
 
-File: `purchase.spec.ts` (E2E-1), `process-order.spec.ts` (E2E-2), `cancel-order.spec.ts` (E2E-3) trong `e2e/tests/`. Hành trình 1 bấm cả phần đặt hàng; hành trình 2 và 3 dựng dữ liệu qua API (`e2e/support/api.ts`) rồi chỉ bấm phần mình kiểm tra:
+File: `purchase.spec.ts` (E2E-1), `process-order.spec.ts` (E2E-2), `cancel-order.spec.ts` (E2E-3), `online-payment.spec.ts` (E2E-4) trong `e2e/tests/`. Hành trình 1 bấm cả phần đặt hàng; hành trình 2 và 3 dựng dữ liệu qua API (`e2e/support/api.ts`) rồi chỉ bấm phần mình kiểm tra:
 
 - Hành trình 2: khách đặt một đơn.
 - Hành trình 3: nhân viên đặt tồn một size về 1, rồi khách đặt đúng đôi đó. Size vì thế hết hàng, và chỉ lần huỷ đơn (trả kho, BR-09) mới làm nó có hàng lại.
+- Hành trình 4: khách có sẵn giỏ và địa chỉ. Test đóng vai trang VNPay bằng `page.route`: kiểm chữ ký và số tiền của URL thanh toán, gửi IPN ký bằng khoá E2E (`e2e/support/vnpay.ts`, viết độc lập với code ký của API), rồi chuyển khách về `vnp_ReturnUrl`. Không gửi IPN thì trang không được hiện "Đã thanh toán": trạng thái lấy từ API, không lấy từ tham số trên URL (BR-15).
 
 Mỗi hành trình tự dựng dữ liệu, nên chạy riêng được (`-g "E2E-3"`) và chạy lại được trên cùng database.
 

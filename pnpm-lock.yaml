@@ -203,6 +203,9 @@ importers:
       '@testcontainers/postgresql':
         specifier: 'catalog:'
         version: 12.2.3(bare-buffer@3.7.4)
+      '@testcontainers/redis':
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -212,6 +215,9 @@ importers:
       lighthouse:
         specifier: 13.9.1
         version: 13.9.1
+      testcontainers:
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       tsx:
         specifier: 'catalog:'
         version: 4.23.16

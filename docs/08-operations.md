@@ -12,7 +12,7 @@ Bản 1 chỉ chạy trên máy dev. Các mục có ghi mốc là kế hoạch, 
 |---|---|---|---|---|
 | `local` | Máy dev | PostgreSQL trong Docker Compose | Phát triển | M0 |
 | `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test (`pnpm --filter api test:int`) | M0 |
-| `e2e` | Máy dev và CI | Testcontainers, migrate và seed mỗi lần chạy | E2E (`pnpm e2e`): API :3100, web bản build :4173 | M4 |
+| `e2e` | Máy dev và CI | Testcontainers, migrate và seed mỗi lần chạy; Redis và Mailpit cũng chạy bằng Testcontainers | E2E (`pnpm e2e`): API :3100, worker, web bản build :4173 | M4 |
 | `staging` | VPS có sẵn, sau Cloudflare (chốt cách đưa traffic vào và cách deploy bằng ADR ở M8) | PostgreSQL trong Docker trên VPS | Demo, E2E, diễn tập sự cố | M8 |
 | `production` | Không có ở bản 1 | | | |
 
@@ -103,13 +103,13 @@ Prometheus hỏi hai cổng trên qua `host.docker.internal` mỗi 15 giây và 
 
 ```sh
 pnpm --filter e2e exec playwright install chromium   # lần đầu
-pnpm e2e                                             # build, dựng database, API, web rồi chạy Playwright
+pnpm e2e                                             # build, dựng database, Redis, Mailpit, API, worker, web rồi chạy Playwright
 pnpm e2e --headed -g "E2E-1"                         # tham số sau cùng chuyển cho Playwright
 pnpm perf                                            # như pnpm e2e nhưng chạy Lighthouse; báo cáo ở e2e/perf-report
 pnpm --filter web build && pnpm size                 # JS tải ngay của web so với ngân sách gzip
 ```
 
-Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy một PostgreSQL riêng và truyền đủ biến môi trường, nên database dev không bị đụng tới. Cổng 3100 và 4173 khác cổng dev, chạy được khi `pnpm dev` đang mở. Hành trình lỗi thì xem trace: `pnpm --filter e2e exec playwright show-trace <đường dẫn trace.zip>`; trên CI, trace nằm trong artifact `playwright-report`.
+Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy PostgreSQL, Redis và Mailpit riêng (Testcontainers) và truyền đủ biến môi trường, nên hạ tầng dev không bị đụng tới. Cổng 3100 (API), 3101, 3102 (metrics của API, worker) và 4173 (web) khác cổng dev, chạy được khi `pnpm dev` đang mở. Khoá VNPay của E2E là khoá riêng trong `e2e/support/config.ts`; trang thanh toán trỏ tới tên miền `.invalid`, nên E2E không bao giờ gọi sandbox thật. Hành trình lỗi thì xem trace: `pnpm --filter e2e exec playwright show-trace <đường dẫn trace.zip>`; trên CI, trace nằm trong artifact `playwright-report`.
 
 ### Đo tải (NFR-01)
 

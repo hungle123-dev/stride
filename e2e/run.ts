@@ -10,6 +10,7 @@ try {
   const result = spawnSync('pnpm', ['exec', 'playwright', 'test', ...process.argv.slice(2)], {
     stdio: 'inherit',
     shell: process.platform === 'win32',
+    env: { ...process.env, E2E_MAILPIT_URL: stack.mailpitUrl },
   })
   status = result.status ?? 1
 } finally {

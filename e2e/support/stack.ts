@@ -1,59 +1,115 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { join } from 'node:path'
 import { PostgreSqlContainer } from '@testcontainers/postgresql'
-import { ADMIN, API_PORT, CUSTOMER, WEB_PORT, WEB_URL } from './config.ts'
+import { RedisContainer } from '@testcontainers/redis'
+import { GenericContainer, type StartedTestContainer } from 'testcontainers'
+import { ADMIN, API_PORT, CUSTOMER, VNPAY, WEB_PORT, WEB_URL } from './config.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const API_DIR = join(ROOT, 'apps', 'api')
 const WEB_DIR = join(ROOT, 'apps', 'web')
 const READY_TIMEOUT_MS = 30_000
+// Cổng metrics riêng cho E2E, để không đụng API, worker của `pnpm dev` (9464, 9465)
+const API_METRICS_PORT = API_PORT + 1
+const WORKER_METRICS_PORT = API_PORT + 2
 
 export interface Stack {
+  /** Giao diện web và API của Mailpit, nơi worker gửi email tới. */
+  mailpitUrl: string
   stop: () => Promise<void>
 }
 
+interface Containers {
+  databaseUrl: string
+  redisUrl: string
+  smtpUrl: string
+  mailpitUrl: string
+  all: StartedTestContainer[]
+}
+
 /**
- * PostgreSQL mới cho mỗi lượt chạy (Testcontainers), migrate và seed, rồi chạy API và web bản build.
- * Không dùng database dev: E2E đặt hàng, trừ kho, nên phải bắt đầu từ cùng một dữ liệu.
+ * PostgreSQL, Redis và Mailpit mới cho mỗi lượt chạy (Testcontainers), migrate và seed, rồi chạy
+ * API, worker và web bản build. Không dùng hạ tầng dev: E2E đặt hàng, trừ kho, gửi email, nên phải
+ * bắt đầu từ cùng một dữ liệu.
  */
 export async function startStack(): Promise<Stack> {
-  const database = await new PostgreSqlContainer('postgres:17-alpine').start()
-  const env = apiEnv(database.getConnectionUri())
+  const containers = await startContainers()
   const servers: ChildProcess[] = []
   const stop = async () => {
     await Promise.all(servers.map(stopProcess))
-    await database.stop()
+    await Promise.all(containers.all.map((container) => container.stop()))
   }
   try {
+    const env = apiEnv(containers)
     runPnpm(['exec', 'prisma', 'migrate', 'deploy'], API_DIR, env)
     runPnpm(['exec', 'tsx', 'prisma/seed.ts'], API_DIR, env)
-    const api = startNode([join('dist', 'server.js')], API_DIR, env)
-    servers.push(api)
-    await waitUntilReady(`http://localhost:${API_PORT}/healthz`, api)
+    await startServer(
+      servers,
+      [join('dist', 'server.js')],
+      API_DIR,
+      env,
+      `http://localhost:${API_PORT}/healthz`,
+    )
+    const metricsUrl = `http://localhost:${WORKER_METRICS_PORT}/metrics`
+    await startServer(servers, [join('dist', 'worker.js')], API_DIR, env, metricsUrl)
     const vite = join(WEB_DIR, 'node_modules', 'vite', 'bin', 'vite.js')
     const webEnv = { ...process.env, API_PROXY_TARGET: `http://localhost:${API_PORT}` }
-    const web = startNode(
-      [vite, 'preview', '--port', String(WEB_PORT), '--strictPort'],
-      WEB_DIR,
-      webEnv,
-    )
-    servers.push(web)
-    await waitUntilReady(WEB_URL, web)
+    const preview = [vite, 'preview', '--port', String(WEB_PORT), '--strictPort']
+    await startServer(servers, preview, WEB_DIR, webEnv, WEB_URL)
   } catch (error) {
     await stop()
     throw error
   }
-  return { stop }
+  return { mailpitUrl: containers.mailpitUrl, stop }
+}
+
+async function startContainers(): Promise<Containers> {
+  const [database, redis, mailpit] = await Promise.all([
+    new PostgreSqlContainer('postgres:17-alpine').start(),
+    new RedisContainer('redis:8-alpine').start(),
+    new GenericContainer('axllent/mailpit:v1').withExposedPorts(1025, 8025).start(),
+  ])
+  const host = mailpit.getHost()
+  return {
+    databaseUrl: database.getConnectionUri(),
+    redisUrl: redis.getConnectionUrl(),
+    smtpUrl: `smtp://${host}:${mailpit.getMappedPort(1025)}`,
+    mailpitUrl: `http://${host}:${mailpit.getMappedPort(8025)}`,
+    all: [database, redis, mailpit],
+  }
+}
+
+/** Chạy một server rồi chờ `readyUrl` trả 200; server được thêm vào `servers` để dừng sau. */
+async function startServer(
+  servers: ChildProcess[],
+  args: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  readyUrl: string,
+): Promise<void> {
+  const server = startNode(args, cwd, env)
+  servers.push(server)
+  await waitUntilReady(readyUrl, server)
 }
 
 // Truyền đủ mọi biến: biến môi trường được ưu tiên hơn .env, nên .env của máy dev không lọt vào
-function apiEnv(databaseUrl: string): NodeJS.ProcessEnv {
+function apiEnv(containers: Containers): NodeJS.ProcessEnv {
   return {
     ...process.env,
     NODE_ENV: 'test',
     LOG_LEVEL: 'warn',
     PORT: String(API_PORT),
-    DATABASE_URL: databaseUrl,
+    METRICS_PORT: String(API_METRICS_PORT),
+    WORKER_METRICS_PORT: String(WORKER_METRICS_PORT),
+    DATABASE_URL: containers.databaseUrl,
+    REDIS_URL: containers.redisUrl,
+    SMTP_URL: containers.smtpUrl,
+    VNPAY_TMN_CODE: VNPAY.tmnCode,
+    VNPAY_HASH_SECRET: VNPAY.hashSecret,
+    VNPAY_PAYMENT_URL: VNPAY.paymentUrl,
+    // Đối soát chỉ hỏi giao dịch chờ quá 5 phút, lâu hơn một lượt E2E; vẫn trỏ về cổng đóng
+    // để có lỡ hỏi cũng không ra ngoài
+    VNPAY_API_URL: 'http://127.0.0.1:9/merchant_webapi/api/transaction',
     JWT_SECRET: 'e2e-only-secret-e2e-only-secret-e2e-only-secret',
     WEB_ORIGIN: WEB_URL,
     TRUST_PROXY: '0',
