@@ -4,7 +4,7 @@
 |---|---|
 | Đã duyệt | 2026-12-23 |
 
-**Mốc hiện tại:** M4.5
+**Mốc hiện tại:** M5
 
 Đổi dòng trên khi bắt đầu mốc mới. `pnpm trace` dựa vào nó để biết yêu cầu nào đã tới hạn phải có test.
 
@@ -196,6 +196,22 @@ Số đo nền của job `perf` (INF-13, trung vị 3 lần trên máy dev): LCP
 | INF-14 | E2E trang chủ: NFR-11 và link | 2 | `home.spec.ts`: với `reducedMotion: 'reduce'` không phần tử nào có `transition` hay cuộn mượt; trang chủ không có nội dung tự chạy (chờ 6 s, vị trí cuộn băng chuyền không đổi); mọi link trên trang chủ mở trang danh sách có ít nhất một sản phẩm; Accessibility trang chủ vẫn 100 |
 
 Tổng 19 điểm, đều P0. Thứ tự: INF-13 trước để có số đo nền; rồi WEB-18 (cho job `perf` xanh sớm), WEB-19, WEB-20, WEB-21, INF-14. M4 làm được 51 điểm, nên mốc này nhỏ.
+
+**Tốc độ thực tế M4.5:** 19/19 điểm.
+- 6 story, 7 PR: 6 story, 1 backlog. Không PR nào vượt 400 dòng (lớn nhất 232 dòng, không tính lockfile).
+- Số đo cuối của job `perf` trên CI (trung vị 3 lần, mobile, 4G giả lập):
+
+  | Trang | LCP | CLS | Accessibility |
+  |---|---|---|---|
+  | Trang chủ | 0,82 s | 0,001 | 100 |
+  | Danh sách | 2,21 s | 0,001 | 100 |
+  | Chi tiết | 2,47 s | 0,001 | 100 |
+
+  JS tải ngay: 127,9 kB gzip, ngân sách 131 kB.
+- Trang chi tiết còn sát ngưỡng 2,5 s. Phần còn lại chủ yếu là JS tải ngay và việc chỉ gọi được API sau khi JS chạy; xem lại ở M7 (hiệu năng).
+- Job `perf` tìm ra hai lỗi CLS mà lần đo tay ở WEB-17 không thấy: footer trong màn hình lúc đang tải, và phần hàng mới hiện ra muộn. E2E trang chủ tìm ra menu điện thoại chưa theo quy ước `motion-safe` của ADR-0010.
+- Đã thử rồi bỏ: tải lười các trang giỏ, thanh toán, tài khoản. Chỉ bớt 6 kB gzip, nhưng mở thẳng các trang đó thì thấy trang trắng tới khi tải xong chunk, và 22 test phải sửa.
+- Job `perf` chưa vào ruleset: tới cuối M4.5 mới xanh 3 lần liên tiếp, cần 10.
 
 **Không làm ở M4.5:** banner tự xoay vòng (khách không kịp đọc, phải có nút dừng theo WCAG 2.2.2), parallax, chữ chạy, cuộn mượt kiểu Lenis, chuyển cảnh giữa các trang, video nền.
 
