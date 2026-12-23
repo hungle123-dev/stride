@@ -4,7 +4,7 @@
 |---|---|
 | Đã duyệt | 2026-12-23 |
 
-**Mốc hiện tại:** M5
+**Mốc hiện tại:** M6
 
 Đổi dòng trên khi bắt đầu mốc mới. `pnpm trace` dựa vào nó để biết yêu cầu nào đã tới hạn phải có test.
 
@@ -23,7 +23,7 @@ Thứ tự M5 → M8 đổi ngày 2026-12-23: chủ dự án muốn làm xong t�
 | **M4** | Quản trị và trạng thái đơn | Hai luồng E2E đầu chạy được; TC-ST-* đạt. **→ Bản 1 hoàn chỉnh** | G3.05 (State), G8.03 |
 | M4.5 | Trang chủ kiểu cửa hàng thể thao: banner, băng chuyền sản phẩm, ô danh mục; không dùng thư viện hiệu ứng | LCP ≤ 2,5 s ở trang chủ, danh sách, chi tiết, đo bằng job `perf` (NFR-07); chunk JS đầu ≤ 131 kB gzip; NFR-11 đạt | |
 | M5 | Thanh toán online qua VNPay (sandbox), email qua hàng đợi, metrics | IPN gửi trùng hoặc trễ không làm sai trạng thái thanh toán (NFR-12); hành trình E2E thanh toán online đạt | G4.11, G4.12, G7.02 → G7.04 |
-| M6 | Hiệu năng, yêu thích, đánh giá | NFR-01 đạt với seed lớn (Docker Compose trên máy) | G4.10, G5.04 |
+| M6 | Hiệu năng (đo tới giới hạn rồi thêm thành phần), yêu thích, đánh giá | NFR-01 đạt với seed lớn (Docker Compose trên máy); mỗi thành phần thêm vào có số đo trước và sau; yêu thích, đánh giá chạy được | G4.10, G5.04 |
 | M7 | Đợt ra mắt giới hạn (drop) | 1.000 người tranh 100 đôi: đúng 100 đơn, không lỗi 5xx | G9.04, G9.05 |
 | M8 | Docker, CI/CD, deploy một lần lên VPS | Gộp vào `main` thì tự deploy lên VPS; E2E chạy trên bản đã deploy | G6.01 → G6.04 |
 | M9 | Diễn tập sự cố, postmortem, portfolio | README có demo, sơ đồ, số liệu load test | G7.05, G10.01 |
@@ -266,6 +266,14 @@ Thanh toán online qua VNPay sandbox, email qua hàng đợi, metrics. Chưa dep
 
 Tổng 54 điểm (46 điểm P0), chưa tính 30 điểm REF. Thứ tự: INF-15 → NTF-01 → REF-01 → REF-09 → NTF-02 (email cho luồng COD có sẵn), rồi PAY-01 → PAY-05, WEB-22, WEB-23, INF-16 → INF-19; các story P1 để cuối. M4 làm được 51 điểm, nên mốc này ở mức trên. Nếu vượt 150% ước lượng thì dời INF-20 sang M6; CART-03 và WEB-12 giữ lại vì Q5 đã chốt làm.
 
+**Tốc độ thực tế M5:** 54/54 điểm (46/46 P0), cộng 30/30 điểm REF.
+- 17 story và 9 story REF, 33 PR: 25 PR story (NTF-01, NTF-02, PAY-01, PAY-03, PAY-04, WEB-22, INF-16 tách thành 2–3 PR để mỗi PR dưới 400 dòng), 5 PR REF, 1 backlog, 2 ADR (ADR-0012 cổng giả lập, bị ADR-0013 VNPay thay trước khi viết code cổng).
+- NFR-12 đạt 20/20 vòng trong một lần chạy; bỏ `FOR UPDATE` thì test đỏ. INF-19 (E2E thanh toán online) đạt; bỏ bước gửi IPN thì đỏ, vì trang không tin tham số trên URL quay về (BR-15).
+- Mutation testing lần đầu: 76,84% trên `models/`; thấp nhất là `payment.ts` (54%). gitleaks quét 109 commit, chỉ thấy hai giá trị mẫu của test.
+- Lỗi tìm ra trong mốc: thanh toán lại song song bị deadlock (khoảng 1/3 số lần chạy) vì hai luồng khoá đơn và giao dịch theo thứ tự ngược nhau; sửa bằng luật "khoá đơn trước, giao dịch sau" cho mọi luồng.
+- Thêm ngoài kế hoạch: repo chuyển sang công khai vì GitHub Actions của repo riêng tư bị chặn; `prom-client` bị đánh dấu deprecated ngay sau khi dùng (gói thay là `@prometheus-io/client`).
+- Job `perf` chưa vào ruleset: LCP trang chi tiết dao động 2,50 → 2,52 s quanh ngưỡng 2,5 s, nên có lần đỏ.
+
 **Đã chốt khi lập backlog (2026-12-23):**
 
 - Deploy dời về M8: chủ dự án đã có VPS, domain và Cloudflare, và muốn làm xong tính năng rồi deploy một lần. Thứ tự mốc mới ở mục 1.
@@ -280,7 +288,61 @@ Tổng 54 điểm (46 điểm P0), chưa tính 30 điểm REF. Thứ tự: INF-1
 - Email chỉ gửi tới Mailpit (hộp thư giả) cho tới M8; gửi thật thì chọn nhà cung cấp SMTP lúc deploy.
 - Job `perf` vào ruleset: tiếp tục đếm. Xanh 4 lần liên tiếp tính tới cuối M4.5 (#144 → #149); đủ 10 lần và trung vị LCP lệch nhau dưới 0,3 s thì thêm vào ruleset.
 
-## 10. Rủi ro tiến độ
+## 10. Backlog M6
+
+Hiệu năng, yêu thích, đánh giá. Luật chi tiết: SRS BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-01, NFR-07, NFR-14, NFR-15.
+
+**Cách làm phần hiệu năng.** Mục tiêu là tìm giới hạn của hệ thống hiện tại rồi thêm thành phần để vượt qua giới hạn đó, không phải thêm thành phần vì nó phổ biến. Mỗi story PERF là một thí nghiệm có năm bước:
+
+1. Tăng tải bằng k6 tới khi hỏng: p95 vượt 300 ms, hoặc lỗi trên 1%.
+2. Chỉ ra chỗ nghẽn bằng số liệu: metrics của M5, `EXPLAIN ANALYZE`, `pg_stat_statements`, CPU của từng container.
+3. Thêm đúng thành phần cho chỗ nghẽn đó.
+4. Đo lại với cùng kịch bản.
+5. Ghi số trước và sau vào [11. Nhật ký hiệu năng](11-nhat-ky-hieu-nang.md); thành phần mới có ADR.
+
+Thứ tự trong bảng là dự đoán. Đo xong mà chỗ nghẽn khác thì làm theo số đo, và sửa bảng này trong PR của story đó. Đã đẩy tải cao hết mức máy chịu được mà một thành phần vẫn không cần, thì ghi lại mức tải đã thử và lý do không thêm; đó cũng là một kết quả.
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| PERF-01 | Môi trường đo và mốc gốc | 3 | Docker Compose profile `perf` chạy API bản build (`node dist/server.js`, không `tsx watch`) với seed lớn nâng lên đủ NFR-01 (2.000 phối màu, ≥ 25.000 SKU; hiện là 23.709); kịch bản k6 thứ hai tăng dần người dùng ảo tới khi hỏng, ghi điểm gãy (số người dùng, request/s); `pg_stat_statements` bật; mốc gốc NFR-01 ở 20 người dùng và điểm gãy ghi vào 11 |
+| FAV-01 | API yêu thích | 3 | `PUT`, `DELETE /me/favorites/{productId}` idempotent; `GET /me/favorites` mới thêm trước, phân trang, dòng như thẻ sản phẩm; sản phẩm thứ 101 → 422 `FAVORITES_FULL`; sản phẩm ngừng bán không hiện nhưng không bị xoá (BR-22, FR-FAV-01, 02) |
+| WEB-24 | Yêu thích trên web | 3 | Nút tim trên thẻ sản phẩm và trang chi tiết, có tên cho trình đọc màn hình và trạng thái `aria-pressed`; chưa đăng nhập thì sang đăng nhập rồi quay lại; trang "Yêu thích" trong tài khoản (FR-FAV-03) |
+| REV-01 | API đánh giá | 5 | `PUT /products/{slug}/reviews/me` viết hoặc sửa (BR-20), `DELETE` để xoá; chưa có đơn `DELIVERED` chứa sản phẩm → 403 `REVIEW_NOT_ALLOWED` (BR-19); `GET /products/{slug}/reviews` phân trang, mới nhất trước; điểm và số đánh giá giữ sẵn trên `products`, cập nhật trong cùng transaction với đánh giá; hai đánh giá cùng lúc không làm lệch điểm; tên rút gọn, không có email (FR-REV-01 → 04) |
+| REV-02 | Nhân viên ẩn đánh giá | 2 | `GET /admin/reviews` lọc theo sản phẩm, trạng thái; `PATCH /admin/reviews/{id}` ẩn, hiện lại; ẩn, hiện thì điểm trung bình tính lại trong cùng transaction (BR-21, FR-REV-05) |
+| WEB-25 | Đánh giá trên web | 5 | Trang chi tiết: điểm trung bình, số đánh giá, số theo từng mức sao, danh sách phân trang; form chấm sao dùng được bằng bàn phím (radio), chỉ hiện với khách đủ điều kiện; thẻ sản phẩm hiện điểm; trang quản trị "Đánh giá" có lọc, ẩn, hiện (FR-REV-02 → 05) |
+| PERF-02 | Index theo truy vấn chậm nhất | 3 | Đo lại mốc gốc sau khi có đánh giá trên thẻ sản phẩm; `EXPLAIN ANALYZE` trước và sau cho các truy vấn đứng đầu `pg_stat_statements`; thêm index cho bộ lọc, trigram cho tìm kiếm nếu tìm kiếm là chỗ nghẽn (Q4 của PRD); migration có `CONCURRENTLY` nếu được; số trước và sau ghi vào 11 |
+| PERF-03 | Cache cho dữ liệu đọc công khai | 5 | Chỉ làm khi PERF-02 xong mà database vẫn là chỗ nghẽn khi tăng tải. Cache cây danh mục, bộ lọc, trang danh sách; ADR-0014 chọn nơi cache (Redis trong API hay micro-cache ở proxy) và sửa luật "API không chạm Redis" của ADR-0011 nếu chọn Redis; NFR-14 đạt; tỉ lệ trúng cache có trong metrics |
+| PERF-04 | Nhiều bản API sau bộ chia tải | 5 | Chỉ làm khi một bản API chạm giới hạn một nhân CPU trước database. Proxy chia tải trong profile `perf` (ADR-0015 chọn công cụ); thông lượng đo với 1, 2, 4 bản; chặn `/metrics` từ ngoài; `TRUST_PROXY` đúng nên `req.ip` là IP khách |
+| PERF-05 | Rate limit dùng chung | 3 | Test đỏ trước: hai bản API cho qua `2 × max` request của một IP; sau đó bộ đếm chung (Redis hoặc PostgreSQL, chọn trong ADR) và NFR-15 đạt; bộ đếm hỏng thì chọn rõ là cho qua hay chặn, và ghi lý do |
+| PERF-06 | Pool kết nối khi nhiều bản API | 3 | Chỉ làm khi số bản × `DATABASE_POOL_SIZE` gần `max_connections`: dựng lại lỗi `too many clients`, theo runbook "Database đầy kết nối" của 08; thêm pooler (PgBouncer hoặc tương đương, chọn trong ADR) và kiểm chứng transaction, `FOR UPDATE`, NFR-02 vẫn đúng qua pooler |
+| PERF-07 | LCP trang chi tiết có biên an toàn | 2 | Trung vị LCP trang chi tiết ≤ 2,3 s trên job `perf` (NFR-07), để job không đỏ vì dao động quanh 2,5 s; job `perf` xanh 10 lần liên tiếp thì thêm vào ruleset |
+| INF-21 | *(P1)* Xoay vòng `JWT_SECRET` | 2 | Hai khoá chạy song song, mỗi token ghi `kid`; token ký bằng khoá cũ vẫn dùng được tới khi hết hạn; runbook đổi khoá trong 08 ([06. Bảo mật](06-security.md) mục 6) |
+| INF-22 | *(P1)* Thay `prom-client` | 1 | Đánh giá `@prometheus-io/client`; dùng được thì thay, test NFR-13 vẫn xanh; chưa dùng được thì ghi lý do và mốc xem lại vào 08 |
+| INF-23 | *(P1)* Nâng điểm mutation | 2 | Unit test cho các file điểm thấp (`payment.ts`, `product-card.ts`, `order-detail.ts`, `page.ts`, `user.ts`); điểm chung ≥ 80% |
+
+Tổng 47 điểm (42 điểm P0). Thứ tự:
+
+1. PERF-01: đo mốc gốc khi chưa có tính năng mới.
+2. FAV-01, WEB-24, REV-01, REV-02, WEB-25: thẻ sản phẩm có thêm điểm đánh giá, nên truy vấn danh sách đổi trước khi tối ưu.
+3. PERF-02 → PERF-07, theo số đo.
+4. Các story P1.
+
+Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không cần, thì story đó kết thúc bằng một mục trong nhật ký hiệu năng thay vì thành phần mới, và không tính điểm. M5 làm được 54 điểm, nên mốc này vừa sức. Nếu vượt 150% ước lượng thì dời INF-21 → 23 sang M7.
+
+**Đã chốt khi lập backlog (2026-12-23):**
+
+- M6 làm theo kiểu thí nghiệm như trên. Chủ dự án muốn có số đo trước và sau cho từng thành phần, để kể lại được vì sao mỗi thành phần có mặt.
+- Chỉ khách đã nhận hàng mới được đánh giá (BR-19), để điểm đánh giá đáng tin. Không có duyệt trước khi hiện; nhân viên ẩn sau (BR-21). Không có ảnh trong đánh giá, vì upload ảnh để bản 2.
+- Yêu thích theo **sản phẩm**, không theo phối màu, và phải đăng nhập; không làm danh sách yêu thích tạm như giỏ tạm.
+- Điểm đánh giá giữ sẵn trên `products` (`rating_count`, `rating_sum`), không tính bằng `AVG` mỗi lần mở trang danh sách.
+- Mã lỗi mới: `FAVORITES_FULL` (422, FAV-01), `REVIEW_NOT_ALLOWED` (403, REV-01), thêm vào [05. API](05-api.md) mục 3 trong PR của story đó.
+
+**Cần chốt trong M6:**
+
+- Công cụ cho thành phần mới, hỏi chủ dự án trước khi viết ADR: nơi cache (PERF-03), proxy chia tải như Nginx, Caddy hay HAProxy (PERF-04), pooler kết nối (PERF-06).
+- Proxy của PERF-04 có dùng tiếp khi deploy ở M8 không (thay cho việc API phục vụ file tĩnh, [03. Kiến trúc](03-architecture.md) mục 2).
+
+## 11. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.
 - Nếu M1 vượt 150% ước lượng thì cắt CAT-07 (facets) và WEB-04 sang M4.

@@ -2,7 +2,7 @@
 
 | Trạng thái | Phiên bản | Người viết | Người duyệt | Cập nhật |
 |---|---|---|---|---|
-| Đã duyệt | 0.2 | Hung Le | Hung Le | 2026-12-23 |
+| Đã duyệt | 0.3 | Hung Le | Hung Le | 2026-12-23 |
 
 > Tài liệu này trả lời **làm gì, cho ai, để làm gì**. Nó không nói công nghệ: phần đó ở [03. Kiến trúc](03-architecture.md) và [ADR](adr/). Yêu cầu chính xác tới từng câu ở [02. SRS](02-srs.md).
 
@@ -39,7 +39,7 @@ Stride là thương hiệu đồ thể thao (giày, quần áo, phụ kiện) b�
 | Đợt ra mắt giới hạn (drop, mở bán theo giờ) | Cần hàng đợi và chống bot; bản 1 chỉ cần không bán quá số hàng còn | M7 |
 | Đổi trả, hoàn hàng | Quy trình nghiệp vụ riêng (nhận hàng, kiểm tra, hoàn kho) | Bản 2 |
 | Mã giảm giá, chương trình thành viên | Luật cộng dồn phức tạp, không phải vấn đề cốt lõi | Bản 2 |
-| Đánh giá sản phẩm, danh sách yêu thích | Không chặn luồng mua hàng | M6 |
+| Đánh giá sản phẩm, danh sách yêu thích | Không chặn luồng mua hàng | M6 (US-15, US-16) |
 | Giỏ hàng khi chưa đăng nhập | Phải gộp giỏ khi đăng nhập; làm sau khi luồng chính ổn định | M5 (P1), Q5 đã chốt |
 | Upload ảnh sản phẩm | Cần kho file, kiểm tra loại và kích thước file, tạo ảnh nhỏ; bản 1 nhập URL và alt | Bản 2 |
 | Tự thiết kế giày, gợi ý phối đồ | Quá phức tạp, ít giá trị học backend | Không làm |
@@ -80,6 +80,8 @@ Bản 1 phủ đủ các bước trên ở mức tối thiểu.
 | US-12 | Là khách chưa đăng nhập, tôi muốn thêm hàng vào giỏ, và giỏ được giữ lại khi tôi đăng nhập | P1 | FR-CART-06 |
 | US-13 | Là khách, tôi muốn thanh toán online khi đặt hàng, để không phải trả tiền mặt lúc nhận | P0 | FR-PAY-01 → 07 |
 | US-14 | Là khách, tôi muốn nhận email khi đặt hàng và mỗi khi đơn đổi trạng thái, để biết đơn đang ở đâu mà không phải mở web | P0 | FR-NTF-01 → 04 |
+| US-15 | Là khách, tôi muốn lưu sản phẩm vào danh sách yêu thích, để quay lại mua sau | P0 | FR-FAV-01 → 03 |
+| US-16 | Là khách đã nhận hàng, tôi muốn chấm sao và viết nhận xét cho sản phẩm; là khách đang xem, tôi muốn đọc nhận xét của người đã mua | P0 | FR-REV-01 → 05 |
 
 ## 7. Yêu cầu phi chức năng
 
@@ -144,3 +146,4 @@ Chi tiết ở [09. Lộ trình và backlog](09-roadmap.md).
 | 0.1 | 2026-12-22 | Duyệt bản 0.1 | Đạt điều kiện tài liệu của M0 |
 | 0.1 | 2026-12-22 | M0: tên file `kebab-case` ở mọi nơi; thêm công cụ giữ quy ước (INF-10) | Một quy tắc đặt tên tránh lỗi hoa thường giữa Windows và Linux |
 | 0.2 | 2026-12-23 | Chốt Q5 (làm giỏ tạm ở M5); upload ảnh sang bản 2; đổi thứ tự mốc, deploy dời về M8; thêm US-13 (thanh toán online), US-14 (email) | Chủ dự án muốn làm xong tính năng rồi deploy một lần |
+| 0.3 | 2026-12-23 | Backlog M6: thêm US-15 (yêu thích), US-16 (đánh giá) | M6 có hai tính năng cạnh phần hiệu năng |
