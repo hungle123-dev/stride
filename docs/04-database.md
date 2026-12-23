@@ -271,6 +271,22 @@ UPDATE skus SET stock = stock + $qty, version = version + 1, updated_at = now() 
 
 Prisma: dùng `updateMany` với điều kiện trong `where` rồi kiểm tra `count`, hoặc `$executeRaw` cho câu có `stock >= $qty`.
 
+**Relay outbox** (FR-NTF-01). Worker chạy mỗi giây, từng lô 100 sự kiện, mỗi lô một transaction:
+
+```sql
+SELECT id, type, order_id, payload FROM outbox_events
+WHERE  dispatched_at IS NULL
+ORDER  BY created_at, id
+LIMIT  100
+FOR UPDATE SKIP LOCKED;
+-- đẩy cả lô vào BullMQ với jobId = id, rồi:
+UPDATE outbox_events SET dispatched_at = now() WHERE id = ANY($ids);
+```
+
+- `SKIP LOCKED`: hai worker chạy cùng lúc thì mỗi bên lấy những dòng bên kia chưa khoá, không chờ nhau, không lấy trùng.
+- Đẩy lỗi (Redis hỏng) thì rollback, sự kiện nằm lại cho lần sau.
+- Chết sau khi đẩy mà trước khi commit thì lần sau đẩy lại cùng `jobId`. BullMQ bỏ qua jobId đã có, vì job đã xong được giữ 7 ngày.
+
 ## 6. Migration
 
 - Dùng `prisma migrate`. Mỗi thay đổi schema là một migration trong `prisma/migrations/`, **được commit**, và không sửa migration đã gộp vào `main`.

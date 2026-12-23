@@ -128,14 +128,14 @@ apps/api/
 │   ├── controllers/             product.controller.ts ...
 │   ├── services/                <tài nguyên>.service.ts; phía quản trị <tài nguyên>-admin.service.ts (product-admin, colorway-admin, order-admin…)
 │   ├── repositories/            product.repository.ts, sku.repository.ts (tồn kho), order.repository.ts ... (truy vấn Prisma, SQL)
-│   ├── models/                  hàm và kiểu miền thuần: money.ts, order-status.ts, pricing.ts, order-code.ts, page.ts…
-│   ├── jobs/                    *.job.ts: nhận dữ liệu job, gọi service (từ NTF-02)
-│   ├── queues/                  *.queue.ts: bọc BullMQ, tên hàng đợi, tuỳ chọn thử lại (từ NTF-01)
+│   ├── models/                  hàm và kiểu miền thuần: money.ts, order-status.ts, pricing.ts, order-code.ts, page.ts, outbox-event.ts…
+│   ├── jobs/                    *.job.ts: nhận dữ liệu job, gọi service; outbox.job.ts (relay, dọn outbox)
+│   ├── queues/                  *.queue.ts: bọc BullMQ, tên hàng đợi, tuỳ chọn thử lại; notification.queue.ts
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
 │   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts
 │   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
 │   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
-│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), validate.ts (Zod → 400)
+│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), repeat.ts (vòng lặp của worker), validate.ts (Zod → 400)
 └── tests/
     ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật

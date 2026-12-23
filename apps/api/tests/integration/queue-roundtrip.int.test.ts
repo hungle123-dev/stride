@@ -5,7 +5,7 @@ import { createRedisConnection } from '../../src/utils/redis.ts'
 
 // Kiểm tra hạ tầng của INF-15: kết nối từ utils/redis.ts đủ cho BullMQ đẩy và nhận job.
 // Yêu cầu nghiệp vụ (FR-NTF-*) có test riêng khi worker gửi email thật.
-const connection = createRedisConnection(config.REDIS_URL)
+const connection = createRedisConnection(config.REDIS_URL, 'consumer')
 const queue = new Queue('roundtrip', { connection })
 
 afterAll(async () => {
