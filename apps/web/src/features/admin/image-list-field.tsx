@@ -1,3 +1,4 @@
+import { Button } from '../../shared/ui/button.tsx'
 import type { useImageRows } from './use-image-rows.ts'
 
 export function ImageListField({
@@ -64,9 +65,9 @@ export function ImageListField({
           )
         })}
       </ol>
-      <button type="button" onClick={add} className="text-sm underline">
+      <Button variant="link" onClick={add}>
         Thêm ảnh
-      </button>
+      </Button>
     </fieldset>
   )
 }

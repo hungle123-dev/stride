@@ -1,14 +1,15 @@
 import { Link, Navigate } from 'react-router'
+import { readText } from '../../shared/form-data.ts'
 import { TextField } from '../../shared/ui/text-field.tsx'
 import { login, type LoginInput } from './auth-api.ts'
 import { AuthFormShell } from './auth-form-shell.tsx'
 import { registerPath } from './auth-links.ts'
-import { text, useAuthForm } from './use-auth-form.ts'
+import { useAuthForm } from './use-auth-form.ts'
 import { useSession } from './use-session.ts'
 
 function readLogin(data: FormData) {
   const input: LoginInput = {
-    email: text(data, 'email'),
+    email: readText(data, 'email'),
     password: String(data.get('password') ?? ''),
   }
   const errors: Record<string, string> = {}

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { Button } from '../../shared/ui/button.tsx'
+import type { Notice } from '../../shared/ui/notice-text.tsx'
 import { loginPath, useSession } from '../auth/index.ts'
 import { MAX_LINE_QUANTITY } from './cart-api.ts'
 import { cartErrorMessage } from './cart-errors.ts'
 import { useCart, useCartMutations } from './use-cart.ts'
-
-type Notice = { tone: 'error' | 'success'; text: string } | null
 
 /**
  * Nút "Thêm vào giỏ" (WEB-08). API đặt số lượng chứ không cộng dồn, nên cộng thêm 1 vào số
@@ -49,15 +49,9 @@ export function AddToCart({ skuId }: { skuId: string | null }) {
   const waiting = sessionPending || (user !== null && cart.isPending) || setQuantity.isPending
   return (
     <div>
-      <button
-        type="button"
-        onClick={add}
-        disabled={waiting}
-        aria-describedby="add-to-cart-notice"
-        className="w-full bg-neutral-900 py-4 font-medium text-white disabled:opacity-50"
-      >
+      <Button size="block" onClick={add} disabled={waiting} aria-describedby="add-to-cart-notice">
         {setQuantity.isPending ? 'Đang thêm…' : 'Thêm vào giỏ'}
-      </button>
+      </Button>
       <p
         id="add-to-cart-notice"
         aria-live="polite"

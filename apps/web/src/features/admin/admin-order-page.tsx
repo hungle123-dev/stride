@@ -3,6 +3,7 @@ import { ApiError } from '../../shared/api-client.ts'
 import { formatDateTime } from '../../shared/format-date.ts'
 import { NotFoundPage } from '../../shared/not-found-page.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { OrderSummary } from '../cart/index.ts'
 import { OrderItems, OrderStatusBadge, ShippingAddress, StatusHistory } from '../orders/index.ts'
 import type { AdminOrderDetail } from './admin-orders-api.ts'
@@ -14,7 +15,7 @@ export function AdminOrderPage() {
   const { code = '' } = useParams()
   const order = useAdminOrder(code)
 
-  if (order.isPending) return <p>Đang tải đơn hàng…</p>
+  if (order.isPending) return <LoadingMessage what="đơn hàng" />
   if (order.isError) {
     const missing = order.error instanceof ApiError && [400, 404].includes(order.error.status)
     return missing ? <NotFoundPage /> : <ErrorMessage what="đơn hàng" error={order.error} />

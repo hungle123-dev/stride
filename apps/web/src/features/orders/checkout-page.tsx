@@ -1,8 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
+import { readText } from '../../shared/form-data.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
+import { Button } from '../../shared/ui/button.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
+import { NoticeText } from '../../shared/ui/notice-text.tsx'
 import {
   AddressChoice,
   AddressForm,
@@ -29,7 +33,7 @@ export function CheckoutPage() {
   if (place.data) return <Navigate to={`/dat-hang-thanh-cong/${place.data.code}`} replace />
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
   if (addresses.isError) return <ErrorMessage what="sổ địa chỉ" error={addresses.error} />
-  if (cart.isPending || addresses.isPending) return <p>Đang tải…</p>
+  if (cart.isPending || addresses.isPending) return <LoadingMessage />
   if (cart.data.items.length === 0) return <Navigate to="/gio-hang" replace />
   return (
     <section className="mx-auto max-w-5xl space-y-6">
@@ -138,9 +142,9 @@ function ShippingAddress({
           onCancel={() => setAdding(false)}
         />
       ) : (
-        <button type="button" onClick={() => setAdding(true)} className="text-sm underline">
+        <Button variant="link" onClick={() => setAdding(true)}>
           Thêm địa chỉ mới
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -157,7 +161,7 @@ function PlaceOrderForm({
 }) {
   const handle = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSubmit(String(new FormData(event.currentTarget).get('note') ?? '').trim())
+    onSubmit(readText(new FormData(event.currentTarget), 'note'))
   }
   return (
     <form onSubmit={handle} className="space-y-4">
@@ -167,22 +171,14 @@ function PlaceOrderForm({
           name="note"
           maxLength={NOTE_MAX}
           rows={3}
-          className="mt-1 block w-full border border-neutral-300 p-2"
+          className="mt-1 block w-full rounded border border-neutral-300 p-2"
         />
       </label>
       <p className="text-sm text-neutral-600">Thanh toán khi nhận hàng (COD).</p>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-full bg-neutral-900 py-3 font-medium text-white disabled:opacity-50"
-      >
+      <NoticeText notice={error === null ? null : { tone: 'error', text: error }} />
+      <Button type="submit" size="block" disabled={busy}>
         {busy ? 'Đang đặt hàng…' : 'Đặt hàng'}
-      </button>
+      </Button>
     </form>
   )
 }

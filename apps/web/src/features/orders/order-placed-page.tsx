@@ -1,5 +1,7 @@
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { ButtonLink } from '../../shared/ui/button-link.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { OrderSummary } from '../cart/index.ts'
 import { productListPath } from '../catalog/index.ts'
 import { OrderItems, ShippingAddress } from './order-items.tsx'
@@ -10,7 +12,7 @@ export function OrderPlacedPage() {
   const { code = '' } = useParams()
   const order = useOrder(code)
 
-  if (order.isPending) return <p>Đang tải đơn hàng…</p>
+  if (order.isPending) return <LoadingMessage what="đơn hàng" />
   if (order.isError) return <ErrorMessage what="đơn hàng" error={order.error} />
   return (
     <section className="mx-auto max-w-2xl space-y-6">
@@ -27,12 +29,10 @@ export function OrderPlacedPage() {
         total={order.data.total}
       />
       <div className="flex gap-4">
-        <Link to="/tai-khoan/don-hang" className="bg-neutral-900 px-6 py-3 text-white">
-          Xem đơn của tôi
-        </Link>
-        <Link to={productListPath()} className="px-6 py-3 underline">
+        <ButtonLink to="/tai-khoan/don-hang">Xem đơn của tôi</ButtonLink>
+        <ButtonLink to={productListPath()} variant="link" className="self-center">
           Tiếp tục mua sắm
-        </Link>
+        </ButtonLink>
       </div>
     </section>
   )

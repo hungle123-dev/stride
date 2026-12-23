@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { formatVnd } from '../../shared/format-vnd.ts'
+import { Button } from '../../shared/ui/button.tsx'
 import { productDetailPath } from '../catalog/index.ts'
 import { MAX_LINE_QUANTITY, type CartLine } from './cart-api.ts'
 import { cartErrorMessage } from './cart-errors.ts'
@@ -82,7 +83,7 @@ export function CartLineItem({ line }: { line: CartLine }) {
                     { onError },
                   )
                 }}
-                className="border border-neutral-300 px-2 py-1"
+                className="rounded border border-neutral-300 px-2 py-1"
               >
                 {quantityOptions(line).map((n) => (
                   <option key={n} value={n}>
@@ -92,18 +93,17 @@ export function CartLineItem({ line }: { line: CartLine }) {
               </select>
             </label>
           )}
-          <button
-            type="button"
+          <Button
+            variant="link"
             disabled={busy}
             onClick={() => {
               setError(null)
               remove.mutate(line.skuId, { onError })
             }}
             aria-label={`Xoá ${label}`}
-            className="text-sm underline disabled:opacity-50"
           >
             Xoá
-          </button>
+          </Button>
         </div>
       </div>
       <p className="font-medium">

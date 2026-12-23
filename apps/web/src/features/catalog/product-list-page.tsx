@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
+import { readText } from '../../shared/form-data.ts'
 import { SORT_OPTIONS } from '../../shared/labels.ts'
+import { Button } from '../../shared/ui/button.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
 import { withParam } from '../../shared/url-params.ts'
 import { FilterSidebar } from './filter-sidebar.tsx'
@@ -13,7 +16,7 @@ function SearchForm({ initial, onSearch }: { initial: string; onSearch: (q: stri
   const [tooShort, setTooShort] = useState(false)
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const q = String(new FormData(event.currentTarget).get('q') ?? '').trim()
+    const q = readText(new FormData(event.currentTarget), 'q')
     // FR-CAT-06: từ khoá 2–100 ký tự; rỗng nghĩa là bỏ tìm kiếm
     setTooShort(q.length === 1)
     if (q.length !== 1) onSearch(q)
@@ -31,11 +34,9 @@ function SearchForm({ initial, onSearch }: { initial: string; onSearch: (q: stri
         defaultValue={initial}
         placeholder="Tìm sản phẩm"
         aria-describedby={tooShort ? 'search-hint' : undefined}
-        className="w-full border border-neutral-300 px-3 py-2 sm:w-72"
+        className="w-full rounded border border-neutral-300 px-3 py-2 sm:w-72"
       />
-      <button type="submit" className="bg-neutral-900 px-4 py-2 text-white">
-        Tìm
-      </button>
+      <Button type="submit">Tìm</Button>
       {tooShort && (
         <p id="search-hint" role="status" className="self-center text-sm text-red-700">
           Nhập ít nhất 2 ký tự
@@ -78,7 +79,7 @@ export function ProductListPage() {
             onChange={(event) =>
               onSet('sort', event.target.value === 'featured' ? '' : event.target.value)
             }
-            className="border border-neutral-300 px-2 py-1"
+            className="rounded border border-neutral-300 px-2 py-1"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -89,15 +90,15 @@ export function ProductListPage() {
         </label>
       </div>
 
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         aria-expanded={filtersOpen}
         aria-controls="filter-panel"
         onClick={() => setFiltersOpen((open) => !open)}
-        className="border border-neutral-300 px-4 py-2 text-sm md:hidden"
+        className="md:hidden"
       >
         Bộ lọc
-      </button>
+      </Button>
       <div className="grid gap-8 md:grid-cols-[16rem_1fr]">
         <div id="filter-panel" className={filtersOpen ? '' : 'hidden md:block'}>
           <FilterSidebar params={params} facets={facets.data} onToggle={onToggle} onSet={onSet} />
@@ -105,7 +106,7 @@ export function ProductListPage() {
         <div aria-busy={products.isFetching}>
           {/* Thẻ sản phẩm dùng h3: cần một h2 để thứ bậc tiêu đề không nhảy cóc (NFR-06) */}
           <h2 className="sr-only">Danh sách sản phẩm</h2>
-          {products.isPending && <p>Đang tải sản phẩm…</p>}
+          {products.isPending && <LoadingMessage what="sản phẩm" />}
           {products.isError && <ErrorMessage what="sản phẩm" error={products.error} />}
           {products.data?.data.length === 0 && <p>Không có sản phẩm nào khớp bộ lọc.</p>}
           {products.data && products.data.data.length > 0 && (

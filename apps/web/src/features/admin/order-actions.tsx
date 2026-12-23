@@ -1,6 +1,9 @@
 import { useId, useState, type FormEvent } from 'react'
+import { readText } from '../../shared/form-data.ts'
 import { formErrorsFrom } from '../../shared/form-errors.ts'
 import { labelOf, ORDER_STATUS_LABELS } from '../../shared/labels.ts'
+import { Button } from '../../shared/ui/button.tsx'
+import { NoticeText, type Notice } from '../../shared/ui/notice-text.tsx'
 import type { OrderStatus } from '../orders/index.ts'
 import type { AdminOrderDetail } from './admin-orders-api.ts'
 import { isStaleOrder, useTransitionOrder } from './use-admin-orders.ts'
@@ -10,8 +13,6 @@ const ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
   SHIPPING: 'Giao cho vận chuyển',
   DELIVERED: 'Đã giao xong',
 }
-
-type Notice = { text: string; error: boolean } | null
 
 const STALE =
   'Đơn vừa được cập nhật ở nơi khác nên thao tác chưa được áp dụng. Đã tải lại đơn: kiểm tra trạng thái rồi thao tác lại.'
@@ -28,11 +29,11 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
     try {
       await transition.mutateAsync({ to, ...(reason !== undefined && { reason }) })
       setCancelling(false)
-      setNotice({ text: `Đã chuyển sang "${labelOf(ORDER_STATUS_LABELS, to)}".`, error: false })
+      setNotice({ tone: 'success', text: `Đã chuyển sang "${labelOf(ORDER_STATUS_LABELS, to)}".` })
     } catch (error) {
       const errors = formErrorsFrom(error)
       if (errors.fields['reason']) return setReasonError(errors.fields['reason'])
-      setNotice({ text: isStaleOrder(error) ? STALE : (errors.form ?? STALE), error: true })
+      setNotice({ tone: 'error', text: isStaleOrder(error) ? STALE : (errors.form ?? STALE) })
     }
   }
 
@@ -44,25 +45,18 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
       <div className="flex flex-wrap gap-2">
         {order.allowedTransitions.map((to) =>
           to === 'CANCELLED' ? (
-            <button
+            <Button
               key={to}
-              type="button"
+              variant="secondary"
               aria-expanded={cancelling}
               onClick={() => setCancelling((open) => !open)}
-              className="rounded border border-red-700 px-4 py-2 text-sm text-red-700"
             >
               Huỷ đơn
-            </button>
+            </Button>
           ) : (
-            <button
-              key={to}
-              type="button"
-              disabled={transition.isPending}
-              onClick={() => void run(to)}
-              className="rounded bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-60"
-            >
+            <Button key={to} disabled={transition.isPending} onClick={() => void run(to)}>
               {ACTION_LABELS[to] ?? labelOf(ORDER_STATUS_LABELS, to)}
-            </button>
+            </Button>
           ),
         )}
       </div>
@@ -76,15 +70,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
           onSubmit={(reason) => run('CANCELLED', reason)}
         />
       )}
-      {notice?.error ? (
-        <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">
-          {notice.text}
-        </p>
-      ) : (
-        <p aria-live="polite" className="text-sm text-green-800">
-          {notice?.text}
-        </p>
-      )}
+      <NoticeText notice={notice} />
     </div>
   )
 }
@@ -105,7 +91,7 @@ function CancelForm({
   const id = useId()
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const reason = String(new FormData(event.currentTarget).get('reason') ?? '').trim()
+    const reason = readText(new FormData(event.currentTarget), 'reason')
     if (required && reason === '') return onError('Nhập lý do huỷ đơn đã xác nhận.')
     onError(undefined)
     void onSubmit(reason === '' ? undefined : reason)
@@ -129,13 +115,9 @@ function CancelForm({
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-60"
-      >
+      <Button type="submit" variant="danger" disabled={pending}>
         Xác nhận huỷ
-      </button>
+      </Button>
     </form>
   )
 }

@@ -1,4 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { readText } from '../../shared/form-data.ts'
+import { Button } from '../../shared/ui/button.tsx'
+import { NoticeText } from '../../shared/ui/notice-text.tsx'
 import { cancelErrorMessage } from './order-errors.ts'
 import { useCancelOrder } from './use-orders.ts'
 
@@ -14,21 +17,17 @@ export function CancelOrder({ code }: { code: string }) {
 
   if (!confirming) {
     return (
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className="border border-neutral-900 px-4 py-2 text-sm font-medium"
-      >
+      <Button variant="secondary" onClick={() => setConfirming(true)}>
         Huỷ đơn
-      </button>
+      </Button>
     )
   }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    cancel.mutate(String(new FormData(event.currentTarget).get('reason') ?? '').trim())
+    cancel.mutate(readText(new FormData(event.currentTarget), 'reason'))
   }
   return (
-    <form onSubmit={submit} className="space-y-3 border border-neutral-300 p-4">
+    <form onSubmit={submit} className="space-y-3 rounded border border-neutral-300 p-4">
       <p className="text-sm font-medium">Bạn chắc chắn muốn huỷ đơn {code}?</p>
       <label className="block text-sm">
         Lý do (không bắt buộc)
@@ -36,25 +35,19 @@ export function CancelOrder({ code }: { code: string }) {
           name="reason"
           maxLength={REASON_MAX}
           rows={2}
-          className="mt-1 block w-full border border-neutral-300 p-2"
+          className="mt-1 block w-full rounded border border-neutral-300 p-2"
         />
       </label>
-      {cancel.isError && (
-        <p role="alert" className="text-sm text-red-700">
-          {cancelErrorMessage(cancel.error)}
-        </p>
-      )}
+      <NoticeText
+        notice={cancel.isError ? { tone: 'error', text: cancelErrorMessage(cancel.error) } : null}
+      />
       <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={cancel.isPending}
-          className="bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-        >
+        <Button type="submit" variant="danger" disabled={cancel.isPending}>
           {cancel.isPending ? 'Đang huỷ…' : 'Xác nhận huỷ'}
-        </button>
-        <button type="button" onClick={() => setConfirming(false)} className="text-sm underline">
+        </Button>
+        <Button variant="link" onClick={() => setConfirming(false)}>
           Không huỷ
-        </button>
+        </Button>
       </div>
     </form>
   )

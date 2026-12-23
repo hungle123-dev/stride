@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { formErrorsFrom } from '../../shared/form-errors.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
+import { Button } from '../../shared/ui/button.tsx'
+import { Tag } from '../../shared/ui/tag.tsx'
 import type { AdminColorway, AdminProduct } from './admin-products-api.ts'
 import { ColorwayForm } from './colorway-form.tsx'
 import { StockEditor } from './stock-editor.tsx'
@@ -49,9 +51,10 @@ function ColorwayCard({ colorway, save }: { colorway: AdminColorway; save: Save 
       <h3 className="font-semibold">
         {title}
         {!colorway.isActive && (
-          <span className="ml-2 rounded bg-neutral-200 px-2 py-0.5 text-xs font-medium">
-            Đang ẩn
-          </span>
+          <>
+            {' '}
+            <Tag>Đang ẩn</Tag>
+          </>
         )}
       </h3>
       <p className="text-sm text-neutral-600">
@@ -112,13 +115,9 @@ function SizeList({ colorway, save }: { colorway: AdminColorway; save: Save }) {
           aria-describedby={error ? `${inputId}-error` : undefined}
           className="w-44 rounded border border-neutral-300 px-2 py-1 text-sm"
         />
-        <button
-          type="submit"
-          disabled={save.createSku.isPending}
-          className="rounded border border-neutral-300 px-3 py-1 text-sm"
-        >
+        <Button type="submit" variant="secondary" size="sm" disabled={save.createSku.isPending}>
           Thêm
-        </button>
+        </Button>
       </form>
       {error && (
         <p id={`${inputId}-error`} className="text-sm text-red-700">

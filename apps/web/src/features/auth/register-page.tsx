@@ -1,16 +1,17 @@
 import { Link, Navigate } from 'react-router'
+import { readText } from '../../shared/form-data.ts'
 import { TextField } from '../../shared/ui/text-field.tsx'
 import { register, type RegisterInput } from './auth-api.ts'
 import { AuthFormShell } from './auth-form-shell.tsx'
 import { loginPath } from './auth-links.ts'
-import { text, useAuthForm } from './use-auth-form.ts'
+import { useAuthForm } from './use-auth-form.ts'
 import { useSession } from './use-session.ts'
 
 /** Kiểm tra trước những gì chắc chắn sai; danh sách mật khẩu phổ biến chỉ server kiểm. */
 function readRegister(data: FormData) {
   const input: RegisterInput = {
-    fullName: text(data, 'fullName'),
-    email: text(data, 'email'),
+    fullName: readText(data, 'fullName'),
+    email: readText(data, 'email'),
     password: String(data.get('password') ?? ''),
   }
   const errors: Record<string, string> = {}

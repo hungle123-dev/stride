@@ -1,3 +1,5 @@
+import { Button } from '../../shared/ui/button.tsx'
+import { Tag } from '../../shared/ui/tag.tsx'
 import type { Address } from './addresses-api.ts'
 
 interface AddressCardProps {
@@ -16,23 +18,26 @@ export function AddressCard({ address, busy, onEdit, onMakeDefault, onDelete }: 
         <p className="font-medium">
           {recipientName} · {phone}
           {isDefault && (
-            <span className="ml-2 rounded bg-black px-2 py-0.5 text-xs text-white">Mặc định</span>
+            <>
+              {' '}
+              <Tag tone="dark">Mặc định</Tag>
+            </>
           )}
         </p>
         <p className="text-neutral-600">{[street, ward, district, province].join(', ')}</p>
       </div>
-      <div className="flex shrink-0 gap-3 text-sm">
-        <button type="button" className="underline" onClick={onEdit}>
+      <div className="flex shrink-0 gap-3">
+        <Button variant="link" onClick={onEdit}>
           Sửa<span className="sr-only"> địa chỉ của {recipientName}</span>
-        </button>
+        </Button>
         {!isDefault && (
-          <button type="button" className="underline" disabled={busy} onClick={onMakeDefault}>
+          <Button variant="link" disabled={busy} onClick={onMakeDefault}>
             Đặt làm mặc định<span className="sr-only"> cho địa chỉ của {recipientName}</span>
-          </button>
+          </Button>
         )}
-        <button type="button" className="text-red-700 underline" disabled={busy} onClick={onDelete}>
+        <Button variant="danger-link" disabled={busy} onClick={onDelete}>
           Xoá<span className="sr-only"> địa chỉ của {recipientName}</span>
-        </button>
+        </Button>
       </div>
     </li>
   )

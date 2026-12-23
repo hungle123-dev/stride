@@ -182,7 +182,13 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - Props: tối đa 3 thì khai ngay trong chữ ký; từ 4 trở lên thì khai `interface <Component>Props` ngay trên component. Luôn destructure props trong chữ ký, không viết `props.x`.
 - Prop nhận sự kiện tên `on<Sự kiện>`: `onSelect`, `onSave`, `onCancel`.
 - Kiểu con của phản hồi API dùng tên đã export trong `*-api.ts` (`Colorway`, `SizeOption`). Không dẫn xuất lại `ProductDetail['colorways'][number]` ở từng file.
-- **Giao diện dùng chung nằm ở `shared/ui/`**: `Button` (biến thể `primary`, `secondary`, `danger`, `link`; bo góc `rounded` ở cả trang khách lẫn trang quản trị), `TextField`, `Select`, `FormAlert`, `Tag`, `DataTable`, `LoadingMessage`, `ErrorMessage`, `NoticeText`. Tính năng không viết lại class Tailwind của các thành phần này. Class chỉ dùng ở một chỗ thì viết tại chỗ; chuỗi class dùng nhiều lần trong một file thì đặt thành hằng `UPPER_SNAKE_CASE` ở đầu file.
+- **Giao diện dùng chung nằm ở `shared/ui/`.** Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
+  - `Button`, và `ButtonLink` cho liên kết trông như nút. Biến thể: `primary`, `secondary`, `danger`, `link`, `danger-link`. Cỡ: `sm`, `md` (mặc định), `block` (nút chính kín bề ngang). Mọi nút bo góc `rounded`, ở cả trang khách lẫn trang quản trị. `Button` mặc định `type="button"`; nút gửi form ghi rõ `type="submit"`.
+  - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) cũng bo góc.
+  - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
+  - `Tag` (tông `neutral`, `dark`, `warning`, `info`, `success`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`.
+
+  Nút chỉ có biểu tượng hay nằm trong menu (mũi tên băng chuyền, mục menu tài khoản) không phải nút theo biến thể, nên viết tại chỗ. Class chỉ dùng ở một chỗ thì viết tại chỗ; chuỗi class dùng nhiều lần trong một file thì đặt thành hằng `UPPER_SNAKE_CASE` ở đầu file.
 - Nhánh hiển thị của một query đi theo thứ tự `isPending` → `isError` → rỗng → có dữ liệu:
   ```tsx
   if (orders.isPending) return <LoadingMessage what="đơn hàng" />
@@ -190,7 +196,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
   if (orders.data.meta.total === 0) return <p>Bạn chưa có đơn hàng nào.</p>
   ```
   Trang chi tiết gặp `400` hoặc `404` thì hiện `<NotFoundPage />`.
-- Kết quả của một thao tác (đã lưu, lỗi) dùng kiểu `Notice` và component `NoticeText`: lỗi có `role="alert"`, thành công có `aria-live="polite"`.
+- Kết quả của một thao tác (đã lưu, lỗi) dùng kiểu `Notice = { tone, text } | null` và component `NoticeText`: lỗi có `role="alert"`, thành công có `aria-live="polite"`. Kết quả cần thêm liên kết (như "Xem giỏ hàng") vẫn dùng kiểu `Notice`, chỉ phần hiển thị viết tại chỗ.
 
 ### 3.3. Dữ liệu
 
@@ -213,8 +219,8 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 
 ### 3.4. Form
 
-- Mặc định là form không điều khiển, đọc bằng `FormData` và `readText(data, name)` của `shared/`. Chỉ dùng state điều khiển khi giao diện phải phản ứng theo từng lần gõ, như danh sách ảnh hay ô tồn kho.
-- Gửi form bằng mutation (dùng `isPending`), hoặc bằng `useFormSubmit` khi `onSave` do trang truyền vào. Không tự giữ `saving`/`saved` bằng `useState`.
+- Mặc định là form không điều khiển, đọc bằng `FormData` và `readText(data, name)` (`shared/form-data.ts`; mật khẩu thì đọc nguyên, không bỏ khoảng trắng). Chỉ dùng state điều khiển khi giao diện phải phản ứng theo từng lần gõ, như danh sách ảnh hay ô tồn kho.
+- Gửi form bằng mutation (dùng `isPending`), hoặc bằng `useFormSubmit(onSave)` (`shared/use-form-submit.ts`) khi `onSave` do trang truyền vào. Hook trả `formRef`, `errors`, `setErrors`, `saving`, `saved`, `submit`. Không tự giữ `saving`/`saved` bằng `useState`.
 - Form có `noValidate`. Trình duyệt chỉ kiểm trước những gì chắc chắn sai; lỗi từ API đổi bằng `formErrorsFrom`, rồi focus tới ô lỗi đầu tiên bằng `useFocusFirstError`.
 - Câu báo lỗi theo `code` nằm ở `*-errors.ts`, viết bằng `messageFor(error, { CODE: … }, fallback)`. Số trong câu lấy từ hằng, không ghi cứng.
 
