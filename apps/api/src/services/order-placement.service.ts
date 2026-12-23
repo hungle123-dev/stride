@@ -6,7 +6,7 @@ import { bySkuId } from '../models/lock-order.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { orderCode } from '../models/order-code.ts'
 import type { OrderDetail } from '../models/order-detail.ts'
-import { paymentUrl } from '../models/payment.ts'
+import { vnpayPaymentUrl, type VnpayMerchant } from '../models/payment.ts'
 import { findOwnedAddress } from '../repositories/address.repository.ts'
 import {
   deleteOrderedLines,
@@ -29,6 +29,11 @@ import { withUserLock } from './user-lock.service.ts'
 
 const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
 const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
+const VNPAY: VnpayMerchant = {
+  paymentUrl: config.VNPAY_PAYMENT_URL,
+  tmnCode: config.VNPAY_TMN_CODE,
+  hashSecret: config.VNPAY_HASH_SECRET,
+}
 
 /** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
 const WRITE_ATTEMPTS = 3
@@ -38,11 +43,13 @@ export interface PlaceOrderRequest {
   idempotencyKey: string
   input: PlaceOrderInput
   now: Date
+  /** IP của khách; VNPay ghi vào giao dịch (`vnp_IpAddr`). */
+  clientIp: string | null
 }
 
 export interface PlacedOrder {
   order: OrderDetail
-  /** Trang thanh toán ở cổng cho đơn ONLINE còn giao dịch đang chờ; đơn COD thì null (FR-PAY-01). */
+  /** Trang thanh toán VNPay cho đơn ONLINE còn giao dịch đang chờ; đơn COD thì null (FR-PAY-01). */
   paymentUrl: string | null
   /** true khi trả lại đơn đã tạo bằng cùng Idempotency-Key (200 thay vì 201). */
   replayed: boolean
@@ -74,7 +81,7 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
   const existing = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey, tx)
   if (existing === null) {
     const id = await createOrder(tx, request)
-    return { ...(await withPaymentUrl(id, tx)), replayed: false }
+    return { ...(await withPaymentUrl(id, request.clientIp, tx)), replayed: false }
   }
   if (existing.requestHash !== requestHash(request.input)) {
     throw new AppError('IDEMPOTENCY_KEY_REUSED', {
@@ -82,7 +89,7 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
     })
   }
   // Gửi lại thì trả cùng giao dịch đang chờ, không mở giao dịch thứ hai
-  return { ...(await withPaymentUrl(existing.id, tx)), replayed: true }
+  return { ...(await withPaymentUrl(existing.id, request.clientIp, tx)), replayed: true }
 }
 
 async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> {
@@ -136,6 +143,7 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
 
 async function withPaymentUrl(
   orderId: string,
+  clientIp: string | null,
   tx: Db,
 ): Promise<Pick<PlacedOrder, 'order' | 'paymentUrl'>> {
   const order = await getOrderDetail(orderId, tx)
@@ -145,14 +153,13 @@ async function withPaymentUrl(
     paymentId: payment.id,
     orderCode: order.code,
     amount: toMoney(payment.amount),
+    createdAt: payment.createdAt,
     // BR-14: hạn tính từ lúc đặt, không từ lúc mở giao dịch
     expiresAt: new Date(order.createdAt.getTime() + PAYMENT_TTL_MS),
     returnUrl: new URL(`/tai-khoan/don-hang/${order.code}`, config.WEB_ORIGIN).href,
+    clientIp,
   }
-  return {
-    order,
-    paymentUrl: paymentUrl(config.PAYMENT_GATEWAY_URL, request, config.PAYMENT_GATEWAY_SECRET),
-  }
+  return { order, paymentUrl: vnpayPaymentUrl(request, VNPAY) }
 }
 
 /** FR-ORD-07: giỏ rỗng hoặc có dòng ngừng bán thì không đặt được. */

@@ -10,7 +10,8 @@ import { makeAddress, makeCartItem, makeOrder, makeSku, makeUser } from '../supp
 const app = createApp()
 const PRICE = 3_290_000
 // Giá trị mặc định của config.ts ở môi trường test
-const GATEWAY_SECRET = 'dev-only-gateway-secret-dev-only-gateway-secret'
+const TMN_CODE = 'DEVONLY0'
+const HASH_SECRET = 'DEVONLYHASHSECRETDEVONLYHASHSEC0'
 const TTL_MS = 15 * 60 * 1000
 
 beforeEach(resetDatabase)
@@ -38,18 +39,24 @@ async function customerWithCart(stock = 5) {
   return { user, place }
 }
 
-/** Tính lại chữ ký như cổng sẽ làm: tham số xếp theo tên, `tên=giá trị` nối bằng `&`. */
-function expectedSignature(url: URL): string {
-  const canonical = [...url.searchParams.entries()]
-    .filter(([name]) => name !== 'signature')
-    .toSorted(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, value]) => `${name}=${value}`)
-    .join('&')
-  return createHmac('sha256', GATEWAY_SECRET).update(canonical).digest('hex')
+/** Giờ Việt Nam dạng `yyyyMMddHHmmss`, như VNPay đòi. */
+const vnpayTime = (ms: number) =>
+  new Date(ms + 7 * 60 * 60 * 1000).toISOString().replace(/\D/g, '').slice(0, 14)
+
+/** Kiểm chữ ký như VNPay: HMAC-SHA512 trên phần query đứng trước `vnp_SecureHash`. */
+function expectSignedForVnpay(url: URL): void {
+  const [signed, hash] = url.search.slice(1).split('&vnp_SecureHash=')
+  const names = (signed ?? '').split('&').map((pair) => pair.split('=')[0] ?? '')
+  expect(names).toEqual(names.toSorted())
+  expect(hash).toBe(
+    createHmac('sha512', HASH_SECRET)
+      .update(signed ?? '')
+      .digest('hex'),
+  )
 }
 
 describe('POST /api/v1/orders with paymentMethod ONLINE', () => {
-  it('FR-PAY-01: records one PENDING payment for the total and returns a signed paymentUrl', async () => {
+  it('FR-PAY-01: records one PENDING payment for the total and returns a signed VNPay paymentUrl', async () => {
     const { place } = await customerWithCart()
 
     const res = await place({ paymentMethod: 'ONLINE' })
@@ -59,15 +66,24 @@ describe('POST /api/v1/orders with paymentMethod ONLINE', () => {
     const payments = await prisma.payment.findMany()
     expect(payments).toEqual([expect.objectContaining({ status: 'PENDING', amount: 2 * PRICE })])
     const url = new URL(res.body.paymentUrl)
-    expect(url.origin + url.pathname).toBe('http://localhost:4000/pay')
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      paymentId: payments[0]?.id,
-      orderCode: res.body.code,
-      amount: String(2 * PRICE),
-      expiresAt: new Date(Date.parse(res.body.createdAt) + TTL_MS).toISOString(),
-      returnUrl: `http://localhost:5173/tai-khoan/don-hang/${res.body.code}`,
-      signature: expectedSignature(url),
+    expect(url.origin + url.pathname).toBe('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html')
+    const { vnp_SecureHash: _hash, ...params } = Object.fromEntries(url.searchParams)
+    expect(params).toEqual({
+      vnp_Version: '2.1.0',
+      vnp_Command: 'pay',
+      vnp_TmnCode: TMN_CODE,
+      vnp_Amount: String(2 * PRICE * 100),
+      vnp_CurrCode: 'VND',
+      vnp_TxnRef: payments[0]?.id.replaceAll('-', ''),
+      vnp_OrderInfo: `Thanh toan don ${res.body.code}`,
+      vnp_OrderType: 'other',
+      vnp_Locale: 'vn',
+      vnp_ReturnUrl: `http://localhost:5173/tai-khoan/don-hang/${res.body.code}`,
+      vnp_IpAddr: '127.0.0.1',
+      vnp_CreateDate: vnpayTime(payments[0]?.createdAt.getTime() ?? 0),
+      vnp_ExpireDate: vnpayTime(Date.parse(res.body.createdAt) + TTL_MS),
     })
+    expectSignedForVnpay(url)
   })
 
   it('FR-PAY-01: a COD order, the default, has no payment and paymentUrl null', async () => {

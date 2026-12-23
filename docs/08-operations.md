@@ -38,8 +38,10 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `REDIS_URL` | | `redis://localhost:56379` | Chỉ worker dùng (ADR-0011); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
 | `SMTP_URL` | | `smtp://localhost:1025` | Chỉ worker dùng. Ở máy dev là Mailpit |
 | `MAIL_FROM` | | `Stride <no-reply@stride.local>` | Người gửi của mọi email |
-| `PAYMENT_GATEWAY_URL` | | `http://localhost:4000` | Cổng thanh toán; `paymentUrl` trỏ tới `{URL}/pay` (ADR-0012) |
-| `PAYMENT_GATEWAY_SECRET` | ✅ ở production | giá trị mẫu, bị từ chối ở production | Khoá HMAC chung với cổng, ≥ 32 byte |
+| `VNPAY_TMN_CODE` | ✅ ở production | giá trị mẫu, bị từ chối ở production | Mã website VNPay, 8 ký tự; lấy khi đăng ký sandbox ([ADR-0013](adr/0013-vnpay-sandbox.md)) |
+| `VNPAY_HASH_SECRET` | ✅ ở production | giá trị mẫu, bị từ chối ở production | Khoá ký HMAC-SHA512 VNPay cấp cùng mã website; chỉ đặt trong `.env`, không commit |
+| `VNPAY_PAYMENT_URL` | | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` | Trang thanh toán; `paymentUrl` trỏ tới đây |
+| `VNPAY_API_URL` | | `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction` | API tra cứu giao dịch (`querydr`) cho đối soát (FR-PAY-06) |
 | `PAYMENT_TTL` | | `15m` | Hạn thanh toán đơn online, tính từ lúc đặt (BR-14) |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ `pnpm db:seed` đọc; không dùng ở staging |
 
@@ -102,6 +104,17 @@ docker run --rm -i -e API_URL=http://host.docker.internal:3000 grafana/k6 run - 
 | 2026-12-22 | M1 (sơ bộ) | Máy dev Windows, `tsx watch`, PostgreSQL 17 trong Docker | 95 ms | 118 ms | 0% | 316 request/s |
 
 Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn ở M6, chạy bằng Docker Compose trên máy.
+
+### Chạy thử VNPay sandbox
+
+Test và CI không gọi VNPay: chữ ký được tính lại bằng khoá mẫu, IPN do test tự gửi (ADR-0013). Muốn trả thử bằng trang VNPay thật thì:
+
+1. Đăng ký tài khoản merchant sandbox ở `https://sandbox.vnpayment.vn/devreg/`. Email trả về có mã website (`vnp_TmnCode`) và khoá ký (`vnp_HashSecret`).
+2. Đặt hai giá trị đó vào `.env` ở `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, rồi khởi động lại API. Không dán khoá vào issue, PR hay log.
+3. Đặt một đơn với phương thức "Thanh toán online", mở `paymentUrl`, chọn ngân hàng NCB và nhập thẻ test VNPay công bố cho sandbox (số thẻ, tên chủ thẻ, ngày phát hành, OTP có trong email đăng ký và trang tài liệu sandbox).
+4. Để VNPay gọi được IPN (`GET /api/v1/payments/vnpay/ipn`, có từ PAY-03) về máy dev, mở một tunnel HTTPS tới cổng 3000, ví dụ `cloudflared tunnel --url http://localhost:3000`, rồi khai `{URL tunnel}/api/v1/payments/vnpay/ipn` làm URL IPN trong trang quản trị merchant sandbox. Không có tunnel thì khách vẫn trả được, nhưng đơn chỉ chuyển "Đã thanh toán" khi job đối soát (PAY-04) tra cứu lại.
+
+`paymentUrl` sai chữ ký thì VNPay báo "Sai chữ ký" ngay trên trang thanh toán: kiểm lại `VNPAY_HASH_SECRET` có thừa khoảng trắng không.
 
 ## 4. Log
 
