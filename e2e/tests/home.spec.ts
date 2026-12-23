@@ -22,12 +22,10 @@ test.describe('khi bật giảm chuyển động', () => {
       [...document.querySelectorAll('*')]
         .filter((element) => {
           const style = getComputedStyle(element)
+          // `transition-property: none` thì dù còn `duration` cũng không có gì chuyển động
           const durations = style.transitionDuration.split(',').map((d) => Number.parseFloat(d))
-          return (
-            durations.some((d) => d > 0) ||
-            style.animationName !== 'none' ||
-            style.scrollBehavior === 'smooth'
-          )
+          const transitions = style.transitionProperty !== 'none' && durations.some((d) => d > 0)
+          return transitions || style.animationName !== 'none' || style.scrollBehavior === 'smooth'
         })
         .map((element) => element.outerHTML.slice(0, 100)),
     )

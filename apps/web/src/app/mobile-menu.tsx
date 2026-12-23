@@ -84,7 +84,7 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
         aria-hidden={!open}
         inert={!open}
         onKeyDown={(event) => event.key === 'Escape' && close()}
-        className={`fixed inset-y-0 right-0 z-30 w-full max-w-sm overflow-y-auto bg-white px-6 py-4 shadow-xl transition-transform duration-300 motion-reduce:transition-none ${
+        className={`fixed inset-y-0 right-0 z-30 w-full max-w-sm overflow-y-auto bg-white px-6 py-4 shadow-xl motion-safe:transition-transform motion-safe:duration-300 ${
           open ? 'translate-x-0' : 'invisible translate-x-full'
         }`}
       >
