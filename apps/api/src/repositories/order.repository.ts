@@ -206,7 +206,8 @@ export interface StatusChange {
   from: OrderStatus
   to: OrderStatus
   version: number
-  changedByUserId: string
+  /** null: hệ thống đổi (BR-14) */
+  changedByUserId: string | null
   reason: string | null
   /** Có khi `to` là CANCELLED (CHECK `orders_cancelled_at_matches_status`). */
   cancelledAt: Date | null
@@ -246,11 +247,41 @@ export async function updateOrderStatusIfVersion(
   return true
 }
 
-/** Đánh dấu đã trả; trả false nếu đơn đã PAID từ trước (thu hai lần, cần hoàn một lần). */
+/**
+ * Đánh dấu đã trả; trả false nếu đơn đã PAID từ trước (thu hai lần, cần hoàn một lần). Tăng
+ * `version` để một lần huỷ đã đọc đơn lúc chưa trả (job quá hạn) không còn khớp và bỏ qua.
+ */
 export async function updateOrderPaid(orderId: string, db: Db = prisma): Promise<boolean> {
   const { count } = await db.order.updateMany({
     where: { id: orderId, paymentStatus: 'UNPAID' },
-    data: { paymentStatus: 'PAID' },
+    data: { paymentStatus: 'PAID', version: { increment: 1 } },
   })
   return count === 1
+}
+
+/** Đơn online chưa trả, còn chờ, đặt trước `createdBefore` (BR-14); cũ nhất trước. */
+export async function findOverdueOnlineOrderIds(
+  createdBefore: Date,
+  limit: number,
+  db: Db = prisma,
+): Promise<string[]> {
+  const rows = await db.order.findMany({
+    where: {
+      paymentMethod: 'ONLINE',
+      paymentStatus: 'UNPAID',
+      status: 'PENDING',
+      createdAt: { lt: createdBefore },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    take: limit,
+    select: { id: true },
+  })
+  return rows.map((row) => row.id)
+}
+
+export async function findOrderForTransition(
+  id: string,
+  db: Db = prisma,
+): Promise<OrderForTransition | null> {
+  return db.order.findUnique({ where: { id }, select: TRANSITION_SELECT })
 }

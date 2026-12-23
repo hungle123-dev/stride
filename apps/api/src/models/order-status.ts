@@ -9,13 +9,12 @@ export const ORDER_STATUSES = [
 ] as const
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
-/** Ai yêu cầu chuyển: khách, hay nhân viên (vai trò ADMIN). */
-/** Ai chuyển trạng thái: khách hay nhân viên, theo vai trò của người gọi. */
-export type Actor = Role
+/** Ai chuyển trạng thái: khách hay nhân viên theo vai trò, hoặc chính hệ thống (job nền). */
+export type Actor = Role | 'SYSTEM'
 
 /** SRS mục 3.1. Cặp không có trong bảng là chuyển không hợp lệ (INVALID_TRANSITION). */
 const TRANSITIONS: Record<OrderStatus, Partial<Record<OrderStatus, readonly Actor[]>>> = {
-  PENDING: { CONFIRMED: ['ADMIN'], CANCELLED: ['CUSTOMER', 'ADMIN'] },
+  PENDING: { CONFIRMED: ['ADMIN'], CANCELLED: ['CUSTOMER', 'ADMIN', 'SYSTEM'] },
   CONFIRMED: { SHIPPING: ['ADMIN'], CANCELLED: ['ADMIN'] },
   SHIPPING: { DELIVERED: ['ADMIN'] },
   DELIVERED: {},

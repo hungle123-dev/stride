@@ -370,11 +370,12 @@ model OrderStatusHistory {
   /// NULL ở dòng đầu tiên (đơn vừa tạo)
   fromStatus      OrderStatus? @map("from_status")
   toStatus        OrderStatus  @map("to_status")
-  changedByUserId String       @map("changed_by_user_id") @db.Uuid
+  /// NULL: hệ thống đổi, ví dụ huỷ đơn quá hạn thanh toán (BR-14)
+  changedByUserId String?      @map("changed_by_user_id") @db.Uuid
   reason          String?
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
   order           Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  changedBy       User         @relation(fields: [changedByUserId], references: [id], onDelete: Restrict)
+  changedBy       User?        @relation(fields: [changedByUserId], references: [id], onDelete: Restrict)
 
   @@index([orderId, createdAt])
   @@index([changedByUserId])

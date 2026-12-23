@@ -197,7 +197,7 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal + shipping_fe
 
 **`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`.
 
-**`order_status_history`**: `order_id`, `from_status` (NULL ở dòng đầu tiên), `to_status`, `changed_by_user_id` (NOT NULL), `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá: trigger `order_status_history_no_update_delete` từ chối mọi `UPDATE` và `DELETE`, kể cả câu SQL chạy tay.
+**`order_status_history`**: `order_id`, `from_status` (NULL ở dòng đầu tiên), `to_status`, `changed_by_user_id` (NULL khi hệ thống đổi, ví dụ huỷ đơn quá hạn thanh toán, BR-14), `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá: trigger `order_status_history_no_update_delete` từ chối mọi `UPDATE` và `DELETE`, kể cả câu SQL chạy tay.
 
 ### 3.5. Outbox
 
@@ -214,7 +214,7 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal + shipping_fe
 - Đơn `ONLINE` và giao dịch `PENDING` đầu tiên ghi trong cùng transaction với đặt hàng. Đơn COD không có dòng nào.
 - Một đơn có thể có nhiều giao dịch (thanh toán lại, FR-PAY-05), nhưng tối đa một `PENDING`: unique index một phần `payments_one_pending_per_order`. Thanh toán lại phải chuyển giao dịch cũ sang `EXPIRED` trước khi thêm giao dịch mới.
 - Hạn thanh toán không lưu: tính từ `orders.created_at` cộng `PAYMENT_TTL` (BR-14).
-- IPN đổi trạng thái theo SRS mục 3.2 trong một transaction khoá dòng giao dịch (`FOR UPDATE`) rồi mới cập nhật đơn. Job nào đụng cả giao dịch lẫn đơn cũng khoá theo thứ tự này, để không deadlock.
+- IPN đổi trạng thái theo SRS mục 3.2 trong một transaction khoá dòng giao dịch (`FOR UPDATE`) rồi mới cập nhật đơn. Job huỷ đơn quá hạn (FR-PAY-07) cũng khoá giao dịch `PENDING` của đơn trước rồi mới đổi đơn, để không deadlock. Ghi nhận đã trả tăng `orders.version`, nên một lần huỷ đã đọc đơn lúc chưa trả không còn khớp và bỏ qua.
 
 ## 4. Index
 

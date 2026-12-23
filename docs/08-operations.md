@@ -66,7 +66,7 @@ Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đ
 | Redis | `56379` | Hàng đợi của worker (ADR-0011). API không kết nối Redis |
 | Mailpit | `1025` (SMTP), `8025` (giao diện web) | Hộp thư giả: mọi email worker gửi đều nằm ở http://localhost:8025, không ra ngoài |
 
-Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, không mở cổng HTTP. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi.
+Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, không mở cổng HTTP. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút huỷ đơn online quá hạn thanh toán (BR-14), mỗi giờ dọn outbox. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
 
 Email thông báo (FR-NTF-02, 03):
 
