@@ -19,7 +19,7 @@ Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, k
 | **M2** | Tài khoản | Đăng ký, đăng nhập, xoay vòng refresh token, rate limit; TC-SEC-03 → 06 đạt | G8.02, G8.04 |
 | **M3** ⭐ | Giỏ hàng và đặt hàng | **NFR-02, NFR-03 đạt** (TC-ORD-04 → 06); TC-ORD-* đạt | G4.06, G4.07, G4.12, G0.15 |
 | **M4** | Quản trị và trạng thái đơn | Hai luồng E2E đầu chạy được; TC-ST-* đạt. **→ Bản 1 hoàn chỉnh** | G3.05 (State), G8.03 |
-| M4.5 | Trang chủ có hiệu ứng (lấy cảm hứng từ motionsites) | LCP ≤ 2,5 s (NFR-07); không làm chậm các trang khác | |
+| M4.5 | Trang chủ kiểu cửa hàng thể thao: banner, băng chuyền sản phẩm, ô danh mục; không dùng thư viện hiệu ứng | LCP ≤ 2,5 s ở trang chủ, danh sách, chi tiết, đo bằng job `perf` (NFR-07); chunk JS đầu ≤ 131 kB gzip; NFR-11 đạt | |
 | M5 | Docker, CI/CD, staging | Gộp vào `main` thì tự deploy lên staging; E2E chạy trên staging | G6.01 → G6.04 |
 | M6 | Thanh toán giả lập, email qua hàng đợi, metrics | Webhook gửi trùng hoặc trễ không làm sai trạng thái thanh toán | G4.11, G4.12, G7.02 → G7.04 |
 | M7 | Hiệu năng, yêu thích, đánh giá | NFR-01 đạt trên staging với seed lớn | G4.10, G5.04 |
@@ -178,7 +178,35 @@ Tổng 57 điểm (51 điểm P0). Thứ tự: INF-11 trước, để có test t
 - Ngừng bán một size: **đã chốt**. SKU không có cờ ẩn, đặt tồn về 0 là đủ. Size đã có trong đơn không xoá được (FR-ADM-01).
 - Mã lỗi mới `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN` (409): **đã chốt**, thêm vào [05. API](05-api.md) mục 3 trong ADM-02, ADM-03.
 
-## 8. Rủi ro tiến độ
+## 8. Backlog M4.5
+
+Trang chủ theo bố cục quen thuộc của các cửa hàng đồ thể thao lớn: banner lớn, các băng chuyền sản phẩm cuộn ngang, ô dẫn vào nhóm hàng. Thiết kế là của Stride, không chép trang nào. **Không có hiệu ứng trang trí**: chỉ dùng chuyển động nhỏ bằng CSS (rê chuột, cuộn băng chuyền), không dùng thư viện ([ADR-0010](adr/0010-khong-dung-thu-vien-hieu-ung.md)). Luật: SRS NFR-07 (LCP, CLS; thêm trang chi tiết), NFR-11 (chuyển động và tiếp cận).
+
+Đo hiện tại (cuối M4): chunk JS đầu 127,7 kB gzip, chứa cả trang chủ; LCP trang chủ 1,5–2,1 s, danh sách 2,2–2,3 s, chi tiết 2,5–2,7 s (CLS 0,10).
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| INF-13 | Job `perf`: Lighthouse và ngân sách bundle trên CI | 3 | `pnpm perf` dựng môi trường như `pnpm e2e`, chạy Lighthouse (mobile, 4G giả lập) 3 lần mỗi trang ở trang chủ, danh sách, chi tiết, lấy trung vị; lỗi khi LCP > 2,5 s hoặc CLS > 0,1; lưu báo cáo HTML làm artifact; `pnpm size` lỗi khi chunk đầu vượt 131 kB gzip, chạy trong job `check`. Ghi số đo nền vào PR |
+| WEB-18 | Trang chi tiết: LCP ≤ 2,5 s, CLS ≤ 0,1 | 3 | Tìm nguyên nhân trong báo cáo Lighthouse và ghi vào PR; ảnh chính có kích thước giữ chỗ và `fetchpriority="high"`; khung trang giữ chỗ khi đang tải dữ liệu; job `perf` đạt cho trang chi tiết |
+| WEB-19 | Banner trang chủ và thanh thông báo | 3 | Thanh mỏng trên cùng nêu điều cửa hàng cam kết (COD, huỷ khi đơn còn chờ xác nhận); banner lớn có tiêu đề, mô tả, hai nút (hàng mới, mua theo giới tính), có chỗ cho ảnh sau này nhưng hiện dùng nền màu; banner phụ cho hàng sale; dùng tốt ở 360 px; LCP trang chủ không tăng quá 0,2 s so với số đo nền |
+| WEB-20 | Băng chuyền sản phẩm | 5 | Component `ProductRail` cuộn ngang (`scroll-snap`), có nút trước, sau (ẩn hoặc tắt khi tới đầu, cuối), vuốt được trên điện thoại, cuộn được bằng bàn phím; ba băng chuyền: hàng mới, nổi bật, đang sale, mỗi cái 12 sản phẩm và link "Xem tất cả" tới trang danh sách đúng bộ lọc; khung giữ chỗ khi đang tải nên CLS = 0; API lỗi thì ẩn băng chuyền đó, phần còn lại vẫn hiện |
+| WEB-21 | Ô danh mục trên trang chủ | 3 | Ba ô lớn theo giới tính, các ô theo loại hàng cấp 1 (từ cây danh mục) và theo môn; mỗi ô là một link cả ô, có tên đọc được bởi trình đọc màn hình; ảnh nhỏ khi rê chuột chỉ ở `motion-safe` |
+| INF-14 | E2E trang chủ: NFR-11 và link | 2 | `home.spec.ts`: với `reducedMotion: 'reduce'` không phần tử nào có `transition` hay cuộn mượt; trang chủ không có nội dung tự chạy (chờ 6 s, vị trí cuộn băng chuyền không đổi); mọi link trên trang chủ mở trang danh sách có ít nhất một sản phẩm; Accessibility trang chủ vẫn 100 |
+
+Tổng 19 điểm, đều P0. Thứ tự: INF-13 trước để có số đo nền; rồi WEB-18 (cho job `perf` xanh sớm), WEB-19, WEB-20, WEB-21, INF-14. M4 làm được 51 điểm, nên mốc này nhỏ.
+
+**Không làm ở M4.5:** banner tự xoay vòng (khách không kịp đọc, phải có nút dừng theo WCAG 2.2.2), parallax, chữ chạy, cuộn mượt kiểu Lenis, chuyển cảnh giữa các trang, video nền.
+
+**Đã chốt khi duyệt backlog:**
+
+- Không dùng thư viện hiệu ứng; bỏ dòng Motion trong ADR-0001 ([ADR-0010](adr/0010-khong-dung-thu-vien-hieu-ung.md)).
+- Ảnh trang chủ: banner dùng chữ và nền màu, các ô và băng chuyền dùng ảnh sản phẩm từ API; ảnh banner thật (tự host, có giấy phép) để sau. Lý do: không có ảnh lớn ở banner thì LCP là khối chữ, dễ giữ dưới 2,5 s, và không lo bản quyền.
+- Job `perf` chạy trên mọi PR nhưng chưa bắt buộc; chỉ bắt buộc khi 10 lần chạy liên tiếp có trung vị LCP lệch nhau dưới 0,3 s. Lý do: Lighthouse trên máy CI dao động, một check đỏ ngẫu nhiên sẽ chặn PR không liên quan.
+- Ngân sách chunk đầu: 131 kB gzip (127,7 kB hiện tại + 3 kB). Tăng ngân sách thì sửa con số trong cùng PR và ghi lý do.
+- Thanh thông báo chưa ghi mức miễn phí giao hàng: con số nằm trong cấu hình API (BR-07), web không chép lại. Cần thì thêm endpoint cấu hình công khai ở mốc sau.
+- Q5 (giỏ tạm khi chưa đăng nhập): vẫn để ở M5.
+
+## 9. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.
 - Nếu M1 vượt 150% ước lượng thì cắt CAT-07 (facets) và WEB-04 sang M4.

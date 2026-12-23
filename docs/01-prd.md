@@ -40,7 +40,7 @@ Stride là thương hiệu đồ thể thao (giày, quần áo, phụ kiện) b�
 | Đổi trả, hoàn hàng | Quy trình nghiệp vụ riêng (nhận hàng, kiểm tra, hoàn kho) | Bản 2 |
 | Mã giảm giá, chương trình thành viên | Luật cộng dồn phức tạp, không phải vấn đề cốt lõi | Bản 2 |
 | Đánh giá sản phẩm, danh sách yêu thích | Không chặn luồng mua hàng | M7 |
-| Giỏ hàng khi chưa đăng nhập | Phải gộp giỏ khi đăng nhập; làm sau khi luồng chính ổn định | M4 (P1) |
+| Giỏ hàng khi chưa đăng nhập | Phải gộp giỏ khi đăng nhập; làm sau khi luồng chính ổn định | M5 (P1), chờ Q5 |
 | Tự thiết kế giày, gợi ý phối đồ | Quá phức tạp, ít giá trị học backend | Không làm |
 | Ứng dụng di động, đa ngôn ngữ, đa tiền tệ | Web responsive là đủ; chỉ tiếng Việt và VND | Không làm |
 | Tích hợp hãng vận chuyển | Phí ship cố định là đủ cho bản 1 | Bản 2 |
@@ -122,7 +122,7 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 | Bán quá tồn kho khi đặt hàng đồng thời | Trung bình | Rất cao | Trừ kho nguyên tử trong transaction ([ADR-0005](adr/0005-chong-ban-qua-ton-kho.md)); test đồng thời (NFR-02) |
 | Giá thay đổi giữa lúc thêm vào giỏ và lúc đặt | Trung bình | Trung bình | Server tính lại tổng; lệch thì báo khách xác nhận (BR-06) |
 | Phạm vi phình to (thêm tính năng "tiện tay") | Cao | Cao | Bảng ngoài phạm vi (mục 3); chỉ nhận story có trong backlog |
-| Frontend có hiệu ứng làm chậm tiến độ backend | Cao | Trung bình | Hiệu ứng chỉ ở trang chủ, làm ở mốc riêng sau M3 |
+| Frontend có hiệu ứng làm chậm tiến độ backend | Cao | Trung bình | Bỏ hiệu ứng trang trí; trang chủ theo bố cục cửa hàng quen thuộc, chỉ dùng CSS ([ADR-0010](adr/0010-khong-dung-thu-vien-hieu-ung.md)) |
 | Một người làm, dễ bỏ test và review | Cao | Cao | CI bắt buộc test xanh; PR có checklist (`.github/pull_request_template.md`) |
 
 ## 12. Kế hoạch phát hành
