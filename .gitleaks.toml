@@ -1,0 +1,16 @@
+# gitleaks (NFR-10): luật mặc định, cộng hai giá trị mẫu đã biết. Allowlist theo đúng giá trị chứ
+# không theo file, để một secret thật lỡ dán vào file test vẫn bị bắt.
+title = "stride"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Giá trị mẫu trong test và tài liệu, không phải secret"
+regexTarget = "match"
+regexes = [
+  # Mật khẩu của tài khoản test do factory tạo
+  '''Chay-bo-moi-sang-7''',
+  # Idempotency-Key mẫu trong docs/05-api.md và test idempotency
+  '''7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71''',
+]
