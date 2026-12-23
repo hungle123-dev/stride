@@ -102,6 +102,30 @@ describe('ProductDetailPage', () => {
     expect(main().getByText('Size 42 sắp hết hàng')).toBeInTheDocument()
   })
 
+  it('NFR-07: keeps the page layout while the product loads', () => {
+    setup('/san-pham/stride-pace-men')
+
+    expect(main().getByText('Đang tải sản phẩm…').parentElement).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
+  })
+
+  it('NFR-07: loads the main image first and the others lazily', async () => {
+    const [first, ...rest] = PRODUCT.colorways
+    const images = [
+      { url: 'https://x.test/1.png', alt: 'Ảnh 1' },
+      { url: 'https://x.test/2.png', alt: 'Ảnh 2' },
+    ]
+    const product = { ...PRODUCT, colorways: [{ ...first, images }, ...rest] }
+    setup('/san-pham/stride-pace-men', { data: product })
+
+    const mainImage = await main().findByRole('img', { name: 'Ảnh 1' })
+    expect(mainImage).toHaveAttribute('fetchpriority', 'high')
+    expect(mainImage).not.toHaveAttribute('loading')
+    expect(main().getByRole('img', { name: 'Ảnh 2' })).toHaveAttribute('loading', 'lazy')
+  })
+
   it('shows a size guide and an add-to-cart button', async () => {
     const { user } = setup('/san-pham/stride-pace-men')
     await main().findByRole('heading', { name: 'Stride Pace' })

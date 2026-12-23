@@ -12,7 +12,9 @@ export function SiteLayout() {
         Bỏ qua tới nội dung chính
       </a>
       <SiteHeader />
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
+      {/* min-h-dvh: footer luôn nằm dưới màn hình đầu tiên. Nếu không, lúc đang tải footer hiện
+          trong màn hình rồi bị nội dung đẩy xuống, Lighthouse tính là dịch chuyển (CLS 0,13) */}
+      <main id="main" className="mx-auto min-h-dvh w-full max-w-7xl flex-1 px-4 py-8">
         <Outlet />
       </main>
       <SiteFooter />
