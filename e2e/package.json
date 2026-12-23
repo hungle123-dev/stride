@@ -6,7 +6,8 @@
   "scripts": {
     "test": "tsx run.ts",
     "typecheck": "tsc --noEmit",
-    "perf": "tsx perf.ts"
+    "perf": "tsx perf.ts",
+    "smoke": "playwright test -c smoke.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

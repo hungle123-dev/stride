@@ -258,6 +258,7 @@ Mỗi commit vào `main`, workflow `deploy.yml` chạy job `publish` (build, Tri
 2. Ghi tag mới vào `.env`, `docker compose up -d --wait`: migrate chạy trước, API, worker, Nginx phải healthy trong 3 phút.
 3. Gọi `https://stride.huzgle.me/api/v1/categories` (qua Cloudflare) tới khi được 200, tối đa 1 phút.
 4. Bước 2 hay 3 hỏng thì quay về tag và các file của bản trước (giữ ở `prev/`), job đỏ. Migration đã chạy thì không đảo lại được, nên migration phải theo expand → migrate → contract ([04](04-database.md) mục 6) để bản trước vẫn chạy trên schema mới.
+5. Sau script, job `deploy` chạy E2E chỉ đọc trên tên miền thật ([07](07-test-plan.md) mục 4.6). Hỏng thì job đỏ nhưng bản mới vẫn chạy: xem [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback).
 
 Mỗi lần deploy ghi vào `/opt/stride/deploy.log`. VPS giữ image của bản đang chạy và bản trước; bản cũ hơn bị xoá (mỗi bản khoảng 1 GB). Khoá `flock` chặn hai lần deploy cùng lúc, kể cả khi chạy tay.
 
@@ -267,7 +268,7 @@ Cài một lần (chủ dự án làm, không gửi key hay IP qua chat, issue):
 2. Trên VPS (đã có `deploy.sh` từ [Dựng VPS từ đầu](#dựng-vps-từ-đầu)), thêm vào `~/.ssh/authorized_keys` một dòng: `restrict,command="/opt/stride/deploy.sh" ` rồi nội dung `stride_deploy.pub`. Với key này VPS chỉ chạy `deploy.sh`, không mở shell, không chuyển tiếp cổng.
 
 3. Trên máy dev, `ssh-keyscan -t ed25519 <IP của VPS>` cho dòng known_hosts; vân tay (`ssh-keygen -lf`) phải khớp với lúc SSH vào VPS lần đầu.
-4. GitHub, Settings → Environments, tạo `production`; Deployment branches chỉ cho `main`. Thêm secret `DEPLOY_SSH_KEY` (cả file `stride_deploy`), `DEPLOY_HOST` (IP của VPS), `DEPLOY_KNOWN_HOSTS` (dòng ở bước 3). Rồi xoá `stride_deploy` trên máy dev; mất thì sinh key mới.
+4. GitHub, Settings → Environments, tạo `production`; Deployment branches chỉ cho `main`. Thêm secret `DEPLOY_SSH_KEY` (cả file `stride_deploy`), `DEPLOY_HOST` (IP của VPS), `DEPLOY_KNOWN_HOSTS` (dòng ở bước 3). Cho smoke test: biến `SMOKE_EMAIL` và secret `SMOKE_PASSWORD` của một tài khoản khách đăng ký trên trang thật, không đặt đơn. Rồi xoá `stride_deploy` trên máy dev; mất thì sinh key mới.
 5. Thử: Actions → Deploy → Run workflow trên `main`, hoặc trên VPS `./deploy.sh <sha>`.
 
 `deploy.sh` không tự cập nhật (là forced command). Sửa nó trong repo thì lần deploy sau ghi cảnh báo vào log; chép lại bằng lệnh `curl` ở bước 3 của [Dựng VPS từ đầu](#dựng-vps-từ-đầu).

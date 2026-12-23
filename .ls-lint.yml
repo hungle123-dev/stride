@@ -125,7 +125,7 @@ ls:
     .test.ts: kebab-case
     .test.tsx: kebab-case
 
-  # E2E: hành trình trong e2e/tests (07-test-plan mục 4.5), phần dựng môi trường trong e2e/support
+  # E2E: hành trình trong e2e/tests (07-test-plan mục 4.5), trên bản đã deploy trong e2e/smoke (4.6), phần dựng môi trường trong e2e/support
   e2e:
     .dir: kebab-case
     .ts: kebab-case
@@ -135,6 +135,10 @@ ls:
     .ts: kebab-case
     .spec.ts: exists:0
   e2e/tests:
+    .ts: exists:0
+    .spec.ts: kebab-case
+  # INF-31: hành trình chỉ đọc chạy trên bản đã deploy (e2e/smoke.config.ts)
+  e2e/smoke:
     .ts: exists:0
     .spec.ts: kebab-case
 

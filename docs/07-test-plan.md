@@ -103,6 +103,17 @@ Mỗi hành trình tự dựng dữ liệu, nên chạy riêng được (`-g "E2
 - Nút xem tiếp, xem trước của băng chuyền dùng được bằng bàn phím.
 - Mọi link của trang chủ tới trang danh sách đều có ít nhất một sản phẩm.
 
+### 4.6. E2E trên bản đã deploy (M6)
+
+Sau mỗi lần deploy, job `deploy` chạy `pnpm --filter e2e smoke` (`e2e/smoke.config.ts`) vào https://stride.huzgle.me; hỏng thì job đỏ. Dữ liệu là dữ liệu thật, nên chỉ có hành trình chỉ đọc:
+
+1. **SMOKE-1:** trang chủ → Nam → lọc Chạy bộ → chi tiết sản phẩm đầu tiên → chọn phối màu, size còn hàng (tồn kho thật đổi theo khách mua, nên không cố định size) → thêm vào giỏ tạm.
+2. **SMOKE-2:** tài khoản smoke đăng nhập → "Đơn của tôi" → đăng xuất. Đăng nhập trong một trình duyệt mới, không có giỏ tạm, nên không có bước gộp giỏ ghi vào database.
+
+Mọi request ghi tới API trừ đăng nhập, đăng xuất, làm mới token bị `page.route` chặn ngay trong trình duyệt và làm test đỏ: giao diện đổi mà vô tình gọi API ghi (đặt hàng, gộp giỏ) thì test hỏng thay vì ghi vào dữ liệu thật. Khác E2E trên máy, smoke được thử lại một lần trên CI vì đi qua Internet ngay sau lúc container khởi động lại.
+
+Tài khoản smoke là khách thường `smoke@stride.huzgle.me`, không có đơn; email nằm ở biến `SMOKE_EMAIL`, mật khẩu ở secret `SMOKE_PASSWORD` của environment `production`. Chạy từ máy: `SMOKE_EMAIL=… SMOKE_PASSWORD=… pnpm --filter e2e smoke`; `SMOKE_URL` đổi trang đích.
+
 ## 5. Ngưỡng chất lượng (chạy trên CI, chặn gộp PR)
 
 | Kiểm tra | Ngưỡng |
