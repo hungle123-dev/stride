@@ -120,6 +120,40 @@ describe('POST /api/v1/orders with paymentMethod ONLINE', () => {
   })
 })
 
+describe('BR-18: confirming an ONLINE order', () => {
+  async function adminFor(paymentStatus: 'UNPAID' | 'PAID') {
+    const { auth } = await bearer('ADMIN')
+    const order = await makeOrder({ paymentMethod: 'ONLINE', paymentStatus })
+    const detail = () =>
+      request(app).get(`/api/v1/admin/orders/${order.code}`).set('Authorization', auth)
+    const confirm = () =>
+      request(app)
+        .post(`/api/v1/admin/orders/${order.code}/transitions`)
+        .set('Authorization', auth)
+        .send({ to: 'CONFIRMED', version: 0 })
+    return { order, detail, confirm }
+  }
+
+  it('BR-18: an unpaid ONLINE order cannot be confirmed and offers only cancellation', async () => {
+    const { order, detail, confirm } = await adminFor('UNPAID')
+
+    expect((await detail()).body.allowedTransitions).toEqual(['CANCELLED'])
+    const res = await confirm()
+
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('ORDER_NOT_PAID')
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } })
+    expect(after).toMatchObject({ status: 'PENDING', version: 0 })
+  })
+
+  it('BR-18: a paid ONLINE order can be confirmed', async () => {
+    const { detail, confirm } = await adminFor('PAID')
+
+    expect((await detail()).body.allowedTransitions).toEqual(['CONFIRMED', 'CANCELLED'])
+    expect((await confirm()).status).toBe(200)
+  })
+})
+
 describe('payments constraints', () => {
   it('FR-PAY-05: an order has at most one PENDING payment', async () => {
     const order = await makeOrder({ paymentMethod: 'ONLINE' })

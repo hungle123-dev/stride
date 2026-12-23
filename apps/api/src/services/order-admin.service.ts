@@ -2,6 +2,7 @@ import { toMoney, type Money } from '../models/money.ts'
 import { toOrderDetail, type OrderDetail } from '../models/order-detail.ts'
 import { allowedTransitions, type OrderStatus } from '../models/order-status.ts'
 import { pageWindow, toPage, type Page } from '../models/page.ts'
+import { awaitsPayment } from '../models/payment.ts'
 import { vietnamDayRange } from '../models/vietnam-day.ts'
 import {
   countAdminOrders,
@@ -60,7 +61,10 @@ export async function getAdminOrder(code: string): Promise<AdminOrderDetail> {
     ...toOrderDetail(row),
     version: row.version,
     customer: row.user,
-    allowedTransitions: allowedTransitions(row.status, 'ADMIN'),
+    // BR-18: nút xác nhận chỉ hiện khi đơn online đã trả
+    allowedTransitions: allowedTransitions(row.status, 'ADMIN').filter(
+      (to) => to !== 'CONFIRMED' || !awaitsPayment(row),
+    ),
   }
 }
 

@@ -76,6 +76,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `IDEMPOTENCY_KEY_REUSED` | 409 | FR-ORD-04 |
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
 | `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
+| `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `PAYLOAD_TOO_LARGE` | 413 | `express.json({ limit: '100kb' })` |
@@ -479,11 +480,12 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 - `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:
   - `version` (gửi lại khi chuyển trạng thái);
   - `customer`;
-  - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng.
+  - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng. Đơn `ONLINE` chưa trả không có `CONFIRMED` (BR-18).
 - `POST /admin/orders/{code}/transitions` nhận `{ to, reason?, version }`, trả chi tiết đơn như `GET /admin/orders/{code}`. Kiểm tra theo thứ tự:
   1. `version` khác số đang lưu → 409 `VERSION_CONFLICT`, `errors: [{ status, version }]` là số hiện tại. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi này và chỉ có một dòng lịch sử (FR-ADM-07).
   2. Chuyển không có trong bảng SRS mục 3.1 → 409 `INVALID_TRANSITION`, `errors: [{ from, to }]`.
-  3. Huỷ từ `CONFIRMED` mà thiếu `reason` → 400 `VALIDATION_ERROR` ở ô `reason` (FR-ADM-06).
+  3. Xác nhận đơn `ONLINE` chưa trả → 409 `ORDER_NOT_PAID` (BR-18).
+  4. Huỷ từ `CONFIRMED` mà thiếu `reason` → 400 `VALIDATION_ERROR` ở ô `reason` (FR-ADM-06).
 - Cùng transaction với lần chuyển:
   - ghi một dòng lịch sử;
   - huỷ thì trả kho (BR-09);

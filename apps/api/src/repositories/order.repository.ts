@@ -1,7 +1,7 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import type { PageWindow } from '../models/page.ts'
-import type { PaymentMethod } from '../models/payment.ts'
+import type { PaymentMethod, PaymentStatus } from '../models/payment.ts'
 import { prisma } from '../utils/prisma.ts'
 import { rethrowUniqueViolation, type Db } from './transaction.repository.ts'
 
@@ -177,6 +177,8 @@ export async function findOwnedOrderSummaries(
 export interface OrderForTransition {
   id: string
   status: OrderStatus
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
   version: number
   items: { skuId: string; quantity: number }[]
 }
@@ -184,6 +186,8 @@ export interface OrderForTransition {
 export const TRANSITION_SELECT = {
   id: true,
   status: true,
+  paymentMethod: true,
+  paymentStatus: true,
   version: true,
   items: { select: { skuId: true, quantity: true } },
 } as const satisfies Prisma.OrderSelect
