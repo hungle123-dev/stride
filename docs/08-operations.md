@@ -94,7 +94,9 @@ Trên VPS (INF-29), Prometheus và Grafana chạy cùng `compose.prod.yaml`. API
 
 ```sh
 ssh -N -L 3001:127.0.0.1:3001 stride-vps
-``` Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/dashboards/stride.json`. Muốn sửa dashboard thì sửa trên giao diện, xuất JSON rồi ghi đè file này: Grafana không cho lưu thẳng dashboard nạp từ file.
+```
+
+Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/dashboards/stride.json`. Muốn sửa dashboard thì sửa trên giao diện, xuất JSON rồi ghi đè file này: Grafana không cho lưu thẳng dashboard nạp từ file.
 
 | Metric | Từ | Ý nghĩa |
 |---|---|---|
@@ -104,6 +106,20 @@ ssh -N -L 3001:127.0.0.1:3001 stride-vps
 | `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
 | `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
 | `process_*`, `nodejs_*` | Cả hai | CPU, bộ nhớ, event loop lag của tiến trình (mặc định của `prom-client`) |
+
+### SLO sơ bộ
+
+Trên VPS: **99% request `GET /api/v1/products` xong dưới 500 ms, tính trong 28 ngày gần nhất.** Đây là trang khách mở nhiều nhất. 500 ms rộng hơn mục tiêu p95 300 ms của NFR-01 vì SLO tính cả lúc VPS chậm (CPU burstable hết credit, deploy). M7 đo tải xong thì chỉnh lại.
+
+Tỉ lệ đạt, chạy trong Grafana (Explore) hoặc Prometheus; 500 ms trùng một bucket của histogram nên con số đúng, không phải nội suy. `increase` chịu được bộ đếm về 0 mỗi lần API khởi động lại:
+
+```promql
+sum(increase(http_request_duration_seconds_bucket{method="GET", route="/api/v1/products", le="0.5"}[28d]))
+/
+sum(increase(http_request_duration_seconds_count{method="GET", route="/api/v1/products"}[28d]))
+```
+
+Kết quả dưới `0.99` là đã tiêu hết ngân sách lỗi (1% request được chậm). Khi đó dừng tính năng mới, ưu tiên việc làm nhanh lại: xem p95 theo route trên dashboard, rồi theo cách làm hiệu năng ở [09](09-roadmap.md) mục 11. Prometheus giữ 30 ngày nên đủ cửa sổ 28 ngày; lần đầu đọc thì cửa sổ chỉ dài bằng số ngày đã chạy.
 
 ### E2E
 
@@ -367,3 +383,41 @@ WHERE dispatched_at IS NULL ORDER BY created_at LIMIT 20;
    ```
 
 4. Xong thì `queue_jobs{state="waiting"}` và `outbox_lag_seconds` về gần 0 trong vài phút.
+
+### Deploy lỗi, cần rollback
+
+**Dấu hiệu**
+
+- Job `deploy` đỏ.
+- Hoặc deploy xanh nhưng sau đó bản mới lỗi: 5xx hay `app_errors_total` tăng trên dashboard, [SLO](#slo-sơ-bộ) tụt, khách báo lỗi.
+
+**Kiểm tra**, trên VPS (`ssh stride-vps`):
+
+```sh
+cd /opt/stride
+tail -20 deploy.log          # "deploy <mới>, bản trước <cũ>", rồi "xong" hoặc "lỗi …, quay về …"
+grep '^STRIDE_TAG=' .env     # bản đang chạy
+docker compose ps -a
+docker compose logs --tail 50 migrate api worker web
+```
+
+**Xử lý**
+
+1. **Deploy đỏ, log có "lỗi <mới>, quay về <cũ>"**: `deploy.sh` đã tự quay về bản trước. Trên VPS không cần làm gì; sửa lỗi trên nhánh mới, mở PR.
+2. **Deploy xanh nhưng bản mới có lỗi**: quay về bản trước bằng chính script deploy, với SHA "bản trước" trong `deploy.log`:
+
+   ```sh
+   ./deploy.sh <SHA bản trước>
+   ```
+
+   Không vào được VPS thì chạy lại job `deploy` của lần gộp trước trên GitHub (Actions → Deploy → lần chạy đó → Re-run jobs), cùng kết quả. Image của bản trước còn trên VPS; bản cũ hơn thì script kéo lại từ GHCR. Đây chỉ là chặn tạm: lần gộp sau vào `main` lại deploy code mới, nên cùng lúc mở PR `git revert` commit lỗi.
+3. **Log có "quay về <cũ> cũng lỗi"**: hai bản đều không lên, nên lỗi nằm ở thứ không đi theo image. Xem theo thứ tự: biến môi trường sai (API, worker thoát ngay và in tên biến, xem log), đầy đĩa (`df -h`, `docker system df`), PostgreSQL không healthy. Sửa rồi chạy lại `./deploy.sh <SHA>`.
+
+**Khi không quay về được vì migration**
+
+Migration không chạy ngược: bản cũ chạy trên schema đã đổi. `prisma migrate deploy` của bản cũ bỏ qua migration nó không biết ("No pending migrations", đã thử với một dòng lạ trong `_prisma_migrations`), nên quay về vẫn chạy được, miễn migration mới chỉ là bước **expand**: thêm bảng, thêm cột cho phép null hay có mặc định ([04](04-database.md) mục 6). Nếu migration xoá hay đổi tên cột, hoặc thêm ràng buộc mà bản cũ vi phạm, bản cũ lỗi ngay khi chạm tới chỗ đó. Khi đó:
+
+1. **Sửa tới** (cách mặc định): commit sửa lỗi trên bản mới, đi qua PR và deploy như thường. Cần cột cũ thì thêm lại bằng migration mới; dữ liệu của cột đã xoá thì mất.
+2. **Dữ liệu đã hỏng, sửa tới không cứu được**: `pg_dump` bản hiện tại để đối chiếu, rồi khôi phục từ backup ("Khôi phục từ backup", INF-30). Đơn đặt từ lúc backup tới lúc khôi phục bị mất, phải đối chiếu tay với email đã gửi và giao dịch VNPay.
+
+Để không rơi vào trường hợp này: PR có migration ghi rõ nó là bước nào trong expand → migrate → contract, và bước contract chỉ gộp khi bản đang chạy đã không còn đọc, ghi cột đó.
