@@ -148,7 +148,7 @@ Test và CI không gọi VNPay: chữ ký được tính lại bằng khoá mẫ
 
 1. Đăng ký tài khoản merchant sandbox ở `https://sandbox.vnpayment.vn/devreg/`. Email trả về có mã website (`vnp_TmnCode`) và khoá ký (`vnp_HashSecret`).
 2. Đặt hai giá trị đó vào `.env` ở `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, rồi khởi động lại API. Không dán khoá vào issue, PR hay log.
-3. Đặt một đơn với phương thức "Thanh toán online", mở `paymentUrl`, chọn ngân hàng NCB và nhập thẻ test VNPay công bố cho sandbox (số thẻ, tên chủ thẻ, ngày phát hành, OTP có trong email đăng ký và trang tài liệu sandbox).
+3. Đặt một đơn với phương thức "Thanh toán online", mở `paymentUrl`, chọn ngân hàng NCB và nhập thẻ test VNPay công bố cho sandbox. Trang thanh toán của Stride ghi sẵn số thẻ, tên chủ thẻ, ngày phát hành, OTP dưới lựa chọn thanh toán online (WEB-26), cùng giá trị với email đăng ký và trang tài liệu sandbox.
 4. Để VNPay gọi được IPN (`GET /api/v1/payments/vnpay/ipn`, có từ PAY-03) về máy dev, mở một tunnel HTTPS tới cổng 3000, ví dụ `cloudflared tunnel --url http://localhost:3000`, rồi khai `{URL tunnel}/api/v1/payments/vnpay/ipn` làm URL IPN trong trang quản trị merchant sandbox. Không có tunnel thì khách vẫn trả được, nhưng đơn chỉ chuyển "Đã thanh toán" khi job đối soát tra cứu lại, chừng 5–6 phút sau, và chỉ khi worker đang chạy.
 
 `paymentUrl` sai chữ ký thì VNPay báo "Sai chữ ký" ngay trên trang thanh toán: kiểm lại `VNPAY_HASH_SECRET` có thừa khoảng trắng không.
