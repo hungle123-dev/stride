@@ -74,7 +74,7 @@ jobs:
         # --redact: log của CI ai xem repo cũng đọc được, không in lại secret vừa tìm thấy
         run: ./gitleaks git --redact --no-banner --verbose .
 
-  # INF-24, INF-25: image API và web build được, chạy được cùng nhau qua Nginx, tắt êm (ADR-0014).
+  # INF-24..26: image API và web build được, chạy được bằng compose.prod.yaml qua Nginx, tắt êm (ADR-0014).
   # Các phép kiểm ở infra/ci/image-smoke.sh, chạy được cả trên máy.
   image:
     name: image
@@ -83,9 +83,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build API image
-        run: docker build -f apps/api/Dockerfile -t stride-api:ci .
+        run: docker build -f apps/api/Dockerfile -t ghcr.io/hungle123-dev/stride-api:ci .
       - name: Build web image
-        run: docker build -f apps/web/Dockerfile -t stride-web:ci .
+        run: docker build -f apps/web/Dockerfile -t ghcr.io/hungle123-dev/stride-web:ci .
       - name: Smoke test
         run: bash infra/ci/image-smoke.sh
 

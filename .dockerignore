@@ -10,6 +10,7 @@
 !e2e/package.json
 !apps/api/tsconfig.json
 !apps/api/tsconfig.build.json
+!apps/api/tsconfig.seed.json
 !apps/api/prisma.config.ts
 !apps/api/prisma/
 !apps/api/src/

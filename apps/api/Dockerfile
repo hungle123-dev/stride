@@ -3,6 +3,7 @@
 #   docker build -f apps/api/Dockerfile -t stride-api .
 # Một image cho cả hai tiến trình: mặc định chạy API, worker thì đổi lệnh thành
 # `node dist/worker.js`; `prisma migrate deploy` chạy bằng chính image này trước mỗi lần deploy.
+# Seed production (INF-26) cũng chạy trong image: `node dist-seed/prisma/seed.js`, không cần tsx.
 
 # Cùng bản Node với .nvmrc và CI. Bản slim (Debian) thay vì alpine: schema engine của Prisma
 # và argon2 có bản dựng sẵn cho glibc, không phải biên dịch lại.
@@ -30,7 +31,7 @@ COPY apps/api/prisma apps/api/prisma
 FROM base AS build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter api
 COPY tsconfig.base.json ./
-COPY apps/api/tsconfig.json apps/api/tsconfig.build.json apps/api/
+COPY apps/api/tsconfig.json apps/api/tsconfig.build.json apps/api/tsconfig.seed.json apps/api/
 COPY apps/api/src apps/api/src
 RUN pnpm --filter api build
 
@@ -49,6 +50,7 @@ WORKDIR /repo/apps/api
 # File thuộc root, tiến trình chạy bằng user `node`: code trong image không tự sửa được chính nó
 COPY --from=prod-deps /repo /repo
 COPY --from=build /repo/apps/api/dist ./dist
+COPY --from=build /repo/apps/api/dist-seed ./dist-seed
 USER node
 EXPOSE 3000
 # API: /healthz, không đụng database (08-operations mục 5). Worker không có HTTP, nên đặt

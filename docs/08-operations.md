@@ -44,7 +44,8 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `VNPAY_PAYMENT_URL` | | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` | Trang thanh toán; `paymentUrl` trỏ tới đây |
 | `VNPAY_API_URL` | | `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction` | API tra cứu giao dịch (`querydr`) cho đối soát (FR-PAY-06) |
 | `PAYMENT_TTL` | | `15m` | Hạn thanh toán đơn online, tính từ lúc đặt (BR-14) |
-| `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ `pnpm db:seed` đọc; không dùng ở staging |
+| `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ seed đọc. Ở production chỉ có admin: `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (≥ 16 ký tự) truyền lúc chạy, không ghi vào `.env` ([Dựng VPS từ đầu](#dựng-vps-từ-đầu)) |
+| `STRIDE_TAG`, `POSTGRES_PASSWORD` | ✅ ở production | | Chỉ `compose.prod.yaml` đọc: tag image trên GHCR (SHA của commit) và mật khẩu PostgreSQL. Compose ghép `DATABASE_URL`, `REDIS_URL` từ đó; mẫu ở `infra/deploy/env.example` |
 
 `apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).
 
@@ -112,7 +113,7 @@ Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy PostgreSQL, Re
 
 ### Image Docker
 
-Hai image ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)): `apps/api/Dockerfile` cho API, worker và migration; `apps/web/Dockerfile` là Nginx chứa bản build của web. Job `image` của CI build cả hai và chạy `bash infra/ci/image-smoke.sh`: dựng PostgreSQL, Redis, API, worker, Nginx trong một mạng Docker, kiểm chuyển HTTPS, cache header, CSP, `/api/`, việc chặn kết nối không qua Cloudflare và tắt êm. Script chạy được cả trên máy, kể cả Git Bash trên Windows.
+Hai image ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)): `apps/api/Dockerfile` cho API, worker, migration và seed; `apps/web/Dockerfile` là Nginx chứa bản build của web. Mỗi commit vào `main`, job `publish` của workflow `deploy.yml` đẩy cả hai lên GHCR với tag là SHA của commit: `ghcr.io/hungle123-dev/stride-api:<sha>`, `stride-web:<sha>`. Job `image` của CI build cả hai và chạy `bash infra/ci/image-smoke.sh`: dựng chính `compose.prod.yaml` (cổng, tên miền đổi bằng `infra/ci/compose.smoke.yaml`), chạy seed production, kiểm chuyển HTTPS, cache header, CSP, `/api/`, đăng nhập admin, việc chặn kết nối không qua Cloudflare và tắt êm. Script chạy được cả trên máy, kể cả Git Bash trên Windows.
 
 ```sh
 docker build -f apps/api/Dockerfile -t stride-api .                    # build từ gốc repo
@@ -188,7 +189,41 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 
 ## 9. Runbook
 
-Mỗi runbook đi theo cùng một thứ tự: dấu hiệu, kiểm tra, xử lý. Dấu hiệu dựa vào dashboard "Stride" ([mục 3](#metrics-nfr-13)) và log. Câu SQL chạy bằng `docker exec -it stride-local-postgres-1 psql -U stride -d stride` ở máy dev, hay `psql "$DATABASE_URL"` ở chỗ khác. Lệnh Redis chạy bằng `docker exec stride-local-redis-1 redis-cli`. Xử lý xong thì ghi lại chuyện đã xảy ra để rút kinh nghiệm (mẫu postmortem ở M9).
+Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, xử lý. Dấu hiệu dựa vào dashboard "Stride" ([mục 3](#metrics-nfr-13)) và log. Câu SQL chạy bằng `docker exec -it stride-local-postgres-1 psql -U stride -d stride` ở máy dev, `docker compose exec postgres psql -U stride -d stride` trên VPS. Lệnh Redis chạy bằng `docker exec stride-local-redis-1 redis-cli` ở máy dev, `docker compose exec redis redis-cli` trên VPS. Xử lý xong thì ghi lại chuyện đã xảy ra để rút kinh nghiệm (mẫu postmortem ở M9).
+
+### Dựng VPS từ đầu
+
+VPS đang dùng: Ubuntu 24.04, 2 vCPU, 4 GB RAM, sau Cloudflare ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)). Làm một lần; các lần deploy sau do workflow `deploy.yml` làm.
+
+1. **Máy.** User `stride` chỉ thuộc nhóm `docker`, đăng nhập bằng key. Trong `sshd_config`: `PermitRootLogin no`, `PasswordAuthentication no`. `ufw` chỉ mở 22, 80 (để chuyển sang HTTPS), 443; tường lửa của nhà cung cấp cũng vậy. Bật `unattended-upgrades` để tự cài bản vá bảo mật. Swap 2 GB. Docker Engine kèm plugin Compose.
+2. **DNS, chứng chỉ.** Bản ghi A `stride` trỏ về IP của VPS, bật proxy của Cloudflare; SSL/TLS là "Full (strict)". Chứng chỉ Origin CA của Cloudflare đặt ở `/opt/stride/certs/origin.pem` (quyền 644) và `origin.key` (quyền 600); private key không rời VPS.
+3. **File.** Từ gốc repo trên máy dev: `scp compose.prod.yaml infra/deploy/env.example stride-vps:/opt/stride/`. Trên VPS:
+
+   ```sh
+   cd /opt/stride
+   install -m 600 env.example .env && rm env.example   # rồi điền .env theo chú thích trong file
+   echo 'export COMPOSE_FILE=/opt/stride/compose.prod.yaml' >> ~/.bashrc && . ~/.bashrc
+   ```
+
+   `STRIDE_TAG` là SHA đầy đủ của một commit trên `main` mà job `publish` đã chạy xanh. Package `stride-api`, `stride-web` trên GHCR để public (repo đã public), nên VPS kéo image không cần đăng nhập.
+4. **Chạy.**
+
+   ```sh
+   docker compose pull && docker compose up -d
+   docker compose ps -a   # api, worker, web: healthy; migrate: Exited (0)
+   ```
+
+5. **Dữ liệu ban đầu**, một lần lúc database còn trống. Mật khẩu gõ vào, không nằm trong lịch sử shell hay file nào:
+
+   ```sh
+   read -rs -p 'Mật khẩu admin (>= 16 ký tự): ' SEED_ADMIN_PASSWORD && echo && export SEED_ADMIN_PASSWORD
+   docker compose run --rm --no-deps -e SEED_ADMIN_EMAIL=<email admin> -e SEED_ADMIN_PASSWORD api node dist-seed/prisma/seed.js
+   unset SEED_ADMIN_PASSWORD
+   ```
+
+6. **Kiểm tra.** Mở `https://stride.huzgle.me`, xem danh sách sản phẩm, đăng nhập admin. `docker compose exec api node -e "fetch('http://127.0.0.1:3000/readyz').then((r) => console.log(r.status))"` in `200`. `docker stats --no-stream` cho thấy RAM từng container.
+
+Giới hạn RAM trong `compose.prod.yaml`: PostgreSQL 768 MB, API 512 MB, worker 384 MB, migrate 256 MB, Redis 192 MB (dữ liệu tối đa 128 MB), Nginx 128 MB; tổng khoảng 2 GB, phần còn lại cho hệ điều hành và Prometheus, Grafana (INF-29). Số này là ước lượng ban đầu; M7 đo tải rồi chỉnh. Log Docker giữ tối đa 5 file × 10 MB mỗi container. Container tự chạy lại khi lỗi hay khi VPS khởi động lại (`restart: unless-stopped`). Không container nào ngoài Nginx mở cổng ra máy.
 
 ### Database đầy kết nối
 

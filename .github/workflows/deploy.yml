@@ -1,0 +1,43 @@
+name: Deploy
+
+# INF-26: mỗi commit vào main có image trên GHCR, tag là SHA của commit, để VPS kéo đúng bản đó
+# (ADR-0014). Quét lỗ hổng và tự deploy lên VPS thêm ở INF-27.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Hai lần đẩy liên tiếp không chạy chồng nhau; lần sau chờ lần trước xong, không huỷ giữa chừng
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY: ghcr.io/hungle123-dev
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build images
+        # Nhãn source gắn package GHCR với repo; revision cho biết image build từ commit nào
+        run: |
+          for app in api web; do
+            docker build -f "apps/$app/Dockerfile" \
+              --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+              --label "org.opencontainers.image.revision=$TAG" \
+              -t "$REGISTRY/stride-$app:$TAG" .
+          done
+      - name: Push images
+        run: for app in api web; do docker push "$REGISTRY/stride-$app:$TAG"; done

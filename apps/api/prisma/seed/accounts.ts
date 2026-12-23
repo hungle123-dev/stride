@@ -10,8 +10,15 @@ export interface SeedAccount {
   password: string
 }
 
-/** Tài khoản mẫu (docs/04-database.md mục 7). Mật khẩu lấy từ `.env`, chỉ dùng ở máy dev. */
+const MIN_PRODUCTION_PASSWORD = 16
+
+/**
+ * Tài khoản mẫu (docs/04-database.md mục 7). Ở máy dev là hai tài khoản `@stride.local`, mật khẩu
+ * lấy từ `.env`. Ở production chỉ có một admin: email và mật khẩu truyền lúc chạy seed, không
+ * nằm trong file nào trên VPS, và không có tài khoản khách mà ai đọc repo cũng biết email.
+ */
 export function seedAccounts(env: Record<string, string | undefined>): SeedAccount[] {
+  if (env['NODE_ENV'] === 'production') return [productionAdmin(env)]
   const admin = env['SEED_ADMIN_PASSWORD']
   const customer = env['SEED_CUSTOMER_PASSWORD']
   if (!admin || !customer) {
@@ -26,6 +33,17 @@ export function seedAccounts(env: Record<string, string | undefined>): SeedAccou
       password: customer,
     },
   ]
+}
+
+function productionAdmin(env: Record<string, string | undefined>): SeedAccount {
+  const email = env['SEED_ADMIN_EMAIL']
+  const password = env['SEED_ADMIN_PASSWORD'] ?? ''
+  if (!email || password.length < MIN_PRODUCTION_PASSWORD) {
+    throw new Error(
+      `Production cần SEED_ADMIN_EMAIL và SEED_ADMIN_PASSWORD dài ít nhất ${MIN_PRODUCTION_PASSWORD} ký tự`,
+    )
+  }
+  return { email, fullName: 'Quản trị Stride', role: 'ADMIN', password }
 }
 
 /**

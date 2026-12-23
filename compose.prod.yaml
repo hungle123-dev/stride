@@ -1,0 +1,114 @@
+# Production trên VPS (INF-26, ADR-0014). Trên VPS file này nằm ở /opt/stride cùng `.env`
+# (mẫu: infra/deploy/env.example) và thư mục `certs/` (chứng chỉ Origin của Cloudflare):
+#   docker compose -f compose.prod.yaml up -d
+# Image lấy từ GHCR theo tag là SHA của commit (STRIDE_TAG trong .env), không build trên VPS.
+name: stride
+
+# Log của Docker mặc định không giới hạn, lâu ngày đầy đĩa: giữ tối đa 5 file × 10 MB mỗi container
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+  security_opt: ['no-new-privileges:true']
+
+x-api-image: &api-image ghcr.io/hungle123-dev/stride-api:${STRIDE_TAG:?đặt STRIDE_TAG trong .env}
+
+# URL ghép từ POSTGRES_PASSWORD, để mật khẩu chỉ nằm một chỗ trong .env. Vì vậy mật khẩu phải
+# không có ký tự cần mã hoá trong URL: sinh bằng `openssl rand -hex 24`.
+x-database-url: &database-url postgresql://stride:${POSTGRES_PASSWORD:?đặt POSTGRES_PASSWORD trong .env}@postgres:5432/stride
+
+services:
+  # Không có `ports`: chỉ các container trong mạng của Compose nói chuyện được với database
+  postgres:
+    <<: *service
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: stride
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: stride
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U stride -d stride']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 768m
+
+  # Hàng đợi BullMQ (ADR-0011). noeviction: Redis đầy thì báo lỗi, không lặng lẽ xoá job.
+  redis:
+    <<: *service
+    image: redis:8-alpine
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy noeviction
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 192m
+
+  # Chạy migration rồi thoát; API và worker chỉ khởi động khi nó thoát mã 0. Mỗi lần `up` chạy lại,
+  # không sao vì `migrate deploy` bỏ qua migration đã áp dụng.
+  migrate:
+    <<: *service
+    image: *api-image
+    restart: 'no'
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 256m
+
+  # Tên service `api` là tên Nginx tìm (API_UPSTREAM mặc định api:3000)
+  api:
+    <<: *service
+    image: *api-image
+    env_file: .env
+    environment:
+      DATABASE_URL: *database-url
+      # Request đi qua đúng một proxy là Nginx; IP thật của khách do Nginx lấy từ Cloudflare
+      TRUST_PROXY: '1'
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    mem_limit: 512m
+
+  worker:
+    <<: *service
+    image: *api-image
+    command: ['node', 'dist/worker.js']
+    env_file: .env
+    environment:
+      DATABASE_URL: *database-url
+      REDIS_URL: redis://redis:6379
+      HEALTHCHECK_URL: http://127.0.0.1:9465/metrics
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    # Tắt êm: chờ job đang chạy xong (08-operations mục 6)
+    stop_grace_period: 30s
+    mem_limit: 384m
+
+  # Nginx: trả web tĩnh, chuyển /api/ tới API, chỉ nhận kết nối từ Cloudflare (INF-25)
+  web:
+    <<: *service
+    image: ghcr.io/hungle123-dev/stride-web:${STRIDE_TAG}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 128m
+
+volumes:
+  pgdata:
+  redisdata:

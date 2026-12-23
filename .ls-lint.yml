@@ -144,6 +144,7 @@ ignore:
   - apps/api/node_modules
   - apps/web/node_modules
   - apps/api/dist
+  - apps/api/dist-seed
   - apps/web/dist
   - e2e/node_modules
   - e2e/test-results

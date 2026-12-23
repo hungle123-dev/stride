@@ -321,3 +321,5 @@ Cách giữ seed cố định (`apps/api/prisma/seed/`):
 - **Số giả ngẫu nhiên có seed cố định** (mulberry32); mọi thời điểm tính từ mốc `SEED_ANCHOR` = 2026-12-22. Nhãn "Mới" vì vậy hết dần sau một tháng; test không được dựa vào seed (07-test-plan mục 3).
 - **Ghi bằng `INSERT … ON CONFLICT DO UPDATE`** theo lô: chạy lại thì ghi đè dòng seed về giá trị gốc, không xoá dữ liệu khác (đơn hàng sau này vẫn còn).
 - Seed không xoá dòng thừa. Muốn về đúng trạng thái seed: `docker compose down -v`, `pnpm infra:up`, `pnpm db:migrate`, `pnpm db:seed`.
+
+Ở production (INF-26) seed chạy một lần lúc dựng VPS, bằng bản đã biên dịch trong image (`node dist-seed/prisma/seed.js`, [08](08-operations.md#dựng-vps-từ-đầu)). Khi `NODE_ENV=production` seed chỉ tạo một admin: email lấy từ `SEED_ADMIN_EMAIL`, mật khẩu từ `SEED_ADMIN_PASSWORD` dài ít nhất 16 ký tự, cả hai truyền lúc chạy; không có hai tài khoản `@stride.local`. Chạy lại seed ở production ghi đè sản phẩm mẫu (giá, tồn kho) về giá trị gốc, nên không chạy lại khi đã có đơn thật.

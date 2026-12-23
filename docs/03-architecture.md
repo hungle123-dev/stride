@@ -115,7 +115,7 @@ Mọi quy tắc nằm trong `.dependency-cruiser.cjs`, được kiểm tra bằn
 
 ```
 apps/api/
-├── Dockerfile                   Image cho API, worker và `prisma migrate deploy` (ADR-0014); build từ gốc repo, `.dockerignore` ở gốc
+├── Dockerfile                   Image cho API, worker và `prisma migrate deploy`, cùng seed đã biên dịch ở dist-seed/ (ADR-0014); build từ gốc repo, `.dockerignore` ở gốc
 ├── prisma/
 │   ├── schema.prisma            Model dữ liệu (nguồn sinh migration)
 │   ├── migrations/
@@ -160,8 +160,11 @@ e2e/                             Playwright (07-test-plan mục 4.5)
 ├── support/                     config.ts (cổng, tài khoản seed), stack.ts (dựng và dừng môi trường)
 └── tests/                       *.spec.ts: mỗi file một hành trình
 
+compose.yaml                     hạ tầng cho máy dev (PostgreSQL, Redis, Mailpit, profile `obs`)
+compose.prod.yaml                production trên VPS: image từ GHCR, migrate, API, worker, Nginx (INF-26)
+infra/deploy/env.example         mẫu /opt/stride/.env trên VPS
 infra/nginx/                     conf.d/ (dùng chung cho máy: TLS, gzip, chặn tên miền lạ), templates/ (Cloudflare, khối server của Stride)
-infra/ci/image-smoke.sh          chạy thử hai image cùng nhau qua Nginx (job `image`)
+infra/ci/                        image-smoke.sh chạy thử compose.prod.yaml với image vừa build (job `image`); compose.smoke.yaml đổi cổng, tên miền
 infra/observability/             Prometheus (prometheus.yml) và Grafana (provisioning/, dashboards/) của profile `obs` (NFR-13)
 ```
 
