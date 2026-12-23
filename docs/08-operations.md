@@ -163,7 +163,7 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 | Mốc | Việc |
 |---|---|
 | M5 | ✅ Metrics (thời gian phản hồi theo route, số đơn tạo mới, số lỗi `OUT_OF_STOCK`, hàng đợi, outbox); Prometheus và Grafana trong Docker Compose ([mục 3](#metrics-nfr-13)) |
-| M5 | Runbook: "Database đầy kết nối", "Phát hiện tồn kho âm", "Hàng đợi email bị nghẽn" |
+| M5 | ✅ Runbook: "Database đầy kết nối", "Phát hiện tồn kho âm", "Hàng đợi email bị nghẽn" ([mục 9](#9-runbook)) |
 | M8 | Dockerfile nhiều tầng (multi-stage) cho API, phục vụ luôn file tĩnh của web; CI/CD: build → test → scan → push image → deploy lên VPS → chạy `prisma migrate deploy` → smoke test `/readyz` |
 | M8 | Runbook "Deploy lỗi, cần rollback"; SLO sơ bộ: 99% request `GET /products` < 500 ms trong 28 ngày |
 | M9 | Diễn tập sự cố và viết postmortem theo mẫu blameless (bài G7.05) |
@@ -171,3 +171,119 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 ## 8. Sao lưu
 
 Ở `local` không cần. Ở `staging` (M8) chạy `pg_dump` hằng ngày, giữ vài bản trên VPS và một bản ở ngoài VPS, và **thử khôi phục một lần** để chắc chắn backup dùng được.
+
+## 9. Runbook
+
+Mỗi runbook đi theo cùng một thứ tự: dấu hiệu, kiểm tra, xử lý. Dấu hiệu dựa vào dashboard "Stride" ([mục 3](#metrics-nfr-13)) và log. Câu SQL chạy bằng `docker exec -it stride-local-postgres-1 psql -U stride -d stride` ở máy dev, hay `psql "$DATABASE_URL"` ở chỗ khác. Lệnh Redis chạy bằng `docker exec stride-local-redis-1 redis-cli`. Xử lý xong thì ghi lại chuyện đã xảy ra để rút kinh nghiệm (mẫu postmortem ở M9).
+
+### Database đầy kết nối
+
+**Dấu hiệu**
+
+- p95 của **mọi** route tăng cùng lúc, không riêng route nào; `app_errors_total{code="INTERNAL_ERROR"}` tăng.
+- `GET /readyz` trả 503: `SELECT 1` không xong trong 1 giây.
+- Log `error` `unhandled error` có mã Prisma `P2028`: transaction chờ kết nối quá 10 giây (`maxWait` trong `transaction.repository.ts`).
+- Log của PostgreSQL có `sorry, too many clients already`: tổng số kết nối đã chạm `max_connections` (mặc định 100).
+
+**Kiểm tra**
+
+```sql
+-- Ai đang giữ kết nối, ở trạng thái nào
+SELECT application_name, state, count(*) FROM pg_stat_activity
+WHERE datname = current_database() GROUP BY 1, 2 ORDER BY 3 DESC;
+
+-- Transaction chạy lâu nhất; `idle in transaction` lâu là kết nối bị giữ mà không làm gì
+SELECT pid, state, now() - xact_start AS in_tx, left(query, 80) AS query FROM pg_stat_activity
+WHERE datname = current_database() AND state <> 'idle' ORDER BY xact_start NULLS LAST LIMIT 20;
+
+-- Truy vấn đang phải chờ khoá của truy vấn khác
+SELECT pid, pg_blocking_pids(pid) AS blocked_by, now() - xact_start AS in_tx, left(query, 80) AS query
+FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0;
+```
+
+**Xử lý**
+
+1. Có phiên `idle in transaction` hay phiên chặn những phiên khác mà không phải của API (thường là `psql` quên `COMMIT`): kết thúc nó bằng `SELECT pg_terminate_backend(<pid>);`. Transaction của API tự bị huỷ sau 15 giây (`timeout`), nên một phiên của API giữ lâu hơn thế là chuyện bất thường, cần đọc log quanh `requestId` của nó.
+2. Đếm lại: (số tiến trình API + số worker) × `DATABASE_POOL_SIZE` phải nhỏ hơn `max_connections`, chừa khoảng 10 kết nối cho `psql` và `prisma migrate deploy`. Vượt thì giảm `DATABASE_POOL_SIZE` hoặc giảm số bản chạy, rồi khởi động lại.
+3. Một truy vấn chậm giữ kết nối lâu thì `EXPLAIN ANALYZE` câu đó; thêm index là việc của M6.
+4. Hết nghẽn thì `/readyz` trả 200 lại và p95 quay về mức cũ; xem lại sau 15 phút.
+
+### Phát hiện tồn kho âm
+
+Không có đường nào trong code đưa `stock` xuống dưới 0: trừ kho là `UPDATE … WHERE stock >= quantity`, và database có thêm ràng buộc `skus_stock_non_negative` (BR-03). Thấy tồn kho âm thì nghĩa là ràng buộc đã mất, hoặc có người sửa dữ liệu bằng tay. Bán quá số hàng đang có là lỗi mất tiền, nên xử lý ngay.
+
+**Dấu hiệu**
+
+- Trang tồn kho của quản trị có số âm, hoặc kho báo đếm thực tế ít hơn số đã bán.
+- Log `error` `unhandled error` nhắc tới `skus_stock_non_negative`: ràng buộc vẫn còn và vừa chặn một lần ghi sai. Trường hợp này không có SKU nào âm, chỉ cần tìm câu lệnh đã ghi sai.
+
+**Kiểm tra**
+
+```sql
+-- Ràng buộc còn không (phải ra một dòng)
+SELECT conname FROM pg_constraint WHERE conname = 'skus_stock_non_negative';
+
+-- SKU đang âm
+SELECT id, stock, version FROM skus WHERE stock < 0;
+
+-- Đơn chưa giao có SKU đó, mới nhất trước: đây là các đơn có thể không đủ hàng để giao
+SELECT o.code, o.status, o.payment_status, oi.quantity, o.created_at
+FROM order_items oi JOIN orders o ON o.id = oi.order_id
+WHERE oi.sku_id = '<sku-id>' AND o.status IN ('PENDING', 'CONFIRMED')
+ORDER BY o.created_at DESC;
+```
+
+**Xử lý**
+
+1. Đếm hàng thực tế trong kho cho từng SKU âm.
+2. Chọn các đơn không giao được, mới nhất trước, đủ để bù phần âm. Liên hệ khách rồi huỷ ở trang quản trị với lý do "Hết hàng". **Huỷ trước, sửa tồn kho sau**: huỷ đơn cộng trả số lượng vào `stock`, nên sửa trước thì huỷ sẽ cộng thêm hàng không có thật.
+3. Đơn online đã thanh toán mà bị huỷ sẽ hiện ở bộ lọc "Cần hoàn tiền" của trang đơn hàng; hoàn tiền trên trang quản trị của VNPay.
+4. Đặt tồn kho đúng số đếm được ở trang tồn kho (có kiểm `version`, nên không ghi đè lần sửa của người khác).
+5. Ràng buộc mất thì thêm lại sau khi không còn dòng nào âm (còn dòng âm thì câu này báo lỗi):
+   `ALTER TABLE skus ADD CONSTRAINT skus_stock_non_negative CHECK (stock >= 0);`
+   Rồi tìm migration hay câu lệnh tay nào đã bỏ nó.
+
+### Hàng đợi email bị nghẽn
+
+Email đi theo đường outbox → Redis → worker → SMTP ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)). Nghẽn ở khúc nào thì metric của khúc đó tăng. Đặt hàng vẫn chạy bình thường (FR-NTF-04); chỉ email đến muộn.
+
+**Dấu hiệu**
+
+| Thấy | Nghẽn ở | Log đi kèm |
+|---|---|---|
+| `outbox_lag_seconds` tăng mãi, `queue_jobs` trống | Redis hỏng, hoặc worker không chạy | `warn` `outbox relay failed`, `redis connection error` |
+| `outbox_lag_seconds` thấp nhưng `queue_jobs{state="waiting"}` tăng mãi | Worker không lấy job, hoặc mỗi job chạy quá lâu | |
+| `queue_jobs{state="failed"}` tăng | SMTP từ chối hoặc không kết nối được | `warn` `order email failed, will retry`, rồi `error` `order email failed, moved to dead-letter` |
+| Prometheus báo target `worker` down | Worker đã chết | |
+
+**Kiểm tra**
+
+```sh
+# Worker có chạy không; Prometheus báo target worker là up khi worker còn sống
+curl -s http://127.0.0.1:9465/metrics | grep -E '^(queue_jobs|outbox_lag_seconds)'
+
+# Redis: trả PONG, còn bộ nhớ; noeviction nên Redis đầy thì báo lỗi chứ không xoá job
+docker exec stride-local-redis-1 redis-cli ping
+docker exec stride-local-redis-1 redis-cli INFO memory | grep -E 'used_memory_human|maxmemory_human'
+```
+
+```sql
+-- Sự kiện chưa chuyển sang hàng đợi, cũ nhất trước
+SELECT id, type, order_id, created_at FROM outbox_events
+WHERE dispatched_at IS NULL ORDER BY created_at LIMIT 20;
+```
+
+Ở máy dev, mở Mailpit (http://localhost:8025) xem email có tới không. Ở chỗ khác, đọc lý do trong log `order email failed` (sai mật khẩu SMTP, nhà cung cấp chặn vì gửi quá nhiều…).
+
+**Xử lý**
+
+1. Worker chết thì khởi động lại. Job chưa lấy vẫn nằm trong Redis, sự kiện chưa chuyển vẫn nằm trong outbox; không mất email nào.
+2. Redis hỏng hay đầy thì sửa Redis trước (tăng bộ nhớ, dọn khoá không thuộc BullMQ). Relay tự chạy lại mỗi giây và đẩy phần còn tồn trong outbox; `jobId` là id sự kiện, nên đẩy lại không sinh email trùng.
+3. SMTP lỗi thì sửa `SMTP_URL` rồi khởi động lại worker. Job còn đang thử lại sẽ tự gửi. Job đã vào hàng lỗi thì không tự gửi nữa; sau khi SMTP chạy lại, đẩy chúng về hàng chờ (thiếu `REDIS_URL` trong `.env` thì dùng mặc định như `config.ts`):
+
+   ```sh
+   cd apps/api
+   pnpm exec tsx --env-file=../../.env -e "import { Queue } from 'bullmq'; const q = new Queue('notifications', { connection: { url: process.env.REDIS_URL ?? 'redis://localhost:56379' } }); q.retryJobs({ state: 'failed' }).finally(() => q.close())"
+   ```
+
+4. Xong thì `queue_jobs{state="waiting"}` và `outbox_lag_seconds` về gần 0 trong vài phút.
