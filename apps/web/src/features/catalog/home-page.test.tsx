@@ -49,6 +49,23 @@ describe('HomePage', () => {
     )
   })
 
+  it('shows the store promises and jumps from the banner to shopping by gender', () => {
+    mockApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+
+    renderApp('/')
+
+    const promises = screen.getByRole('list', { name: 'Cam kết của Stride' })
+    expect(within(promises).getByText('Thanh toán khi nhận hàng (COD)')).toBeInTheDocument()
+    expect(main().getByRole('link', { name: 'Mua theo giới tính' })).toHaveAttribute(
+      'href',
+      '#gender-title',
+    )
+    expect(main().getByRole('heading', { name: 'Mua theo giới tính' })).toHaveAttribute(
+      'id',
+      'gender-title',
+    )
+  })
+
   it('FR-CAT-09: shows the four newest products', async () => {
     const fetch = mockApi({
       '/categories': { data: CATEGORY_TREE },
