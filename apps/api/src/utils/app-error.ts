@@ -22,6 +22,7 @@ export type ErrorCode =
   | 'INVALID_QUANTITY'
   | 'CART_FULL'
   | 'ADDRESS_LIMIT_REACHED'
+  | 'FAVORITES_FULL'
   | 'CART_EMPTY'
   | 'ITEM_UNAVAILABLE'
   | 'TOO_MANY_REQUESTS'
@@ -52,6 +53,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   INVALID_QUANTITY: 422,
   CART_FULL: 422,
   ADDRESS_LIMIT_REACHED: 422,
+  FAVORITES_FULL: 422,
   CART_EMPTY: 422,
   ITEM_UNAVAILABLE: 422,
   TOO_MANY_REQUESTS: 429,
@@ -83,6 +85,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   INVALID_QUANTITY: 'Số lượng không hợp lệ',
   CART_FULL: 'Giỏ hàng đã đầy',
   ADDRESS_LIMIT_REACHED: 'Sổ địa chỉ đã đầy',
+  FAVORITES_FULL: 'Danh sách yêu thích đã đầy',
   CART_EMPTY: 'Giỏ hàng trống',
   ITEM_UNAVAILABLE: 'Có sản phẩm đã ngừng bán',
   TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh, hãy thử lại sau',

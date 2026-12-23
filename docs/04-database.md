@@ -19,6 +19,8 @@ erDiagram
     colorways ||--|{ skus : "có"
 
     users ||--o{ addresses : "có"
+    users ||--o{ favorites : "thích"
+    products ||--o{ favorites : ""
     users ||--o{ refresh_tokens : "có"
     users ||--o| carts : "có"
     carts ||--o{ cart_items : "chứa"
@@ -168,6 +170,8 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `user_agent`, `ip` | Để người dùng xem phiên đăng nhập (sau) |
 
 **`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index.
+
+**`favorites`** (M7): khoá chính `(user_id, product_id)`, `created_at`. Yêu thích theo sản phẩm, không theo phối màu. Khoá chính làm thêm lại thành không đổi gì (`ON CONFLICT DO NOTHING`, FR-FAV-01). Tối đa 100 dòng mỗi khách (BR-22), kiểm trong service dưới khoá dòng `users` như sổ địa chỉ; không có CHECK vì CHECK không đếm được nhiều dòng. Sản phẩm bị ẩn thì dòng vẫn giữ, chỉ không hiện. FK `ON DELETE CASCADE` cả hai phía. Không có index riêng: mỗi khách tối đa 100 dòng, đếm và sắp theo `created_at` trên phần đầu khoá chính là đủ.
 
 **`rate_limits`**: `key` (PK, ví dụ `login:an@example.com:203.0.113.7`), `window_start`, `hits` (CHECK > 0). Một dòng mỗi khoá; cửa sổ hết hạn thì câu upsert đặt lại `hits = 1`. Không có FK tới `users` vì email trong khoá có thể chưa đăng ký (NFR-05).
 

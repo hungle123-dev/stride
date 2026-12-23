@@ -104,6 +104,7 @@ model Product {
   category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   sports      ProductSport[]
   colorways   Colorway[]
+  favorites   Favorite[]
 
   // Index (category_id, gender) WHERE is_active: partial index, xem migration
   @@map("products")
@@ -192,6 +193,7 @@ model User {
   cart          Cart?
   orders        Order[]
   statusChanges OrderStatusHistory[]
+  favorites     Favorite[]
 
   @@map("users")
 }
@@ -234,6 +236,20 @@ model Address {
 
   @@index([userId])
   @@map("addresses")
+}
+
+/// Yêu thích theo sản phẩm, không theo phối màu (BR-22, FR-FAV-01). Khoá chính là cặp
+/// (user, sản phẩm) nên thêm lại là không đổi gì. Mỗi khách tối đa 100 dòng: đếm và sắp theo
+/// `created_at` trên tối đa 100 dòng của khoá chính, không cần index riêng.
+model Favorite {
+  userId    String   @map("user_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@map("favorites")
 }
 
 /// Bộ đếm giới hạn tần suất (NFR-05): một dòng mỗi khoá, cửa sổ cố định.

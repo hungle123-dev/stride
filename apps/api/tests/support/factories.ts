@@ -175,3 +175,10 @@ export async function makePayment(data: Partial<Prisma.PaymentUncheckedCreateInp
       : await prisma.order.findUniqueOrThrow({ where: { id: data.orderId } })
   return prisma.payment.create({ data: { amount: order.total, ...data, orderId: order.id } })
 }
+
+/** Một dòng yêu thích; thiếu bên nào thì tạo bên đó. `createdAt` truyền vào để xếp thứ tự. */
+export async function makeFavorite(data: Partial<Prisma.FavoriteUncheckedCreateInput> = {}) {
+  const userId = data.userId ?? (await makeUser()).id
+  const productId = data.productId ?? (await makeProduct()).id
+  return prisma.favorite.create({ data: { ...data, userId, productId } })
+}

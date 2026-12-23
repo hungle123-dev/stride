@@ -80,6 +80,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
+| `FAVORITES_FULL` | 422 | FR-FAV-01, BR-22 |
 | `PAYLOAD_TOO_LARGE` | 413 | `express.json({ limit: '100kb' })` |
 | `TOO_MANY_REQUESTS` | 429 | NFR-05; kèm header `Retry-After` |
 | `INTERNAL_ERROR` | 500 | |
@@ -213,6 +214,7 @@ Ví dụ một thẻ trong `GET /products`:
 | GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
 | GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |
 | PATCH, DELETE | `/api/v1/me/addresses/{id}` | 🔑 | | AUTH-06 |
+| PUT, DELETE | `/api/v1/me/favorites/{slug}` | 🔑 | Thêm, bỏ một sản phẩm → 204 | FAV-01 |
 
 `POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`models/common-passwords.ts`). Thành công → 201:
 
@@ -260,6 +262,11 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `DELETE /me/addresses/{id}` → 204. Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại thành mặc định.
 - Số điện thoại là di động Việt Nam, nhận dạng `+84…` và có khoảng trắng, dấu chấm hay gạch; lưu thành `0xxxxxxxxx`.
 - Địa chỉ của người khác hoặc mã không tồn tại → 404.
+
+**Yêu thích** (FR-FAV-01 → 03, M7). Theo sản phẩm, định danh bằng slug như trang chi tiết.
+
+- `PUT /me/favorites/{slug}` → 204, không có body. Đã có thì vẫn 204 và không đổi thứ tự. Sản phẩm không tồn tại, đã ẩn hay không còn phối màu đang bán → 404. Đã có 100 sản phẩm mà sản phẩm này chưa có → 422 `FAVORITES_FULL`; 100 tính cả sản phẩm đang ẩn (BR-22).
+- `DELETE /me/favorites/{slug}` → 204, kể cả khi sản phẩm không có trong danh sách hay không tồn tại.
 
 ### 4.4. Giỏ hàng
 
