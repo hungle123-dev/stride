@@ -26,6 +26,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `DATABASE_URL` | ✅ | `postgresql://stride:stride@localhost:55432/stride` | Cổng 55432 để không đụng PostgreSQL cài sẵn trên máy |
 | `DATABASE_POOL_SIZE` | | `10` | Số kết nối tối đa của một tiến trình API. Transaction chờ kết nối tối đa 10 giây, chạy tối đa 15 giây (`transaction.repository.ts`) |
 | `JWT_SECRET` | ✅ | (chuỗi ngẫu nhiên ≥ 32 byte) | Sinh bằng `openssl rand -base64 48` |
+| `JWT_SECRET_PREVIOUS` | | (trống) | Khoá cũ, chỉ đặt trong lúc đổi khoá ([runbook](#đổi-jwt_secret)); không được trùng `JWT_SECRET` |
 | `ACCESS_TOKEN_TTL` | | `15m` | |
 | `REFRESH_TOKEN_TTL` | | `7d` | |
 | `SHIPPING_FEE` | | `30000` | BR-07 |
@@ -422,6 +423,17 @@ Migration không chạy ngược: bản cũ chạy trên schema đã đổi. `pr
 2. **Dữ liệu đã hỏng, sửa tới không cứu được**: `pg_dump` bản hiện tại để đối chiếu, rồi khôi phục từ backup ("Khôi phục từ backup", INF-30). Đơn đặt từ lúc backup tới lúc khôi phục bị mất, phải đối chiếu tay với email đã gửi và giao dịch VNPay.
 
 Để không rơi vào trường hợp này: PR có migration ghi rõ nó là bước nào trong expand → migrate → contract, và bước contract chỉ gộp khi bản đang chạy đã không còn đọc, ghi cột đó.
+
+### Đổi JWT_SECRET
+
+Khi khoá có thể đã lộ, hay theo lịch. Khách đang đăng nhập không bị đăng xuất, vì API nhận cả khoá cũ trong lúc chuyển (INF-21, [06](06-security.md) mục 6).
+
+1. Trên VPS, trong `/opt/stride/.env`: chép giá trị đang có của `JWT_SECRET` sang `JWT_SECRET_PREVIOUS`, rồi đặt `JWT_SECRET` là khoá mới (`openssl rand -hex 32`). Không in khoá ra màn hình hay log.
+2. `docker compose up -d --no-deps --wait api`. Từ giờ token mới ký bằng khoá mới; token cũ vẫn dùng được tới khi hết hạn.
+3. Chờ hết `ACCESS_TOKEN_TTL` (15 phút): mọi token ký bằng khoá cũ đã hết hạn, trình duyệt tự lấy token mới bằng refresh token.
+4. Để trống `JWT_SECRET_PREVIOUS`, chạy lại bước 2.
+
+Khoá đã lộ thật thì không đặt `JWT_SECRET_PREVIOUS`: đổi thẳng `JWT_SECRET` rồi làm bước 2. Token ký bằng khoá cũ, kể cả token kẻ gian tự ký, hết dùng được ngay. Khách không phải đăng nhập lại: refresh token không phụ thuộc khoá này, trình duyệt chỉ lấy access token mới.
 
 ### Khung bảo trì để đo tải
 

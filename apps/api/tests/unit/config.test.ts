@@ -26,6 +26,21 @@ describe('loadConfig', () => {
     expect(() => loadConfig(env)).toThrow(/DATABASE_URL: bị thiếu/)
   })
 
+  it('INF-21: takes an optional previous JWT key, empty meaning none, never the same as the current one', () => {
+    expect(
+      loadConfig({ ...VALID_ENV, JWT_SECRET_PREVIOUS: 'p'.repeat(32) }).JWT_SECRET_PREVIOUS,
+    ).toBe('p'.repeat(32))
+    expect(
+      loadConfig({ ...VALID_ENV, JWT_SECRET_PREVIOUS: '' }).JWT_SECRET_PREVIOUS,
+    ).toBeUndefined()
+    expect(() => loadConfig({ ...VALID_ENV, JWT_SECRET_PREVIOUS: 'short' })).toThrow(
+      /JWT_SECRET_PREVIOUS/,
+    )
+    expect(() => loadConfig({ ...VALID_ENV, JWT_SECRET_PREVIOUS: VALID_ENV.JWT_SECRET })).toThrow(
+      /trùng JWT_SECRET/,
+    )
+  })
+
   it('NFR-10: rejects a JWT_SECRET shorter than 32 bytes', () => {
     expect(() => loadConfig({ ...VALID_ENV, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/)
   })

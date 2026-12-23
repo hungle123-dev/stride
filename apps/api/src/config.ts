@@ -8,6 +8,9 @@ const MIN_SECRET_BYTES = 32
 
 const durationSchema = z.string().regex(/^\d+[smhd]$/, 'phải có dạng 15m, 7d, 3600s')
 const vndSchema = z.coerce.number().int().nonnegative()
+const secretSchema = z.string().refine((value) => Buffer.byteLength(value) >= MIN_SECRET_BYTES, {
+  error: `phải dài ít nhất ${MIN_SECRET_BYTES} byte`,
+})
 
 const envSchema = z
   .object({
@@ -19,9 +22,10 @@ const envSchema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'phải là URL postgresql://' }),
     // Số kết nối tối đa tới PostgreSQL của một tiến trình API (08-operations)
     DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
-    JWT_SECRET: z.string().refine((value) => Buffer.byteLength(value) >= MIN_SECRET_BYTES, {
-      error: `phải dài ít nhất ${MIN_SECRET_BYTES} byte`,
-    }),
+    JWT_SECRET: secretSchema,
+    // Khoá cũ trong lúc xoay vòng (INF-21): token ký bằng nó vẫn dùng được tới khi hết hạn.
+    // Để trống sau khi xoay xong thì như không đặt
+    JWT_SECRET_PREVIOUS: z.preprocess((v) => (v === '' ? undefined : v), secretSchema.optional()),
     ACCESS_TOKEN_TTL: durationSchema.default('15m'),
     REFRESH_TOKEN_TTL: durationSchema.default('7d'),
     SHIPPING_FEE: vndSchema.default(30_000),
@@ -57,6 +61,13 @@ const envSchema = z
     PAYMENT_TTL: durationSchema.default('15m'),
   })
   .superRefine((env, ctx) => {
+    if (env.JWT_SECRET_PREVIOUS === env.JWT_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET_PREVIOUS'],
+        message: 'trùng JWT_SECRET: đặt khoá cũ ở đây, khoá mới ở JWT_SECRET',
+      })
+    }
     if (env.NODE_ENV !== 'production') return
     const samples = {
       JWT_SECRET: SAMPLE_JWT_SECRET,
