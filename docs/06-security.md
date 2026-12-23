@@ -62,7 +62,7 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 | A02 | Cryptographic Failures | Mật khẩu, token | argon2id; HTTPS bắt buộc từ staging (HSTS) |
 | A03 | Injection | Tìm kiếm, bộ lọc | Prisma tham số hoá; SQL thô chỉ dùng `$queryRaw` dạng tagged template và `Prisma.sql`. oxlint `no-restricted-properties` **cấm** `$queryRawUnsafe`, `$executeRawUnsafe`, `Prisma.raw`; chỉ miễn `prisma/seed/upsert.ts` và `tests/support/database.ts` (tên bảng lấy từ code, không từ người dùng). `ORDER BY` chọn từ bảng cố định theo enum. Test: `sql-injection.int.test.ts` |
 | A04 | Insecure Design | Giá từ client, bán quá tồn kho | BR-06; ADR-0005 |
-| A05 | Security Misconfiguration | Header, CORS, thông báo lỗi | `helmet`; cùng origin nên không bật CORS; `NODE_ENV=production` tắt lỗi chi tiết |
+| A05 | Security Misconfiguration | Header, CORS, thông báo lỗi | `helmet`; cùng origin nên không bật CORS; `NODE_ENV=production` tắt lỗi chi tiết. Từ M6: Nginx đặt CSP cho trang web, chỉ nhận kết nối từ dải IP của Cloudflare, cắt kết nối tới tên miền lạ hoặc gọi thẳng bằng IP (ADR-0014) |
 | A06 | Vulnerable Components | Thư viện npm | `pnpm audit` trên CI (chặn mức high); Dependabot; khoá phiên bản bằng `pnpm-lock.yaml` |
 | A07 | Identification & Authentication Failures | Đăng nhập | Mục 3; rate limit |
 | A08 | Software & Data Integrity Failures | Pipeline CI | GitHub Actions pin theo SHA; `pnpm install --frozen-lockfile` |

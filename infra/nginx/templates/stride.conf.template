@@ -1,0 +1,62 @@
+# Stride (INF-25, ADR-0014): trả file tĩnh của web, chuyển /api/ sang API.
+# Biến ${...} do entrypoint của image nginx thay lúc khởi động (envsubst); biến của Nginx như
+# $host không bị đụng vì không phải biến môi trường.
+
+# `resolve`: tìm lại IP của container api khi nó được tạo lại lúc deploy, không giữ IP cũ tới
+# lúc khởi động lại Nginx
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+upstream stride_api {
+    zone stride_api 64k;
+    server ${API_UPSTREAM} resolve;
+    keepalive 16;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${SERVER_NAME};
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${SERVER_NAME};
+
+    if ($from_cloudflare = 0) {
+        return 444;
+    }
+
+    root /usr/share/nginx/html;
+
+    location /api/ {
+        proxy_pass http://stride_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        # Ghi đè chứ không nối thêm: chỉ tin IP do Nginx xác định (TRUST_PROXY=1 ở API)
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Request-Id $request_id;
+    }
+
+    # Vite đặt hash vào tên file, nên file trong /assets/ không bao giờ đổi nội dung
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options nosniff always;
+        try_files $uri =404;
+    }
+
+    # Trang do React Router vẽ: đường dẫn không có file thì trả index.html; luôn hỏi lại bản mới.
+    # Header bảo mật đặt ở đây chứ không ở cấp server: phản hồi của /api/ đã có header của helmet,
+    # và Nginx không cộng add_header của server vào location đã có add_header riêng.
+    # Ảnh sản phẩm là URL do nhân viên nhập (bản 1 chưa có upload), nên img-src cho mọi https:.
+    location / {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+        try_files $uri $uri/ /index.html;
+    }
+}

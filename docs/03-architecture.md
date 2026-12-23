@@ -141,6 +141,7 @@ apps/api/
     ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
 
+apps/web/Dockerfile              Image Nginx: bản build của web cùng cấu hình ở infra/nginx (ADR-0014)
 apps/web/src/                    chia theo tính năng (ADR-0009)
 ├── main.tsx
 ├── app/                         lắp ráp: router.tsx, site-layout, site-header, mega-menu, mobile-menu, site-footer
@@ -159,6 +160,8 @@ e2e/                             Playwright (07-test-plan mục 4.5)
 ├── support/                     config.ts (cổng, tài khoản seed), stack.ts (dựng và dừng môi trường)
 └── tests/                       *.spec.ts: mỗi file một hành trình
 
+infra/nginx/                     conf.d/ (dùng chung cho máy: TLS, gzip, chặn tên miền lạ), templates/ (Cloudflare, khối server của Stride)
+infra/ci/image-smoke.sh          chạy thử hai image cùng nhau qua Nginx (job `image`)
 infra/observability/             Prometheus (prometheus.yml) và Grafana (provisioning/, dashboards/) của profile `obs` (NFR-13)
 ```
 
