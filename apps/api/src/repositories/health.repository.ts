@@ -1,6 +1,7 @@
 import { prisma } from '../utils/prisma.ts'
+import type { Db } from './transaction.repository.ts'
 
 /** Gửi `SELECT 1`; ném lỗi nếu database không trả lời. */
-export async function pingDatabase(): Promise<void> {
-  await prisma.$queryRaw`SELECT 1`
+export async function pingDatabase(db: Db = prisma): Promise<void> {
+  await db.$queryRaw`SELECT 1`
 }

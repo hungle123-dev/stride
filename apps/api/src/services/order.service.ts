@@ -4,7 +4,7 @@ import { bySkuId } from '../models/lock-order.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { orderCode } from '../models/order-code.ts'
 import type { OrderStatus } from '../models/order-status.ts'
-import { toPage, type Page } from '../models/page.ts'
+import { pageWindow, toPage, type Page } from '../models/page.ts'
 import { findOwnedAddress, type AddressRow } from '../repositories/address.repository.ts'
 import {
   deleteOrderedLines,
@@ -12,21 +12,19 @@ import {
   type CartLineRow,
 } from '../repositories/cart.repository.ts'
 import {
-  countOrders,
-  decrementStock,
-  DuplicateOrderError,
+  countOwnedOrders,
   findOrderByIdempotencyKey,
   findOrderDetailById,
-  findOrderSummaries,
   findOwnedOrderDetail,
-  findStocks,
+  findOwnedOrderSummaries,
   insertOrder,
   type NewOrderLine,
   type OrderDetailRow,
   type OrderSummaryRow,
 } from '../repositories/order.repository.ts'
-import type { Db } from '../repositories/transaction.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { decrementStock, findStocks } from '../repositories/sku.repository.ts'
+import { UniqueViolationError, type Db } from '../repositories/transaction.repository.ts'
+import { AppError, notFound } from '../utils/app-error.ts'
 import type { OrderListQuery, PlaceOrderInput } from '../validators/order.schema.ts'
 import { lineInput, SHIPPING_RULE } from './cart.service.ts'
 import { withUserLock } from './user-lock.service.ts'
@@ -104,7 +102,7 @@ export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrde
     } catch (error) {
       // Lỗi unique làm PostgreSQL huỷ cả transaction, nên phải thử lại từ đầu ở bên ngoài.
       // Trùng mã đơn thì lần sau sinh mã khác; trùng key thì lần sau rơi vào nhánh replay.
-      if (!(error instanceof DuplicateOrderError) || attempt >= WRITE_ATTEMPTS) throw error
+      if (!(error instanceof UniqueViolationError) || attempt >= WRITE_ATTEMPTS) throw error
     }
   }
 }
@@ -119,7 +117,7 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
   const existing = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey, tx)
   if (existing === null) return { order: await createOrder(tx, request), replayed: false }
   if (existing.requestHash !== requestHash(request.input)) {
-    throw new AppError('IDEMPOTENCY_KEY_REUSED', 409, {
+    throw new AppError('IDEMPOTENCY_KEY_REUSED', {
       detail: 'Idempotency-Key này đã dùng cho một yêu cầu đặt hàng khác.',
     })
   }
@@ -131,13 +129,13 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<OrderDet
   const rows = await findCartLines(userId, tx)
   assertOrderable(rows)
   const address = await findOwnedAddress(userId, input.addressId, tx)
-  if (address === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy địa chỉ.' })
+  if (address === null) throw notFound('địa chỉ')
 
   const lines = rows.map(toOrderLine)
   const totals = orderTotals(lines, SHIPPING_RULE)
   if (totals.total !== input.expectedTotal) {
-    throw new AppError('PRICE_CHANGED', 409, {
-      detail: 'Giá đã thay đổi, vui lòng xem lại giỏ hàng.',
+    throw new AppError('PRICE_CHANGED', {
+      detail: 'Giá đã thay đổi. Hãy xem lại giỏ hàng.',
       errors: [{ expectedTotal: input.expectedTotal, total: totals.total }],
     })
   }
@@ -171,11 +169,11 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<OrderDet
 
 /** FR-ORD-07: giỏ rỗng hoặc có dòng ngừng bán thì không đặt được. */
 function assertOrderable(rows: CartLineRow[]): void {
-  if (rows.length === 0) throw new AppError('CART_EMPTY', 422, { detail: 'Giỏ hàng đang trống.' })
+  if (rows.length === 0) throw new AppError('CART_EMPTY', { detail: 'Giỏ hàng đang trống.' })
   const unavailable = rows.filter((row) => !lineInput(row).isActive)
   if (unavailable.length > 0) {
-    throw new AppError('ITEM_UNAVAILABLE', 422, {
-      detail: 'Giỏ có sản phẩm đã ngừng bán, vui lòng bỏ ra trước khi đặt.',
+    throw new AppError('ITEM_UNAVAILABLE', {
+      detail: 'Giỏ có sản phẩm đã ngừng bán. Hãy bỏ ra trước khi đặt.',
       errors: unavailable.map((row) => ({ skuId: row.sku.id })),
     })
   }
@@ -214,7 +212,7 @@ async function takeStock(lines: NewOrderLine[], tx: Db): Promise<void> {
     short.map((line) => line.skuId),
     tx,
   )
-  throw new AppError('OUT_OF_STOCK', 409, {
+  throw new AppError('OUT_OF_STOCK', {
     detail: short
       .map(
         (line) =>
@@ -240,7 +238,7 @@ export function requestHash(input: PlaceOrderInput): string {
 
 export async function getOrderDetail(id: string, db: Db): Promise<OrderDetail> {
   const row = await findOrderDetailById(id, db)
-  if (row === null) throw new AppError('NOT_FOUND', 404)
+  if (row === null) throw notFound('đơn hàng')
   return toOrderDetail(row)
 }
 
@@ -280,8 +278,8 @@ export async function listMyOrders(
   { page, limit }: OrderListQuery,
 ): Promise<Page<OrderSummary>> {
   const [total, rows] = await Promise.all([
-    countOrders(userId),
-    findOrderSummaries(userId, { offset: (page - 1) * limit, limit }),
+    countOwnedOrders(userId),
+    findOwnedOrderSummaries(userId, pageWindow({ page, limit })),
   ])
   return toPage(rows.map(toOrderSummary), { page, limit }, total)
 }
@@ -293,7 +291,7 @@ export async function listMyOrders(
  */
 export async function getMyOrder(userId: string, code: string): Promise<OrderDetail> {
   const row = await findOwnedOrderDetail(userId, code)
-  if (row === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy đơn hàng.' })
+  if (row === null) throw notFound('đơn hàng')
   return toOrderDetail(row)
 }
 

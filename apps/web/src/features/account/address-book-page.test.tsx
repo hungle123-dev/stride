@@ -28,7 +28,7 @@ function fakeServer(initial: Address[], { signedIn = true, createFails = '' } = 
         ? json({ accessToken: 't', user: SIGNED_IN_USER })
         : problem(401, 'UNAUTHENTICATED')
     if (method !== 'GET') writes.push(request)
-    if (path === '/me/addresses' && method === 'GET') return json({ items })
+    if (path === '/me/addresses' && method === 'GET') return json({ data: items })
     if (path === '/me/addresses' && method === 'POST') {
       if (createFails) return problem(422, createFails)
       const created = sampleAddress(items.length + 100, {

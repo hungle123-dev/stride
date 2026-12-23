@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { durationToMs } from '../../src/models/duration.ts'
 import {
   hashToken,
+  InvalidTokenError,
   newRefreshToken,
   signAccessToken,
   verifyAccessToken,
@@ -23,7 +24,7 @@ describe('access token', () => {
     const later = (ms: number) => new Date(now.getTime() + ms)
 
     expect(await verifyAccessToken(token, later(14 * 60_000))).toEqual(claims)
-    expect(await verifyAccessToken(token, later(16 * 60_000))).toBeNull()
+    await expect(verifyAccessToken(token, later(16 * 60_000))).rejects.toThrow(InvalidTokenError)
   })
 
   it('FR-AUTH-02: rejects a tampered token, a token signed with another key and alg none', async () => {
@@ -39,10 +40,12 @@ describe('access token', () => {
       .sign(new TextEncoder().encode('x'.repeat(32)))
     const none = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${forgedPayload}.`
 
-    expect(await verifyAccessToken(`${header}.${forgedPayload}.${signature}`, now)).toBeNull()
-    expect(await verifyAccessToken(otherKey, now)).toBeNull()
-    expect(await verifyAccessToken(none, now)).toBeNull()
-    expect(await verifyAccessToken('not-a-jwt', now)).toBeNull()
+    await expect(verifyAccessToken(`${header}.${forgedPayload}.${signature}`, now)).rejects.toThrow(
+      InvalidTokenError,
+    )
+    await expect(verifyAccessToken(otherKey, now)).rejects.toThrow(InvalidTokenError)
+    await expect(verifyAccessToken(none, now)).rejects.toThrow(InvalidTokenError)
+    await expect(verifyAccessToken('not-a-jwt', now)).rejects.toThrow(InvalidTokenError)
   })
 })
 

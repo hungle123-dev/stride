@@ -14,7 +14,7 @@ import {
 } from '../validators/address.schema.ts'
 
 export const getAddresses: RequestHandler = async (req, res) => {
-  res.json({ items: await listAddresses(authOf(req).userId) })
+  res.json({ data: await listAddresses(authOf(req).userId) })
 }
 
 export const postAddress: RequestHandler = async (req, res) => {

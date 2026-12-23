@@ -1,24 +1,27 @@
 import type { Request, RequestHandler } from 'express'
+import type { Role } from '../models/role.ts'
 import { AppError } from '../utils/app-error.ts'
-import { verifyAccessToken, type AccessClaims, type Role } from '../utils/tokens.ts'
+import { InvalidTokenError, verifyAccessToken, type AccessClaims } from '../utils/tokens.ts'
 
 const BEARER = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/
 
 const unauthenticated = () =>
-  new AppError('UNAUTHENTICATED', 401, { detail: 'Bạn cần đăng nhập để tiếp tục' })
+  new AppError('UNAUTHENTICATED', { detail: 'Bạn cần đăng nhập để tiếp tục.' })
 
 /**
  * Đọc access token từ header `Authorization` (không từ cookie, nên không bị CSRF; 06-security
  * mục 3). Thiếu, sai chữ ký hay hết hạn đều cùng 401, để client biết cần gọi /auth/refresh.
  */
 export const authenticate: RequestHandler = async (req, res, next) => {
-  const match = BEARER.exec(req.get('authorization') ?? '')
-  const claims = match?.[1] === undefined ? null : await verifyAccessToken(match[1], new Date())
-  if (claims === null) {
+  const token = BEARER.exec(req.get('authorization') ?? '')?.[1]
+  try {
+    if (token === undefined) throw new InvalidTokenError('Missing bearer token')
+    req.auth = await verifyAccessToken(token, new Date())
+  } catch (error) {
+    if (!(error instanceof InvalidTokenError)) throw error
     res.setHeader('WWW-Authenticate', 'Bearer')
     throw unauthenticated()
   }
-  req.auth = claims
   next()
 }
 
@@ -26,7 +29,7 @@ export const authenticate: RequestHandler = async (req, res, next) => {
 export function requireRole(role: Role): RequestHandler {
   return (req, _res, next) => {
     if (authOf(req).role !== role) {
-      throw new AppError('FORBIDDEN', 403, { detail: 'Bạn không có quyền thực hiện thao tác này' })
+      throw new AppError('FORBIDDEN', { detail: 'Bạn không có quyền thực hiện thao tác này.' })
     }
     next()
   }

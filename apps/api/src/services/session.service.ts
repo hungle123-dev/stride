@@ -1,17 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { config } from '../config.ts'
 import { durationToMs } from '../models/duration.ts'
+import type { Role } from '../models/role.ts'
 import {
   findRefreshToken,
   insertRefreshToken,
   revokeFamily,
   revokeIfActive,
-  setReplacedBy,
+  updateReplacedBy,
 } from '../repositories/refresh-token.repository.ts'
 import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
 import type { UserRow } from '../repositories/user.repository.ts'
 import { AppError } from '../utils/app-error.ts'
-import { hashToken, newRefreshToken, signAccessToken, type Role } from '../utils/tokens.ts'
+import { hashToken, newRefreshToken, signAccessToken } from '../utils/tokens.ts'
 
 export interface PublicUser {
   id: string
@@ -77,7 +78,7 @@ export async function startSession(user: UserRow, client: ClientInfo, now: Date)
 }
 
 const unauthenticated = () =>
-  new AppError('UNAUTHENTICATED', 401, { detail: 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại' })
+  new AppError('UNAUTHENTICATED', { detail: 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.' })
 
 /**
  * Token đã thu hồi mà vẫn được gửi lên nghĩa là nó đã lộ: kẻ gian hoặc chủ thật đang giữ
@@ -86,8 +87,8 @@ const unauthenticated = () =>
  */
 async function rejectReuse(familyId: string, now: Date): Promise<never> {
   await revokeFamily(familyId, now)
-  throw new AppError('TOKEN_REUSED', 401, {
-    detail: 'Phiên đăng nhập không còn hợp lệ, hãy đăng nhập lại',
+  throw new AppError('TOKEN_REUSED', {
+    detail: 'Phiên đăng nhập không còn hợp lệ. Hãy đăng nhập lại.',
   })
 }
 
@@ -106,7 +107,7 @@ export async function refreshSession(
     // Request khác vừa xoay chính token này: coi như dùng lại
     if (!(await revokeIfActive({ id: stored.id }, now, tx))) return null
     const next = await issueSession(stored.user, stored.familyId, client, now, tx)
-    await setReplacedBy(stored.id, next.refreshTokenId, tx)
+    await updateReplacedBy(stored.id, next.refreshTokenId, tx)
     return next
   })
   if (rotated === null) return rejectReuse(stored.familyId, now)

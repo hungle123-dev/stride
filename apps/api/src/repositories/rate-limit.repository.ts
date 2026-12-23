@@ -1,4 +1,5 @@
 import { prisma } from '../utils/prisma.ts'
+import type { Db } from './transaction.repository.ts'
 
 export interface WindowState {
   hits: number
@@ -9,9 +10,14 @@ export interface WindowState {
  * Tăng bộ đếm của `key` và trả trạng thái sau khi tăng, trong một câu lệnh: hai request
  * đồng thời không đọc cùng một giá trị cũ. Cửa sổ đã hết thì bắt đầu lại từ 1.
  */
-export async function recordHit(key: string, windowMs: number, now: Date): Promise<WindowState> {
+export async function incrementHits(
+  key: string,
+  windowMs: number,
+  now: Date,
+  db: Db = prisma,
+): Promise<WindowState> {
   const windowFloor = new Date(now.getTime() - windowMs)
-  const rows = await prisma.$queryRaw<WindowState[]>`
+  const rows = await db.$queryRaw<WindowState[]>`
     INSERT INTO rate_limits (key, window_start, hits) VALUES (${key}, ${now}, 1)
     ON CONFLICT (key) DO UPDATE SET
       hits = CASE WHEN rate_limits.window_start > ${windowFloor} THEN rate_limits.hits + 1 ELSE 1 END,
@@ -24,6 +30,6 @@ export async function recordHit(key: string, windowMs: number, now: Date): Promi
   return state
 }
 
-export async function clearHits(key: string): Promise<void> {
-  await prisma.rateLimit.deleteMany({ where: { key } })
+export async function deleteHits(key: string, db: Db = prisma): Promise<void> {
+  await db.rateLimit.deleteMany({ where: { key } })
 }

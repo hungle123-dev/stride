@@ -14,10 +14,10 @@ export const getProducts: RequestHandler = async (req, res) => {
 
 export const getFacets: RequestHandler = async (req, res) => {
   const filters = parseInput(productFacetsQuerySchema, req.query)
-  res.json({ data: await getProductFacets(filters) })
+  res.json(await getProductFacets(filters))
 }
 
 export const getProduct: RequestHandler = async (req, res) => {
   const { slug } = parseInput(productSlugParamsSchema, req.params)
-  res.json({ data: await getProductDetail(slug) })
+  res.json(await getProductDetail(slug))
 }

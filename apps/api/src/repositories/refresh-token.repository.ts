@@ -27,8 +27,11 @@ export async function insertRefreshToken(
 }
 
 /** Tìm theo chuỗi băm, kể cả token đã thu hồi hay hết hạn: service cần biết để phát hiện dùng lại. */
-export async function findRefreshToken(tokenHash: string): Promise<StoredRefreshToken | null> {
-  return prisma.refreshToken.findUnique({
+export async function findRefreshToken(
+  tokenHash: string,
+  db: Db = prisma,
+): Promise<StoredRefreshToken | null> {
+  return db.refreshToken.findUnique({
     where: { tokenHash },
     select: {
       id: true,
@@ -56,13 +59,17 @@ export async function revokeIfActive(
   return count === 1
 }
 
-export async function setReplacedBy(id: string, replacedById: string, db: Db): Promise<void> {
+export async function updateReplacedBy(
+  id: string,
+  replacedById: string,
+  db: Db = prisma,
+): Promise<void> {
   await db.refreshToken.update({ where: { id }, data: { replacedById } })
 }
 
 /** Thu hồi mọi token còn hiệu lực của một family (ADR-0007). */
-export async function revokeFamily(familyId: string, now: Date): Promise<number> {
-  const { count } = await prisma.refreshToken.updateMany({
+export async function revokeFamily(familyId: string, now: Date, db: Db = prisma): Promise<number> {
+  const { count } = await db.refreshToken.updateMany({
     where: { familyId, revokedAt: null },
     data: { revokedAt: now },
   })

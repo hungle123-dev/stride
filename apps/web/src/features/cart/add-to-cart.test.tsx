@@ -52,7 +52,7 @@ const SKU_42: FakeSku = {
 function setup(options: Parameters<typeof fakeStore>[0] = {}, url = '/san-pham/stride-pace-men') {
   const store = fakeStore({
     skus: [SKU_42],
-    routes: { '/products/stride-pace-men': { data: PRODUCT } },
+    routes: { '/products/stride-pace-men': PRODUCT },
     ...options,
   })
   return { ...renderApp(url), store, user: userEvent.setup() }

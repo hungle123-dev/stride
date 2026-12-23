@@ -72,8 +72,8 @@ export async function stockOneSize(
 
 /** Địa chỉ có sẵn của khách, hoặc một địa chỉ mới: sổ địa chỉ tối đa 10 (FR-AUTH-06). */
 async function addressOf(customer: Session): Promise<string> {
-  const { items } = await customer.get<{ items: { id: string }[] }>('/me/addresses')
-  if (items[0]) return items[0].id
+  const { data } = await customer.get<{ data: { id: string }[] }>('/me/addresses')
+  if (data[0]) return data[0].id
   const created = await customer.send<{ id: string }>('POST', '/me/addresses', {
     recipientName: 'Trần Thị Lan',
     phone: '0987654321',

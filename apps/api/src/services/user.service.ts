@@ -9,7 +9,7 @@ import { toPublicUser, type PublicUser } from './session.service.ts'
 export async function getCurrentUser(userId: string): Promise<PublicUser> {
   const user = await findUserById(userId)
   if (user === null) {
-    throw new AppError('UNAUTHENTICATED', 401, { detail: 'Tài khoản không còn tồn tại' })
+    throw new AppError('UNAUTHENTICATED', { detail: 'Tài khoản không còn tồn tại.' })
   }
   return toPublicUser(user)
 }

@@ -50,7 +50,7 @@ describe('GET /api/v1/products/{slug}', () => {
     const res = await request(app).get('/api/v1/products/stride-pace-men')
 
     expect(res.status).toBe(200)
-    const detail = res.body.data
+    const detail = res.body
     expect(detail).toMatchObject({
       slug: 'stride-pace-men',
       description: 'Giày chạy hằng ngày',

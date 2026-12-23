@@ -34,7 +34,7 @@ describe('errorHandler', () => {
   })
 
   it('INF-03: renders an AppError with its code, detail and errors', async () => {
-    const error = new AppError('OUT_OF_STOCK', 409, {
+    const error = new AppError('OUT_OF_STOCK', {
       detail: 'Size 42 chỉ còn 1.',
       errors: [{ skuId: 'a', requested: 2, available: 1 }],
     })

@@ -76,7 +76,7 @@ afterAll(async () => {
 async function facets(query: Record<string, string>): Promise<Facets> {
   const res = await request(app).get('/api/v1/products/facets').query(query)
   expect(res.status).toBe(200)
-  return res.body.data
+  return res.body
 }
 
 async function total(query: Record<string, string>): Promise<number> {

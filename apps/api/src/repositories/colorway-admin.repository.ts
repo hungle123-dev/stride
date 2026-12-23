@@ -1,17 +1,17 @@
-import { Prisma, type ColorFamily } from '../generated/prisma/client.ts'
+import type { ColorFamily } from '../models/catalog.ts'
 import { prisma } from '../utils/prisma.ts'
-import { definedOnly, type Changes } from './transaction.repository.ts'
+import {
+  definedOnly,
+  rethrowUniqueViolation,
+  type Changes,
+  type Db,
+} from './transaction.repository.ts'
 
-/** Mã style (UNIQUE `colorways.style_code`) hoặc size trong phối màu (UNIQUE `skus`) đã có. */
-export class DuplicateCatalogError extends Error {
-  override name = 'DuplicateCatalogError'
-  readonly field: 'styleCode' | 'size'
-
-  constructor(field: 'styleCode' | 'size') {
-    super(`Duplicate ${field}`)
-    this.field = field
-  }
-}
+/** Mã style trùng (UNIQUE `colorways.style_code`) hoặc size đã có trong phối màu (UNIQUE `skus`). */
+const CATALOG_UNIQUE = {
+  colorways_style_code_key: 'styleCode',
+  skus_colorway_id_size_key: 'size',
+} as const
 
 export interface ColorwayWrite {
   styleCode: string
@@ -30,20 +30,26 @@ export interface ColorwayForUpdate {
   salePrice: number | null
 }
 
-export async function productExists(id: string): Promise<boolean> {
-  return (await prisma.product.count({ where: { id } })) > 0
+export async function productExists(id: string, db: Db = prisma): Promise<boolean> {
+  return (await db.product.count({ where: { id } })) > 0
 }
 
-export function findColorwayForUpdate(id: string): Promise<ColorwayForUpdate | null> {
-  return prisma.colorway.findUnique({
+export async function findColorwayForUpdate(
+  id: string,
+  db: Db = prisma,
+): Promise<ColorwayForUpdate | null> {
+  return db.colorway.findUnique({
     where: { id },
     select: { productId: true, price: true, salePrice: true },
   })
 }
 
 /** Phối màu mới đứng cuối danh sách của sản phẩm. */
-export async function nextColorwayPosition(productId: string): Promise<number> {
-  const { _max } = await prisma.colorway.aggregate({
+export async function findNextColorwayPosition(
+  productId: string,
+  db: Db = prisma,
+): Promise<number> {
+  const { _max } = await db.colorway.aggregate({
     where: { productId },
     _max: { position: true },
   })
@@ -57,12 +63,15 @@ export async function insertColorway(
   productId: string,
   position: number,
   { images, ...colorway }: ColorwayWrite,
+  db: Db = prisma,
 ): Promise<void> {
-  await rethrowDuplicate('styleCode', () =>
-    prisma.colorway.create({
-      data: { ...colorway, productId, position, images: { create: imageRows(images) } },
-      select: { id: true },
-    }),
+  await rethrowUniqueViolation(
+    () =>
+      db.colorway.create({
+        data: { ...colorway, productId, position, images: { create: imageRows(images) } },
+        select: { id: true },
+      }),
+    CATALOG_UNIQUE,
   )
 }
 
@@ -70,38 +79,29 @@ export async function insertColorway(
 export async function updateColorwayById(
   id: string,
   { images, ...changes }: Changes<ColorwayWrite>,
+  db: Db = prisma,
 ): Promise<void> {
-  await rethrowDuplicate('styleCode', () =>
-    prisma.colorway.update({
-      where: { id },
-      data: {
-        ...definedOnly(changes),
-        ...(images !== undefined && { images: { deleteMany: {}, create: imageRows(images) } }),
-      },
-      select: { id: true },
-    }),
+  await rethrowUniqueViolation(
+    () =>
+      db.colorway.update({
+        where: { id },
+        data: {
+          ...definedOnly(changes),
+          ...(images !== undefined && { images: { deleteMany: {}, create: imageRows(images) } }),
+        },
+        select: { id: true },
+      }),
+    CATALOG_UNIQUE,
   )
 }
 
 export async function insertSku(
   colorwayId: string,
   sku: { size: string; sizeOrder: number; stock: number },
+  db: Db = prisma,
 ): Promise<void> {
-  await rethrowDuplicate('size', () =>
-    prisma.sku.create({ data: { ...sku, colorwayId }, select: { id: true } }),
+  await rethrowUniqueViolation(
+    () => db.sku.create({ data: { ...sku, colorwayId }, select: { id: true } }),
+    CATALOG_UNIQUE,
   )
-}
-
-async function rethrowDuplicate<T>(
-  field: DuplicateCatalogError['field'],
-  write: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await write()
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw new DuplicateCatalogError(field)
-    }
-    throw error
-  }
 }

@@ -26,6 +26,35 @@ export type ErrorCode =
   | 'SERVICE_UNAVAILABLE'
   | 'INTERNAL_ERROR'
 
+/** Mỗi mã một HTTP status (05-api mục 3), để nơi ném lỗi không phải nhớ và không ghi lệch. */
+export const ERROR_STATUS: Record<ErrorCode, number> = {
+  VALIDATION_ERROR: 400,
+  UNAUTHENTICATED: 401,
+  INVALID_CREDENTIALS: 401,
+  TOKEN_REUSED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  EMAIL_TAKEN: 409,
+  SLUG_TAKEN: 409,
+  STYLE_CODE_TAKEN: 409,
+  SIZE_TAKEN: 409,
+  INSUFFICIENT_STOCK: 409,
+  OUT_OF_STOCK: 409,
+  PRICE_CHANGED: 409,
+  IDEMPOTENCY_KEY_REUSED: 409,
+  INVALID_TRANSITION: 409,
+  VERSION_CONFLICT: 409,
+  PAYLOAD_TOO_LARGE: 413,
+  INVALID_QUANTITY: 422,
+  CART_FULL: 422,
+  ADDRESS_LIMIT_REACHED: 422,
+  CART_EMPTY: 422,
+  ITEM_UNAVAILABLE: 422,
+  TOO_MANY_REQUESTS: 429,
+  SERVICE_UNAVAILABLE: 503,
+  INTERNAL_ERROR: 500,
+}
+
 /** Tiêu đề hiển thị mặc định cho từng mã. */
 export const ERROR_TITLES: Record<ErrorCode, string> = {
   VALIDATION_ERROR: 'Dữ liệu gửi lên không hợp lệ',
@@ -56,7 +85,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
 }
 
 export interface AppErrorOptions {
-  /** Câu giải thích cho người đọc; có thể đổi câu chữ, client không được dựa vào. */
+  /** Câu giải thích cho người đọc, kết thúc bằng dấu chấm; có thể đổi câu chữ, client không được dựa vào. */
   detail?: string
   /** Chi tiết máy đọc được, ví dụ các SKU thiếu hàng hoặc các trường sai. */
   errors?: readonly unknown[]
@@ -74,12 +103,29 @@ export class AppError extends Error {
   readonly errors: readonly unknown[] | undefined
   readonly headers: Readonly<Record<string, string>>
 
-  constructor(code: ErrorCode, status: number, options: AppErrorOptions = {}) {
+  constructor(code: ErrorCode, options: AppErrorOptions = {}) {
     super(options.detail ?? code, { cause: options.cause })
     this.code = code
-    this.status = status
+    this.status = ERROR_STATUS[code]
     this.detail = options.detail
     this.errors = options.errors
     this.headers = options.headers ?? {}
   }
+}
+
+/** `404 NOT_FOUND`; `what` là tên tài nguyên viết thường: `notFound('đơn hàng')`. */
+export function notFound(what: string): AppError {
+  return new AppError('NOT_FOUND', { detail: `Không tìm thấy ${what}.` })
+}
+
+/**
+ * Lỗi gắn với một ô của form: `errors` có dạng `{ path, message }` như lỗi của Zod. `message`
+ * hiện ngay dưới ô nên viết ngắn, không dấu chấm; `detail` là chính câu đó, thêm dấu chấm.
+ */
+export function fieldError(
+  path: string,
+  message: string,
+  code: ErrorCode = 'VALIDATION_ERROR',
+): AppError {
+  return new AppError(code, { detail: `${message}.`, errors: [{ path, message }] })
 }

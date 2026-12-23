@@ -1,11 +1,16 @@
-import { Prisma, type Gender } from '../generated/prisma/client.ts'
+import { Prisma } from '../generated/prisma/client.ts'
+import type { Gender } from '../models/catalog.ts'
+import type { PageWindow } from '../models/page.ts'
 import { prisma } from '../utils/prisma.ts'
-import { definedOnly, type Changes } from './transaction.repository.ts'
+import {
+  definedOnly,
+  rethrowUniqueViolation,
+  type Changes,
+  type Db,
+} from './transaction.repository.ts'
 
 /** Slug sản phẩm đã có (UNIQUE `products.slug`); service đổi thành 409 `SLUG_TAKEN`. */
-export class SlugTakenError extends Error {
-  override name = 'SlugTakenError'
-}
+const PRODUCT_UNIQUE = { products_slug_key: 'slug' } as const
 
 const SUMMARY_SELECT = {
   id: true,
@@ -76,15 +81,16 @@ function searchWhere(q: string | undefined): Prisma.ProductWhereInput {
   }
 }
 
-export function countAdminProducts(q: string | undefined): Promise<number> {
-  return prisma.product.count({ where: searchWhere(q) })
+export async function countAdminProducts(q: string | undefined, db: Db = prisma): Promise<number> {
+  return db.product.count({ where: searchWhere(q) })
 }
 
-export function findAdminProducts(
+export async function findAdminProducts(
   q: string | undefined,
-  page: { skip: number; take: number },
+  page: PageWindow,
+  db: Db = prisma,
 ): Promise<AdminProductSummaryRow[]> {
-  return prisma.product.findMany({
+  return db.product.findMany({
     where: searchWhere(q),
     select: SUMMARY_SELECT,
     // Hoà thì xếp theo id để phân trang không lặp hay sót dòng
@@ -93,44 +99,44 @@ export function findAdminProducts(
   })
 }
 
-export function findAdminProductById(id: string): Promise<AdminProductDetailRow | null> {
-  return prisma.product.findUnique({ where: { id }, select: DETAIL_SELECT })
+export async function findAdminProductById(
+  id: string,
+  db: Db = prisma,
+): Promise<AdminProductDetailRow | null> {
+  return db.product.findUnique({ where: { id }, select: DETAIL_SELECT })
 }
 
-export async function insertProduct(data: NewProduct): Promise<string> {
+export async function insertProduct(data: NewProduct, db: Db = prisma): Promise<string> {
   const { sportIds, ...product } = data
-  return rethrowSlugTaken(async () => {
-    const row = await prisma.product.create({
-      data: { ...product, sports: { create: sportIds.map((sportId) => ({ sportId })) } },
-      select: { id: true },
-    })
-    return row.id
-  })
-}
-
-export async function updateProductById(id: string, data: ProductChanges): Promise<void> {
-  const { sportIds, ...product } = data
-  await rethrowSlugTaken(() =>
-    prisma.product.update({
-      where: { id },
-      data: {
-        ...definedOnly(product),
-        ...(sportIds !== undefined && {
-          sports: { deleteMany: {}, create: sportIds.map((sportId) => ({ sportId })) },
-        }),
-      },
-      select: { id: true },
-    }),
+  const row = await rethrowUniqueViolation(
+    () =>
+      db.product.create({
+        data: { ...product, sports: { create: sportIds.map((sportId) => ({ sportId })) } },
+        select: { id: true },
+      }),
+    PRODUCT_UNIQUE,
   )
+  return row.id
 }
 
-async function rethrowSlugTaken<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write()
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw new SlugTakenError('Product slug already exists')
-    }
-    throw error
-  }
+export async function updateProductById(
+  id: string,
+  data: ProductChanges,
+  db: Db = prisma,
+): Promise<void> {
+  const { sportIds, ...product } = data
+  await rethrowUniqueViolation(
+    () =>
+      db.product.update({
+        where: { id },
+        data: {
+          ...definedOnly(product),
+          ...(sportIds !== undefined && {
+            sports: { deleteMany: {}, create: sportIds.map((sportId) => ({ sportId })) },
+          }),
+        },
+        select: { id: true },
+      }),
+    PRODUCT_UNIQUE,
+  )
 }

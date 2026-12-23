@@ -133,7 +133,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 - Tham số lạ hoặc sai kiểu: 400 `VALIDATION_ERROR`, `errors[].path` là tên tham số (`limit`, `gender.0`).
 - Chỉ trả hàng đang bán (BR-13). `image` là `null` nếu phối màu chưa có ảnh.
 
-`GET /products/{slug}` *(CAT-06)*: `{ "data": chi tiết }`. Sản phẩm đã ẩn hoặc không còn phối màu đang bán trả 404 `NOT_FOUND` (BR-13); slug sai định dạng trả 400. Không có trường số tồn nào (FR-CAT-08).
+`GET /products/{slug}` *(CAT-06)*: object chi tiết, không bọc. Sản phẩm đã ẩn hoặc không còn phối màu đang bán trả 404 `NOT_FOUND` (BR-13); slug sai định dạng trả 400. Không có trường số tồn nào (FR-CAT-08).
 
 ```json
 {
@@ -163,20 +163,18 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 
 Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`.
 
-`GET /products/facets` *(CAT-07)*: nhận cùng bộ lọc với `GET /products` (không có `sort`, `page`, `limit`). Mỗi nhóm bỏ qua bộ lọc của chính nó (disjunctive), nên `count` của một giá trị bằng `meta.total` của danh sách khi chọn thêm giá trị đó. Chỉ trả giá trị có `count > 0`.
+`GET /products/facets` *(CAT-07)*: nhận cùng bộ lọc với `GET /products` (không có `sort`, `page`, `limit`). Mỗi nhóm bỏ qua bộ lọc của chính nó (disjunctive), nên `count` của một giá trị bằng `meta.total` của danh sách khi chọn thêm giá trị đó. Chỉ trả giá trị có `count > 0`. Phản hồi là một object, không bọc.
 
 ```json
 {
-  "data": {
-    "total": 42,
-    "gender": [{ "value": "MEN", "count": 30 }],
-    "category": [{ "slug": "giay", "name": "Giày", "count": 35 }, { "slug": "giay-chay-bo", "name": "Chạy bộ", "count": 20 }],
-    "sport": [{ "value": "chay-bo", "name": "Chạy bộ", "count": 18 }],
-    "size": [{ "value": "42", "count": 25 }],
-    "color": [{ "value": "BLACK", "count": 24 }],
-    "onSale": 9,
-    "price": { "min": 150000, "max": 4500000 }
-  }
+  "total": 42,
+  "gender": [{ "value": "MEN", "count": 30 }],
+  "category": [{ "slug": "giay", "name": "Giày", "count": 35 }, { "slug": "giay-chay-bo", "name": "Chạy bộ", "count": 20 }],
+  "sport": [{ "value": "chay-bo", "name": "Chạy bộ", "count": 18 }],
+  "size": [{ "value": "42", "count": 25 }],
+  "color": [{ "value": "BLACK", "count": 24 }],
+  "onSale": 9,
+  "price": { "min": 150000, "max": 4500000 }
 }
 ```
 
@@ -254,7 +252,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 }
 ```
 
-- `GET /me/addresses` → `{ items }`, địa chỉ mặc định đứng đầu, sau đó mới nhất trước.
+- `GET /me/addresses` → `{ "data": [...] }`, địa chỉ mặc định đứng đầu, sau đó mới nhất trước.
 - `POST /me/addresses` nhận mọi trường trừ `id`; `isDefault` tuỳ chọn → 201. Địa chỉ đầu tiên luôn là mặc định. Đã có 10 địa chỉ → 422 `ADDRESS_LIMIT_REACHED`.
 - `PATCH /me/addresses/{id}` nhận một phần các trường. `isDefault` chỉ nhận `true`: đặt địa chỉ này làm mặc định và bỏ mặc định của địa chỉ cũ. Muốn đổi mặc định thì đặt địa chỉ khác, không bỏ trực tiếp.
 - `DELETE /me/addresses/{id}` → 204. Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại thành mặc định.

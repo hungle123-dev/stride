@@ -1,10 +1,10 @@
 import { bySkuId } from '../models/lock-order.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import {
-  changeOrderStatus,
-  restock,
+  updateOrderStatusIfVersion,
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
+import { incrementStock } from '../repositories/sku.repository.ts'
 import type { Db } from '../repositories/transaction.repository.ts'
 
 export interface Transition {
@@ -23,7 +23,7 @@ export interface Transition {
  */
 export async function applyTransition(transition: Transition, tx: Db): Promise<boolean> {
   const { order, to } = transition
-  const changed = await changeOrderStatus(
+  const changed = await updateOrderStatusIfVersion(
     {
       orderId: order.id,
       from: order.status,
@@ -43,5 +43,5 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
 /** Theo `sku_id` tăng dần, cùng thứ tự với lúc trừ kho, để không deadlock với đơn đang đặt. */
 async function returnStock(order: OrderForTransition, tx: Db): Promise<void> {
   const items = order.items.toSorted(bySkuId)
-  for (const item of items) await restock(item.skuId, item.quantity, tx)
+  for (const item of items) await incrementStock(item.skuId, item.quantity, tx)
 }

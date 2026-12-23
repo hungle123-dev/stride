@@ -51,7 +51,7 @@ const PRODUCT: ProductDetail = {
   ],
 }
 
-function setup(url: string, product: unknown = { data: PRODUCT }) {
+function setup(url: string, product: unknown = PRODUCT) {
   const fetch = fakeApi({
     '/categories': { data: CATEGORY_TREE },
     '/sports': { data: SPORTS },
@@ -118,7 +118,7 @@ describe('ProductDetailPage', () => {
       { url: 'https://x.test/2.png', alt: 'Ảnh 2' },
     ]
     const product = { ...PRODUCT, colorways: [{ ...first, images }, ...rest] }
-    setup('/san-pham/stride-pace-men', { data: product })
+    setup('/san-pham/stride-pace-men', product)
 
     const mainImage = await main().findByRole('img', { name: 'Ảnh 1' })
     expect(mainImage).toHaveAttribute('fetchpriority', 'high')

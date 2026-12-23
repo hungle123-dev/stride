@@ -1,17 +1,17 @@
-import { toPage, type Page } from '../models/page.ts'
+import { pageWindow, toPage, type Page } from '../models/page.ts'
 import { findCategoryIdBySlug } from '../repositories/category.repository.ts'
 import {
   countAdminProducts,
   findAdminProductById,
   findAdminProducts,
   insertProduct,
-  SlugTakenError,
   updateProductById,
   type AdminProductDetailRow,
   type AdminProductSummaryRow,
 } from '../repositories/product-admin.repository.ts'
 import { findSportIdsBySlugs } from '../repositories/sport.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { UniqueViolationError } from '../repositories/transaction.repository.ts'
+import { fieldError, notFound } from '../utils/app-error.ts'
 import type {
   AdminProductListQuery,
   CreateProductInput,
@@ -30,7 +30,7 @@ export async function listAdminProducts(
   const { q, page, limit } = query
   const [total, rows] = await Promise.all([
     countAdminProducts(q),
-    findAdminProducts(q, { skip: (page - 1) * limit, take: limit }),
+    findAdminProducts(q, pageWindow({ page, limit })),
   ])
   const data = rows.map(({ _count, ...row }) => ({ ...row, colorwayCount: _count.colorways }))
   return toPage(data, { page, limit }, total)
@@ -38,7 +38,7 @@ export async function listAdminProducts(
 
 export async function getAdminProduct(id: string): Promise<AdminProductDetail> {
   const row = await findAdminProductById(id)
-  if (row === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy sản phẩm' })
+  if (row === null) throw notFound('sản phẩm')
   return { ...row, sports: row.sports.map(({ sport }) => sport) }
 }
 
@@ -73,22 +73,16 @@ export async function updateProduct(
 }
 
 // Slug danh mục, môn sai là lỗi của người nhập: 400 chỉ đúng ô, như lỗi Zod
-const invalidField = (path: string, message: string) =>
-  new AppError('VALIDATION_ERROR', 400, {
-    detail: 'Tham số không hợp lệ',
-    errors: [{ path, message }],
-  })
-
 async function resolveCategory(slug: string): Promise<string> {
   const id = await findCategoryIdBySlug(slug)
-  if (id === null) throw invalidField('category', 'Danh mục không tồn tại')
+  if (id === null) throw fieldError('category', 'Danh mục không tồn tại')
   return id
 }
 
 async function resolveSports(slugs: string[]): Promise<string[]> {
   const unique = [...new Set(slugs)]
   const ids = await findSportIdsBySlugs(unique)
-  if (ids.length !== unique.length) throw invalidField('sports', 'Có môn thể thao không tồn tại')
+  if (ids.length !== unique.length) throw fieldError('sports', 'Có môn thể thao không tồn tại')
   return ids
 }
 
@@ -96,11 +90,8 @@ async function slugChecked<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write()
   } catch (error) {
-    if (error instanceof SlugTakenError) {
-      throw new AppError('SLUG_TAKEN', 409, {
-        detail: 'Slug này đã có sản phẩm khác dùng',
-        errors: [{ path: 'slug', message: 'Slug đã được dùng' }],
-      })
+    if (error instanceof UniqueViolationError) {
+      throw fieldError('slug', 'Slug đã được dùng', 'SLUG_TAKEN')
     }
     throw error
   }

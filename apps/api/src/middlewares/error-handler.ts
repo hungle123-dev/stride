@@ -1,22 +1,22 @@
 import type { ErrorRequestHandler, RequestHandler, Response } from 'express'
-import { AppError, ERROR_TITLES, type ErrorCode } from '../utils/app-error.ts'
+import { AppError, ERROR_STATUS, ERROR_TITLES, type ErrorCode } from '../utils/app-error.ts'
 
 interface ProblemInput {
   code: ErrorCode
-  status: number
   detail?: string | undefined
   errors?: readonly unknown[] | undefined
 }
 
 /** Ghi phản hồi lỗi theo RFC 9457 (docs/05-api.md mục 3). */
 function sendProblem(res: Response, requestId: string, problem: ProblemInput): void {
+  const status = ERROR_STATUS[problem.code]
   res
-    .status(problem.status)
+    .status(status)
     .type('application/problem+json')
     .json({
       type: `https://stride.local/errors/${problem.code.toLowerCase().replaceAll('_', '-')}`,
       title: ERROR_TITLES[problem.code],
-      status: problem.status,
+      status,
       code: problem.code,
       ...(problem.detail !== undefined && { detail: problem.detail }),
       requestId,
@@ -43,8 +43,7 @@ function isBodyParserError(error: unknown): error is { type: string; status: num
 export const notFoundHandler: RequestHandler = (req, res) => {
   sendProblem(res, req.requestId, {
     code: 'NOT_FOUND',
-    status: 404,
-    detail: `Không có ${req.method} ${req.path}`,
+    detail: `Không có ${req.method} ${req.path}.`,
   })
 }
 
@@ -62,15 +61,14 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
   if (isBodyParserError(error) && error.type === 'entity.parse.failed') {
     return sendProblem(res, req.requestId, {
       code: 'VALIDATION_ERROR',
-      status: 400,
-      detail: 'Body không phải JSON hợp lệ',
+      detail: 'Body không phải JSON hợp lệ.',
     })
   }
   if (isBodyParserError(error) && error.type === 'entity.too.large') {
-    return sendProblem(res, req.requestId, { code: 'PAYLOAD_TOO_LARGE', status: 413 })
+    return sendProblem(res, req.requestId, { code: 'PAYLOAD_TOO_LARGE' })
   }
 
   // Lỗi không lường trước: log đầy đủ, nhưng không trả stack hay câu SQL cho client.
   req.log.error({ err: error }, 'unhandled error')
-  return sendProblem(res, req.requestId, { code: 'INTERNAL_ERROR', status: 500 })
+  return sendProblem(res, req.requestId, { code: 'INTERNAL_ERROR' })
 }

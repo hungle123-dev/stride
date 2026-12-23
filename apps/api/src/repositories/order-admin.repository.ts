@@ -1,5 +1,6 @@
 import type { Prisma } from '../generated/prisma/client.ts'
 import type { OrderStatus } from '../models/order-status.ts'
+import type { PageWindow } from '../models/page.ts'
 import { prisma } from '../utils/prisma.ts'
 import {
   ORDER_DETAIL_SELECT,
@@ -39,16 +40,17 @@ const SUMMARY_SELECT = {
 
 export type AdminOrderSummaryRow = Prisma.OrderGetPayload<{ select: typeof SUMMARY_SELECT }>
 
-export function countAdminOrders(filter: AdminOrderFilter): Promise<number> {
-  return prisma.order.count({ where: filterWhere(filter) })
+export async function countAdminOrders(filter: AdminOrderFilter, db: Db = prisma): Promise<number> {
+  return db.order.count({ where: filterWhere(filter) })
 }
 
 /** Mới nhất trước; khớp index (status, created_at DESC) khi lọc theo trạng thái. */
-export function findAdminOrders(
+export async function findAdminOrders(
   filter: AdminOrderFilter,
-  page: { skip: number; take: number },
+  page: PageWindow,
+  db: Db = prisma,
 ): Promise<AdminOrderSummaryRow[]> {
-  return prisma.order.findMany({
+  return db.order.findMany({
     where: filterWhere(filter),
     select: SUMMARY_SELECT,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -64,11 +66,17 @@ const ADMIN_DETAIL_SELECT = {
 
 export type AdminOrderDetailRow = Prisma.OrderGetPayload<{ select: typeof ADMIN_DETAIL_SELECT }>
 
-export function findAdminOrderByCode(code: string): Promise<AdminOrderDetailRow | null> {
-  return prisma.order.findUnique({ where: { code }, select: ADMIN_DETAIL_SELECT })
+export async function findAdminOrderByCode(
+  code: string,
+  db: Db = prisma,
+): Promise<AdminOrderDetailRow | null> {
+  return db.order.findUnique({ where: { code }, select: ADMIN_DETAIL_SELECT })
 }
 
 /** Đơn của bất kỳ khách nào theo mã, đủ để nhân viên đổi trạng thái. */
-export function findOrderForTransition(code: string, db: Db): Promise<OrderForTransition | null> {
+export async function findOrderForTransition(
+  code: string,
+  db: Db = prisma,
+): Promise<OrderForTransition | null> {
   return db.order.findUnique({ where: { code }, select: TRANSITION_SELECT })
 }

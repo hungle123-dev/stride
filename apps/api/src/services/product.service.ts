@@ -1,6 +1,6 @@
 import type { ProductFilters } from '../models/catalog.ts'
 import { rollUpCategoryCounts, type CategoryFacet, type FacetCount } from '../models/facets.ts'
-import { toPage, type Page } from '../models/page.ts'
+import { pageWindow, toPage, type Page } from '../models/page.ts'
 import { toProductCard, type ProductCard } from '../models/product-card.ts'
 import { categoryPath, toProductDetail, type ProductDetail } from '../models/product-detail.ts'
 import { findAllCategories } from '../repositories/category.repository.ts'
@@ -12,7 +12,7 @@ import {
   findProductCards,
 } from '../repositories/product.repository.ts'
 import { findAllSports } from '../repositories/sport.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { notFound } from '../utils/app-error.ts'
 import type { ProductListQuery } from '../validators/product.schema.ts'
 
 /** Danh sách thẻ sản phẩm, mỗi thẻ là một Colorway (FR-CAT-02 → 05, 09). */
@@ -22,7 +22,7 @@ export async function listProducts(
 ): Promise<Page<ProductCard>> {
   const [total, rows] = await Promise.all([
     countProducts(filters),
-    findProductCards(filters, { offset: (page - 1) * limit, limit, sort }),
+    findProductCards(filters, sort, pageWindow({ page, limit })),
   ])
   return toPage(
     rows.map((row) => toProductCard(row, now)),
@@ -41,7 +41,7 @@ export async function getProductDetail(
 ): Promise<ProductDetail> {
   const product = await findActiveProductBySlug(slug)
   if (product === null || product.colorways.length === 0) {
-    throw new AppError('NOT_FOUND', 404, { detail: `Không có sản phẩm "${slug}"` })
+    throw notFound('sản phẩm')
   }
   const path = categoryPath(await findAllCategories(), product.categoryId)
   return toProductDetail(product, path, now)

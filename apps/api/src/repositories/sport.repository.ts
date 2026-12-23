@@ -1,4 +1,5 @@
 import { prisma } from '../utils/prisma.ts'
+import type { Db } from './transaction.repository.ts'
 
 export interface SportRow {
   id: string
@@ -7,15 +8,15 @@ export interface SportRow {
 }
 
 /** Mọi môn, xếp theo `position` rồi theo tên. */
-export async function findAllSports(): Promise<SportRow[]> {
-  return prisma.sport.findMany({
+export async function findAllSports(db: Db = prisma): Promise<SportRow[]> {
+  return db.sport.findMany({
     select: { id: true, name: true, slug: true },
     orderBy: [{ position: 'asc' }, { name: 'asc' }],
   })
 }
 
 /** Chỉ trả những slug có thật; service so số dòng để biết có slug sai. */
-export async function findSportIdsBySlugs(slugs: string[]): Promise<string[]> {
-  const rows = await prisma.sport.findMany({ where: { slug: { in: slugs } }, select: { id: true } })
+export async function findSportIdsBySlugs(slugs: string[], db: Db = prisma): Promise<string[]> {
+  const rows = await db.sport.findMany({ where: { slug: { in: slugs } }, select: { id: true } })
   return rows.map((row) => row.id)
 }

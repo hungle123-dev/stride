@@ -11,7 +11,7 @@ const WEB_ORIGIN = new URL(config.WEB_ORIGIN).origin
  */
 export const requireSameOrigin: RequestHandler = (req, _res, next) => {
   if (req.get('origin') !== WEB_ORIGIN) {
-    throw new AppError('FORBIDDEN', 403, { detail: 'Yêu cầu không đến từ trang Stride' })
+    throw new AppError('FORBIDDEN', { detail: 'Yêu cầu không đến từ trang Stride.' })
   }
   next()
 }

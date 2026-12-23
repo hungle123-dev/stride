@@ -1,11 +1,14 @@
 import { randomBytes } from 'node:crypto'
 import { LOGIN_RATE_LIMIT, retryAfterSeconds } from '../models/rate-limit.ts'
-import { clearHits, recordHit } from '../repositories/rate-limit.repository.ts'
+import { deleteHits, incrementHits } from '../repositories/rate-limit.repository.ts'
+import { UniqueViolationError } from '../repositories/transaction.repository.ts'
 import { findUserByEmail, insertUser } from '../repositories/user.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { AppError, fieldError } from '../utils/app-error.ts'
 import { hashPassword, verifyPassword } from '../utils/password.ts'
 import type { LoginInput, RegisterInput } from '../validators/auth.schema.ts'
 import { startSession, type ClientInfo, type Session } from './session.service.ts'
+
+const emailTaken = () => fieldError('email', 'Email này đã được dùng để đăng ký', 'EMAIL_TAKEN')
 
 /**
  * Đăng ký rồi đăng nhập luôn (FR-AUTH-01). Vai trò luôn là CUSTOMER vì không có đường nào
@@ -16,14 +19,17 @@ export async function register(
   client: ClientInfo,
   now: Date = new Date(),
 ): Promise<Session> {
-  const emailTaken = () =>
-    new AppError('EMAIL_TAKEN', 409, { detail: 'Email này đã được dùng để đăng ký' })
   // Kiểm tra trước để khỏi tốn một lần băm argon2 khi email đã có
   if ((await findUserByEmail(input.email)) !== null) throw emailTaken()
   const passwordHash = await hashPassword(input.password)
-  const user = await insertUser({ email: input.email, fullName: input.fullName, passwordHash })
-  if (user === null) throw emailTaken()
-  return startSession(user, client, now)
+  try {
+    const user = await insertUser({ email: input.email, fullName: input.fullName, passwordHash })
+    return await startSession(user, client, now)
+  } catch (error) {
+    // Hai request đăng ký cùng email lọt qua bước kiểm tra trên: UNIQUE chặn request sau
+    if (error instanceof UniqueViolationError) throw emailTaken()
+    throw error
+  }
 }
 
 /**
@@ -40,11 +46,11 @@ const getDummyHash = () => (dummyHash ??= hashPassword(randomBytes(32).toString(
  * kẻ gian không khoá được tài khoản của người khác từ máy mình.
  */
 async function guardLoginAttempt(key: string, now: Date): Promise<void> {
-  const { hits, windowStart } = await recordHit(key, LOGIN_RATE_LIMIT.windowMs, now)
+  const { hits, windowStart } = await incrementHits(key, LOGIN_RATE_LIMIT.windowMs, now)
   if (hits <= LOGIN_RATE_LIMIT.max) return
   const retryAfter = retryAfterSeconds(windowStart, LOGIN_RATE_LIMIT.windowMs, now)
-  throw new AppError('TOO_MANY_REQUESTS', 429, {
-    detail: 'Bạn đã đăng nhập sai quá nhiều lần, hãy thử lại sau',
+  throw new AppError('TOO_MANY_REQUESTS', {
+    detail: 'Bạn đã đăng nhập sai quá nhiều lần. Hãy thử lại sau ít phút.',
     headers: { 'Retry-After': String(retryAfter) },
   })
 }
@@ -63,8 +69,8 @@ export async function login(
     input.password,
   )
   if (user === null || !passwordOk) {
-    throw new AppError('INVALID_CREDENTIALS', 401, { detail: 'Email hoặc mật khẩu không đúng' })
+    throw new AppError('INVALID_CREDENTIALS', { detail: 'Email hoặc mật khẩu không đúng.' })
   }
-  await clearHits(attemptKey)
+  await deleteHits(attemptKey)
   return startSession(user, client, now)
 }

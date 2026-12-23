@@ -1,6 +1,6 @@
 import { toMoney, type Money } from '../models/money.ts'
 import { allowedTransitions, type OrderStatus } from '../models/order-status.ts'
-import { toPage, type Page } from '../models/page.ts'
+import { pageWindow, toPage, type Page } from '../models/page.ts'
 import { vietnamDayRange } from '../models/vietnam-day.ts'
 import {
   countAdminOrders,
@@ -9,7 +9,7 @@ import {
   type AdminOrderFilter,
   type AdminOrderSummaryRow,
 } from '../repositories/order-admin.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { notFound } from '../utils/app-error.ts'
 import type { AdminOrderListQuery } from '../validators/order-admin.schema.ts'
 import { toOrderDetail, type OrderDetail } from './order.service.ts'
 
@@ -48,14 +48,14 @@ export async function listAdminOrders(
   }
   const [total, rows] = await Promise.all([
     countAdminOrders(filter),
-    findAdminOrders(filter, { skip: (page - 1) * limit, take: limit }),
+    findAdminOrders(filter, pageWindow({ page, limit })),
   ])
   return toPage(rows.map(toAdminSummary), { page, limit }, total)
 }
 
 export async function getAdminOrder(code: string): Promise<AdminOrderDetail> {
   const row = await findAdminOrderByCode(code)
-  if (row === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy đơn hàng.' })
+  if (row === null) throw notFound('đơn hàng')
   return {
     ...toOrderDetail(row),
     version: row.version,

@@ -44,7 +44,7 @@ function setup(url: string) {
   const fetch = fakeApi({
     '/categories': { data: CATEGORY_TREE },
     '/sports': { data: SPORTS },
-    '/products/facets': { data: FACETS },
+    '/products/facets': FACETS,
     '/products': (requestUrl: URL) => {
       const color = requestUrl.searchParams.get('color') ?? 'ALL'
       const page = Number(requestUrl.searchParams.get('page') ?? '1')

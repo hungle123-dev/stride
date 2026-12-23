@@ -109,7 +109,7 @@ function cartRoute(state: StoreState, { method, path, body }: Request): Response
 
 function addressRoute(state: StoreState, { method, path, body }: Request): Response | undefined {
   if (path !== '/me/addresses') return undefined
-  if (method === 'GET') return json({ items: state.addresses })
+  if (method === 'GET') return json({ data: state.addresses })
   const created = sampleAddress(state.addresses.length + 100, body as Partial<Address>)
   state.addresses = [...state.addresses, created]
   return json(created, 201)

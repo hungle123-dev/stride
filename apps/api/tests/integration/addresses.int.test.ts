@@ -55,7 +55,7 @@ describe('address book', () => {
       phone: '0901234567',
       isDefault: true,
     })
-    expect((await me.list()).body.items).toEqual([res.body])
+    expect((await me.list()).body.data).toEqual([res.body])
   })
 
   it('FR-AUTH-06: setting a new default clears the old one; the list puts it first', async () => {
@@ -68,7 +68,7 @@ describe('address book', () => {
 
     expect(res.body.isDefault).toBe(true)
     expect(await defaults(me.user.id)).toEqual([second.id])
-    expect((await me.list()).body.items.map((a: { id: string }) => a.id)).toEqual([
+    expect((await me.list()).body.data.map((a: { id: string }) => a.id)).toEqual([
       second.id,
       first.id,
     ])

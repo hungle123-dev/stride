@@ -1,16 +1,16 @@
 import { priceError } from '../models/pricing.ts'
 import { sizeOrder } from '../models/size.ts'
 import {
-  DuplicateCatalogError,
   findColorwayForUpdate,
+  findNextColorwayPosition,
   insertColorway,
   insertSku,
-  nextColorwayPosition,
   productExists,
   updateColorwayById,
   type ColorwayForUpdate,
 } from '../repositories/colorway-admin.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { UniqueViolationError } from '../repositories/transaction.repository.ts'
+import { fieldError, notFound } from '../utils/app-error.ts'
 import type {
   CreateColorwayInput,
   CreateSkuInput,
@@ -27,10 +27,10 @@ export async function addColorway(
   now: Date,
 ): Promise<AdminProductDetail> {
   if (!(await productExists(productId))) {
-    throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy sản phẩm' })
+    throw notFound('sản phẩm')
   }
   assertPrices(input)
-  const position = await nextColorwayPosition(productId)
+  const position = await findNextColorwayPosition(productId)
   await duplicateChecked(() =>
     insertColorway(productId, position, { ...input, releasedAt: input.releasedAt ?? now }),
   )
@@ -66,14 +66,14 @@ export async function addSku(
 
 async function colorwayOrNotFound(id: string): Promise<ColorwayForUpdate> {
   const colorway = await findColorwayForUpdate(id)
-  if (colorway === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy phối màu' })
+  if (colorway === null) throw notFound('phối màu')
   return colorway
 }
 
 function assertPrices(prices: { price: number; salePrice: number | null }): void {
   const error = priceError(prices)
   if (error !== null) {
-    throw new AppError('VALIDATION_ERROR', 400, { detail: 'Giá không hợp lệ', errors: [error] })
+    throw fieldError(error.path, error.message)
   }
 }
 
@@ -86,8 +86,8 @@ async function duplicateChecked<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write()
   } catch (error) {
-    if (!(error instanceof DuplicateCatalogError)) throw error
-    const { code, detail } = DUPLICATE[error.field]
-    throw new AppError(code, 409, { detail, errors: [{ path: error.field, message: detail }] })
+    if (!(error instanceof UniqueViolationError)) throw error
+    const { code, detail } = DUPLICATE[error.field as keyof typeof DUPLICATE]
+    throw fieldError(error.field, detail, code)
   }
 }

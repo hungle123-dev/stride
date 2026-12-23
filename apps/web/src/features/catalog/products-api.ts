@@ -69,12 +69,10 @@ export function fetchProducts(query: string, signal?: AbortSignal): Promise<Page
   return apiRequest<Paged<ProductCard>>(`/products${query ? `?${query}` : ''}`, { signal })
 }
 
-export async function fetchFacets(query: string, signal?: AbortSignal): Promise<ProductFacets> {
-  const path = `/products/facets${query ? `?${query}` : ''}`
-  return (await apiRequest<{ data: ProductFacets }>(path, { signal })).data
+export function fetchFacets(query: string, signal?: AbortSignal): Promise<ProductFacets> {
+  return apiRequest<ProductFacets>(`/products/facets${query ? `?${query}` : ''}`, { signal })
 }
 
-export async function fetchProduct(slug: string, signal?: AbortSignal): Promise<ProductDetail> {
-  const path = `/products/${encodeURIComponent(slug)}`
-  return (await apiRequest<{ data: ProductDetail }>(path, { signal })).data
+export function fetchProduct(slug: string, signal?: AbortSignal): Promise<ProductDetail> {
+  return apiRequest<ProductDetail>(`/products/${encodeURIComponent(slug)}`, { signal })
 }

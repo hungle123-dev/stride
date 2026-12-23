@@ -10,7 +10,7 @@ export const getHealth: RequestHandler = (_req, res) => {
 /** Readiness: chỉ nhận traffic khi database sẵn sàng. */
 export const getReadiness: RequestHandler = async (_req, res) => {
   if (!(await isDatabaseReady())) {
-    throw new AppError('SERVICE_UNAVAILABLE', 503, { detail: 'Database không trả lời' })
+    throw new AppError('SERVICE_UNAVAILABLE', { detail: 'Database không trả lời.' })
   }
   res.json({ status: 'ok' })
 }

@@ -9,8 +9,8 @@ import { AppError } from './app-error.ts'
 export function parseInput<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
   const result = schema.safeParse(input)
   if (result.success) return result.data
-  throw new AppError('VALIDATION_ERROR', 400, {
-    detail: 'Tham số không hợp lệ',
+  throw new AppError('VALIDATION_ERROR', {
+    detail: 'Dữ liệu gửi lên không hợp lệ.',
     errors: result.error.issues.map((issue) => ({
       path: issue.code === 'unrecognized_keys' ? issue.keys.join(',') : issue.path.join('.'),
       message: issue.message,

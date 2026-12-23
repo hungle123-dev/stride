@@ -32,8 +32,8 @@ export function ipRateLimit(
     window.hits += 1
     if (window.hits > rule.max) {
       const retryAfter = retryAfterSeconds(new Date(window.start), rule.windowMs, now)
-      throw new AppError('TOO_MANY_REQUESTS', 429, {
-        detail: 'Bạn gửi quá nhiều yêu cầu, hãy thử lại sau ít phút',
+      throw new AppError('TOO_MANY_REQUESTS', {
+        detail: 'Bạn gửi quá nhiều yêu cầu. Hãy thử lại sau ít phút.',
         headers: { 'Retry-After': String(retryAfter) },
       })
     }
