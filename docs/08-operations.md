@@ -44,7 +44,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `VNPAY_PAYMENT_URL` | | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` | Trang thanh toán; `paymentUrl` trỏ tới đây |
 | `VNPAY_API_URL` | | `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction` | API tra cứu giao dịch (`querydr`) cho đối soát (FR-PAY-06) |
 | `PAYMENT_TTL` | | `15m` | Hạn thanh toán đơn online, tính từ lúc đặt (BR-14) |
-| `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ seed đọc. Ở production chỉ có admin: `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (≥ 16 ký tự) truyền lúc chạy, không ghi vào `.env` ([Dựng VPS từ đầu](#dựng-vps-từ-đầu)) |
+| `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ seed đọc. Ở production chỉ có admin: `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (luật như đăng ký: 8–72 ký tự, không phải mật khẩu phổ biến) truyền lúc chạy, hoặc ghi tạm vào `.env` rồi xoá ngay sau khi seed ([Dựng VPS từ đầu](#dựng-vps-từ-đầu)) |
 | `STRIDE_TAG`, `POSTGRES_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | ✅ ở production | | Chỉ `compose.prod.yaml` đọc: tag image trên GHCR (SHA của commit, `deploy.sh` ghi), mật khẩu PostgreSQL, mật khẩu admin của Grafana. Compose ghép `DATABASE_URL`, `REDIS_URL` từ đó; mẫu ở `infra/deploy/env.example` |
 
 `apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).
@@ -225,7 +225,7 @@ VPS đang dùng: Ubuntu 24.04, 2 vCPU, 4 GB RAM, sau Cloudflare ([ADR-0014](adr/
 5. **Dữ liệu ban đầu**, một lần lúc database còn trống. Mật khẩu gõ vào, không nằm trong lịch sử shell hay file nào:
 
    ```sh
-   read -rs -p 'Mật khẩu admin (>= 16 ký tự): ' SEED_ADMIN_PASSWORD && echo && export SEED_ADMIN_PASSWORD
+   read -rs -p 'Mật khẩu admin (8–72 ký tự): ' SEED_ADMIN_PASSWORD && echo && export SEED_ADMIN_PASSWORD
    docker compose run --rm --no-deps -e SEED_ADMIN_EMAIL=<email admin> -e SEED_ADMIN_PASSWORD api node dist-seed/prisma/seed.js
    unset SEED_ADMIN_PASSWORD
    ```

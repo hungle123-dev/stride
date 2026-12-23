@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../../src/generated/prisma/client.ts'
+import { isCommonPassword } from '../../src/models/common-passwords.ts'
 import type { Role } from '../../src/models/role.ts'
 import { hashPassword, verifyPassword } from '../../src/utils/password.ts'
 import { seedId } from './deterministic.ts'
@@ -10,7 +11,9 @@ export interface SeedAccount {
   password: string
 }
 
-const MIN_PRODUCTION_PASSWORD = 16
+// Cùng luật với đăng ký (FR-AUTH-01): 8–72 ký tự, không nằm trong danh sách mật khẩu phổ biến
+const MIN_PASSWORD = 8
+const MAX_PASSWORD = 72
 
 /**
  * Tài khoản mẫu (docs/04-database.md mục 7). Ở máy dev là hai tài khoản `@stride.local`, mật khẩu
@@ -38,9 +41,13 @@ export function seedAccounts(env: Record<string, string | undefined>): SeedAccou
 function productionAdmin(env: Record<string, string | undefined>): SeedAccount {
   const email = env['SEED_ADMIN_EMAIL']
   const password = env['SEED_ADMIN_PASSWORD'] ?? ''
-  if (!email || password.length < MIN_PRODUCTION_PASSWORD) {
+  const validPassword =
+    password.length >= MIN_PASSWORD &&
+    password.length <= MAX_PASSWORD &&
+    !isCommonPassword(password)
+  if (!email || !validPassword) {
     throw new Error(
-      `Production cần SEED_ADMIN_EMAIL và SEED_ADMIN_PASSWORD dài ít nhất ${MIN_PRODUCTION_PASSWORD} ký tự`,
+      `Production cần SEED_ADMIN_EMAIL, và SEED_ADMIN_PASSWORD dài ${MIN_PASSWORD}–${MAX_PASSWORD} ký tự, không phải mật khẩu phổ biến`,
     )
   }
   return { email, fullName: 'Quản trị Stride', role: 'ADMIN', password }
