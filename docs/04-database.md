@@ -20,6 +20,8 @@ erDiagram
 
     users ||--o{ addresses : "có"
     users ||--o{ favorites : "thích"
+    users ||--o{ reviews : "viết"
+    products ||--o{ reviews : ""
     products ||--o{ favorites : ""
     users ||--o{ refresh_tokens : "có"
     users ||--o| carts : "có"
@@ -125,6 +127,7 @@ Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_s
 | `gender` | gender | NOT NULL | |
 | `attributes` | jsonb | default `{}` | Thuộc tính theo loại, ví dụ `{"shoeHeight":"LOW"}`. Chỉ dùng cho hiển thị và lọc phụ |
 | `is_active` | bool | default true | BR-13 |
+| `rating_count`, `rating_sum` | int | default 0; CHECK `products_rating_range`: count ≥ 0, count ≤ sum ≤ 5 × count | *(M7)* Số và tổng điểm các đánh giá **đang hiện** (BR-21), cộng trong cùng transaction với đánh giá bằng `SET x = x + Δ` (FR-REV-03). Trang danh sách đọc thẳng, không `AVG` |
 
 **`colorways`**: một phối màu, đơn vị hiển thị trên trang danh sách.
 
@@ -172,6 +175,8 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 **`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index.
 
 **`favorites`** (M7): khoá chính `(user_id, product_id)`, `created_at`. Yêu thích theo sản phẩm, không theo phối màu. Khoá chính làm thêm lại thành không đổi gì (`ON CONFLICT DO NOTHING`, FR-FAV-01). Tối đa 100 dòng mỗi khách (BR-22), kiểm trong service dưới khoá dòng `users` như sổ địa chỉ; không có CHECK vì CHECK không đếm được nhiều dòng. Sản phẩm bị ẩn thì dòng vẫn giữ, chỉ không hiện. FK `ON DELETE CASCADE` cả hai phía. Không có index riêng: mỗi khách tối đa 100 dòng, đếm và sắp theo `created_at` trên phần đầu khoá chính là đủ.
+
+**`reviews`** (M7): `product_id`, `user_id`, UNIQUE `(product_id, user_id)` (một khách một đánh giá, BR-20), `rating` smallint CHECK `reviews_rating_range` 1–5, `comment` text NULL CHECK `reviews_comment_length` ≤ 2.000 ký tự, `is_hidden` (BR-21). Viết, sửa, xoá, ẩn khoá dòng đánh giá (`FOR UPDATE`) trước khi đổi điểm của sản phẩm, để khách xoá và nhân viên ẩn cùng lúc không trừ điểm hai lần. FK `ON DELETE CASCADE` cả hai phía.
 
 **`rate_limits`**: `key` (PK, ví dụ `login:an@example.com:203.0.113.7`), `window_start`, `hits` (CHECK > 0). Một dòng mỗi khoá; cửa sổ hết hạn thì câu upsert đặt lại `hits = 1`. Không có FK tới `users` vì email trong khoá có thể chưa đăng ký (NFR-05).
 
@@ -244,6 +249,8 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `refresh_tokens` | `(user_id) WHERE revoked_at IS NULL` | Thu hồi mọi phiên |
 | `refresh_tokens` | `(family_id)` | Thu hồi cả family khi token bị dùng lại (FR-AUTH-04) |
 | `addresses` | UNIQUE `(user_id) WHERE is_default` | FR-AUTH-06: tối đa một địa chỉ mặc định |
+| `reviews` | UNIQUE `(product_id, user_id)` | BR-20; tìm đánh giá của một khách cho một sản phẩm |
+| `reviews` | `(product_id, created_at DESC, id) WHERE NOT is_hidden` | FR-REV-02: đánh giá đang hiện, mới nhất trước; đếm theo số sao |
 | *(M7)* `products`, `colorways` | GIN trigram trên `unaccent(lower(name))` (cần hàm bọc `unaccent` khai báo IMMUTABLE) | Tìm kiếm, nếu quét tuần tự không còn đạt NFR-01 (Q4) |
 
 Extension: `unaccent` (migration `search_unaccent`, CAT-05) cho tìm kiếm không dấu; `citext` (migration `accounts`, AUTH-01) cho email.
