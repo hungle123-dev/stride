@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
+import { browser } from '../../shared/browser.ts'
 import { problem, type Request } from '../../test/fake-http.ts'
 import { fakeStore, sampleAddress, type FakeSku } from '../../test/fake-store.ts'
 import { renderApp } from '../../test/render.tsx'
@@ -50,6 +51,18 @@ async function placeOrder(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('CheckoutPage', () => {
+  it('WEB-22: paying online places an ONLINE order and sends the shopper to VNPay', async () => {
+    const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined)
+    const { user, store } = setup()
+
+    await user.click(await main().findByRole('radio', { name: 'Thanh toán online qua VNPay' }))
+    await placeOrder(user)
+
+    expect(await main().findByText(/Đang chuyển sang VNPay/)).toBeInTheDocument()
+    expect(orderPosts(store)[0]?.body).toMatchObject({ paymentMethod: 'ONLINE' })
+    expect(assign).toHaveBeenCalledWith(expect.stringContaining('https://sandbox.vnpayment.vn/'))
+  })
+
   it('FR-ORD-01: places the order to the default address and shows the confirmation', async () => {
     const { user, store, router } = setup()
     expect(await main().findByRole('radio', { name: /Người nhận 2/ })).toBeChecked()
@@ -64,6 +77,7 @@ describe('CheckoutPage', () => {
     expect(post?.body).toEqual({
       addressId: 'a2',
       expectedTotal: 2_400_000,
+      paymentMethod: 'COD',
       note: 'Gọi trước khi giao',
     })
     expect(post?.idempotencyKey).toMatch(/^[\w-]{8,100}$/)

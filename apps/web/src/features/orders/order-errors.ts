@@ -11,3 +11,15 @@ export function cancelErrorMessage(error: unknown): string {
     'Không huỷ được đơn. Hãy thử lại.',
   )
 }
+
+/** Câu báo khi thanh toán lại bị từ chối (FR-PAY-05). */
+export function retryPaymentErrorMessage(error: unknown): string {
+  return messageFor(
+    error,
+    {
+      PAYMENT_NOT_ALLOWED:
+        'Đơn đã được thanh toán, đã huỷ hoặc đã quá hạn nên không thanh toán lại được.',
+    },
+    'Không mở được trang thanh toán. Hãy thử lại.',
+  )
+}

@@ -5,7 +5,9 @@ import {
   fetchOrder,
   fetchOrders,
   placeOrder,
+  retryPayment,
   type OrderDetail,
+  type OrderWithPaymentUrl,
   type PlaceOrderInput,
 } from './orders-api.ts'
 
@@ -24,10 +26,15 @@ export function useOrders(page: number) {
   })
 }
 
-export function useOrder(code: string) {
+/** `refetchInterval`: hỏi lại định kỳ, như trang quay về từ VNPay chờ kết quả (BR-15). */
+export function useOrder(
+  code: string,
+  refetchInterval: (order: OrderDetail | undefined) => number | false = () => false,
+) {
   return useQuery({
     queryKey: orderKeys.detail(code),
     queryFn: ({ signal }) => fetchOrder(code, signal),
+    refetchInterval: (query) => refetchInterval(query.state.data),
   })
 }
 
@@ -40,8 +47,9 @@ export function usePlaceOrder() {
   return useMutation({
     mutationFn: ({ input, idempotencyKey }: { input: PlaceOrderInput; idempotencyKey: string }) =>
       placeOrder(input, idempotencyKey),
-    onSuccess: (order: OrderDetail) => {
-      queryClient.setQueryData(orderKeys.detail(order.code), order)
+    onSuccess: (order: OrderWithPaymentUrl) => {
+      const { paymentUrl: _url, ...detail } = order
+      queryClient.setQueryData(orderKeys.detail(order.code), detail)
       void queryClient.invalidateQueries({ queryKey: cartKeys.all })
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
     },
@@ -60,6 +68,15 @@ export function useCancelOrder(code: string) {
       queryClient.setQueryData(orderKeys.detail(code), order)
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
     },
+    onError: () => queryClient.invalidateQueries({ queryKey: orderKeys.detail(code) }),
+  })
+}
+
+/** Thanh toán lại (FR-PAY-05). Bị từ chối thì tải lại đơn để khách thấy vì sao. */
+export function useRetryPayment(code: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => retryPayment(code),
     onError: () => queryClient.invalidateQueries({ queryKey: orderKeys.detail(code) }),
   })
 }

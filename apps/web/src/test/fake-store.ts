@@ -118,8 +118,17 @@ function addressRoute(state: StoreState, { method, path, body }: Request): Respo
 /** Đặt cả giỏ thành đơn; cùng key thì trả lại đơn cũ với 200. */
 function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): Response {
   const existing = state.keys.get(idempotencyKey)
-  if (existing !== undefined) return json(state.orders.get(existing))
-  const { addressId, note } = body as { addressId: string; note?: string }
+  const replayed = existing === undefined ? undefined : state.orders.get(existing)
+  if (replayed !== undefined) return json({ ...replayed, paymentUrl: paymentUrlOf(replayed) })
+  const {
+    addressId,
+    note,
+    paymentMethod = 'COD',
+  } = body as {
+    addressId: string
+    note?: string
+    paymentMethod?: OrderDetail['paymentMethod']
+  }
   const shipTo = state.addresses.find((a) => a.id === addressId)
   if (shipTo === undefined) return problem(404, 'NOT_FOUND')
   const cart = cartOf(state)
@@ -128,9 +137,9 @@ function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): 
   const order: OrderDetail = {
     code,
     status: 'PENDING',
-    paymentMethod: 'COD',
+    paymentMethod,
     paymentStatus: 'UNPAID',
-    paymentDueAt: null,
+    paymentDueAt: paymentMethod === 'ONLINE' ? '2026-12-22T08:15:00.000Z' : null,
     subtotal: cart.subtotal,
     shippingFee: cart.shippingFee,
     total: cart.total,
@@ -152,7 +161,13 @@ function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): 
   state.orders.set(code, order)
   state.keys.set(idempotencyKey, code)
   state.quantities.clear()
-  return json(order, 201)
+  return json({ ...order, paymentUrl: paymentUrlOf(order) }, 201)
+}
+
+/** Như API: đơn online có trang VNPay của giao dịch đang chờ, đơn COD thì null. */
+export function paymentUrlOf(order: OrderDetail): string | null {
+  if (order.paymentMethod !== 'ONLINE') return null
+  return `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_OrderInfo=${order.code}`
 }
 
 /** Đơn mẫu để dựng sẵn trong server giả; `n` quyết định mã và ngày đặt. */
@@ -244,10 +259,11 @@ function orderRoute(state: StoreState, request: Request): Response | undefined {
   if (url.pathname === '/orders') {
     return request.method === 'POST' ? placeOrder(state, request) : listOrders(state, url)
   }
-  const match = /^\/orders\/([^/]+)(\/cancellation)?$/.exec(url.pathname)
+  const match = /^\/orders\/([^/]+)(\/cancellation|\/payments)?$/.exec(url.pathname)
   if (match === null) return undefined
   const order = state.orders.get(decodeURIComponent(match[1] ?? ''))
   if (order === undefined) return problem(404, 'NOT_FOUND')
+  if (match[2] === '/payments') return json({ ...order, paymentUrl: paymentUrlOf(order) }, 201)
   return match[2] === undefined ? json(order) : cancel(state, order, request.body)
 }
 

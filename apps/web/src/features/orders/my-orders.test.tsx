@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
-import { problem } from '../../test/fake-http.ts'
+import { browser } from '../../shared/browser.ts'
+import { json, problem } from '../../test/fake-http.ts'
 import { fakeStore, sampleOrder } from '../../test/fake-store.ts'
 import { renderApp } from '../../test/render.tsx'
 
@@ -162,5 +163,83 @@ describe('OrderDetailPage', () => {
     setup('/tai-khoan/don-hang/STR-261201-ZZZZZZ')
 
     expect(await main().findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
+  })
+})
+
+describe('OrderDetailPage, back from VNPay', () => {
+  const online = () =>
+    sampleOrder(7, {
+      paymentMethod: 'ONLINE',
+      paymentDueAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+    })
+  // VNPay gắn kết quả vào URL; trang không được tin chúng (BR-15)
+  const returnUrl = (code: string) =>
+    `/tai-khoan/don-hang/${code}?vnp_TxnRef=abc&vnp_ResponseCode=00&vnp_TransactionStatus=00`
+
+  it('BR-15: asks the server again until the order is paid, ignoring vnp_ResponseCode', async () => {
+    const order = online()
+    let reads = 0
+    setup(returnUrl(order.code), {
+      orders: [order],
+      override: (request) => {
+        if (request.method !== 'GET' || request.path !== `/orders/${order.code}`) return undefined
+        reads++
+        return json(reads < 2 ? order : { ...order, paymentStatus: 'PAID', paymentDueAt: null })
+      },
+    })
+
+    expect(await main().findByRole('status')).toHaveTextContent('Đang chờ VNPay xác nhận')
+    expect(
+      await main().findByText(/đã nhận thanh toán/, {}, { timeout: 5_000 }),
+    ).toBeInTheDocument()
+    expect(reads).toBeGreaterThanOrEqual(2)
+  })
+
+  it('WEB-22: after 60 seconds without a result, offers to pay again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const order = online()
+      setup(returnUrl(order.code), { orders: [order] })
+      await main().findByRole('status')
+
+      await vi.advanceTimersByTimeAsync(61_000)
+
+      expect(await main().findByText(/Chưa nhận được kết quả từ VNPay/)).toBeInTheDocument()
+      expect(main().getByRole('button', { name: 'Thanh toán lại' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('FR-PAY-05: "Thanh toán lại" opens a new VNPay payment', async () => {
+    const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined)
+    const order = online()
+    const { user, store } = setup(`/tai-khoan/don-hang/${order.code}`, { orders: [order] })
+
+    await user.click(await main().findByRole('button', { name: 'Thanh toán lại' }))
+
+    await vi.waitFor(() => expect(assign).toHaveBeenCalled())
+    expect(store.writes().map((r) => r.path)).toEqual([`/orders/${order.code}/payments`])
+  })
+
+  it('FR-PAY-05: a refused retry explains why', async () => {
+    const order = online()
+    const { user } = setup(`/tai-khoan/don-hang/${order.code}`, {
+      orders: [order],
+      override: (request) =>
+        request.method === 'POST' ? problem(409, 'PAYMENT_NOT_ALLOWED') : undefined,
+    })
+
+    await user.click(await main().findByRole('button', { name: 'Thanh toán lại' }))
+
+    expect(await main().findByRole('alert')).toHaveTextContent(/không thanh toán lại được/)
+  })
+
+  it('WEB-22: a cash-on-delivery order shows no online payment controls', async () => {
+    const order = sampleOrder(8)
+    setup(`/tai-khoan/don-hang/${order.code}`, { orders: [order] })
+
+    await main().findByRole('heading', { name: `Đơn ${order.code}` })
+    expect(main().queryByRole('button', { name: 'Thanh toán lại' })).not.toBeInTheDocument()
   })
 })

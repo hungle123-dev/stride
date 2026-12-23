@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
+import { browser } from '../../shared/browser.ts'
 import { readText } from '../../shared/form-data.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
 import { Button } from '../../shared/ui/button.tsx'
@@ -17,6 +18,8 @@ import {
 } from '../account/index.ts'
 import { cartKeys, OrderTotals, useCart, type Cart } from '../cart/index.ts'
 import { checkoutErrorMessage } from './checkout-errors.ts'
+import type { PlaceOrderInput } from './orders-api.ts'
+import { PAYMENT_METHOD_LABELS } from './payment-labels.ts'
 import { usePlaceOrder } from './use-orders.ts'
 
 const NOTE_MAX = 500
@@ -29,6 +32,8 @@ export function CheckoutPage() {
   // Ở mức trang: lỗi thiếu hàng làm giỏ tải lại thành "chưa đặt được", câu báo vẫn phải còn
   const [error, setError] = useState<string | null>(null)
 
+  // Đơn online: sang VNPay trả tiền; trang VNPay chuyển khách về chi tiết đơn (WEB-22)
+  if (place.data?.paymentUrl) return <GoToVnpay url={place.data.paymentUrl} />
   // Đặt xong thì sang trang thành công trước khi giỏ (giờ đã rỗng) tải lại
   if (place.data) return <Navigate to={`/dat-hang-thanh-cong/${place.data.code}`} replace />
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
@@ -74,13 +79,24 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
   const [addressId, setAddressId] = useState<string | null>(preferred?.id ?? null)
   const queryClient = useQueryClient()
 
-  const submit = (note: string) => {
+  const submit = ({
+    note,
+    paymentMethod,
+  }: {
+    note: string
+    paymentMethod: PlaceOrderInput['paymentMethod']
+  }) => {
     if (addressId === null) {
       setError('Hãy chọn hoặc thêm địa chỉ giao hàng.')
       return
     }
     setError(null)
-    const input = { addressId, expectedTotal: cart.total, ...(note !== '' && { note }) }
+    const input = {
+      addressId,
+      expectedTotal: cart.total,
+      paymentMethod,
+      ...(note !== '' && { note }),
+    }
     place.mutate(
       { input, idempotencyKey },
       {
@@ -158,11 +174,13 @@ function PlaceOrderForm({
 }: {
   busy: boolean
   error: string | null
-  onSubmit: (note: string) => void
+  onSubmit: (choice: { note: string; paymentMethod: PlaceOrderInput['paymentMethod'] }) => void
 }) {
   const handle = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSubmit(readText(new FormData(event.currentTarget), 'note'))
+    const data = new FormData(event.currentTarget)
+    const paymentMethod = readText(data, 'paymentMethod') === 'ONLINE' ? 'ONLINE' : 'COD'
+    onSubmit({ note: readText(data, 'note'), paymentMethod })
   }
   return (
     <form onSubmit={handle} className="space-y-4">
@@ -175,11 +193,30 @@ function PlaceOrderForm({
           className="mt-1 block w-full rounded border border-neutral-300 p-2"
         />
       </label>
-      <p className="text-sm text-neutral-600">Thanh toán khi nhận hàng (COD).</p>
+      <fieldset className="space-y-2 text-sm">
+        <legend className="font-medium">Phương thức thanh toán</legend>
+        {(['COD', 'ONLINE'] as const).map((method) => (
+          <label key={method} className="flex cursor-pointer items-center gap-2">
+            <input
+              type="radio"
+              name="paymentMethod"
+              value={method}
+              defaultChecked={method === 'COD'}
+            />
+            {PAYMENT_METHOD_LABELS[method]}
+          </label>
+        ))}
+      </fieldset>
       <NoticeText notice={error === null ? null : { tone: 'error', text: error }} />
       <Button type="submit" size="block" disabled={busy}>
         {busy ? 'Đang đặt hàng…' : 'Đặt hàng'}
       </Button>
     </form>
   )
+}
+
+/** Rời Stride sang trang VNPay; câu chữ hiện trong lúc trình duyệt tải trang mới. */
+function GoToVnpay({ url }: { url: string }) {
+  useEffect(() => browser.assign(url), [url])
+  return <p className="mx-auto max-w-5xl">Đang chuyển sang VNPay để thanh toán…</p>
 }
