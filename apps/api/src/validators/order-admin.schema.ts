@@ -11,6 +11,11 @@ export const adminOrderListQuerySchema = z
     to: day.optional(),
     /** Một phần mã đơn hoặc email khách */
     q: z.string().trim().max(100).optional(),
+    /** BR-17: chỉ đơn đã huỷ mà đã thu tiền, cần hoàn tay ở cổng */
+    needsRefund: z
+      .literal('true', 'chỉ nhận true')
+      .transform(() => true as const)
+      .optional(),
     ...pagingShape,
   })
   // Chuỗi YYYY-MM-DD so sánh theo thứ tự chữ cũng là thứ tự ngày

@@ -39,6 +39,8 @@ describe('GET /api/v1/admin/orders', () => {
     expect((await get('/admin/orders')).body.data[1]).toEqual({
       code: older.code,
       status: 'PENDING',
+      paymentMethod: 'COD',
+      paymentStatus: 'UNPAID',
       total: 3_290_000,
       itemCount: 1,
       customer: { email: 'an@example.com', fullName: 'Nguyễn An' },
@@ -53,6 +55,21 @@ describe('GET /api/v1/admin/orders', () => {
     const confirmed = await makeOrder({ userId: user.id, status: 'CONFIRMED' })
 
     expect(codesOf(await get('/admin/orders?status=CONFIRMED'))).toEqual([confirmed.code])
+  })
+
+  it('BR-17: "needs refund" lists cancelled orders that were paid, whatever the status filter', async () => {
+    const get = await admin()
+    const user = await makeUser()
+    const cancelled = { userId: user.id, status: 'CANCELLED', cancelledAt: new Date() } as const
+    const refund = await makeOrder({ ...cancelled, paymentMethod: 'ONLINE', paymentStatus: 'PAID' })
+    await makeOrder({ ...cancelled, paymentMethod: 'ONLINE' })
+    await makeOrder({ userId: user.id, paymentMethod: 'ONLINE', paymentStatus: 'PAID' })
+
+    expect(codesOf(await get('/admin/orders?needsRefund=true'))).toEqual([refund.code])
+    expect(codesOf(await get('/admin/orders?needsRefund=true&status=PENDING'))).toEqual([
+      refund.code,
+    ])
+    expect((await get('/admin/orders?needsRefund=false')).status).toBe(400)
   })
 
   it('FR-ADM-05: filters by order day in Vietnam time, including the last day', async () => {

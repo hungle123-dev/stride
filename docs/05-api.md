@@ -449,7 +449,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | POST | `/api/v1/admin/colorways/{id}/skus` | 🛡️ | Thêm size | ADM-01 |
 | PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
 | GET | `/api/v1/admin/skus/low-stock` | 🛡️ | `?threshold=3` | ADM-04 |
-| GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q` | ADM-05 |
+| GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund` | ADM-05 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |
 
@@ -507,11 +507,12 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - mỗi dòng `{ id, size, stock, version, colorway: { id, styleCode, name, product: { id, name } } }`.
 
 **Đơn hàng.**
-- `GET /admin/orders?status&from&to&q&page&limit`:
+- `GET /admin/orders?status&from&to&q&needsRefund&page&limit`:
   - có đơn của mọi khách, mới nhất trước;
   - `from`, `to` là ngày `YYYY-MM-DD` theo giờ Việt Nam, có cả ngày `to`; `to` trước `from` → 400;
   - `q` khớp một phần mã đơn hoặc email khách, không phân biệt hoa thường;
-  - mỗi dòng `{ code, status, total, itemCount, customer: { email, fullName }, createdAt }`.
+  - `needsRefund=true`: chỉ đơn `CANCELLED` đã thu tiền, cần hoàn tay ở cổng (BR-17); đè lên `status`; giá trị khác `true` → 400;
+  - mỗi dòng `{ code, status, paymentMethod, paymentStatus, total, itemCount, customer: { email, fullName }, createdAt }`.
 - `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:
   - `version` (gửi lại khi chuyển trạng thái);
   - `customer`;

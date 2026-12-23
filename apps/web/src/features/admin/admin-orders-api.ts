@@ -10,6 +10,8 @@ export interface Customer {
 export interface AdminOrderSummary {
   code: string
   status: OrderStatus
+  paymentMethod: OrderDetail['paymentMethod']
+  paymentStatus: OrderDetail['paymentStatus']
   total: number
   itemCount: number
   customer: Customer
@@ -30,6 +32,8 @@ export interface AdminOrderFilters {
   from: string
   to: string
   q: string
+  /** `true`: chỉ đơn đã huỷ mà đã thu tiền (BR-17) */
+  needsRefund: string
   page: number
 }
 

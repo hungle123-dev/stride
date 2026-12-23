@@ -37,6 +37,43 @@ describe('admin orders', () => {
     )
   })
 
+  it('BR-17: shows how each order is paid and filters the cancelled ones that need a refund', async () => {
+    const refund = sampleAdminOrder(3, {
+      status: 'CANCELLED',
+      paymentMethod: 'ONLINE',
+      paymentStatus: 'PAID',
+    })
+    const waiting = sampleAdminOrder(4, { paymentMethod: 'ONLINE' })
+    const server = fakeAdmin({ orders: [pending, waiting, refund] })
+    renderApp('/admin/don-hang')
+    const ui = userEvent.setup()
+
+    expect(await screen.findByText('Khách chưa trả online')).toBeInTheDocument()
+    expect(screen.getByText('Đã thu tiền, cần hoàn tiền')).toBeInTheDocument()
+    await ui.click(screen.getByLabelText('Cần hoàn tiền'))
+    await ui.click(screen.getByRole('button', { name: 'Lọc' }))
+
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('link', { name: waiting.code })).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('link', { name: refund.code })).toBeInTheDocument()
+    expect(server.requests.at(-1)?.path).toBe('/admin/orders?page=1&limit=20&needsRefund=true')
+  })
+
+  it('BR-18: an unpaid online order cannot be confirmed and says the customer has not paid', async () => {
+    const unpaid = sampleAdminOrder(5, {
+      paymentMethod: 'ONLINE',
+      allowedTransitions: ['CANCELLED'],
+    })
+    fakeAdmin({ orders: [unpaid] })
+    renderApp(`/admin/don-hang/${unpaid.code}`)
+
+    expect(
+      await screen.findByText(/Thanh toán online qua VNPay · Khách chưa trả online/),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xác nhận đơn' })).not.toBeInTheDocument()
+  })
+
   it('FR-ADM-06: shows only the allowed steps and confirms a pending order', async () => {
     const server = fakeAdmin({ orders: [pending] })
     renderApp(`/admin/don-hang/${pending.code}`)

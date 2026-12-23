@@ -13,11 +13,19 @@ export interface AdminOrderFilter {
   status?: OrderStatus
   createdAt: { gte?: Date; lt?: Date }
   q?: string
+  needsRefund?: true
 }
 
-function filterWhere({ status, createdAt, q }: AdminOrderFilter): Prisma.OrderWhereInput {
+function filterWhere({
+  status,
+  createdAt,
+  q,
+  needsRefund,
+}: AdminOrderFilter): Prisma.OrderWhereInput {
   return {
     ...(status !== undefined && { status }),
+    // BR-17: cần hoàn tiền là đơn đã huỷ mà đã thu tiền; đè lên bộ lọc trạng thái
+    ...(needsRefund === true && { status: 'CANCELLED', paymentStatus: 'PAID' }),
     createdAt,
     ...(q !== undefined &&
       q !== '' && {
@@ -32,6 +40,8 @@ function filterWhere({ status, createdAt, q }: AdminOrderFilter): Prisma.OrderWh
 const SUMMARY_SELECT = {
   code: true,
   status: true,
+  paymentMethod: true,
+  paymentStatus: true,
   total: true,
   createdAt: true,
   user: { select: { email: true, fullName: true } },
