@@ -4,6 +4,7 @@ import type { Logger } from 'pino'
 import { pinoHttp } from 'pino-http'
 import { config } from './config.ts'
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.ts'
+import { httpMetrics } from './middlewares/http-metrics.ts'
 import { ipRateLimit } from './middlewares/ip-rate-limit.ts'
 import { requestId } from './middlewares/request-id.ts'
 import { healthRouter } from './routes/health.routes.ts'
@@ -22,6 +23,7 @@ export function createApp({ logger = defaultLogger }: AppOptions = {}): Express 
   app.disable('x-powered-by')
   app.set('trust proxy', config.TRUST_PROXY)
   app.use(requestId)
+  app.use(httpMetrics)
   // pino-http chỉ thấy kiểu IncomingMessage; requestId đã được middleware ở trên gắn vào.
   app.use(pinoHttp({ logger, genReqId: (req) => (req as Request).requestId }))
   app.use(helmet())

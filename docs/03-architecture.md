@@ -132,10 +132,10 @@ apps/api/
 │   ├── jobs/                    *.job.ts: nhận dữ liệu job, gọi service; outbox.job.ts (relay, dọn outbox), notification.job.ts (gửi email), payment.job.ts (huỷ đơn quá hạn, đối soát VNPay)
 │   ├── queues/                  *.queue.ts: bọc BullMQ, tên hàng đợi, tuỳ chọn thử lại; notification.queue.ts
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
-│   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts
+│   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts, http-metrics.ts
 │   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
 │   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
-│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), mailer.ts (SMTP, nodemailer), repeat.ts (vòng lặp của worker), vnpay-api.ts (gọi `querydr`), validate.ts (Zod → 400)
+│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), mailer.ts (SMTP, nodemailer), repeat.ts (vòng lặp của worker), metrics.ts (prom-client, máy chủ `/metrics`), vnpay-api.ts (gọi `querydr`), validate.ts (Zod → 400)
 └── tests/
     ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
@@ -243,6 +243,7 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 | Phân quyền | `requireRole('ADMIN')` ở route; kiểm tra quyền sở hữu (đơn của ai) trong service | [06. Bảo mật](06-security.md) |
 | Transaction | `prisma.$transaction(async (tx) => …)` **chỉ trong service**; service nhận `tx` khi cần gọi lồng | |
 | Log | pino JSON, mỗi request một `requestId` (lấy từ header `X-Request-Id` hoặc tự sinh), trả lại trong header phản hồi | [08. Vận hành](08-operations.md) |
+| Metrics | `utils/metrics.ts` giữ registry của `prom-client`; middleware `http-metrics.ts` đo thời gian theo route mẫu, `errorHandler` đếm lỗi theo mã, service đặt hàng đếm đơn mới. API và worker mỗi bên mở `/metrics` ở cổng riêng, không qua app Express | [08. Vận hành](08-operations.md#metrics-nfr-13) |
 | Cấu hình | `config.ts` đọc `process.env` qua Zod; thiếu biến bắt buộc thì không khởi động | 12-Factor (bài G6.03) |
 | Thời gian | Lưu UTC (`timestamptz`); hiển thị theo `Asia/Ho_Chi_Minh` ở web | |
 

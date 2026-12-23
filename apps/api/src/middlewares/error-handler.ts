@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler, Response } from 'express'
 import { AppError, ERROR_STATUS, ERROR_TITLES, type ErrorCode } from '../utils/app-error.ts'
+import { problemResponses } from '../utils/metrics.ts'
 
 interface ProblemInput {
   code: ErrorCode
@@ -10,6 +11,8 @@ interface ProblemInput {
 /** Ghi phản hồi lỗi theo RFC 9457 (docs/05-api.md mục 3). */
 function sendProblem(res: Response, requestId: string, problem: ProblemInput): void {
   const status = ERROR_STATUS[problem.code]
+  // NFR-13: đếm theo mã lỗi, trong đó có OUT_OF_STOCK
+  problemResponses.inc({ code: problem.code })
   res
     .status(status)
     .type('application/problem+json')

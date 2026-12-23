@@ -35,6 +35,8 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*` |
 | `TRUST_PROXY` | | `0` | Số reverse proxy đứng trước API; đặt khi triển khai sau proxy ([06](06-security.md#3-xác-thực)) |
 | `RATE_LIMIT_PER_MINUTE` | | `300` | Giới hạn chung mỗi IP trên `/api/v1` |
+| `METRICS_PORT`, `WORKER_METRICS_PORT` | | `9464`, `9465` | Cổng `/metrics` của API và worker (NFR-13), tách khỏi cổng `PORT` |
+| `METRICS_HOST` | | `127.0.0.1` | Địa chỉ nghe của cổng metrics. Chỉ đổi khi Prometheus chạy ở máy khác, và khi đó chặn cổng này bằng tường lửa |
 | `REDIS_URL` | | `redis://localhost:56379` | Chỉ worker dùng (ADR-0011); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
 | `SMTP_URL` | | `smtp://localhost:1025` | Chỉ worker dùng. Ở máy dev là Mailpit |
 | `MAIL_FROM` | | `Stride <no-reply@stride.local>` | Người gửi của mọi email |
@@ -66,7 +68,7 @@ Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đ
 | Redis | `56379` | Hàng đợi của worker (ADR-0011). API không kết nối Redis |
 | Mailpit | `1025` (SMTP), `8025` (giao diện web) | Hộp thư giả: mọi email worker gửi đều nằm ở http://localhost:8025, không ra ngoài |
 
-Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, không mở cổng HTTP. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút (FR-PAY-06), mỗi giờ dọn outbox. Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
+Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút (FR-PAY-06), mỗi giờ dọn outbox. Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
 
 Email thông báo (FR-NTF-02, 03):
 
@@ -76,6 +78,19 @@ Email thông báo (FR-NTF-02, 03):
 - Log không ghi địa chỉ email của khách; tra bằng `orderId`.
 
 Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá sạch dữ liệu: `docker compose down -v`.
+
+### Metrics (NFR-13)
+
+API và worker mỗi bên mở `/metrics` ở cổng riêng: API ở `9464`, worker ở `9465`, chỉ nghe trên `127.0.0.1`. Cổng 3000 của API không có `/metrics`, nên metrics không lộ ra cùng API công khai.
+
+| Metric | Từ | Ý nghĩa |
+|---|---|---|
+| `http_request_duration_seconds` | API | Histogram theo `method`, `route`, `status`. `route` là mẫu (`/api/v1/orders/:code`); request không khớp route nào có `route="unmatched"`, để URL lạ không đẻ thêm chuỗi thời gian |
+| `orders_placed_total` | API | Đơn tạo mới theo `payment_method`; gửi lại cùng `Idempotency-Key` không tính |
+| `app_errors_total` | API | Phản hồi lỗi theo `code` (mục 3 của [05](05-api.md)), trong đó có `OUT_OF_STOCK` |
+| `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
+| `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
+| `process_*`, `nodejs_*` | Cả hai | CPU, bộ nhớ, event loop lag của tiến trình (mặc định của `prom-client`) |
 
 ### E2E
 

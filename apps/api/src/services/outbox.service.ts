@@ -2,6 +2,7 @@ import type { StoredOrderEvent } from '../models/outbox-event.ts'
 import { enqueueOrderEvents } from '../queues/notification.queue.ts'
 import {
   deleteOutboxDispatchedBefore,
+  findOldestPendingOutboxCreatedAt,
   lockPendingOutboxEvents,
   updateOutboxDispatchedAt,
 } from '../repositories/outbox.repository.ts'
@@ -45,4 +46,10 @@ function relayBatch(now: Date, publish: Publish): Promise<number> {
 /** Dọn sự kiện đã chuyển quá 7 ngày, để bảng outbox không lớn mãi (ADR-0011). */
 export function purgeOutbox(now: Date): Promise<number> {
   return deleteOutboxDispatchedBefore(new Date(now.getTime() - RETENTION_MS))
+}
+
+/** Độ trễ của outbox (NFR-13): sự kiện cũ nhất đã chờ bao lâu mà chưa sang hàng đợi, giây. */
+export async function outboxLagSeconds(now: Date): Promise<number> {
+  const oldest = await findOldestPendingOutboxCreatedAt()
+  return oldest === null ? 0 : Math.max(0, (now.getTime() - oldest.getTime()) / 1000)
 }
