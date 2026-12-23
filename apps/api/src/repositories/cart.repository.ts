@@ -66,6 +66,39 @@ export async function findSkuForCart(skuId: string, db: Db = prisma): Promise<Sk
   return { stock: sku.stock, isActive: sku.colorway.isActive && sku.colorway.product.isActive }
 }
 
+/** Tồn kho và trạng thái bán của nhiều SKU trong một truy vấn; SKU không tồn tại thì vắng mặt. */
+export async function findSkusForCart(
+  skuIds: string[],
+  db: Db = prisma,
+): Promise<Map<string, SkuForCart>> {
+  const skus = await db.sku.findMany({
+    where: { id: { in: skuIds } },
+    select: {
+      id: true,
+      stock: true,
+      colorway: { select: { isActive: true, product: { select: { isActive: true } } } },
+    },
+  })
+  return new Map(
+    skus.map((sku) => [
+      sku.id,
+      { stock: sku.stock, isActive: sku.colorway.isActive && sku.colorway.product.isActive },
+    ]),
+  )
+}
+
+/** Số lượng từng SKU đang có trong giỏ. */
+export async function findCartQuantities(
+  cartId: string,
+  db: Db = prisma,
+): Promise<Map<string, number>> {
+  const lines = await db.cartItem.findMany({
+    where: { cartId },
+    select: { skuId: true, quantity: true },
+  })
+  return new Map(lines.map((line) => [line.skuId, line.quantity]))
+}
+
 /** Id giỏ của khách; chưa có thì tạo (FR-CART-01). */
 export async function upsertCart(userId: string, db: Db = prisma): Promise<string> {
   const cart = await db.cart.upsert({

@@ -1,4 +1,5 @@
 import { config } from '../config.ts'
+import { planCartMerge, type GuestLine, type MergeAdjustment } from '../models/cart-merge.ts'
 import {
   cartTotals,
   MAX_CART_LINES,
@@ -16,7 +17,9 @@ import {
   deleteCartLines,
   findCartLines,
   findCartLineState,
+  findCartQuantities,
   findSkuForCart,
+  findSkusForCart,
   upsertCart,
   upsertCartLine,
   type CartLineRow,
@@ -125,6 +128,32 @@ export async function setCartItem({
     await upsertCartLine(cartId, skuId, quantity, tx)
   })
   return getCart(userId)
+}
+
+export interface MergedCart extends Cart {
+  /** Dòng của giỏ tạm không vào giỏ, hoặc chỉ vào một phần, kèm lý do. */
+  adjustments: MergeAdjustment[]
+}
+
+/**
+ * FR-CART-06: gộp giỏ tạm của trình duyệt vào giỏ server lúc khách đăng nhập. Gửi lại thì cộng
+ * thêm lần nữa (vẫn trong giới hạn 5 và 20 dòng), nên web gọi một lần rồi xoá giỏ tạm (WEB-12).
+ * Khoá dòng user như setCartItem, để gộp cùng lúc với thêm vào giỏ không vượt 20 dòng.
+ */
+export async function mergeCart(userId: string, items: readonly GuestLine[]): Promise<MergedCart> {
+  for (const item of items) assertQuantity(item.quantity)
+  const adjustments = await withUserLock(userId, async (tx) => {
+    const cartId = await upsertCart(userId, tx)
+    const skuIds = items.map((item) => item.skuId)
+    const [current, skus] = await Promise.all([
+      findCartQuantities(cartId, tx),
+      findSkusForCart(skuIds, tx),
+    ])
+    const plan = planCartMerge(items, current, skus)
+    for (const line of plan.writes) await upsertCartLine(cartId, line.skuId, line.quantity, tx)
+    return plan.adjustments
+  })
+  return { ...(await getCart(userId)), adjustments }
 }
 
 /** FR-CART-05: không có dòng đó cũng coi như đã xoá. */
