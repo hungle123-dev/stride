@@ -110,19 +110,21 @@ describe('seedUsers', () => {
     expect(() => seedAccounts({ SEED_ADMIN_PASSWORD: 'x' })).toThrow(/SEED_CUSTOMER_PASSWORD/)
   })
 
-  it('INF-26: seeds only one admin in production, with a long password', () => {
+  it('INF-26: seeds only one admin in production, with the sign-up password rule', () => {
     const env = { NODE_ENV: 'production', SEED_ADMIN_EMAIL: 'ops@example.com' }
-    expect(seedAccounts({ ...env, SEED_ADMIN_PASSWORD: 'a'.repeat(16) })).toEqual([
+    expect(seedAccounts({ ...env, SEED_ADMIN_PASSWORD: 'Stride#8' })).toEqual([
       {
         email: 'ops@example.com',
         fullName: 'Quản trị Stride',
         role: 'ADMIN',
-        password: 'a'.repeat(16),
+        password: 'Stride#8',
       },
     ])
-    expect(() => seedAccounts({ ...env, SEED_ADMIN_PASSWORD: 'a'.repeat(15) })).toThrow(/16/)
-    expect(() =>
-      seedAccounts({ NODE_ENV: 'production', SEED_ADMIN_PASSWORD: 'a'.repeat(16) }),
-    ).toThrow(/SEED_ADMIN_EMAIL/)
+    for (const password of ['Strid#7', 'a'.repeat(73), '12345678']) {
+      expect(() => seedAccounts({ ...env, SEED_ADMIN_PASSWORD: password })).toThrow(/8–72/)
+    }
+    expect(() => seedAccounts({ NODE_ENV: 'production', SEED_ADMIN_PASSWORD: 'Stride#8' })).toThrow(
+      /SEED_ADMIN_EMAIL/,
+    )
   })
 })
