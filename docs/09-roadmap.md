@@ -12,6 +12,8 @@
 
 Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, kèm điều kiện hoàn thành kiểm tra được.
 
+Thứ tự M5 → M8 đổi ngày 2026-12-23: chủ dự án muốn làm xong tính năng rồi mới deploy một lần, nên Docker, CI/CD và deploy (trước là M5) dời về M8; các mốc sau lên một số.
+
 | Mốc | Nội dung | Điều kiện hoàn thành | Bài nên đọc trước |
 |---|---|---|---|
 | **M0** | Tài liệu, khung dự án, CI | Bộ docs v0.1 được duyệt; `pnpm dev` chạy được API và web; CI xanh với 1 test | G1.03, G2.04, G3.10, G6.03 |
@@ -20,15 +22,15 @@ Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, k
 | **M3** ⭐ | Giỏ hàng và đặt hàng | **NFR-02, NFR-03 đạt** (TC-ORD-04 → 06); TC-ORD-* đạt | G4.06, G4.07, G4.12, G0.15 |
 | **M4** | Quản trị và trạng thái đơn | Hai luồng E2E đầu chạy được; TC-ST-* đạt. **→ Bản 1 hoàn chỉnh** | G3.05 (State), G8.03 |
 | M4.5 | Trang chủ kiểu cửa hàng thể thao: banner, băng chuyền sản phẩm, ô danh mục; không dùng thư viện hiệu ứng | LCP ≤ 2,5 s ở trang chủ, danh sách, chi tiết, đo bằng job `perf` (NFR-07); chunk JS đầu ≤ 131 kB gzip; NFR-11 đạt | |
-| M5 | Docker, CI/CD, staging | Gộp vào `main` thì tự deploy lên staging; E2E chạy trên staging | G6.01 → G6.04 |
-| M6 | Thanh toán giả lập, email qua hàng đợi, metrics | Webhook gửi trùng hoặc trễ không làm sai trạng thái thanh toán | G4.11, G4.12, G7.02 → G7.04 |
-| M7 | Hiệu năng, yêu thích, đánh giá | NFR-01 đạt trên staging với seed lớn | G4.10, G5.04 |
-| M8 | Đợt ra mắt giới hạn (drop) | 1.000 người tranh 100 đôi: đúng 100 đơn, không lỗi 5xx | G9.04, G9.05 |
+| M5 | Thanh toán giả lập, email qua hàng đợi, metrics | Webhook gửi trùng hoặc trễ không làm sai trạng thái thanh toán (NFR-12); hành trình E2E thanh toán online đạt | G4.11, G4.12, G7.02 → G7.04 |
+| M6 | Hiệu năng, yêu thích, đánh giá | NFR-01 đạt với seed lớn (Docker Compose trên máy) | G4.10, G5.04 |
+| M7 | Đợt ra mắt giới hạn (drop) | 1.000 người tranh 100 đôi: đúng 100 đơn, không lỗi 5xx | G9.04, G9.05 |
+| M8 | Docker, CI/CD, deploy một lần lên VPS | Gộp vào `main` thì tự deploy lên VPS; E2E chạy trên bản đã deploy | G6.01 → G6.04 |
 | M9 | Diễn tập sự cố, postmortem, portfolio | README có demo, sơ đồ, số liệu load test | G7.05, G10.01 |
 
 ## 2. Quy ước backlog
 
-- **ID story:** `INF` hạ tầng, `CAT` danh mục, `AUTH` tài khoản, `CART` giỏ, `ORD` đơn, `ADM` quản trị, `WEB` giao diện chung.
+- **ID story:** `INF` hạ tầng, `CAT` danh mục, `AUTH` tài khoản, `CART` giỏ, `ORD` đơn, `ADM` quản trị, `PAY` thanh toán online, `NTF` thông báo, `WEB` giao diện chung.
 - **Ước lượng:** story point theo dãy 1, 2, 3, 5, 8. Story 8 điểm thì phải tách nhỏ trước khi làm (bài G2.05).
 - Mỗi story là **một issue và một PR**. Story chỉ chuyển sang *Done* khi đạt [Definition of Done](07-test-plan.md#7-definition-of-done-cho-mỗi-story).
 
@@ -226,36 +228,42 @@ Tổng 19 điểm, đều P0. Thứ tự: INF-13 trước để có số đo n�
 
 ## 9. Backlog M5
 
-Docker, CI/CD, staging. Điều kiện đóng mốc: **gộp vào `main` thì tự deploy lên staging, và E2E chạy được trên staging**. Kế hoạch gốc: [08. Vận hành](08-operations.md) mục 1, 7, 8. Luật: NFR-04 (OWASP Top 10, phần M5), NFR-10 (secret scanning). Ngân sách hạ tầng: 0 đồng ([01. PRD](01-prd.md)), nên staging dùng gói miễn phí.
+Thanh toán giả lập, email qua hàng đợi, metrics. Chưa deploy: mọi thứ chạy trên máy và trên CI (deploy ở M8). Luật chi tiết: SRS BR-14 → 18, mục 3.2 (máy trạng thái thanh toán), FR-PAY-01 → 07, FR-NTF-01 → 04, NFR-12, NFR-13, FR-CART-06. Hai ADR mới viết trong story đầu tiên dùng tới: ADR-0011 (outbox và hàng đợi), ADR-0012 (cổng giả lập và webhook).
 
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
-| INF-15 | Dockerfile nhiều tầng; API phục vụ luôn web bản build | 5 | Image chạy chỉ với biến môi trường (12-Factor), người dùng không phải root, có `HEALTHCHECK` gọi `/healthz`, kích thước ≤ 300 MB; route web không khớp file thì trả `index.html` (SPA), còn `/api/*` không khớp vẫn trả 404 JSON; file có hash cache 1 năm, `index.html` không cache; `/healthz` trả kèm SHA của commit; tắt êm khi nhận `SIGTERM` như mục 6 của 08 |
-| INF-16 | Docker Compose cho cả hệ thống | 2 | `docker compose --profile app up` dựng PostgreSQL, chạy migration rồi API từ image của INF-15, mở được `http://localhost:8080`; profile mặc định vẫn chỉ có PostgreSQL như trước; hướng dẫn trong 08 mục 3 |
-| INF-17 | ADR-0011 nền tảng staging; dựng staging | 3 | ADR so sánh các lựa chọn (giá kiểm lại ngày chốt); staging có URL HTTPS; biến môi trường chỉ nằm trong dashboard và GitHub secrets; dữ liệu: seed danh mục, không có tài khoản mẫu, tài khoản admin tạo bằng script với mật khẩu từ secret; `TRUST_PROXY` đúng số proxy; thử khôi phục database từ backup một lần, ghi thời gian vào 08 mục 8 |
-| INF-18 | CD: gộp vào `main` thì deploy staging | 5 | Job `deploy` chỉ chạy trên `main`, sau khi `check` và `e2e` xanh: build image → quét bằng Trivy (lỗ hổng HIGH, CRITICAL có bản sửa thì dừng) → push lên GHCR với tag là SHA → `prisma migrate deploy` → deploy đúng image đó → đợi `/readyz` và `/healthz` trả đúng SHA (tối đa 5 phút, tính cả lúc staging đang ngủ); mỗi lần chỉ một deploy chạy; rollback bằng deploy lại tag trước, có runbook trong 08 |
-| INF-19 | E2E trên staging | 3 | `E2E_BASE_URL` cho Playwright chạy thẳng vào một URL có sẵn, không dựng môi trường; workflow chạy hằng đêm và chạy tay được, đánh thức staging trước khi chạy; ba hành trình và spec trang chủ đạt trên staging; lỗi thì lưu trace như job `e2e` |
-| INF-20 | Quét bảo mật: gitleaks và OWASP ZAP | 3 | gitleaks chạy trên mỗi PR, lần đầu quét cả lịch sử repo (NFR-10); ZAP baseline quét staging hằng đêm, không có cảnh báo mức High (NFR-04); cảnh báo còn lại ghi lý do chấp nhận trong 06 mục 5 |
-| INF-21 | *(P1)* Mutation testing (Stryker) trên `models/` | 2 | Chạy hằng tuần, không chặn PR; điểm ≥ 70% ([07. Test plan](07-test-plan.md) mục 5); ghi điểm đầu tiên vào PR |
-| CART-03 | *(P1, từ M3)* `POST /cart/merge` | 3 | Như ở backlog M3. Chờ Q5 |
-| WEB-12 | *(P1, từ M3)* Giỏ tạm khi chưa đăng nhập | 3 | Như ở backlog M3. Chờ Q5 |
+| INF-15 | Redis và Mailpit trong Docker Compose; tiến trình worker; ADR-0011 | 3 | `pnpm infra:up` chạy thêm Redis và Mailpit (hộp thư giả, xem email ở `:8025`); `pnpm dev` chạy cả worker; integration test có Redis bằng Testcontainers; biến môi trường mới qua `config.ts`; ADR-0011 so sánh outbox + BullMQ/Redis với hàng đợi trong PostgreSQL (pg-boss) |
+| NTF-01 | Bảng outbox; ghi sự kiện trong cùng transaction | 3 | Đặt hàng, chuyển trạng thái, huỷ (của khách, của nhân viên, của hệ thống) đều ghi đúng một sự kiện trong cùng transaction; transaction rollback thì không có sự kiện; relay chuyển sự kiện sang hàng đợi rồi đánh dấu đã chuyển, chạy lại không chuyển trùng (FR-NTF-01) |
+| NTF-02 | Worker gửi email | 5 | Mẫu email tiếng Việt (text và HTML) cho 6 sự kiện của FR-NTF-02; `jobId` là id của sự kiện nên chạy lại không gửi trùng; lỗi SMTP thì thử lại với thời gian chờ tăng dần, sau 5 lần vào hàng lỗi và log `error`; tắt Redis hoặc Mailpit thì đặt hàng vẫn thành công (FR-NTF-02 → 04) |
+| PAY-01 | `paymentMethod = ONLINE`: bảng `payments`, giao dịch `PENDING`, `paymentUrl` | 5 | `POST /orders` với `ONLINE` tạo đơn và giao dịch trong cùng transaction, trả `paymentUrl`; số tiền bằng `total`; nhân viên xác nhận đơn `ONLINE` chưa trả → 409 `ORDER_NOT_PAID` (BR-18); `allowedTransitions` không có `CONFIRMED` khi chưa trả (FR-PAY-01) |
+| PAY-02 | Cổng giả lập `apps/mock-gateway`; ADR-0012 | 3 | Trang chọn kết quả (thành công, thất bại) rồi chuyển khách về `returnUrl`; gửi webhook ký HMAC-SHA256 kèm thời điểm ký; API tra cứu giao dịch cho đối soát; chế độ test: gửi trùng, gửi trễ, gửi sai thứ tự, ký sai |
+| PAY-03 | `POST /payments/webhooks/mock` | 5 | TC-PAY-*: sai chữ ký hoặc lệch quá 5 phút → 401 `INVALID_SIGNATURE`; trùng `eventId` xử lý một lần; chuyển theo mục 3.2, bỏ qua chuyển ✗; số tiền lệch → không ghi nhận (BR-16); tiền về sau khi huỷ → `PAID`, đơn vẫn `CANCELLED` (BR-17); **NFR-12 đạt 20/20 lần trên CI** (FR-PAY-02 → 04) |
+| PAY-04 | Huỷ đơn quá hạn và đối soát | 5 | Job mỗi phút huỷ đơn `ONLINE` chưa trả quá 15 phút, trả kho, ghi lịch sử "Quá hạn thanh toán", giao dịch `PENDING` thành `EXPIRED`; hai worker chạy cùng lúc không huỷ trùng; giao dịch `PENDING` quá 5 phút thì tra cứu ở cổng; thời gian truyền vào qua `now` (FR-PAY-06, 07; BR-14) |
+| PAY-05 | `POST /orders/{code}/payments`: thanh toán lại | 2 | Đơn còn hạn, chưa trả → giao dịch cũ `EXPIRED`, giao dịch mới `PENDING`, trả `paymentUrl` mới; đơn đã trả, đã huỷ, COD → 409 `PAYMENT_NOT_ALLOWED`; đơn của người khác → 404 (FR-PAY-05) |
+| WEB-22 | Thanh toán online trên web | 5 | Trang thanh toán chọn COD hoặc online; online thì chuyển sang cổng; trang quay về hỏi lại trạng thái đơn (tối đa 60 giây) chứ không tin tham số trên URL (BR-15); lỗi hoặc hết thời gian chờ thì có nút thanh toán lại; đơn của tôi hiện trạng thái thanh toán và thời hạn còn lại |
+| WEB-23 | Thanh toán trong trang quản trị | 2 | Danh sách và chi tiết đơn có phương thức, trạng thái thanh toán; bộ lọc "Cần hoàn tiền" (đơn `CANCELLED` đã trả, BR-17); nút xác nhận không hiện khi đơn online chưa trả |
+| INF-16 | Metrics: `/metrics`, Prometheus, Grafana | 3 | NFR-13 đạt; metrics nằm ở cổng riêng (`METRICS_PORT`), không đi qua cổng của API; Docker Compose profile `obs` chạy Prometheus và Grafana với dashboard có sẵn trong repo; nhãn route là mẫu (`/orders/:code`) chứ không phải URL thật, để số chuỗi metrics không tăng vô hạn |
+| INF-17 | Runbook | 1 | Ba runbook trong 08: "Database đầy kết nối", "Phát hiện tồn kho âm", "Hàng đợi email bị nghẽn"; mỗi cái ghi dấu hiệu (metrics, log), cách kiểm tra, cách xử lý |
+| INF-18 | gitleaks trên CI | 1 | Chạy trên mỗi PR; lần đầu quét cả lịch sử repo, ghi kết quả vào PR (NFR-10) |
+| INF-19 | E2E hành trình 4: thanh toán online | 3 | Môi trường E2E dựng thêm Redis, Mailpit, cổng giả lập; khách đặt đơn online → thanh toán ở cổng → quay về thấy "Đã thanh toán" → Mailpit có email đặt hàng và email thanh toán; **điều kiện đóng mốc** |
+| INF-20 | *(P1)* Mutation testing (Stryker) trên `models/` | 2 | Chạy hằng tuần, không chặn PR; điểm ≥ 70% ([07. Test plan](07-test-plan.md) mục 5); ghi điểm đầu tiên vào PR |
+| CART-03 | *(P1, từ M3)* `POST /cart/merge` | 3 | Như ở backlog M3 (Q5 đã chốt: làm) |
+| WEB-12 | *(P1, từ M3)* Giỏ tạm khi chưa đăng nhập | 3 | Như ở backlog M3 |
 
-Tổng 29 điểm (21 điểm P0). Thứ tự: INF-15 → INF-16 (chạy được image trên máy trước), INF-17, INF-18, INF-19 (**INF-18 và INF-19 đạt là điều kiện đóng mốc**), INF-20; các story P1 để cuối. M4.5 làm được 19 điểm, M4 làm được 51 điểm. Nếu M5 vượt 150% ước lượng thì dời INF-21 sang M6.
+Tổng 54 điểm (46 điểm P0). Thứ tự: INF-15 → NTF-01 → NTF-02 (email cho luồng COD có sẵn), rồi PAY-01 → PAY-05, WEB-22, WEB-23, INF-16 → INF-19; các story P1 để cuối. M4 làm được 51 điểm, nên mốc này ở mức trên. Nếu vượt 150% ước lượng thì dời INF-20 sang M6; CART-03 và WEB-12 giữ lại vì Q5 đã chốt làm.
 
-**Việc chỉ chủ repo làm được** (cần trước INF-17): tạo tài khoản ở nền tảng staging và database, kết nối GitHub, thêm GitHub secrets (URL database staging, khoá deploy, mật khẩu admin staging). Các bước sẽ ghi sẵn trong PR của INF-17.
+**Đã chốt khi lập backlog (2026-12-23):**
+
+- Deploy dời về M8: chủ dự án đã có VPS, domain và Cloudflare, và muốn làm xong tính năng rồi deploy một lần. Thứ tự mốc mới ở mục 1.
+- Q5: **làm** giỏ tạm khi chưa đăng nhập, ở cuối M5.
+- Upload ảnh sản phẩm: **bản 2** ([01. PRD](01-prd.md) mục 3).
 
 **Cần chốt trong M5:**
 
-- Nền tảng staging. Đề xuất: **Render** chạy image (web service miễn phí, ngủ sau 15 phút không có request, đánh thức mất khoảng một phút; 750 giờ mỗi tháng) và **Neon** cho PostgreSQL (gói miễn phí không hết hạn: 1 GB mỗi project, compute tự tắt khi rảnh, khôi phục theo thời điểm trong 6 giờ). Lý do:
-  - PostgreSQL miễn phí của Render hết hạn sau 30 ngày rồi bị xoá, nên không dùng;
-  - gói miễn phí của Fly.io và Railway cần thẻ hoặc chỉ là credit nhỏ;
-  - cả hai nền tảng đề xuất đều không cần thẻ.
-  Cái giá: lần mở đầu tiên sau khi staging ngủ mất khoảng một phút, nên link demo hơi chậm lúc đầu; INF-18, INF-19 phải đánh thức trước khi đo. Con số lấy theo trang so sánh tháng 12/2026, kiểm lại trên trang giá khi viết ADR-0011.
-- Registry image: GHCR (đi cùng GitHub, miễn phí cho repo này).
-- Migration chạy từ CI trước khi image mới lên. Vì vậy mọi migration phải **tương thích ngược** với code đang chạy (thêm trước, xoá sau, kiểu expand/contract); ghi quy tắc này vào [04. Database](04-database.md) trong INF-18.
-- Dữ liệu staging: seed danh mục, không có `customer@stride.local`; E2E tự tạo khách như hiện nay, đăng nhập admin bằng mật khẩu từ secret.
-- Upload ảnh sản phẩm (M4 ghi "xét lại ở M5"). Đề xuất: **dời sang bản 2**. Cần kho file (ví dụ Cloudflare R2, S3), kiểm tra loại và kích thước file, tạo ảnh nhỏ, mà không giúp gì cho mục tiêu của M5. Nhập URL và alt vẫn đủ cho bản 1.
-- Q5 (giỏ tạm khi chưa đăng nhập): **chưa chốt**, quyết định CART-03 và WEB-12 có làm ở M5 hay không.
+- Hàng đợi (ADR-0011). Đề xuất: **outbox trong PostgreSQL + BullMQ trên Redis**, như đã tính ở [03. Kiến trúc](03-architecture.md) mục 6. Lý do: Redis còn dùng cho cache ở M6 và hàng đợi vào cửa ở M7. Phương án khác là pg-boss (hàng đợi ngay trong PostgreSQL, không cần outbox riêng), ít hạ tầng hơn nhưng phải đổi lại khi M7 cần Redis.
+- Cổng giả lập (ADR-0012). Đề xuất: app riêng trong monorepo, gọi API qua HTTP như một cổng thật, để thấy đủ chuyển hướng, webhook và chữ ký; không dùng tên hay giao diện của cổng thật nào.
+- Mã lỗi mới: `INVALID_SIGNATURE` (401), `ORDER_NOT_PAID` (409), `PAYMENT_NOT_ALLOWED` (409). Thêm vào [05. API](05-api.md) mục 3 trong PAY-01, PAY-03, PAY-05.
+- Email chỉ gửi tới Mailpit (hộp thư giả) cho tới M8; gửi thật thì chọn nhà cung cấp SMTP lúc deploy.
 - Job `perf` vào ruleset: tiếp tục đếm. Xanh 4 lần liên tiếp tính tới cuối M4.5 (#144 → #149); đủ 10 lần và trung vị LCP lệch nhau dưới 0,3 s thì thêm vào ruleset.
 
 ## 10. Rủi ro tiến độ

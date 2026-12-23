@@ -14,9 +14,9 @@ Chứng minh bằng test tự động rằng các **rào chắn** trong PRD luô
 |---|---|---|---|---|---|
 | **Unit** | `models/` (Money, pricing, máy trạng thái, mã đơn), service có logic rẽ nhánh | Vitest | Không | Mỗi lần lưu file, mỗi PR | ~70% |
 | **Integration** | Route → controller → service → PostgreSQL thật: transaction, ràng buộc, đồng thời, phân quyền | Vitest + Supertest + Testcontainers (PostgreSQL 17) | Container riêng cho mỗi lần chạy | Mỗi PR (CI) | ~25% |
-| **E2E** | 3 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL mới (Testcontainers), API và web bản build; từ M5 chạy thêm trên staging | Mỗi PR từ M4 (job `e2e`); hằng đêm trên staging từ M5 | ~5% |
+| **E2E** | 3 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL mới (Testcontainers), API và web bản build; từ M8 chạy thêm trên VPS | Mỗi PR từ M4 (job `e2e`); hằng đêm trên VPS từ M8 | ~5% |
 | **Hiệu năng trang** | NFR-07: LCP, CLS ở trang chủ, danh sách, chi tiết | Lighthouse (`pnpm perf`) | Như E2E | Mỗi PR từ M4.5 (job `perf`, chưa bắt buộc) | |
-| **Load** | NFR-01, đợt drop (M8) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
+| **Load** | NFR-01, đợt drop (M7) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
 
 Component React có logic (bộ lọc, chọn size) được test bằng Vitest + Testing Library. Không viết snapshot test cho giao diện.
 
@@ -154,7 +154,7 @@ Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chư
 - **`pnpm trace --past-only`** (trên CI): chỉ **chặn PR** khi mốc **đã qua** còn thiếu test; mốc đang làm chỉ được liệt kê. Nhờ vậy PR giữa mốc không bị đỏ vì những story chưa tới lượt.
 
 Yêu cầu tới hạn khi:
-- **FR:** tới hạn ở mốc của nhóm (CAT M1, AUTH M2, CART và ORD M3, ADM M4), nếu thuộc ít nhất một user story P0.
+- **FR:** tới hạn ở mốc của nhóm (CAT M1, AUTH M2, CART và ORD M3, ADM M4, PAY và NTF M5), nếu thuộc ít nhất một user story P0.
 - **NFR:** tới hạn ở mốc đầu tiên trong cột "Mốc" của SRS, nhưng chỉ khi cột "Cách đo" có chữ "test". NFR đo bằng k6, Lighthouse, coverage hay review được liệt kê riêng, không chặn.
 - **BR:** chỉ liệt kê, không chặn, vì SRS không gắn mốc cho luật nghiệp vụ.
 - **Mốc hiện tại** đọc từ dòng đầu của [09. Lộ trình](09-roadmap.md); đổi dòng đó khi bắt đầu mốc mới.

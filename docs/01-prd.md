@@ -2,7 +2,7 @@
 
 | Trạng thái | Phiên bản | Người viết | Người duyệt | Cập nhật |
 |---|---|---|---|---|
-| Đã duyệt | 0.1 | Hung Le | Hung Le | 2026-12-22 |
+| Đã duyệt | 0.2 | Hung Le | Hung Le | 2026-12-23 |
 
 > Tài liệu này trả lời **làm gì, cho ai, để làm gì**. Nó không nói công nghệ: phần đó ở [03. Kiến trúc](03-architecture.md) và [ADR](adr/). Yêu cầu chính xác tới từng câu ở [02. SRS](02-srs.md).
 
@@ -34,13 +34,14 @@ Stride là thương hiệu đồ thể thao (giày, quần áo, phụ kiện) b�
 
 | Không làm | Lý do | Xét lại ở |
 |---|---|---|
-| Thanh toán online (thẻ, ví, VNPay, MoMo) | Cần webhook, idempotency, đối soát; làm riêng cho kỹ | M6 (cổng giả lập trước) |
+| Thanh toán online (thẻ, ví, VNPay, MoMo) | Cần webhook, idempotency, đối soát; làm riêng cho kỹ | M5 (cổng giả lập trước) |
 | Sàn nhiều người bán | Gấp đôi khối lượng (tách đơn, hoa hồng, trả tiền người bán) | Sau bản 2 |
-| Đợt ra mắt giới hạn (drop, mở bán theo giờ) | Cần hàng đợi và chống bot; bản 1 chỉ cần không bán quá số hàng còn | M8 |
+| Đợt ra mắt giới hạn (drop, mở bán theo giờ) | Cần hàng đợi và chống bot; bản 1 chỉ cần không bán quá số hàng còn | M7 |
 | Đổi trả, hoàn hàng | Quy trình nghiệp vụ riêng (nhận hàng, kiểm tra, hoàn kho) | Bản 2 |
 | Mã giảm giá, chương trình thành viên | Luật cộng dồn phức tạp, không phải vấn đề cốt lõi | Bản 2 |
-| Đánh giá sản phẩm, danh sách yêu thích | Không chặn luồng mua hàng | M7 |
-| Giỏ hàng khi chưa đăng nhập | Phải gộp giỏ khi đăng nhập; làm sau khi luồng chính ổn định | M5 (P1), chờ Q5 |
+| Đánh giá sản phẩm, danh sách yêu thích | Không chặn luồng mua hàng | M6 |
+| Giỏ hàng khi chưa đăng nhập | Phải gộp giỏ khi đăng nhập; làm sau khi luồng chính ổn định | M5 (P1), Q5 đã chốt |
+| Upload ảnh sản phẩm | Cần kho file, kiểm tra loại và kích thước file, tạo ảnh nhỏ; bản 1 nhập URL và alt | Bản 2 |
 | Tự thiết kế giày, gợi ý phối đồ | Quá phức tạp, ít giá trị học backend | Không làm |
 | Ứng dụng di động, đa ngôn ngữ, đa tiền tệ | Web responsive là đủ; chỉ tiếng Việt và VND | Không làm |
 | Tích hợp hãng vận chuyển | Phí ship cố định là đủ cho bản 1 | Bản 2 |
@@ -77,6 +78,8 @@ Bản 1 phủ đủ các bước trên ở mức tối thiểu.
 | US-10 | Là nhân viên, tôi muốn xem đơn theo trạng thái và chuyển trạng thái, để xử lý đơn hằng ngày | P0 | FR-ADM-05 → 07 |
 | US-11 | Là khách, tôi muốn lưu nhiều địa chỉ và chọn địa chỉ mặc định, để đặt hàng nhanh hơn | P1 | FR-AUTH-06 |
 | US-12 | Là khách chưa đăng nhập, tôi muốn thêm hàng vào giỏ, và giỏ được giữ lại khi tôi đăng nhập | P1 | FR-CART-06 |
+| US-13 | Là khách, tôi muốn thanh toán online khi đặt hàng, để không phải trả tiền mặt lúc nhận | P0 | FR-PAY-01 → 07 |
+| US-14 | Là khách, tôi muốn nhận email khi đặt hàng và mỗi khi đơn đổi trạng thái, để biết đơn đang ở đâu mà không phải mở web | P0 | FR-NTF-01 → 04 |
 
 ## 7. Yêu cầu phi chức năng
 
@@ -84,17 +87,17 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 
 | ID | Yêu cầu (tóm tắt) | Kiểm chứng ở |
 |---|---|---|
-| NFR-01 | Trang danh sách: API p95 ≤ 300 ms với 2.000 phối màu và 25.000 SKU | M7 (load test), đo sơ bộ ở M1 |
+| NFR-01 | Trang danh sách: API p95 ≤ 300 ms với 2.000 phối màu và 25.000 SKU | M6 (load test), đo sơ bộ ở M1 |
 | NFR-02 | Không bao giờ bán quá tồn kho, kể cả 50 người đặt cùng lúc món cuối cùng | M3 (test đồng thời) |
 | NFR-03 | Một yêu cầu đặt hàng gửi lại nhiều lần chỉ tạo tối đa một đơn | M3 |
-| NFR-04 | Mật khẩu băm bằng thuật toán chuyên dụng; không có lỗ hổng mức cao trong OWASP Top 10 | M2, M5 |
+| NFR-04 | Mật khẩu băm bằng thuật toán chuyên dụng; không có lỗ hổng mức cao trong OWASP Top 10 | M2, M8 |
 | NFR-05 | Dùng tốt trên màn hình từ 360 px; đạt WCAG 2.1 AA ở các luồng chính | M4 |
 | NFR-06 | Phần nghiệp vụ (`services`, `repositories`, `models`) có coverage ≥ 80%; mỗi quyết định lớn có ADR | CI, từ M1 |
 
 ## 8. Ràng buộc và phụ thuộc
 
 - Dự án một người làm, theo các giai đoạn của bộ bài `LearningSE/Lessons`.
-- Chi phí hạ tầng bằng 0 cho tới M5 (chạy trên máy, Docker). Staging dùng gói miễn phí.
+- Chi phí hạ tầng bằng 0: tới M7 mọi thứ chạy trên máy (Docker). M8 deploy một lần lên VPS, domain và Cloudflare có sẵn của chủ dự án.
 - Ảnh sản phẩm lấy từ nguồn miễn phí bản quyền (Unsplash, Pexels) hoặc ảnh tự tạo. **Không dùng tên, logo, ảnh của thương hiệu khác.**
 - Chỉ tiếng Việt và VND.
 
@@ -111,8 +114,8 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 |---|---|---|---|---|
 | Q1 | Trừ tồn kho lúc đặt hàng hay lúc nhân viên xác nhận? | Hung Le | M0 | **Đã chốt: lúc đặt hàng** (BR-04). Lý do: khách cần biết chắc đã mua được |
 | Q2 | Khách được huỷ đơn ở trạng thái nào? | Hung Le | M0 | **Đã chốt: chỉ khi còn Chờ xác nhận** (BR-08) |
-| Q4 | Tìm kiếm dùng `ILIKE` hay full-text, trigram? | Hung Le | M1 | **Đã chốt cho M1: `unaccent(lower(…)) LIKE`, không index** (CAT-05). Với 2.000 phối màu, quét tuần tự mất khoảng 6 ms. Xem lại ở M7 bằng load test; nếu không đạt thì thêm trigram |
-| Q5 | Có cần giỏ hàng khi chưa đăng nhập ngay bản 1 không? | Hung Le | M3 | Mở (US-12, P1) |
+| Q4 | Tìm kiếm dùng `ILIKE` hay full-text, trigram? | Hung Le | M1 | **Đã chốt cho M1: `unaccent(lower(…)) LIKE`, không index** (CAT-05). Với 2.000 phối màu, quét tuần tự mất khoảng 6 ms. Xem lại ở M6 bằng load test; nếu không đạt thì thêm trigram |
+| Q5 | Có cần giỏ hàng khi chưa đăng nhập ngay bản 1 không? | Hung Le | M3 | **Đã chốt (2026-12-23): có**, làm ở cuối M5 (CART-03, WEB-12). Lý do: khách xem demo thêm hàng vào giỏ được mà không phải đăng ký trước |
 | Q6 | Lọc `gender=MEN` có gồm hàng Unisex không? | Hung Le | M1 | Mở. Hiện tại: lọc đúng giá trị, khách chọn thêm Unisex nếu muốn. Đổi thì chỉ sửa điều kiện trong `product.repository.ts` |
 
 ## 11. Rủi ro
@@ -130,7 +133,8 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 Chi tiết ở [09. Lộ trình và backlog](09-roadmap.md).
 
 - M0: tài liệu, khung dự án. → M1: danh mục. → M2: tài khoản. → M3: giỏ hàng và đặt hàng. → M4: quản trị và trạng thái đơn. → **Bản 1 hoàn chỉnh sau M4.**
-- M5: Docker, CI/CD, staging. M6 trở đi: thanh toán giả lập, email, hiệu năng, drop.
+- M4.5: trang chủ kiểu cửa hàng. → M5: thanh toán giả lập, email qua hàng đợi, metrics. → M6: hiệu năng, yêu thích, đánh giá. → M7: drop. → M8: Docker, CI/CD, deploy một lần lên VPS. → M9: diễn tập sự cố, portfolio.
+- Deploy dời về M8 (2026-12-23): làm xong các tính năng rồi mới deploy một lần.
 
 ## 13. Lịch sử thay đổi
 
@@ -139,3 +143,4 @@ Chi tiết ở [09. Lộ trình và backlog](09-roadmap.md).
 | 0.1 | 2026-12-22 | Bản nháp đầu | Chốt phạm vi sau khi tham khảo Nike VN và motionsites |
 | 0.1 | 2026-12-22 | Duyệt bản 0.1 | Đạt điều kiện tài liệu của M0 |
 | 0.1 | 2026-12-22 | M0: tên file `kebab-case` ở mọi nơi; thêm công cụ giữ quy ước (INF-10) | Một quy tắc đặt tên tránh lỗi hoa thường giữa Windows và Linux |
+| 0.2 | 2026-12-23 | Chốt Q5 (làm giỏ tạm ở M5); upload ảnh sang bản 2; đổi thứ tự mốc, deploy dời về M8; thêm US-13 (thanh toán online), US-14 (email) | Chủ dự án muốn làm xong tính năng rồi deploy một lần |

@@ -2,7 +2,7 @@
 
 | Trạng thái | Phiên bản | Cập nhật | Nguồn |
 |---|---|---|---|
-| Đã duyệt | 0.2 | 2026-12-23 | [01. PRD](01-prd.md) v0.1 |
+| Đã duyệt | 0.3 | 2026-12-23 | [01. PRD](01-prd.md) v0.2 |
 
 ## 1. Quy ước
 
@@ -42,6 +42,11 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ l�
 | BR-11 | Đơn lưu **bản chụp** (snapshot) của tên sản phẩm, phối màu, size, mã style, ảnh, đơn giá. Sửa sản phẩm sau đó không làm đổi đơn cũ. |
 | BR-12 | Với đơn COD, `paymentStatus` chuyển `UNPAID → PAID` khi đơn chuyển sang `DELIVERED`. |
 | BR-13 | Sản phẩm hoặc phối màu `isActive = false` không hiện với khách và không đặt được, nhưng đơn cũ vẫn xem được. |
+| BR-14 | Đơn thanh toán online (`ONLINE`) chưa trả sau **15 phút** kể từ lúc tạo thì bị hệ thống huỷ và trả kho (BR-09). Thời hạn là cấu hình. |
+| BR-15 | Chỉ thông báo có chữ ký hợp lệ từ cổng thanh toán (webhook), hoặc kết quả hệ thống tự tra cứu ở cổng (đối soát), mới được đổi trạng thái thanh toán. Trang cổng chuyển khách quay về chỉ để hiển thị, không bao giờ được tin là đã trả. |
+| BR-16 | Số tiền cổng báo đã thu phải bằng đúng `total` của đơn. Khác thì không ghi nhận, giao dịch giữ nguyên trạng thái và ghi log `warn`. |
+| BR-17 | Nếu tiền về sau khi đơn đã huỷ (khách tự huỷ, hoặc thông báo tới trễ hơn hạn ở BR-14), thì hệ thống vẫn ghi nhận đã trả (`paymentStatus = PAID`), đơn giữ `CANCELLED`, và nhân viên thấy đơn trong danh sách **cần hoàn tiền**. Hoàn tiền làm tay ở cổng; hoàn tiền tự động ở bản 2. |
+| BR-18 | Đơn `ONLINE` chỉ được xác nhận (`PENDING → CONFIRMED`) khi đã trả (`paymentStatus = PAID`). Đơn COD giữ nguyên BR-12. |
 
 ### 3.1. Máy trạng thái đơn hàng
 
@@ -49,7 +54,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ l�
 stateDiagram-v2
     [*] --> PENDING: Khách đặt hàng
     PENDING --> CONFIRMED: Nhân viên xác nhận
-    PENDING --> CANCELLED: Khách hoặc nhân viên huỷ
+    PENDING --> CANCELLED: Khách hoặc nhân viên huỷ; hệ thống huỷ đơn quá hạn thanh toán (BR-14)
     CONFIRMED --> SHIPPING: Nhân viên giao cho vận chuyển
     CONFIRMED --> CANCELLED: Nhân viên huỷ (kèm lý do)
     SHIPPING --> DELIVERED: Giao thành công
@@ -59,12 +64,24 @@ stateDiagram-v2
 
 | Từ \ Tới | CONFIRMED | SHIPPING | DELIVERED | CANCELLED |
 |---|---|---|---|---|
-| PENDING | Nhân viên | ✗ | ✗ | Khách, nhân viên |
+| PENDING | Nhân viên (đơn `ONLINE` phải đã trả, BR-18) | ✗ | ✗ | Khách, nhân viên, hệ thống (BR-14) |
 | CONFIRMED | ✗ | Nhân viên | ✗ | Nhân viên |
 | SHIPPING | ✗ | ✗ | Nhân viên | ✗ (bản 2: hoàn hàng) |
 | DELIVERED, CANCELLED | ✗ | ✗ | ✗ | ✗ |
 
 Mọi ô ✗ là **chuyển không hợp lệ** (`INVALID_TRANSITION`).
+
+### 3.2. Máy trạng thái giao dịch thanh toán (từ M5)
+
+Mỗi lần khách bấm thanh toán online là một giao dịch (`payments`). Một đơn có thể có nhiều giao dịch (thanh toán lại sau khi lỗi), nhưng tại một thời điểm chỉ có tối đa một giao dịch `PENDING`.
+
+| Từ \ Tới | SUCCEEDED | FAILED | EXPIRED |
+|---|---|---|---|
+| PENDING | Cổng báo thành công | Cổng báo thất bại | Hết hạn của đơn (BR-14), hoặc khách tạo giao dịch mới |
+| EXPIRED | Tiền về trễ (BR-17) | ✗ | ✗ |
+| SUCCEEDED, FAILED | ✗ | ✗ | ✗ |
+
+Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành công") thì bỏ qua, trả 200 cho cổng và ghi log `info`: cổng gửi lại không làm sai trạng thái.
 
 ## 4. Yêu cầu chức năng
 
@@ -135,21 +152,46 @@ Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác 
 | FR-ADM-06 | Khi nhân viên chuyển trạng thái, hệ thống phải kiểm tra theo bảng ở mục 3.1. Huỷ từ `CONFIRMED` phải có lý do. | US-10 |
 | FR-ADM-07 | Nếu hai nhân viên cùng chuyển trạng thái một đơn, thì chỉ yêu cầu đầu tiên thành công; yêu cầu sau nhận `INVALID_TRANSITION` hoặc `VERSION_CONFLICT`. | US-10 |
 
+### 4.6. Thanh toán online (PAY, từ M5)
+
+Cổng là cổng **giả lập** (`apps/mock-gateway`), mô phỏng luồng chuyển hướng và webhook của các cổng thật ở Việt Nam.
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-PAY-01 | Khi khách đặt hàng với `paymentMethod = ONLINE`, hệ thống phải tạo đơn như FR-ORD-01 → 05, cùng một giao dịch `PENDING` có số tiền bằng `total`, rồi trả về `paymentUrl` của cổng. | US-13 |
+| FR-PAY-02 | Nếu thông báo webhook sai chữ ký HMAC, hoặc thời điểm ký lệch quá 5 phút, thì hệ thống phải từ chối với `INVALID_SIGNATURE` và không đổi gì. | US-13 |
+| FR-PAY-03 | Khi cùng một thông báo (cùng `eventId`) tới nhiều lần, kể cả cùng lúc, hệ thống phải xử lý đúng một lần và trả 200 cho mọi lần. | US-13 |
+| FR-PAY-04 | Khi thông báo tới trễ hoặc sai thứ tự, hệ thống chỉ được đổi trạng thái theo mục 3.2; giao dịch thành công thì đặt `paymentStatus = PAID` trong cùng transaction (BR-15 → 17). | US-13 |
+| FR-PAY-05 | Trong khi đơn `ONLINE` còn `PENDING`, chưa trả và chưa quá hạn, khách phải thanh toán lại được: giao dịch `PENDING` cũ chuyển `EXPIRED`, giao dịch mới được tạo. Đơn đã trả, đã huỷ, hoặc là đơn COD → `PAYMENT_NOT_ALLOWED`. | US-13 |
+| FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở cổng và áp dụng như một thông báo webhook, để webhook bị mất không làm treo đơn. | US-13 |
+| FR-PAY-07 | Hệ thống phải huỷ đơn quá hạn theo BR-14 (chạy mỗi phút), ghi lịch sử với lý do "Quá hạn thanh toán". | US-13 |
+
+### 4.7. Thông báo qua email (NTF, từ M5)
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-NTF-01 | Khi đơn được tạo, đổi trạng thái, hoặc được thanh toán, hệ thống phải ghi một sự kiện vào bảng outbox **trong cùng transaction** với thay đổi đó, để tiến trình API chết giữa chừng không làm mất hay bịa ra sự kiện. | US-14 |
+| FR-NTF-02 | Hệ thống phải gửi cho khách một email tiếng Việt cho mỗi sự kiện: đặt hàng thành công, đã xác nhận, đang giao, đã giao, đã huỷ (kèm lý do), thanh toán thành công. | US-14 |
+| FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 5 lần thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
+| FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
+
 ## 5. Yêu cầu phi chức năng
 
 | ID | Yêu cầu | Cách đo | Mốc |
 |---|---|---|---|
-| NFR-01 | `GET /products` với tối đa 3 bộ lọc: p95 ≤ 300 ms, p99 ≤ 800 ms với dữ liệu 2.000 Colorway / 25.000 SKU, 20 người dùng đồng thời | k6 trên máy dev (sơ bộ M1), staging (M7) | M1, M7 |
+| NFR-01 | `GET /products` với tối đa 3 bộ lọc: p95 ≤ 300 ms, p99 ≤ 800 ms với dữ liệu 2.000 Colorway / 25.000 SKU, 20 người dùng đồng thời | k6 trên máy dev (sơ bộ M1; seed lớn, Docker Compose ở M6) | M1, M6 |
 | NFR-02 | 50 yêu cầu đặt hàng đồng thời cho một SKU còn 1 cái: đúng 1 đơn thành công, 49 nhận `OUT_OF_STOCK`, tồn kho cuối = 0. Lặp 20 lần, không có lần nào sai | Integration test (`order-concurrency.int.test.ts`) | M3 |
 | NFR-03 | Gửi 10 lần cùng một `Idempotency-Key` (tuần tự và đồng thời): đúng 1 đơn | Integration test | M3 |
 | NFR-04 | Mật khẩu băm bằng argon2id; không log mật khẩu, token, header `Authorization` | Review code; test log | M2 |
 | NFR-05 | Đăng nhập sai quá 5 lần trong 15 phút từ cùng email và IP thì bị chặn tạm thời (`429 TOO_MANY_REQUESTS`) | Integration test | M2 |
 | NFR-06 | Giao diện dùng được từ 360 px; các luồng chính dùng được bằng bàn phím, độ tương phản đạt WCAG 2.1 AA | Lighthouse Accessibility ≥ 90; thử thủ công | M4 |
-| NFR-07 | Trang chủ, trang danh sách và trang chi tiết: LCP ≤ 2,5 s, CLS ≤ 0,1 ở chế độ giả lập 4G | Lighthouse (job `perf` trên CI từ M4.5) | M4, M4.5, M7 |
+| NFR-07 | Trang chủ, trang danh sách và trang chi tiết: LCP ≤ 2,5 s, CLS ≤ 0,1 ở chế độ giả lập 4G | Lighthouse (job `perf` trên CI từ M4.5) | M4, M4.5, M6 |
 | NFR-08 | Coverage của `services/`, `repositories/` và `models/` ≥ 80% (dòng và nhánh) | Vitest coverage trên CI | M1 trở đi |
 | NFR-09 | Mọi request có `requestId` xuyên suốt log; log dạng JSON | Kiểm tra log | M1 |
 | NFR-10 | Cấu hình hoàn toàn qua biến môi trường; không có secret trong repo | Review; secret scanning trên CI | M0, M5 |
 | NFR-11 | Trong khi người dùng bật `prefers-reduced-motion`, trang không được có chuyển động trang trí (phóng ảnh khi rê chuột, cuộn mượt). Trang không được có nội dung tự chạy hoặc tự chuyển (banner xoay vòng, băng chuyền tự cuộn) | E2E test (`home.spec.ts`) | M4.5 |
+| NFR-12 | Cùng một thông báo thanh toán gửi 10 lần song song, và các thông báo gửi theo thứ tự đảo: trạng thái cuối của giao dịch và của đơn đúng như mục 3.2, đúng một email "thanh toán thành công". Lặp 20 lần, không có lần nào sai | Integration test (`payment-webhook-concurrency.int.test.ts`) | M5 |
+| NFR-13 | API và worker xuất metrics dạng Prometheus: thời gian phản hồi theo route (histogram), số đơn tạo mới, số lỗi `OUT_OF_STOCK`, độ sâu hàng đợi, độ trễ của outbox. Cổng metrics không đi qua cổng công khai của API | Integration test | M5 |
 
 ## 6. Ma trận truy vết
 
@@ -162,3 +204,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.1 | 2026-12-22 | Bản nháp đầu |
 | 0.1 | 2026-12-22 | Duyệt bản 0.1 |
 | 0.2 | 2026-12-23 | Backlog M4.5: NFR-07 thêm trang chi tiết và CLS; thêm NFR-11 (chuyển động và tiếp cận) |
+| 0.3 | 2026-12-23 | Backlog M5: BR-14 → 18, máy trạng thái thanh toán (mục 3.2), FR-PAY-01 → 07, FR-NTF-01 → 04, NFR-12, NFR-13; NFR-01, NFR-07 đổi mốc theo thứ tự mốc mới |

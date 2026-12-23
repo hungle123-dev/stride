@@ -8,7 +8,7 @@
 
 - Người làm muốn chia theo mô hình **MVC**.
 - Web là SPA React, nên phần "View" nằm ở trình duyệt; API chỉ trả JSON.
-- Phần khó nhất (đặt hàng, trừ kho, trạng thái đơn) cần được **test mà không cần HTTP**, và có thể dùng lại từ nơi khác (ví dụ job huỷ đơn quá hạn ở M6).
+- Phần khó nhất (đặt hàng, trừ kho, trạng thái đơn) cần được **test mà không cần HTTP**, và có thể dùng lại từ nơi khác (ví dụ job huỷ đơn quá hạn ở M5).
 - Dự án có khoảng 6 nhóm tính năng ở bản 1.
 
 ## Các lựa chọn đã cân nhắc
