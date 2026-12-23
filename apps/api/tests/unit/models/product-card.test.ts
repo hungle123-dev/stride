@@ -15,6 +15,8 @@ const row: ProductCardRow = {
   imageAlt: 'Giày màu đen',
   colorwayCount: 3,
   isSoldOut: false,
+  ratingCount: 0,
+  ratingSum: 0,
 }
 const now = new Date('2026-12-22T00:00:00.000Z')
 
@@ -33,10 +35,19 @@ describe('toProductCard', () => {
       colorwayCount: 3,
       badges: ['SALE'],
       isSoldOut: false,
+      rating: null,
     })
   })
 
   it('FR-CAT-09: has no image when the colorway has none', () => {
     expect(toProductCard({ ...row, imageUrl: null, imageAlt: null }, now).image).toBeNull()
+  })
+
+  it('FR-REV-03: shows the kept rating rounded to one decimal, or null with no reviews', () => {
+    expect(toProductCard({ ...row, ratingCount: 3, ratingSum: 13 }, now).rating).toEqual({
+      average: 4.3,
+      count: 3,
+    })
+    expect(toProductCard(row, now).rating).toBeNull()
   })
 })

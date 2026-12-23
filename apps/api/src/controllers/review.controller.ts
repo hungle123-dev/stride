@@ -3,7 +3,7 @@ import { authOf } from '../middlewares/authenticate.ts'
 import * as reviewService from '../services/review.service.ts'
 import { parseInput } from '../utils/validate.ts'
 import { productSlugParamsSchema } from '../validators/product.schema.ts'
-import { reviewInputSchema } from '../validators/review.schema.ts'
+import { reviewInputSchema, reviewListQuerySchema } from '../validators/review.schema.ts'
 
 export const getMyReview: RequestHandler = async (req, res) => {
   const { slug } = parseInput(productSlugParamsSchema, req.params)
@@ -21,4 +21,10 @@ export const deleteMyReview: RequestHandler = async (req, res) => {
   const { slug } = parseInput(productSlugParamsSchema, req.params)
   await reviewService.deleteMyReview(authOf(req).userId, slug)
   res.status(204).end()
+}
+
+export const getReviews: RequestHandler = async (req, res) => {
+  const { slug } = parseInput(productSlugParamsSchema, req.params)
+  const query = parseInput(reviewListQuerySchema, req.query)
+  res.json(await reviewService.listReviews(slug, query))
 }

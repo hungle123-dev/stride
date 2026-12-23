@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pagingShape } from './query.schema.ts'
 
 /** BR-20 */
 export const MAX_COMMENT_LENGTH = 2_000
@@ -18,3 +19,5 @@ export const reviewInputSchema = z.strictObject({
 })
 
 export type ReviewInput = z.output<typeof reviewInputSchema>
+
+export const reviewListQuerySchema = z.strictObject(pagingShape)

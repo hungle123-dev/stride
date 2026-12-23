@@ -1,9 +1,20 @@
-import { ratingChange } from '../models/review.ts'
+import { pageWindow, toPage, type Page } from '../models/page.ts'
+import {
+  productRating,
+  ratingChange,
+  shortName,
+  starCounts,
+  type ProductRating,
+  type StarCount,
+} from '../models/review.ts'
 import { findProductIdBySlug, findVisibleProductId } from '../repositories/product.repository.ts'
 import {
   adjustProductRating,
+  countVisibleByStars,
   deleteReviewById,
   findOwnReview,
+  findProductRating,
+  findVisibleReviews,
   hasDeliveredPurchase,
   insertReview,
   lockOwnReview,
@@ -76,4 +87,44 @@ export function deleteMyReview(userId: string, slug: string): Promise<void> {
     await deleteReviewById(before.id, tx)
     await adjustProductRating(productId, ratingChange(before, null), tx)
   })
+}
+
+export interface PublicReview {
+  id: string
+  /** FR-REV-04: tên rút gọn, không có email */
+  author: string
+  rating: number
+  comment: string | null
+  createdAt: Date
+}
+
+export type ReviewPage = Page<PublicReview> & {
+  summary: { rating: ProductRating | null; byStars: StarCount[] }
+}
+
+/**
+ * Đánh giá đang hiện của một sản phẩm, mới nhất trước, kèm điểm và số theo từng mức sao
+ * (FR-REV-02, BR-21). Điểm lấy từ số giữ sẵn trên sản phẩm, cùng con số với thẻ ở trang danh sách.
+ */
+export async function listReviews(
+  slug: string,
+  { page, limit }: { page: number; limit: number },
+): Promise<ReviewPage> {
+  const productId = await visibleProductId(slug)
+  const [rating, byStars, rows] = await Promise.all([
+    findProductRating(productId),
+    countVisibleByStars(productId),
+    findVisibleReviews(productId, pageWindow({ page, limit })),
+  ])
+  const data = rows.map(({ authorName, ...review }) => ({
+    ...review,
+    author: shortName(authorName),
+  }))
+  return {
+    ...toPage(data, { page, limit }, rating.ratingCount),
+    summary: {
+      rating: productRating(rating.ratingSum, rating.ratingCount),
+      byStars: starCounts(byStars),
+    },
+  }
 }
