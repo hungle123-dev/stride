@@ -3,6 +3,7 @@ import { formatAverage } from '../../shared/format-rating.ts'
 import { Button } from '../../shared/ui/button.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Stars } from '../../shared/ui/rating.tsx'
+import { MyReview } from './my-review.tsx'
 import type { ProductReview, ReviewPage } from './reviews-api.ts'
 import { useReviews } from './use-reviews.ts'
 
@@ -20,6 +21,7 @@ export function ReviewSection({ slug }: { slug: string }) {
       ) : (
         <>
           <Summary summary={reviews.data.pages[0]!.summary} />
+          <MyReview slug={slug} />
           <ul aria-label="Đánh giá của khách" className="divide-y">
             {reviews.data.pages
               .flatMap((page) => page.data)
