@@ -118,6 +118,13 @@ export const routes: RouteObject[] = [
               'AdminOrderPage',
             ),
           },
+          {
+            path: 'danh-gia',
+            lazy: lazyPage(
+              () => import('../features/admin/admin-reviews-page.tsx'),
+              'AdminReviewsPage',
+            ),
+          },
         ],
       },
     ],
