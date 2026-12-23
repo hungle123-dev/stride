@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-22 | [ADR-0003](adr/0003-product-colorway-sku.md), [ADR-0004](adr/0004-tien-la-so-nguyen-vnd.md), [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md) |
+| Đã duyệt | 2026-12-23 | [ADR-0003](adr/0003-product-colorway-sku.md), [ADR-0004](adr/0004-tien-la-so-nguyen-vnd.md), [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md), [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md) |
 
 PostgreSQL 17. Schema được định nghĩa trong `apps/api/prisma/schema.prisma`; tài liệu này là bản mô tả cho người đọc. **Khi hai bên lệch nhau thì `schema.prisma` đúng**, và phải sửa tài liệu trong cùng PR.
 
@@ -28,6 +28,7 @@ erDiagram
     orders ||--|{ order_items : "gồm"
     skus ||--o{ order_items : ""
     orders ||--|{ order_status_history : "ghi"
+    orders ||--o{ outbox_events : "phát"
 
     products {
         uuid id PK
@@ -88,10 +89,11 @@ erDiagram
 | `order_status` | `PENDING`, `CONFIRMED`, `SHIPPING`, `DELIVERED`, `CANCELLED` |
 | `payment_method` | `COD` (thêm `ONLINE` ở M5) |
 | `payment_status` | `UNPAID`, `PAID` (thêm `REFUNDED` ở bản 2) |
+| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED` (thêm sự kiện thanh toán ở PAY-03) |
 
 ## 3. Bảng
 
-Quy ước chung: khoá chính `id uuid` (sinh bằng UUIDv7 để sắp xếp được theo thời gian; PostgreSQL 17 chưa có hàm `uuidv7()`, nên Prisma Client sinh bằng `@default(uuid(7))`); mọi bảng có `created_at`, `updated_at` kiểu `timestamptz` (cả hai mặc định `now()`, để câu SQL thô cũng chèn được); tên bảng và cột dạng `snake_case` (Prisma map sang `camelCase` bằng `@map`).
+Quy ước chung: khoá chính `id uuid` (sinh bằng UUIDv7 để sắp xếp được theo thời gian; PostgreSQL 17 chưa có hàm `uuidv7()`, nên Prisma Client sinh bằng `@default(uuid(7))`); mọi bảng có `created_at`, `updated_at` kiểu `timestamptz` (cả hai mặc định `now()`, để câu SQL thô cũng chèn được); riêng `outbox_events` chỉ có `created_at` vì chỉ được đánh dấu đã chuyển, không được sửa; tên bảng và cột dạng `snake_case` (Prisma map sang `camelCase` bằng `@map`).
 
 Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_stock_non_negative`, `skus_version_non_negative`, `colorways_price_positive`, `colorways_sale_price_valid`, `colorways_colors_not_empty`, `users_email_format`, `users_full_name_not_blank`.
 
@@ -195,6 +197,14 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal + shipping_fe
 
 **`order_status_history`**: `order_id`, `from_status` (NULL ở dòng đầu tiên), `to_status`, `changed_by_user_id` (NOT NULL), `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá: trigger `order_status_history_no_update_delete` từ chối mọi `UPDATE` và `DELETE`, kể cả câu SQL chạy tay.
 
+### 3.5. Outbox
+
+**`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.
+
+- Ghi trong cùng transaction với thay đổi của đơn: đặt hàng ghi `ORDER_PLACED` (payload `{}`); mỗi lần chuyển trạng thái ghi `ORDER_STATUS_CHANGED` (payload `{ from, to, reason }`). Transaction rollback thì không có sự kiện.
+- Payload chỉ mang điều vừa xảy ra; worker đọc phần còn lại từ đơn, vốn là bản chụp không đổi (BR-11).
+- Worker xoá sự kiện đã chuyển quá 7 ngày, mỗi giờ một lần. Sự kiện chưa chuyển không bao giờ bị xoá.
+
 ## 4. Index
 
 Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng khi cần" (bài G4.05).
@@ -212,6 +222,8 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `skus` | `(size, colorway_id) WHERE stock > 0` | FR-CAT-04: lọc size còn hàng |
 | `orders` | `(user_id, created_at DESC)` | Lịch sử đơn của khách |
 | `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
+| `outbox_events` | `(created_at) WHERE dispatched_at IS NULL` | Relay lấy sự kiện chưa chuyển, cũ nhất trước. Sự kiện đã chuyển chiếm gần hết bảng nên không nằm trong index |
+| `outbox_events` | `(order_id)` | Sự kiện của một đơn; FK `ON DELETE RESTRICT` |
 | `refresh_tokens` | `(user_id) WHERE revoked_at IS NULL` | Thu hồi mọi phiên |
 | `refresh_tokens` | `(family_id)` | Thu hồi cả family khi token bị dùng lại (FR-AUTH-04) |
 | `addresses` | UNIQUE `(user_id) WHERE is_default` | FR-AUTH-06: tối đa một địa chỉ mặc định |

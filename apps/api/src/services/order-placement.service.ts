@@ -16,6 +16,7 @@ import {
   insertOrder,
   type NewOrderLine,
 } from '../repositories/order.repository.ts'
+import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import { decrementStock, findStocks } from '../repositories/sku.repository.ts'
 import { UniqueViolationError, type Db } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
@@ -114,6 +115,8 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<OrderDet
     lines.map((line) => line.skuId),
     tx,
   )
+  // Cùng transaction với đơn (FR-NTF-01): email xác nhận không bao giờ đi trước đơn thật
+  await insertOutboxEvent({ type: 'ORDER_PLACED', orderId: id, payload: {} }, tx)
   return getOrderDetail(id, tx)
 }
 

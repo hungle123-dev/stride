@@ -1,0 +1,20 @@
+import type { OrderStatus } from './order-status.ts'
+
+/** Đơn đổi trạng thái; `reason` là lý do huỷ khi có. */
+export interface StatusChangedPayload {
+  from: OrderStatus
+  to: OrderStatus
+  reason: string | null
+}
+
+/**
+ * Sự kiện của đơn ghi vào outbox cùng transaction với thay đổi (FR-NTF-01). Chỉ mang điều vừa
+ * xảy ra; phần còn lại (dòng hàng, tổng tiền) là bản chụp không đổi (BR-11), nên worker đọc
+ * lại từ đơn lúc gửi email.
+ */
+export type OrderEvent =
+  | { type: 'ORDER_PLACED'; orderId: string; payload: Record<string, never> }
+  | { type: 'ORDER_STATUS_CHANGED'; orderId: string; payload: StatusChangedPayload }
+
+/** Sự kiện đã lưu. `id` cũng là jobId trong hàng đợi (ADR-0011). */
+export type StoredOrderEvent = OrderEvent & { id: string }
