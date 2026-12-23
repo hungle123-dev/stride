@@ -1,0 +1,66 @@
+import { ratingChange } from '../models/review.ts'
+import { findVisibleProductId } from '../repositories/product.repository.ts'
+import {
+  adjustProductRating,
+  findOwnReview,
+  hasDeliveredPurchase,
+  insertReview,
+  lockOwnReview,
+  updateReviewById,
+  type OwnReviewRow,
+} from '../repositories/review.repository.ts'
+import type { Db } from '../repositories/transaction.repository.ts'
+import { AppError, notFound } from '../utils/app-error.ts'
+import type { ReviewInput } from '../validators/review.schema.ts'
+import { withUserLock } from './user-lock.service.ts'
+
+export type MyReview = Omit<OwnReviewRow, 'id'>
+
+const toMyReview = ({ id: _id, ...review }: OwnReviewRow): MyReview => review
+
+async function visibleProductId(slug: string, db?: Db): Promise<string> {
+  const productId = await findVisibleProductId(slug, db)
+  // Như trang chi tiết: sản phẩm đã ẩn thì coi như không tồn tại (BR-13)
+  if (productId === null) throw notFound('sản phẩm')
+  return productId
+}
+
+/** Khách có được đánh giá không (BR-19) và đánh giá hiện có, để web hiện form điền sẵn. */
+export async function getMyReview(
+  userId: string,
+  slug: string,
+): Promise<{ canReview: boolean; review: MyReview | null }> {
+  const productId = await visibleProductId(slug)
+  const [canReview, review] = await Promise.all([
+    hasDeliveredPurchase(userId, productId),
+    findOwnReview(productId, userId),
+  ])
+  return { canReview, review: review === null ? null : toMyReview(review) }
+}
+
+/**
+ * Viết hay sửa đánh giá của mình (FR-REV-01, BR-20). Đánh giá đang bị ẩn thì sửa xong vẫn ẩn:
+ * khách không tự hiện lại được đánh giá nhân viên đã ẩn (BR-21). Điểm của sản phẩm đổi trong
+ * cùng transaction (FR-REV-03).
+ */
+export function saveMyReview(
+  userId: string,
+  slug: string,
+  input: ReviewInput,
+): Promise<{ review: MyReview; created: boolean }> {
+  return withUserLock(userId, async (tx) => {
+    const productId = await visibleProductId(slug, tx)
+    if (!(await hasDeliveredPurchase(userId, productId, tx))) {
+      throw new AppError('REVIEW_NOT_ALLOWED', {
+        detail: 'Chỉ khách đã nhận sản phẩm này mới đánh giá được.',
+      })
+    }
+    const before = await lockOwnReview(productId, userId, tx)
+    const after =
+      before === null
+        ? await insertReview({ productId, userId, ...input }, tx)
+        : await updateReviewById(before.id, input, tx)
+    await adjustProductRating(productId, ratingChange(before, after), tx)
+    return { review: toMyReview(after), created: before === null }
+  })
+}

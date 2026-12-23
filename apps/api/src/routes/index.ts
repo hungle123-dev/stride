@@ -9,6 +9,7 @@ import { meRouter } from './me.routes.ts'
 import { orderRouter } from './order.routes.ts'
 import { paymentRouter } from './payment.routes.ts'
 import { productRouter } from './product.routes.ts'
+import { reviewRouter } from './review.routes.ts'
 
 /** Mọi endpoint nghiệp vụ, gắn dưới /api/v1 (docs/05-api.md). */
 export const apiRouter: Router = Router()
@@ -23,3 +24,4 @@ apiRouter.use(favoriteRouter)
 apiRouter.use(orderRouter)
 apiRouter.use(paymentRouter)
 apiRouter.use(productRouter)
+apiRouter.use(reviewRouter)
