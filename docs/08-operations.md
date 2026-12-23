@@ -113,28 +113,19 @@ Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy PostgreSQL, Re
 
 ### Đo tải (NFR-01)
 
-Kịch bản k6 ở `apps/api/perf/products-k6.js`: trộn các truy vấn `GET /products` có 0–3 bộ lọc, tìm kiếm, sắp xếp, trang sau; mặc định 20 người dùng ảo trong 30 giây (biến `VUS`, `DURATION`). Ngưỡng p95 ≤ 300 ms, p99 ≤ 800 ms, lỗi < 1%.
-
-`apps/api/perf/run.ts` dựng môi trường đo riêng, chạy được khi `pnpm dev` đang mở:
+Kịch bản k6 ở `apps/api/perf/products-k6.js`: 20 người dùng đồng thời trong 30 giây, trộn các truy vấn `GET /products` có 0–3 bộ lọc, tìm kiếm, sắp xếp, trang sau. Ngưỡng p95 ≤ 300 ms, p99 ≤ 800 ms, lỗi < 1%; không đạt thì k6 thoát mã khác 0.
 
 ```sh
-pnpm perf:db                             # PostgreSQL 17 riêng (profile perf, cổng 55433), bật pg_stat_statements
-pnpm --filter api perf setup             # migrate, seed lớn: 2.000 phối màu, 26.103 SKU
-pnpm --filter api build
-pnpm --filter api perf api               # API bản build, NODE_ENV=production, cổng 3200, metrics 3201; log ở perf/results/api.log
-pnpm --filter api perf load              # terminal khác: 20, 50, 100, 200, 400 người dùng ảo; hoặc `perf load 100 800`
-pnpm perf:db:down
+SEED_SCALE=large pnpm db:seed                # 2.000 phối màu, 23.709 SKU
+LOG_LEVEL=warn pnpm dev:api                  # bớt log mỗi request để không đo cả việc ghi log
+docker run --rm -i -e API_URL=http://host.docker.internal:3000 grafana/k6 run - < apps/api/perf/products-k6.js
 ```
 
-`perf load` in một bảng markdown cho từng mức: request/s, p95, p99, tỉ lệ lỗi, số nhân CPU API dùng (hiệu `process_cpu_seconds_total`) và PostgreSQL dùng (cgroup của container), cùng năm truy vấn tốn thời gian nhất theo `pg_stat_statements`. Kết quả k6 thô nằm ở `apps/api/perf/results/`. `perf api` đặt `RATE_LIMIT_PER_MINUTE` rất lớn vì k6 gửi mọi request từ một IP: với giới hạn 300/phút, request thứ 301 đã bị 429. API chạy trên máy host chứ chưa trong container; Dockerfile để tới M8.
+| Ngày | Mốc | Môi trường | p95 | p99 | Lỗi | Thông lượng |
+|---|---|---|---|---|---|---|
+| 2026-12-22 | M1 (sơ bộ) | Máy dev Windows, `tsx watch`, PostgreSQL 17 trong Docker | 95 ms | 118 ms | 0% | 316 request/s |
 
-| Ngày | Mốc | Môi trường | Người dùng | p95 | p99 | Lỗi | Thông lượng |
-|---|---|---|---|---|---|---|---|
-| 2026-12-22 | M1 (sơ bộ) | Máy dev Windows, `tsx watch`, seed lớn cũ | 20 | 95 ms | 118 ms | 0% | 316 request/s |
-| 2026-12-23 | PERF-01 | `perf api`, `perf:db`, 26.103 SKU | 20 | 69 ms | 79 ms | 0% | 369 request/s |
-| 2026-12-23 | PERF-01 | như trên | 100 | 329 ms | 374 ms | 0% | 356 request/s |
-
-Số đo trên máy dev dùng để so trước và sau trong cùng một máy. Điểm gãy, chỗ nghẽn và bằng chứng nằm ở [11. Nhật ký hiệu năng](11-nhat-ky-hieu-nang.md).
+Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn ở M6, chạy bằng Docker Compose trên máy.
 
 ### Chạy thử VNPay sandbox
 

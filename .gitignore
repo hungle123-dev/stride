@@ -15,7 +15,6 @@ coverage/
 test-results/
 playwright-report/
 perf-report/
-apps/api/perf/results/
 # Báo cáo Stryker (INF-20)
 reports/
 .stryker-tmp/

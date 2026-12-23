@@ -27,8 +27,6 @@
     "infra:down": "docker compose down",
     "obs:up": "docker compose --profile obs up -d prometheus grafana",
     "obs:down": "docker compose --profile obs stop prometheus grafana",
-    "perf:db": "docker compose --profile perf up -d --wait postgres-perf",
-    "perf:db:down": "docker compose --profile perf stop postgres-perf",
     "db:migrate": "pnpm --filter api db:migrate",
     "db:seed": "pnpm --filter api db:seed",
     "db:studio": "pnpm --filter api db:studio"
