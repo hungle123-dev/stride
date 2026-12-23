@@ -1,4 +1,4 @@
-// Mutation testing trên models/ (INF-20, 07-test-plan mục 5): điểm dưới 70% thì lệnh thoát lỗi.
+// Mutation testing trên models/ (INF-20, 07-test-plan mục 5): điểm dưới 80% thì lệnh thoát lỗi.
 // Chạy bằng `pnpm --filter api test:mutation`; CI chạy hằng tuần, không chặn PR.
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 export default {
@@ -7,7 +7,8 @@ export default {
   vitest: { configFile: 'vitest-unit.config.ts' },
   mutate: ['src/models/**/*.ts'],
   coverageAnalysis: 'perTest',
-  thresholds: { high: 85, low: 70, break: 70 },
+  // INF-23 nâng từ 70 lên 80 khi điểm đạt 89,93%, để điểm không tụt lại
+  thresholds: { high: 90, low: 80, break: 80 },
   reporters: ['clear-text', 'progress', 'html'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
   tempDirName: '.stryker-tmp',
