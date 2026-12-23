@@ -214,6 +214,8 @@ Ví dụ một thẻ trong `GET /products`:
 | GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
 | GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |
 | PATCH, DELETE | `/api/v1/me/addresses/{id}` | 🔑 | | AUTH-06 |
+| GET | `/api/v1/me/favorites` | 🔑 | Danh sách yêu thích, thẻ sản phẩm, phân trang | FAV-02 |
+| GET | `/api/v1/me/favorites/slugs` | 🔑 | Slug mọi sản phẩm yêu thích | FAV-03 |
 | PUT, DELETE | `/api/v1/me/favorites/{slug}` | 🔑 | Thêm, bỏ một sản phẩm → 204 | FAV-01 |
 
 `POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`models/common-passwords.ts`). Thành công → 201:
@@ -267,6 +269,8 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 - `PUT /me/favorites/{slug}` → 204, không có body. Đã có thì vẫn 204 và không đổi thứ tự. Sản phẩm không tồn tại, đã ẩn hay không còn phối màu đang bán → 404. Đã có 100 sản phẩm mà sản phẩm này chưa có → 422 `FAVORITES_FULL`; 100 tính cả sản phẩm đang ẩn (BR-22).
 - `DELETE /me/favorites/{slug}` → 204, kể cả khi sản phẩm không có trong danh sách hay không tồn tại.
+- `GET /me/favorites?page&limit` → cùng dạng với `GET /products` (`data` là thẻ, `meta`), mới thêm trước. Thẻ là phối màu đang bán đầu tiên theo thứ tự của trang chi tiết. Sản phẩm đang ẩn không hiện, không tính vào `total`, và hiện lại khi bán tiếp.
+- `GET /me/favorites/slugs` → `{ "data": ["stride-pace-runner-2-men", …] }`, mới thêm trước, tối đa 100: web dùng để đánh dấu nút tim trên trang danh sách và chi tiết.
 
 ### 4.4. Giỏ hàng
 

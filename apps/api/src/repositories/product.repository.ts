@@ -153,6 +153,26 @@ export async function findPriceRange(
   return { min: row.min, max: row.max }
 }
 
+/**
+ * Cột của một thẻ sản phẩm (`ProductCardRow`) trên phối màu `c`, sản phẩm `p`, danh mục `cat`
+ * và ảnh `img` ({@link FIRST_IMAGE}). Danh sách yêu thích dùng chung để thẻ ở hai nơi giống nhau.
+ */
+export const CARD_COLUMNS = Prisma.sql`
+  p.slug AS "productSlug", c.style_code AS "styleCode", p.name,
+  c.name AS "colorwayName", cat.name AS "categoryName", p.gender,
+  c.price, c.sale_price AS "salePrice", c.released_at AS "releasedAt",
+  img.url AS "imageUrl", img.alt AS "imageAlt",
+  (SELECT count(*)::int FROM colorways c2
+    WHERE c2.product_id = p.id AND c2.is_active) AS "colorwayCount",
+  NOT EXISTS (SELECT 1 FROM skus k
+    WHERE k.colorway_id = c.id AND k.stock > 0) AS "isSoldOut"`
+
+/** Ảnh đầu tiên của phối màu `c`, tên `img`; phối màu chưa có ảnh thì các cột là NULL. */
+export const FIRST_IMAGE = Prisma.sql`LEFT JOIN LATERAL (
+  SELECT url, alt FROM product_images i
+  WHERE i.colorway_id = c.id ORDER BY i.position LIMIT 1
+) img ON true`
+
 /** Một trang dữ liệu thẻ sản phẩm; ảnh là ảnh đầu tiên của phối màu. */
 export async function findProductCards(
   filters: ProductFilters,
@@ -161,21 +181,11 @@ export async function findProductCards(
   db: Db = prisma,
 ): Promise<ProductCardRow[]> {
   return db.$queryRaw<ProductCardRow[]>`
-    SELECT p.slug AS "productSlug", c.style_code AS "styleCode", p.name,
-      c.name AS "colorwayName", cat.name AS "categoryName", p.gender,
-      c.price, c.sale_price AS "salePrice", c.released_at AS "releasedAt",
-      img.url AS "imageUrl", img.alt AS "imageAlt",
-      (SELECT count(*)::int FROM colorways c2
-        WHERE c2.product_id = p.id AND c2.is_active) AS "colorwayCount",
-      NOT EXISTS (SELECT 1 FROM skus k
-        WHERE k.colorway_id = c.id AND k.stock > 0) AS "isSoldOut"
+    SELECT ${CARD_COLUMNS}
     FROM colorways c
     JOIN products p ON p.id = c.product_id
     JOIN categories cat ON cat.id = p.category_id
-    LEFT JOIN LATERAL (
-      SELECT url, alt FROM product_images i
-      WHERE i.colorway_id = c.id ORDER BY i.position LIMIT 1
-    ) img ON true
+    ${FIRST_IMAGE}
     WHERE ${filterSql(filters)}
     ORDER BY ${ORDER_BY[sort]}
     LIMIT ${take} OFFSET ${skip}`
