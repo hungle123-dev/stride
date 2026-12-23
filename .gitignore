@@ -15,3 +15,6 @@ coverage/
 test-results/
 playwright-report/
 perf-report/
+# Báo cáo Stryker (INF-20)
+reports/
+.stryker-tmp/
