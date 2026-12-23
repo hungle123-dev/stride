@@ -6,3 +6,8 @@ export function withParam(params: URLSearchParams, key: string, value: string): 
   if (key !== 'page') next.delete('page')
   return next
 }
+
+/** Số trang từ `?page=`; thiếu hay sai thì là trang 1. */
+export function readPage(params: URLSearchParams): number {
+  return Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1)
+}

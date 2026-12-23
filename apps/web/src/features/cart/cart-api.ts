@@ -3,6 +3,7 @@ import type { StockStatus } from '../catalog/index.ts'
 
 /** BR-10; server cũng chặn, giao diện dùng để nói trước cho khách. */
 export const MAX_LINE_QUANTITY = 5
+export const MAX_CART_LINES = 20
 
 export type CartLineIssue = 'UNAVAILABLE' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK'
 
@@ -45,10 +46,10 @@ export function setCartItem(skuId: string, quantity: number): Promise<Cart> {
   })
 }
 
-export function removeCartItem(skuId: string): Promise<void> {
+export function deleteCartItem(skuId: string): Promise<void> {
   return apiRequest<void>(`/cart/items/${encodeURIComponent(skuId)}`, { method: 'DELETE' })
 }
 
-export function clearCart(): Promise<void> {
+export function deleteCart(): Promise<void> {
   return apiRequest<void>('/cart', { method: 'DELETE' })
 }

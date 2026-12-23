@@ -1,4 +1,4 @@
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { AccountMenu, useSession } from '../auth/index.ts'
 import { ADMIN_SECTIONS } from './admin-sections.ts'
 
@@ -7,15 +7,9 @@ import { ADMIN_SECTIONS } from './admin-sections.ts'
  * đây để khách thấy lời giải thích thay vì một loạt lỗi 403.
  */
 export function AdminLayout() {
-  const { user, isPending } = useSession()
-  const location = useLocation()
-
-  if (isPending) return <p className="p-8">Đang tải…</p>
-  if (user === null) {
-    const back = encodeURIComponent(`${location.pathname}${location.search}`)
-    return <Navigate to={`/dang-nhap?tiep=${back}`} replace />
-  }
-  if (user.role !== 'ADMIN') return <Forbidden />
+  // RequireLogin ở router đã chờ xong phiên và chặn khách chưa đăng nhập
+  const { user } = useSession()
+  if (user?.role !== 'ADMIN') return <Forbidden />
 
   return (
     <div className="flex min-h-dvh flex-col bg-neutral-50 text-neutral-900">

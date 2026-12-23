@@ -1,6 +1,5 @@
-import { Link, Navigate, useLocation } from 'react-router'
+import { Link } from 'react-router'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
-import { useSession } from '../auth/index.ts'
 import { productListPath } from '../catalog/index.ts'
 import type { Cart } from './cart-api.ts'
 import { CartLineItem } from './cart-line.tsx'
@@ -9,14 +8,8 @@ import { useCart, useCartMutations } from './use-cart.ts'
 
 /** Trang giỏ hàng (WEB-09): `/gio-hang`. */
 export function CartPage() {
-  const { user, isPending } = useSession()
-  const location = useLocation()
   const cart = useCart()
 
-  if (isPending) return <p>Đang tải…</p>
-  if (user === null) {
-    return <Navigate to={`/dang-nhap?tiep=${encodeURIComponent(location.pathname)}`} replace />
-  }
   if (cart.isPending) return <p>Đang tải giỏ hàng…</p>
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
   return (

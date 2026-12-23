@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { useSession } from '../auth/index.ts'
+import { loginPath, useSession } from '../auth/index.ts'
 import { MAX_LINE_QUANTITY } from './cart-api.ts'
 import { cartErrorMessage } from './cart-errors.ts'
 import { useCart, useCartMutations } from './use-cart.ts'
@@ -21,8 +21,7 @@ export function AddToCart({ skuId }: { skuId: string | null }) {
 
   const add = () => {
     if (user === null) {
-      const back = encodeURIComponent(`${location.pathname}${location.search}`)
-      void navigate(`/dang-nhap?tiep=${back}`)
+      void navigate(loginPath(location))
       return
     }
     if (skuId === null) {

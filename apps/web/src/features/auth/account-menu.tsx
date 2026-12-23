@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { Link, useLocation } from 'react-router'
+import { loginPath } from './auth-links.ts'
 import { useLogout, useSession } from './use-session.ts'
 
 /** Chưa đăng nhập: liên kết "Đăng nhập" kèm trang đang xem để quay lại. Đã đăng nhập: tên và menu. */
@@ -13,9 +14,8 @@ export function AccountMenu() {
   if (isPending) return <span className="inline-block w-24" aria-hidden="true" />
 
   if (user === null) {
-    const back = encodeURIComponent(`${location.pathname}${location.search}`)
     return (
-      <Link to={`/dang-nhap?tiep=${back}`} className="text-sm font-medium hover:underline">
+      <Link to={loginPath(location)} className="text-sm font-medium hover:underline">
         Đăng nhập
       </Link>
     )

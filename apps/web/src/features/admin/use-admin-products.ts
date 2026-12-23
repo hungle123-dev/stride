@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  addColorway,
-  addSku,
+  createColorway,
   createProduct,
+  createSku,
   fetchAdminProduct,
   fetchAdminProducts,
   updateColorway,
@@ -12,13 +12,18 @@ import {
   type ProductInput,
 } from './admin-products-api.ts'
 
-// Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts)
-export const ADMIN_PRODUCTS_KEY = ['me', 'admin', 'products'] as const
-const productKey = (id: string) => [...ADMIN_PRODUCTS_KEY, 'detail', id] as const
+/** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
+export const adminProductKeys = {
+  all: ['me', 'admin', 'products'] as const,
+  lists: () => [...adminProductKeys.all, 'list'] as const,
+  list: (q: string, page: number) => [...adminProductKeys.lists(), q, page] as const,
+  details: () => [...adminProductKeys.all, 'detail'] as const,
+  detail: (id: string) => [...adminProductKeys.details(), id] as const,
+}
 
 export function useAdminProducts(q: string, page: number) {
   return useQuery({
-    queryKey: [...ADMIN_PRODUCTS_KEY, 'list', q, page],
+    queryKey: adminProductKeys.list(q, page),
     queryFn: ({ signal }) => fetchAdminProducts({ q, page }, signal),
     placeholderData: keepPreviousData,
   })
@@ -26,7 +31,7 @@ export function useAdminProducts(q: string, page: number) {
 
 export function useAdminProduct(id: string) {
   return useQuery({
-    queryKey: productKey(id),
+    queryKey: adminProductKeys.detail(id),
     queryFn: ({ signal }) => fetchAdminProduct(id, signal),
   })
 }
@@ -38,12 +43,12 @@ export function useAdminProduct(id: string) {
 function useProductSaved() {
   const queryClient = useQueryClient()
   return (product: AdminProduct) => {
-    queryClient.setQueryData(productKey(product.id), product)
-    void queryClient.invalidateQueries({ queryKey: [...ADMIN_PRODUCTS_KEY, 'list'] })
+    queryClient.setQueryData(adminProductKeys.detail(product.id), product)
+    void queryClient.invalidateQueries({ queryKey: adminProductKeys.lists() })
   }
 }
 
-export function useSaveProduct() {
+export function useProductMutations() {
   const onSuccess = useProductSaved()
   return {
     create: useMutation({ mutationFn: createProduct, onSuccess }),
@@ -56,11 +61,11 @@ export function useSaveProduct() {
 }
 
 /** Phối màu và size của một sản phẩm (WEB-15); cũng nhận lại chi tiết sản phẩm sau mỗi lần ghi. */
-export function useSaveColorway(productId: string) {
+export function useColorwayMutations(productId: string) {
   const onSuccess = useProductSaved()
   return {
-    add: useMutation({
-      mutationFn: (input: ColorwayInput) => addColorway(productId, input),
+    create: useMutation({
+      mutationFn: (input: ColorwayInput) => createColorway(productId, input),
       onSuccess,
     }),
     update: useMutation({
@@ -68,9 +73,9 @@ export function useSaveColorway(productId: string) {
         updateColorway(id, patch),
       onSuccess,
     }),
-    addSize: useMutation({
+    createSku: useMutation({
       mutationFn: ({ colorwayId, size }: { colorwayId: string; size: string }) =>
-        addSku(colorwayId, { size, stock: 0 }),
+        createSku(colorwayId, { size, stock: 0 }),
       onSuccess,
     }),
   }

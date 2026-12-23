@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CART_KEY } from '../cart/index.ts'
+import { cartKeys } from '../cart/index.ts'
 import {
   cancelOrder,
   fetchOrder,
@@ -9,21 +9,24 @@ import {
   type PlaceOrderInput,
 } from './orders-api.ts'
 
-/** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). Chi tiết: [...ORDERS_KEY, code]. */
-export const ORDERS_KEY = ['me', 'orders'] as const
-/** Các trang của "Đơn của tôi": [...ORDER_LIST_KEY, page]. */
-export const ORDER_LIST_KEY = [...ORDERS_KEY, 'list'] as const
+/** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
+export const orderKeys = {
+  all: ['me', 'orders'] as const,
+  lists: () => [...orderKeys.all, 'list'] as const,
+  list: (page: number) => [...orderKeys.lists(), page] as const,
+  detail: (code: string) => [...orderKeys.all, 'detail', code] as const,
+}
 
 export function useOrders(page: number) {
   return useQuery({
-    queryKey: [...ORDER_LIST_KEY, page],
+    queryKey: orderKeys.list(page),
     queryFn: ({ signal }) => fetchOrders(page, signal),
   })
 }
 
 export function useOrder(code: string) {
   return useQuery({
-    queryKey: [...ORDERS_KEY, code],
+    queryKey: orderKeys.detail(code),
     queryFn: ({ signal }) => fetchOrder(code, signal),
   })
 }
@@ -38,9 +41,9 @@ export function usePlaceOrder() {
     mutationFn: ({ input, idempotencyKey }: { input: PlaceOrderInput; idempotencyKey: string }) =>
       placeOrder(input, idempotencyKey),
     onSuccess: (order: OrderDetail) => {
-      queryClient.setQueryData([...ORDERS_KEY, order.code], order)
-      void queryClient.invalidateQueries({ queryKey: CART_KEY })
-      void queryClient.invalidateQueries({ queryKey: ORDER_LIST_KEY })
+      queryClient.setQueryData(orderKeys.detail(order.code), order)
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+      void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
     },
   })
 }
@@ -54,9 +57,9 @@ export function useCancelOrder(code: string) {
   return useMutation({
     mutationFn: (reason: string) => cancelOrder(code, reason),
     onSuccess: (order: OrderDetail) => {
-      queryClient.setQueryData([...ORDERS_KEY, code], order)
-      void queryClient.invalidateQueries({ queryKey: ORDER_LIST_KEY })
+      queryClient.setQueryData(orderKeys.detail(code), order)
+      void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: [...ORDERS_KEY, code] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: orderKeys.detail(code) }),
   })
 }

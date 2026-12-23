@@ -199,15 +199,16 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - Hook đọc tên `use<X>`. Hook ghi có hai dạng:
   - chỉ một thao tác: `use<Động từ><X>`, trả về `useMutation` (`usePlaceOrder`);
   - nhóm nhiều thao tác: `use<X>Mutations`, trả về object (`useCartMutations`, `useProductMutations`).
-- Query key: mỗi tính năng khai một object `<x>Keys` trong `use-*.ts` và mọi chỗ đều dùng nó, không viết mảng key tại chỗ. Dữ liệu riêng của người dùng có key bắt đầu bằng `'me'`, để bị xoá khi đăng xuất.
+- Query key: mỗi tài nguyên khai một object `<tài nguyên>Keys` trong file hook của nó, và mọi chỗ đều dùng nó, không viết mảng key tại chỗ. `all` là gốc; `lists()`, `details()` là gốc của từng nhóm, để làm mới cả nhóm. Dữ liệu riêng của người dùng có key bắt đầu bằng `'me'`, để bị xoá khi đăng xuất.
   ```ts
   export const orderKeys = {
     all: ['me', 'orders'] as const,
-    list: (page: number) => [...orderKeys.all, 'list', page] as const,
+    lists: () => [...orderKeys.all, 'list'] as const,
+    list: (page: number) => [...orderKeys.lists(), page] as const,
     detail: (code: string) => [...orderKeys.all, 'detail', code] as const,
   }
   ```
-- Dữ liệu cần đăng nhập: hook tự đọc `useSession()` và đặt `enabled`; trang không truyền cờ vào hook. Trang cần đăng nhập nằm dưới route `RequireLogin` nên không tự `Navigate`.
+- Trang cần đăng nhập nằm dưới route `RequireLogin` (`app/router.tsx`), nên không tự kiểm phiên hay `Navigate`, và hook của nó không cần chờ phiên. Hook dữ liệu riêng mà dùng được ở trang công khai (`useCart` cho header) thì tự đọc `useSession()` và đặt `enabled`. Trang không truyền cờ `enabled` vào hook.
 - Web không tính tiền và không kiểm quyền (03 mục 2). Hằng số của luật nghiệp vụ (`MAX_LINE_QUANTITY`…) chỉ dùng để báo trước cho khách, và ghi mã BR/FR nguồn.
 
 ### 3.4. Form
@@ -219,7 +220,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 
 ### 3.5. URL
 
-- Đường dẫn có tham số hay query string thì dựng bằng helper của tính năng (`productListPath`, `productDetailPath`, `loginPath`), không nối chuỗi trong component. Đường dẫn tĩnh thì viết thẳng.
+- Đường dẫn có tham số hay query string thì dựng bằng helper của tính năng (`productListPath`, `productDetailPath`, `loginPath`, `registerPath`), không nối chuỗi trong component. Đường dẫn tĩnh thì viết thẳng.
 - Đọc số trang bằng `readPage(params)`. Đổi bộ lọc bằng `withParam`; hàm này tự bỏ `page`.
 
 ## 4. Test

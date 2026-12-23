@@ -2,4 +2,4 @@
 export { AddressChoice } from './address-choice.tsx'
 export { AddressForm } from './address-form.tsx'
 export type { Address } from './addresses-api.ts'
-export { ADDRESSES_KEY, useAddressMutations, useAddresses } from './use-addresses.ts'
+export { addressKeys, useAddressMutations, useAddresses } from './use-addresses.ts'

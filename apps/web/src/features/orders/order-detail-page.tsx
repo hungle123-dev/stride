@@ -1,9 +1,8 @@
-import { Link, Navigate, useLocation, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { ApiError } from '../../shared/api-client.ts'
 import { formatDateTime } from '../../shared/format-date.ts'
 import { NotFoundPage } from '../../shared/not-found-page.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
-import { useSession } from '../auth/index.ts'
 import { OrderSummary } from '../cart/index.ts'
 import { CancelOrder } from './cancel-order.tsx'
 import { OrderItems, ShippingAddress } from './order-items.tsx'
@@ -13,17 +12,6 @@ import { useOrder } from './use-orders.ts'
 
 /** Chi tiết một đơn (WEB-11): `/tai-khoan/don-hang/{code}`. */
 export function OrderDetailPage() {
-  const { user, isPending } = useSession()
-  const location = useLocation()
-
-  if (isPending) return <p>Đang tải…</p>
-  if (user === null) {
-    return <Navigate to={`/dang-nhap?tiep=${encodeURIComponent(location.pathname)}`} replace />
-  }
-  return <OrderLoader />
-}
-
-function OrderLoader() {
   const { code = '' } = useParams()
   const order = useOrder(code)
 

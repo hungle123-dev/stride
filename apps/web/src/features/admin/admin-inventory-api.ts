@@ -1,5 +1,5 @@
-import { apiRequest } from '../../shared/api-client.ts'
-import type { AdminSku, Paged } from './admin-products-api.ts'
+import { apiRequest, type Paged } from '../../shared/api-client.ts'
+import type { AdminSku } from './admin-products-api.ts'
 
 // Định dạng ở docs/05-api.md mục 4.6, phần "Tồn kho"
 export interface LowStockRow extends AdminSku {
@@ -28,5 +28,5 @@ export function fetchLowStock(
     page: String(page),
     limit: String(LOW_STOCK_PER_PAGE),
   })
-  return apiRequest(`/admin/skus/low-stock?${params}`, signal ? { signal } : {})
+  return apiRequest(`/admin/skus/low-stock?${params}`, { signal })
 }

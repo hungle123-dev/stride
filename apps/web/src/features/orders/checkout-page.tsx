@@ -1,18 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { formatVnd } from '../../shared/format-vnd.ts'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import {
   AddressChoice,
-  ADDRESSES_KEY,
   AddressForm,
+  addressKeys,
   useAddresses,
   useAddressMutations,
   type Address,
 } from '../account/index.ts'
-import { useSession } from '../auth/index.ts'
-import { CART_KEY, OrderSummary, useCart, type Cart } from '../cart/index.ts'
+import { cartKeys, OrderSummary, useCart, type Cart } from '../cart/index.ts'
 import { checkoutErrorMessage } from './checkout-errors.ts'
 import { usePlaceOrder } from './use-orders.ts'
 
@@ -20,20 +19,14 @@ const NOTE_MAX = 500
 
 /** Trang thanh toán (WEB-10): `/thanh-toan`. */
 export function CheckoutPage() {
-  const { user, isPending } = useSession()
-  const location = useLocation()
   const cart = useCart()
-  const addresses = useAddresses(user !== null)
+  const addresses = useAddresses()
   const place = usePlaceOrder()
   // Ở mức trang: lỗi thiếu hàng làm giỏ tải lại thành "chưa đặt được", câu báo vẫn phải còn
   const [error, setError] = useState<string | null>(null)
 
   // Đặt xong thì sang trang thành công trước khi giỏ (giờ đã rỗng) tải lại
   if (place.data) return <Navigate to={`/dat-hang-thanh-cong/${place.data.code}`} replace />
-  if (isPending) return <p>Đang tải…</p>
-  if (user === null) {
-    return <Navigate to={`/dang-nhap?tiep=${encodeURIComponent(location.pathname)}`} replace />
-  }
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
   if (addresses.isError) return <ErrorMessage what="sổ địa chỉ" error={addresses.error} />
   if (cart.isPending || addresses.isPending) return <p>Đang tải…</p>
@@ -90,8 +83,8 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
         onError: (caught) => {
           setError(checkoutErrorMessage(caught, cart.items))
           // Giá, tồn kho hay địa chỉ vừa đổi: tải lại để khách thấy số mới rồi xác nhận
-          void queryClient.invalidateQueries({ queryKey: CART_KEY })
-          void queryClient.invalidateQueries({ queryKey: ADDRESSES_KEY })
+          void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+          void queryClient.invalidateQueries({ queryKey: addressKeys.all })
         },
       },
     )

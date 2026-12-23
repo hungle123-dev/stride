@@ -1,4 +1,4 @@
-import { apiGet } from '../../shared/api-client.ts'
+import { apiRequest } from '../../shared/api-client.ts'
 
 export interface Sport {
   id: string
@@ -7,6 +7,6 @@ export interface Sport {
 }
 
 export async function fetchSports(signal?: AbortSignal): Promise<Sport[]> {
-  const body = await apiGet<{ data: Sport[] }>('/sports', signal ? { signal } : {})
+  const body = await apiRequest<{ data: Sport[] }>('/sports', { signal })
   return body.data
 }

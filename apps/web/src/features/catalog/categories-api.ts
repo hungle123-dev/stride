@@ -1,4 +1,4 @@
-import { apiGet } from '../../shared/api-client.ts'
+import { apiRequest } from '../../shared/api-client.ts'
 
 /** Một nút trong cây danh mục. Định dạng đề xuất ở docs/05-api.md mục 4.2; chốt ở CAT-01. */
 export interface CategoryNode {
@@ -9,6 +9,6 @@ export interface CategoryNode {
 }
 
 export async function fetchCategories(signal?: AbortSignal): Promise<CategoryNode[]> {
-  const body = await apiGet<{ data: CategoryNode[] }>('/categories', signal ? { signal } : {})
+  const body = await apiRequest<{ data: CategoryNode[] }>('/categories', { signal })
   return body.data
 }

@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation } from 'react-router'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
-import { useSession } from '../auth/index.ts'
 import { AddressCard } from './address-card.tsx'
 import { AddressForm } from './address-form.tsx'
 import { MAX_ADDRESSES, type Address } from './addresses-api.ts'
@@ -11,15 +9,8 @@ import { useAddresses, useAddressMutations } from './use-addresses.ts'
 type Editing = string | 'new' | null
 
 export function AddressBookPage() {
-  const { user, isPending } = useSession()
-  const location = useLocation()
-  const addresses = useAddresses(user !== null)
+  const addresses = useAddresses()
   const [editing, setEditing] = useState<Editing>(null)
-
-  if (isPending) return <p>Đang tải…</p>
-  if (user === null) {
-    return <Navigate to={`/dang-nhap?tiep=${encodeURIComponent(location.pathname)}`} replace />
-  }
 
   const items = addresses.data ?? []
   const full = items.length >= MAX_ADDRESSES
