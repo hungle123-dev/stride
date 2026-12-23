@@ -36,7 +36,7 @@ flowchart LR
         worker["<b>Worker</b><br/>Node.js, cùng code với API<br/>relay outbox, gửi email, job theo lịch"]
         redis[("<b>Redis 8</b><br/>Hàng đợi BullMQ")]
     end
-    smtp["Máy chủ SMTP<br/>(Mailpit ở máy dev)"]
+    smtp["Máy chủ SMTP<br/>(Mailpit ở máy dev, Resend trên VPS)"]
     browser -- tải HTML/JS/CSS --> web
     browser -- "fetch JSON (access token)<br/>cookie refresh token" --> api
     api -- "Prisma (SQL)" --> db
