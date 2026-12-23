@@ -30,6 +30,10 @@ const envSchema = z
     // Số reverse proxy đứng trước API; sai số này thì req.ip là IP của proxy (06-security mục 3)
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+    // NFR-13: /metrics ở cổng riêng của từng tiến trình, mặc định chỉ nghe trên máy
+    METRICS_HOST: z.string().min(1).default('127.0.0.1'),
+    METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9464),
+    WORKER_METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9465),
     // Chỉ worker dùng ba biến dưới (ADR-0011); API không kết nối Redis hay SMTP
     REDIS_URL: z
       .url({ protocol: /^rediss?$/, error: 'phải là URL redis:// hoặc rediss://' })

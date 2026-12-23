@@ -40,3 +40,13 @@ export async function deleteOutboxDispatchedBefore(before: Date, db: Db = prisma
   const { count } = await db.outboxEvent.deleteMany({ where: { dispatchedAt: { lt: before } } })
   return count
 }
+
+/** Thời điểm tạo của sự kiện chưa chuyển cũ nhất; null khi đã chuyển hết. */
+export async function findOldestPendingOutboxCreatedAt(db: Db = prisma): Promise<Date | null> {
+  const oldest = await db.outboxEvent.findFirst({
+    where: { dispatchedAt: null },
+    orderBy: { createdAt: 'asc' },
+    select: { createdAt: true },
+  })
+  return oldest?.createdAt ?? null
+}

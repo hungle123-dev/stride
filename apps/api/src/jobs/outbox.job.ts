@@ -12,3 +12,7 @@ export async function purgeOutboxJob(): Promise<void> {
   const deleted = await outboxService.purgeOutbox(new Date())
   logger.info({ deleted }, 'outbox purged')
 }
+
+export function outboxLagJob(): Promise<number> {
+  return outboxService.outboxLagSeconds(new Date())
+}

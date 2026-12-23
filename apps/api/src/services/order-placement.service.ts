@@ -22,6 +22,7 @@ import { findPendingPayment, insertPayment } from '../repositories/payment.repos
 import { decrementStock, findStocks } from '../repositories/sku.repository.ts'
 import { UniqueViolationError, type Db } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
+import { ordersPlaced } from '../utils/metrics.ts'
 import type { PlaceOrderInput } from '../validators/order.schema.ts'
 import { getOrderDetail, PAYMENT_TTL_MS } from './order.service.ts'
 import { withUserLock } from './user-lock.service.ts'
@@ -60,7 +61,10 @@ export interface PlacedOrder {
 export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrder> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await withUserLock(request.userId, (tx) => placeOrderIn(tx, request))
+      const placed = await withUserLock(request.userId, (tx) => placeOrderIn(tx, request))
+      // Đếm sau commit: đơn rollback hay gửi lại cùng key không phải đơn mới (NFR-13)
+      if (!placed.replayed) ordersPlaced.inc({ payment_method: placed.order.paymentMethod })
+      return placed
     } catch (error) {
       // Lỗi unique làm PostgreSQL huỷ cả transaction, nên phải thử lại từ đầu ở bên ngoài.
       // Trùng mã đơn thì lần sau sinh mã khác; trùng key thì lần sau rơi vào nhánh replay.

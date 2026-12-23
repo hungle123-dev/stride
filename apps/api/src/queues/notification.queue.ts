@@ -43,6 +43,11 @@ export async function enqueueOrderEvents(events: readonly StoredOrderEvent[]): P
   )
 }
 
+/** Số job theo trạng thái (NFR-13); `waiting` tăng mãi nghĩa là worker không theo kịp. */
+export function notificationQueueJobs(): Promise<Record<string, number>> {
+  return notificationQueue().getJobCounts('waiting', 'active', 'delayed', 'failed')
+}
+
 export async function closeNotificationQueue(): Promise<void> {
   if (producer === undefined) return
   const { queue, connection } = producer

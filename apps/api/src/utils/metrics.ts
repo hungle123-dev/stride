@@ -1,0 +1,105 @@
+import { createServer, type Server } from 'node:http'
+import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from 'prom-client'
+import { logger } from './logger.ts'
+
+// NFR-13: mỗi tiến trình (API, worker) có registry riêng, phơi ra ở cổng metrics của nó.
+export const registry = new Registry()
+collectDefaultMetrics({ register: registry })
+
+/** Nhãn route của request không khớp route nào (404), để URL lạ không đẻ thêm chuỗi thời gian. */
+export const UNMATCHED_ROUTE = 'unmatched'
+
+export const httpRequestDuration = new Histogram({
+  name: 'http_request_duration_seconds',
+  help: 'Thời gian phản hồi theo route mẫu',
+  labelNames: ['method', 'route', 'status'] as const,
+  // NFR-01 đặt p95 dưới 300 ms, nên chia dày quanh khoảng đó
+  buckets: [0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2.5, 5],
+  registers: [registry],
+})
+
+export const ordersPlaced = new Counter({
+  name: 'orders_placed_total',
+  help: 'Số đơn tạo mới; gửi lại cùng Idempotency-Key không tính',
+  labelNames: ['payment_method'] as const,
+  registers: [registry],
+})
+
+export const problemResponses = new Counter({
+  name: 'app_errors_total',
+  help: 'Số phản hồi lỗi theo mã lỗi của docs/05-api.md mục 3',
+  labelNames: ['code'] as const,
+  registers: [registry],
+})
+
+export interface WorkerMetricsSources {
+  /** Số job của hàng đợi email theo trạng thái BullMQ (waiting, active, delayed, failed). */
+  queueJobs: () => Promise<Record<string, number>>
+  /** Tuổi của sự kiện outbox chưa chuyển cũ nhất, giây; 0 khi không còn sự kiện nào. */
+  outboxLagSeconds: () => Promise<number>
+}
+
+/**
+ * Gauge của worker đọc số liệu lúc Prometheus hỏi, không chạy vòng lặp riêng. `registers: []`
+ * rồi đăng ký tay, vì mặc định prom-client gắn vào registry toàn cục chứ không phải `registry`.
+ */
+export function registerWorkerMetrics(sources: WorkerMetricsSources): void {
+  registry.registerMetric(
+    new Gauge({
+      name: 'queue_jobs',
+      help: 'Số job trong hàng đợi theo trạng thái',
+      labelNames: ['queue', 'state'] as const,
+      registers: [],
+      async collect() {
+        // Redis hỏng thì bỏ trống chỉ số thay vì làm hỏng cả lần scrape, và giữ số cũ dễ gây hiểu lầm
+        this.reset()
+        const counts = await sources.queueJobs().catch(warnAndSkip('queue_jobs'))
+        for (const [state, count] of Object.entries(counts ?? {})) {
+          this.set({ queue: 'notifications', state }, count)
+        }
+      },
+    }),
+  )
+  registry.registerMetric(
+    new Gauge({
+      name: 'outbox_lag_seconds',
+      help: 'Tuổi của sự kiện outbox chưa chuyển cũ nhất',
+      registers: [],
+      async collect() {
+        this.reset()
+        const lag = await sources.outboxLagSeconds().catch(warnAndSkip('outbox_lag_seconds'))
+        if (lag !== undefined) this.set(lag)
+      },
+    }),
+  )
+}
+
+function warnAndSkip(metric: string) {
+  return (error: unknown): undefined => {
+    logger.warn({ err: error, metric }, 'metric collection failed')
+    return undefined
+  }
+}
+
+/**
+ * Máy chủ HTTP riêng chỉ trả `/metrics` (NFR-13): không đi qua cổng công khai, không qua
+ * middleware hay rate limit của API. Cổng 0 thì hệ điều hành chọn, để test dùng.
+ */
+export function startMetricsServer(port: number, host: string): Server {
+  const server = createServer((req, res) => {
+    if (req.method !== 'GET' || req.url !== '/metrics') {
+      res.writeHead(404).end()
+      return
+    }
+    registry.metrics().then(
+      (body) => res.writeHead(200, { 'Content-Type': registry.contentType }).end(body),
+      (error: unknown) => {
+        logger.error({ err: error }, 'metrics render failed')
+        res.writeHead(500).end()
+      },
+    )
+  })
+  return server.listen(port, host, () => {
+    logger.info({ port, host }, `metrics on http://${host}:${port}/metrics`)
+  })
+}

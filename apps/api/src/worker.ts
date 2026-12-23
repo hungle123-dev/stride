@@ -1,11 +1,16 @@
 import type { Worker } from 'bullmq'
 import { config } from './config.ts'
 import { sendOrderEmailJob } from './jobs/notification.job.ts'
-import { purgeOutboxJob, relayOutboxJob } from './jobs/outbox.job.ts'
+import { outboxLagJob, purgeOutboxJob, relayOutboxJob } from './jobs/outbox.job.ts'
 import { expireOverdueOrdersJob, reconcilePaymentsJob } from './jobs/payment.job.ts'
-import { closeNotificationQueue, createNotificationWorker } from './queues/notification.queue.ts'
+import {
+  closeNotificationQueue,
+  createNotificationWorker,
+  notificationQueueJobs,
+} from './queues/notification.queue.ts'
 import { logger } from './utils/logger.ts'
 import { closeMailer } from './utils/mailer.ts'
+import { registerWorkerMetrics, startMetricsServer } from './utils/metrics.ts'
 import { prisma } from './utils/prisma.ts'
 import { createRedisConnection } from './utils/redis.ts'
 import { repeatEvery } from './utils/repeat.ts'
@@ -56,6 +61,8 @@ const loops = [
     logger.error({ err: error }, 'payment reconciliation failed')
   }),
 ]
+registerWorkerMetrics({ queueJobs: notificationQueueJobs, outboxLagSeconds: outboxLagJob })
+const metricsServer = startMetricsServer(config.WORKER_METRICS_PORT, config.METRICS_HOST)
 logger.info({ workers: workers.length, loops: loops.length }, 'worker ready')
 
 let shuttingDown = false
@@ -71,6 +78,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   }, SHUTDOWN_TIMEOUT_MS)
   forceExit.unref()
 
+  metricsServer.close()
   // Đợi lần relay đang chạy và job đang chạy xong; job chưa lấy vẫn nằm trong Redis.
   await Promise.all(loops.map((loop) => loop.stop()))
   await Promise.all(workers.map((worker) => worker.close()))
