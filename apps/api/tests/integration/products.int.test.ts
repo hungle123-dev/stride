@@ -4,6 +4,7 @@ import { createApp } from '../../src/app.ts'
 import { prisma } from '../../src/utils/prisma.ts'
 import { resetDatabase } from '../support/database.ts'
 import {
+  linkSport,
   makeCategory,
   makeColorway,
   makeImage,
@@ -72,7 +73,7 @@ describe('GET /api/v1/products', () => {
   it('FR-CAT-03: filters by sport', async () => {
     const running = await makeSport({ slug: 'chay-bo' })
     const product = await makeProduct()
-    await prisma.productSport.create({ data: { productId: product.id, sportId: running.id } })
+    await linkSport({ productId: product.id, sportId: running.id })
     await makeColorway({ productId: product.id, styleCode: 'RUN' })
     await makeColorway({ styleCode: 'OTHER' })
 

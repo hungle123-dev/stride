@@ -25,9 +25,9 @@ async function customer() {
       auth(request(app).post(`/api/v1/orders/${code}/cancellation`)).send(body),
     /** Đặt thật qua API: 2 món SKU A, 1 món SKU B. */
     async placeOrder(a: string, b: string) {
-      const address = await makeAddress(user.id)
-      await makeCartItem(user.id, a, { quantity: 2 })
-      await makeCartItem(user.id, b, { quantity: 1 })
+      const address = await makeAddress({ userId: user.id })
+      await makeCartItem({ userId: user.id, skuId: a, quantity: 2 })
+      await makeCartItem({ userId: user.id, skuId: b, quantity: 1 })
       const res = await auth(request(app).post('/api/v1/orders'))
         .set('Idempotency-Key', `cancel-test-${user.id}`)
         .send({ addressId: address.id, expectedTotal: 3 * PRICE })
@@ -65,7 +65,7 @@ describe('POST /api/v1/orders/{code}/cancellation', () => {
 
   it('FR-ORD-10: a reason is optional', async () => {
     const me = await customer()
-    const order = await makeOrder(me.user.id)
+    const order = await makeOrder({ userId: me.user.id })
 
     const res = await me.cancel(order.code)
 
@@ -75,7 +75,7 @@ describe('POST /api/v1/orders/{code}/cancellation', () => {
 
   it('BR-08: refuses to cancel an order that is no longer pending', async () => {
     const me = await customer()
-    const confirmed = await makeOrder(me.user.id, { status: 'CONFIRMED' })
+    const confirmed = await makeOrder({ userId: me.user.id, status: 'CONFIRMED' })
     const { skuId } = await prisma.orderItem.findFirstOrThrow({ where: { orderId: confirmed.id } })
     const [stockBefore] = await stocks(skuId)
 
@@ -118,7 +118,7 @@ describe('POST /api/v1/orders/{code}/cancellation', () => {
   it("FR-ORD-09: answers 404 for another customer's order", async () => {
     const me = await customer()
     const other = await customer()
-    const theirs = await makeOrder(other.user.id)
+    const theirs = await makeOrder({ userId: other.user.id })
 
     const res = await me.cancel(theirs.code)
 
@@ -130,7 +130,7 @@ describe('POST /api/v1/orders/{code}/cancellation', () => {
 
   it('FR-ORD-10: validates the reason and needs a signed-in customer', async () => {
     const me = await customer()
-    const order = await makeOrder(me.user.id)
+    const order = await makeOrder({ userId: me.user.id })
 
     const tooLong = await me.cancel(order.code, { reason: 'x'.repeat(501) })
     const anonymous = await request(app).post(`/api/v1/orders/${order.code}/cancellation`)

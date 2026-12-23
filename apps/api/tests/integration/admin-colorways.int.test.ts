@@ -123,7 +123,7 @@ describe('PATCH /api/v1/admin/colorways/:id', () => {
 
   it('FR-ADM-01: a new price does not change orders already placed (BR-11)', async () => {
     const staff = await admin()
-    const order = await makeOrder((await makeUser()).id)
+    const order = await makeOrder()
     const item = await prisma.orderItem.findFirstOrThrow({ where: { orderId: order.id } })
     const sku = await prisma.sku.findUniqueOrThrow({ where: { id: item.skuId } })
 

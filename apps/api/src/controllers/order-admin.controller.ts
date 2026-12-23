@@ -1,22 +1,31 @@
 import type { RequestHandler } from 'express'
 import { authOf } from '../middlewares/authenticate.ts'
-import { transitionOrder } from '../services/order-admin-transition.service.ts'
-import { getAdminOrder, listAdminOrders } from '../services/order-admin.service.ts'
+import * as orderAdminTransitionService from '../services/order-admin-transition.service.ts'
+import * as orderAdminService from '../services/order-admin.service.ts'
 import { parseInput } from '../utils/validate.ts'
 import { adminOrderListQuerySchema, transitionSchema } from '../validators/order-admin.schema.ts'
 import { orderCodeParamsSchema } from '../validators/order.schema.ts'
 
 export const getAdminOrders: RequestHandler = async (req, res) => {
-  res.json(await listAdminOrders(parseInput(adminOrderListQuerySchema, req.query)))
+  res.json(
+    await orderAdminService.listAdminOrders(parseInput(adminOrderListQuerySchema, req.query)),
+  )
 }
 
-export const getAdminOrderByCode: RequestHandler = async (req, res) => {
+export const getAdminOrder: RequestHandler = async (req, res) => {
   const { code } = parseInput(orderCodeParamsSchema, req.params)
-  res.json(await getAdminOrder(code))
+  res.json(await orderAdminService.getAdminOrder(code))
 }
 
 export const postAdminTransition: RequestHandler = async (req, res) => {
   const { code } = parseInput(orderCodeParamsSchema, req.params)
   const input = parseInput(transitionSchema, req.body)
-  res.json(await transitionOrder({ code, input, userId: authOf(req).userId, now: new Date() }))
+  res.json(
+    await orderAdminTransitionService.transitionOrder({
+      code,
+      input,
+      userId: authOf(req).userId,
+      now: new Date(),
+    }),
+  )
 }

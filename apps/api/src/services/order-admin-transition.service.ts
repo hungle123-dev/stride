@@ -2,7 +2,7 @@ import { canTransition, requiresReason } from '../models/order-status.ts'
 import { findOrderForTransition } from '../repositories/order-admin.repository.ts'
 import type { OrderForTransition } from '../repositories/order.repository.ts'
 import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { AppError, fieldError, notFound } from '../utils/app-error.ts'
 import type { TransitionInput } from '../validators/order-admin.schema.ts'
 import { getAdminOrder, type AdminOrderDetail } from './order-admin.service.ts'
 import { applyTransition } from './order-transition.service.ts'
@@ -26,16 +26,13 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
     // Kiểm `version` trước: số đã cũ thì trạng thái nhân viên đang thấy cũng không còn đúng
     if (order.version !== input.version) throw versionConflict(order)
     if (!canTransition(order.status, input.to, 'ADMIN')) {
-      throw new AppError('INVALID_TRANSITION', 409, {
+      throw new AppError('INVALID_TRANSITION', {
         detail: 'Không chuyển được đơn sang trạng thái này.',
         errors: [{ from: order.status, to: input.to }],
       })
     }
     if (requiresReason(order.status, input.to) && input.reason === undefined) {
-      throw new AppError('VALIDATION_ERROR', 400, {
-        detail: 'Huỷ đơn đã xác nhận phải có lý do.',
-        errors: [{ path: 'reason', message: 'Nhập lý do huỷ đơn' }],
-      })
+      throw fieldError('reason', 'Nhập lý do huỷ đơn')
     }
     const transition = { order, to: input.to, userId, reason: input.reason ?? null, now }
     // Yêu cầu khác đổi đơn giữa lúc đọc và lúc ghi: đọc lại để trả số mới nhất
@@ -48,12 +45,12 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
 
 async function orderOrNotFound(code: string, tx: Db): Promise<OrderForTransition> {
   const order = await findOrderForTransition(code, tx)
-  if (order === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy đơn hàng.' })
+  if (order === null) throw notFound('đơn hàng')
   return order
 }
 
 function versionConflict(order: OrderForTransition): AppError {
-  return new AppError('VERSION_CONFLICT', 409, {
+  return new AppError('VERSION_CONFLICT', {
     detail: 'Đơn vừa được người khác cập nhật. Hãy tải lại rồi thử lại.',
     errors: [{ status: order.status, version: order.version }],
   })

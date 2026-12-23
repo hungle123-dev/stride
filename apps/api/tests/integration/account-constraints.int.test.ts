@@ -42,7 +42,7 @@ describe('account constraints', () => {
     await expect(prisma.address.create({ data: address(other.id, true) })).resolves.toBeDefined()
   })
 
-  it('rejects a blank full name and an email without @', async () => {
+  it('FR-AUTH-01: rejects a blank full name and an email without @', async () => {
     await expect(makeUser({ fullName: '   ' })).rejects.toThrow()
     await expect(makeUser({ email: 'khong-co-a-cong' })).rejects.toThrow()
   })

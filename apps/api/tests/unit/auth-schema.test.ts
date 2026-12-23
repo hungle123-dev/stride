@@ -44,7 +44,7 @@ describe('register schema', () => {
 })
 
 describe('isCommonPassword', () => {
-  it('ignores case', () => {
+  it('FR-AUTH-01: ignores case', () => {
     expect(isCommonPassword('PASSWORD')).toBe(true)
     expect(isCommonPassword('Chay-bo-moi-sang-7')).toBe(false)
   })

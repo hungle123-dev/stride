@@ -1,5 +1,7 @@
 import type { Prisma } from '../generated/prisma/client.ts'
+import type { PageWindow } from '../models/page.ts'
 import { prisma } from '../utils/prisma.ts'
+import type { Db } from './transaction.repository.ts'
 
 export interface SkuStockRow {
   id: string
@@ -18,16 +20,17 @@ export async function setStockIfVersion(
   id: string,
   stock: number,
   version: number,
+  db: Db = prisma,
 ): Promise<boolean> {
-  const { count } = await prisma.sku.updateMany({
+  const { count } = await db.sku.updateMany({
     where: { id, version },
     data: { stock, version: { increment: 1 } },
   })
   return count === 1
 }
 
-export function findSkuStock(id: string): Promise<SkuStockRow | null> {
-  return prisma.sku.findUnique({ where: { id }, select: STOCK_SELECT })
+export async function findSkuStock(id: string, db: Db = prisma): Promise<SkuStockRow | null> {
+  return db.sku.findUnique({ where: { id }, select: STOCK_SELECT })
 }
 
 // Chỉ hàng đang bán: hàng đã ẩn thì hết cũng không cần nhập thêm
@@ -50,19 +53,58 @@ const LOW_STOCK_SELECT = {
 
 export type LowStockRow = Prisma.SkuGetPayload<{ select: typeof LOW_STOCK_SELECT }>
 
-export function countLowStock(threshold: number): Promise<number> {
-  return prisma.sku.count({ where: lowStockWhere(threshold) })
+export async function countLowStock(threshold: number, db: Db = prisma): Promise<number> {
+  return db.sku.count({ where: lowStockWhere(threshold) })
 }
 
-export function findLowStock(
+export async function findLowStock(
   threshold: number,
-  page: { skip: number; take: number },
+  page: PageWindow,
+  db: Db = prisma,
 ): Promise<LowStockRow[]> {
-  return prisma.sku.findMany({
+  return db.sku.findMany({
     where: lowStockWhere(threshold),
     select: LOW_STOCK_SELECT,
     // Ít nhất trước; hoà thì theo id để phân trang không lặp hay sót dòng
     orderBy: [{ stock: 'asc' }, { id: 'asc' }],
     ...page,
   })
+}
+
+/**
+ * Trừ kho nếu còn đủ (04-database mục 5): điều kiện `stock >= qty` nằm trong câu UPDATE nên
+ * hai đơn cùng lúc không trừ quá số còn lại. false nếu không đủ.
+ */
+export async function decrementStock(
+  skuId: string,
+  quantity: number,
+  db: Db = prisma,
+): Promise<boolean> {
+  const updated = await db.$executeRaw`
+    UPDATE skus
+    SET stock = stock - ${quantity}, version = version + 1, updated_at = now()
+    WHERE id = ${skuId}::uuid AND stock >= ${quantity}
+  `
+  return updated === 1
+}
+
+export async function findStocks(skuIds: string[], db: Db = prisma): Promise<Map<string, number>> {
+  const rows = await db.sku.findMany({
+    where: { id: { in: skuIds } },
+    select: { id: true, stock: true },
+  })
+  return new Map(rows.map((row) => [row.id, row.stock]))
+}
+
+/** Cộng trả kho khi huỷ đơn (BR-09). */
+export async function incrementStock(
+  skuId: string,
+  quantity: number,
+  db: Db = prisma,
+): Promise<void> {
+  await db.$executeRaw`
+    UPDATE skus
+    SET stock = stock + ${quantity}, version = version + 1, updated_at = now()
+    WHERE id = ${skuId}::uuid
+  `
 }

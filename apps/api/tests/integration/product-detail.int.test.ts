@@ -4,6 +4,7 @@ import { createApp } from '../../src/app.ts'
 import { prisma } from '../../src/utils/prisma.ts'
 import { resetDatabase } from '../support/database.ts'
 import {
+  linkSport,
   makeCategory,
   makeColorway,
   makeImage,
@@ -29,7 +30,7 @@ async function makeShoe() {
     description: 'Giày chạy hằng ngày',
   })
   const sport = await makeSport({ name: 'Chạy bộ', slug: 'chay-bo' })
-  await prisma.productSport.create({ data: { productId: product.id, sportId: sport.id } })
+  await linkSport({ productId: product.id, sportId: sport.id })
   return product
 }
 
@@ -49,7 +50,7 @@ describe('GET /api/v1/products/{slug}', () => {
     const res = await request(app).get('/api/v1/products/stride-pace-men')
 
     expect(res.status).toBe(200)
-    const detail = res.body.data
+    const detail = res.body
     expect(detail).toMatchObject({
       slug: 'stride-pace-men',
       description: 'Giày chạy hằng ngày',
@@ -100,7 +101,7 @@ describe('GET /api/v1/products/{slug}', () => {
     }
   })
 
-  it('answers 400 for a malformed slug', async () => {
+  it('FR-CAT-07: answers 400 for a malformed slug', async () => {
     const res = await request(app).get('/api/v1/products/Gi%C3%A0y')
 
     expect(res.status).toBe(400)

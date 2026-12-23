@@ -6,7 +6,7 @@ import { isDatabaseReady } from '../../src/services/health.service.ts'
 vi.mock('../../src/services/health.service.ts', () => ({ isDatabaseReady: vi.fn() }))
 
 describe('health endpoints', () => {
-  it('GET /healthz answers 200 without touching the database', async () => {
+  it('INF-03: GET /healthz answers 200 without touching the database', async () => {
     const res = await request(createApp()).get('/healthz')
 
     expect(res.status).toBe(200)
@@ -14,7 +14,7 @@ describe('health endpoints', () => {
     expect(isDatabaseReady).not.toHaveBeenCalled()
   })
 
-  it('GET /readyz answers 503 when the database does not respond', async () => {
+  it('INF-03: GET /readyz answers 503 when the database does not respond', async () => {
     vi.mocked(isDatabaseReady).mockResolvedValue(false)
 
     const res = await request(createApp()).get('/readyz')
@@ -23,7 +23,7 @@ describe('health endpoints', () => {
     expect(res.body.code).toBe('SERVICE_UNAVAILABLE')
   })
 
-  it('sets security headers from helmet', async () => {
+  it('INF-03: sets security headers from helmet', async () => {
     const res = await request(createApp()).get('/healthz')
 
     expect(res.headers['x-content-type-options']).toBe('nosniff')

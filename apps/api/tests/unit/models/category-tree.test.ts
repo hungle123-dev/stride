@@ -25,12 +25,12 @@ describe('buildCategoryTree', () => {
     expect(tree[1]?.children).toEqual([])
   })
 
-  it('breaks position ties by name', () => {
+  it('FR-CAT-01: breaks position ties by name', () => {
     const tree = buildCategoryTree([row('2', null, 0, 'Tất'), row('1', null, 0, 'Áo')])
     expect(tree.map((n) => n.name)).toEqual(['Áo', 'Tất'])
   })
 
-  it('keeps a node whose parent is missing as a root', () => {
+  it('FR-CAT-01: keeps a node whose parent is missing as a root', () => {
     expect(buildCategoryTree([row('x', 'missing', 0)]).map((n) => n.id)).toEqual(['x'])
   })
 })

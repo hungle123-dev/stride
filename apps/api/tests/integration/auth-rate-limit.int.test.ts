@@ -26,7 +26,7 @@ const post = (body: Record<string, unknown>) => request(app).post('/api/v1/auth/
 /** Gọi thẳng service để đổi IP và thời điểm; trả mã lỗi hoặc 'OK'. */
 async function attempt(pw: string, ip: string, now: Date): Promise<string> {
   try {
-    await login({ email, password: pw }, { ip, userAgent: null }, now)
+    await login({ input: { email, password: pw }, client: { ip, userAgent: null }, now })
     return 'OK'
   } catch (error) {
     if (error instanceof AppError) return error.code

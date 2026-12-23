@@ -1,3 +1,5 @@
+import type { Role } from './role.ts'
+
 export const ORDER_STATUSES = [
   'PENDING',
   'CONFIRMED',
@@ -8,7 +10,8 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
 /** Ai yêu cầu chuyển: khách, hay nhân viên (vai trò ADMIN). */
-export type Actor = 'CUSTOMER' | 'ADMIN'
+/** Ai chuyển trạng thái: khách hay nhân viên, theo vai trò của người gọi. */
+export type Actor = Role
 
 /** SRS mục 3.1. Cặp không có trong bảng là chuyển không hợp lệ (INVALID_TRANSITION). */
 const TRANSITIONS: Record<OrderStatus, Partial<Record<OrderStatus, readonly Actor[]>>> = {

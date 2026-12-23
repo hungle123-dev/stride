@@ -1,7 +1,7 @@
 // pnpm trace: liệt kê yêu cầu trong SRS chưa có test (07-test-plan mục 6).
-// Mã thoát 1 nếu có yêu cầu P0 của mốc hiện tại (hoặc mốc trước) chưa có test.
-// --past-only (dùng trên CI): chỉ chặn mốc đã qua; mốc đang làm thì chỉ liệt kê.
-// Cuối báo cáo liệt kê các test chưa ghi ID ở đầu tên (10-quy-uoc-code mục 4), chưa chặn.
+// Mã thoát 1 nếu có yêu cầu P0 của mốc hiện tại (hoặc mốc trước) chưa có test,
+// hoặc có test chưa ghi ID ở đầu tên (10-quy-uoc-code mục 4).
+// --past-only (dùng trên CI): chỉ chặn mốc đã qua; mốc đang làm thì chỉ liệt kê. Test thiếu ID luôn chặn.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import {
@@ -66,8 +66,10 @@ const out: string[] = [
     : `❌ Thiếu test cho yêu cầu P0 tới hạn ở ${scope} (${report.blocking.length})`,
   ...report.blocking.map(line),
   '',
-  `🏷️  Test chưa ghi ID ở đầu tên (${withoutId.length})`,
+  withoutId.length === 0
+    ? '✅ Test nào cũng ghi ID ở đầu tên'
+    : `❌ Test chưa ghi ID ở đầu tên (${withoutId.length})`,
   ...withoutId,
 ]
 process.stdout.write(`${out.join('\n')}\n`)
-process.exitCode = report.blocking.length > 0 ? 1 : 0
+process.exitCode = report.blocking.length > 0 || withoutId.length > 0 ? 1 : 0

@@ -1,6 +1,7 @@
 import type { AdminOrderDetail } from '../features/admin/admin-orders-api.ts'
 import type { OrderStatus } from '../features/orders/index.ts'
-import { json, problem, sampleOrder, type Request } from './fake-store.ts'
+import { json, problem, type Request } from './fake-http.ts'
+import { sampleOrder } from './fake-store.ts'
 
 type Orders = Map<string, AdminOrderDetail>
 
@@ -15,15 +16,15 @@ const NEXT: Record<OrderStatus, OrderStatus[]> = {
 
 export function sampleAdminOrder(
   n: number,
-  extra: Partial<AdminOrderDetail> = {},
+  overrides: Partial<AdminOrderDetail> = {},
 ): AdminOrderDetail {
-  const status = extra.status ?? 'PENDING'
+  const status = overrides.status ?? 'PENDING'
   return {
     ...sampleOrder(n, { status }),
     version: 0,
     customer: { email: `khach${n}@stride.local`, fullName: `Khách ${n}` },
     allowedTransitions: NEXT[status],
-    ...extra,
+    ...overrides,
   }
 }
 

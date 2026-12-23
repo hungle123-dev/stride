@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
-import { fakeStore, problem, type FakeSku } from '../../test/fake-store.ts'
+import { problem } from '../../test/fake-http.ts'
+import { fakeStore, type FakeSku } from '../../test/fake-store.ts'
 import { renderApp } from '../../test/render.tsx'
 import type { ProductDetail } from '../catalog/index.ts'
 
@@ -51,7 +52,7 @@ const SKU_42: FakeSku = {
 function setup(options: Parameters<typeof fakeStore>[0] = {}, url = '/san-pham/stride-pace-men') {
   const store = fakeStore({
     skus: [SKU_42],
-    routes: { '/products/stride-pace-men': { data: PRODUCT } },
+    routes: { '/products/stride-pace-men': PRODUCT },
     ...options,
   })
   return { ...renderApp(url), store, user: userEvent.setup() }

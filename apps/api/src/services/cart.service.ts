@@ -4,22 +4,24 @@ import {
   MAX_CART_LINES,
   MAX_LINE_QUANTITY,
   priceLine,
+  shippingRule,
+  toCartLineInput,
   type CartLineIssue,
   type CartTotals,
 } from '../models/cart.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { stockStatus, type StockStatus } from '../models/stock-status.ts'
 import {
-  cartLineState,
   deleteCartLine,
   deleteCartLines,
-  ensureCart,
   findCartLines,
+  findCartLineState,
   findSkuForCart,
+  upsertCart,
   upsertCartLine,
   type CartLineRow,
 } from '../repositories/cart.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { AppError, notFound } from '../utils/app-error.ts'
 import { withUserLock } from './user-lock.service.ts'
 
 export interface CartLine {
@@ -46,28 +48,12 @@ export interface Cart extends CartTotals {
   itemCount: number
 }
 
-/** BR-07, lấy từ cấu hình; đơn hàng (ORD-02) dùng cùng quy tắc. */
-export const SHIPPING_RULE = {
-  fee: toMoney(config.SHIPPING_FEE),
-  freeFrom: toMoney(config.FREE_SHIPPING_THRESHOLD),
-}
-
-/** Dữ liệu một dòng cho model tính giá (models/cart.ts). */
-export function lineInput({ quantity, sku }: CartLineRow) {
-  const { colorway } = sku
-  return {
-    quantity,
-    stock: sku.stock,
-    price: colorway.price,
-    salePrice: colorway.salePrice,
-    isActive: colorway.isActive && colorway.product.isActive,
-  }
-}
+const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
 
 function toCartLine(row: CartLineRow): CartLine {
   const { quantity, sku } = row
   const { colorway } = sku
-  const priced = priceLine(lineInput(row))
+  const priced = priceLine(toCartLineInput(row))
   return {
     skuId: sku.id,
     size: sku.size,
@@ -97,8 +83,8 @@ export async function getCart(userId: string): Promise<Cart> {
 /** BR-10: kiểm trước khi mở transaction, vì không cần đọc gì từ database. */
 function assertQuantity(quantity: number): void {
   if (quantity < 1 || quantity > MAX_LINE_QUANTITY) {
-    throw new AppError('INVALID_QUANTITY', 422, {
-      detail: `Số lượng mỗi sản phẩm từ 1 tới ${MAX_LINE_QUANTITY}`,
+    throw new AppError('INVALID_QUANTITY', {
+      detail: `Số lượng mỗi sản phẩm từ 1 tới ${MAX_LINE_QUANTITY}.`,
     })
   }
 }
@@ -108,25 +94,33 @@ function assertQuantity(quantity: number): void {
  * quả). Chạy trong khoá dòng user nên hai request thêm cùng lúc không vượt được 20 dòng.
  * Thêm vào giỏ không giữ hàng (BR-04): tồn kho chỉ được kiểm, không bị trừ.
  */
-export async function setCartItem(userId: string, skuId: string, quantity: number): Promise<Cart> {
+export async function setCartItem({
+  userId,
+  skuId,
+  quantity,
+}: {
+  userId: string
+  skuId: string
+  quantity: number
+}): Promise<Cart> {
   assertQuantity(quantity)
   await withUserLock(userId, async (tx) => {
     const sku = await findSkuForCart(skuId, tx)
-    if (sku === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy sản phẩm' })
+    if (sku === null) throw notFound('sản phẩm')
     if (!sku.isActive) {
-      throw new AppError('ITEM_UNAVAILABLE', 422, { detail: 'Sản phẩm này đã ngừng bán' })
+      throw new AppError('ITEM_UNAVAILABLE', { detail: 'Sản phẩm này đã ngừng bán.' })
     }
     if (quantity > sku.stock) {
       const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, sku.stock))
-      throw new AppError('INSUFFICIENT_STOCK', 409, {
-        detail: maxQuantity === 0 ? 'Size này đã hết hàng' : `Chỉ còn ${maxQuantity} sản phẩm`,
+      throw new AppError('INSUFFICIENT_STOCK', {
+        detail: maxQuantity === 0 ? 'Size này đã hết hàng.' : `Chỉ còn ${maxQuantity} sản phẩm.`,
         errors: [{ skuId, maxQuantity }],
       })
     }
-    const cartId = await ensureCart(userId, tx)
-    const { lines, hasLine } = await cartLineState(cartId, skuId, tx)
+    const cartId = await upsertCart(userId, tx)
+    const { lines, hasLine } = await findCartLineState(cartId, skuId, tx)
     if (!hasLine && lines >= MAX_CART_LINES) {
-      throw new AppError('CART_FULL', 422, { detail: `Giỏ hàng tối đa ${MAX_CART_LINES} sản phẩm` })
+      throw new AppError('CART_FULL', { detail: `Giỏ hàng có tối đa ${MAX_CART_LINES} sản phẩm.` })
     }
     await upsertCartLine(cartId, skuId, quantity, tx)
   })
@@ -134,10 +128,10 @@ export async function setCartItem(userId: string, skuId: string, quantity: numbe
 }
 
 /** FR-CART-05: không có dòng đó cũng coi như đã xoá. */
-export async function removeCartItem(userId: string, skuId: string): Promise<void> {
+export async function deleteCartItem(userId: string, skuId: string): Promise<void> {
   await deleteCartLine(userId, skuId)
 }
 
-export async function clearCart(userId: string): Promise<void> {
+export async function deleteCart(userId: string): Promise<void> {
   await deleteCartLines(userId)
 }

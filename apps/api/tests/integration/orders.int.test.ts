@@ -26,7 +26,11 @@ let keys = 0
 
 async function customer() {
   const user = await makeUser()
-  const address = await makeAddress(user.id, { recipientName: 'Lê Hùng', street: '12 Lê Lợi' })
+  const address = await makeAddress({
+    userId: user.id,
+    recipientName: 'Lê Hùng',
+    street: '12 Lê Lợi',
+  })
   const token = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, new Date())
   return {
     user,
@@ -60,8 +64,8 @@ describe('POST /api/v1/orders', () => {
     const me = await customer()
     const a = await sku(5)
     const b = await sku(3, { size: '43' })
-    await makeCartItem(me.user.id, a.id, { quantity: 2 })
-    await makeCartItem(me.user.id, b.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 2 })
+    await makeCartItem({ userId: me.user.id, skuId: b.id, quantity: 1 })
 
     const res = await me.order({
       addressId: me.address.id,
@@ -92,7 +96,7 @@ describe('POST /api/v1/orders', () => {
   it('BR-07: charges the shipping fee below the free-shipping threshold', async () => {
     const me = await customer()
     const a = await sku(5)
-    await makeCartItem(me.user.id, a.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 1 })
 
     const res = await me.order({ addressId: me.address.id, expectedTotal: 1_030_000 })
 
@@ -104,8 +108,8 @@ describe('POST /api/v1/orders', () => {
     const me = await customer()
     const a = await sku(5)
     const b = await sku(1, { size: '43' })
-    await makeCartItem(me.user.id, a.id, { quantity: 2 })
-    await makeCartItem(me.user.id, b.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 2 })
+    await makeCartItem({ userId: me.user.id, skuId: b.id, quantity: 1 })
     await prisma.sku.update({ where: { id: b.id }, data: { stock: 0 } })
 
     const res = await me.order({ addressId: me.address.id, expectedTotal: 3_000_000 })
@@ -121,7 +125,7 @@ describe('POST /api/v1/orders', () => {
   it('FR-ORD-03: refuses with the new total when the price changed, without taking stock', async () => {
     const me = await customer()
     const a = await sku(5)
-    await makeCartItem(me.user.id, a.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 1 })
     await prisma.colorway.updateMany({ data: { price: 1_200_000 } })
 
     const res = await me.order({ addressId: me.address.id, expectedTotal: 1_030_000 })
@@ -136,7 +140,7 @@ describe('POST /api/v1/orders', () => {
   it('BR-11: keeps the snapshot after the product changes', async () => {
     const me = await customer()
     const a = await sku(5)
-    await makeCartItem(me.user.id, a.id, { quantity: 2 })
+    await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 2 })
     const placed = await me.order({ addressId: me.address.id, expectedTotal: 2_000_000 })
     await prisma.colorway.updateMany({ data: { price: 1_500_000, name: 'Trắng' } })
     await prisma.address.update({
@@ -164,10 +168,30 @@ describe('POST /api/v1/orders', () => {
     const b = await sku(10, { size: '43' })
     const first = await customer()
     const second = await customer()
-    await makeCartItem(first.user.id, a.id, { quantity: 1, createdAt: new Date('2026-12-01') })
-    await makeCartItem(first.user.id, b.id, { quantity: 1, createdAt: new Date('2026-12-02') })
-    await makeCartItem(second.user.id, b.id, { quantity: 1, createdAt: new Date('2026-12-01') })
-    await makeCartItem(second.user.id, a.id, { quantity: 1, createdAt: new Date('2026-12-02') })
+    await makeCartItem({
+      userId: first.user.id,
+      skuId: a.id,
+      quantity: 1,
+      createdAt: new Date('2026-12-01'),
+    })
+    await makeCartItem({
+      userId: first.user.id,
+      skuId: b.id,
+      quantity: 1,
+      createdAt: new Date('2026-12-02'),
+    })
+    await makeCartItem({
+      userId: second.user.id,
+      skuId: b.id,
+      quantity: 1,
+      createdAt: new Date('2026-12-01'),
+    })
+    await makeCartItem({
+      userId: second.user.id,
+      skuId: a.id,
+      quantity: 1,
+      createdAt: new Date('2026-12-02'),
+    })
 
     const results = await Promise.all([
       first.order({ addressId: first.address.id, expectedTotal: 2_000_000 }),
@@ -192,8 +216,8 @@ describe('POST /api/v1/orders', () => {
     const me = await customer()
     const a = await sku(5)
     const b = await sku(5, { size: '43' })
-    await makeCartItem(me.user.id, a.id, { quantity: 1 })
-    await makeCartItem(me.user.id, b.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: b.id, quantity: 1 })
     await prisma.colorway.update({ where: { id: b.colorwayId }, data: { isActive: false } })
 
     const res = await me.order({ addressId: me.address.id, expectedTotal: 1_030_000 })
@@ -208,7 +232,7 @@ describe('POST /api/v1/orders', () => {
     const me = await customer()
     const other = await customer()
     const a = await sku(5)
-    await makeCartItem(me.user.id, a.id, { quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 1 })
 
     const res = await me.order({ addressId: other.address.id, expectedTotal: 1_030_000 })
 

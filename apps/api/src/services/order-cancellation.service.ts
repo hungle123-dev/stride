@@ -1,12 +1,13 @@
+import type { OrderDetail } from '../models/order-detail.ts'
 import { canTransition } from '../models/order-status.ts'
 import {
   findOwnedOrderForTransition,
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
 import { runInTransaction } from '../repositories/transaction.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { AppError, notFound } from '../utils/app-error.ts'
 import { applyTransition } from './order-transition.service.ts'
-import { getOrderDetail, type OrderDetail } from './order.service.ts'
+import { getOrderDetail } from './order.service.ts'
 
 export interface CancelOrderRequest {
   userId: string
@@ -21,11 +22,11 @@ export interface CancelOrderRequest {
  * `status` và `version` trong câu UPDATE: hai lần huỷ cùng lúc (hay khách huỷ đúng lúc nhân
  * viên xác nhận) thì chỉ một bên đổi được, nên kho chỉ được trả một lần.
  */
-export function cancelMyOrder(request: CancelOrderRequest): Promise<OrderDetail> {
+export function cancelOrder(request: CancelOrderRequest): Promise<OrderDetail> {
   return runInTransaction(async (tx) => {
     const order = await findOwnedOrderForTransition(request.userId, request.code, tx)
     if (order === null) {
-      throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy đơn hàng.' })
+      throw notFound('đơn hàng')
     }
     if (!canTransition(order.status, 'CANCELLED', 'CUSTOMER')) throw notCancellable(order)
     const { userId, reason, now } = request
@@ -37,7 +38,7 @@ export function cancelMyOrder(request: CancelOrderRequest): Promise<OrderDetail>
 }
 
 function notCancellable(order: OrderForTransition): AppError {
-  return new AppError('INVALID_TRANSITION', 409, {
+  return new AppError('INVALID_TRANSITION', {
     detail: 'Chỉ huỷ được đơn đang chờ xác nhận.',
     errors: [{ from: order.status, to: 'CANCELLED' }],
   })

@@ -1,4 +1,4 @@
-import { toPage, type Page } from '../models/page.ts'
+import { pageWindow, toPage, type Page } from '../models/page.ts'
 import {
   countLowStock,
   findLowStock,
@@ -7,7 +7,7 @@ import {
   type LowStockRow,
   type SkuStockRow,
 } from '../repositories/sku.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { AppError, notFound } from '../utils/app-error.ts'
 import type { LowStockQuery, SetStockInput } from '../validators/inventory.schema.ts'
 
 export type SkuStock = SkuStockRow
@@ -20,9 +20,9 @@ export type LowStockSku = LowStockRow
 export async function setStock(skuId: string, input: SetStockInput): Promise<SkuStock> {
   const written = await setStockIfVersion(skuId, input.stock, input.version)
   const current = await findSkuStock(skuId)
-  if (current === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy SKU' })
+  if (current === null) throw notFound('SKU')
   if (!written) {
-    throw new AppError('VERSION_CONFLICT', 409, {
+    throw new AppError('VERSION_CONFLICT', {
       detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,
       errors: [{ stock: current.stock, version: current.version }],
     })
@@ -35,7 +35,7 @@ export async function listLowStock(query: LowStockQuery): Promise<Page<LowStockS
   const { threshold, page, limit } = query
   const [total, rows] = await Promise.all([
     countLowStock(threshold),
-    findLowStock(threshold, { skip: (page - 1) * limit, take: limit }),
+    findLowStock(threshold, pageWindow({ page, limit })),
   ])
   return toPage(rows, { page, limit }, total)
 }

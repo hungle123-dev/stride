@@ -54,7 +54,7 @@ export interface SkuForCart {
   isActive: boolean
 }
 
-export async function findSkuForCart(skuId: string, db: Db): Promise<SkuForCart | null> {
+export async function findSkuForCart(skuId: string, db: Db = prisma): Promise<SkuForCart | null> {
   const sku = await db.sku.findUnique({
     where: { id: skuId },
     select: {
@@ -67,7 +67,7 @@ export async function findSkuForCart(skuId: string, db: Db): Promise<SkuForCart 
 }
 
 /** Id giỏ của khách; chưa có thì tạo (FR-CART-01). */
-export async function ensureCart(userId: string, db: Db): Promise<string> {
+export async function upsertCart(userId: string, db: Db = prisma): Promise<string> {
   const cart = await db.cart.upsert({
     where: { userId },
     create: { userId },
@@ -78,10 +78,10 @@ export async function ensureCart(userId: string, db: Db): Promise<string> {
 }
 
 /** Số dòng của giỏ, và giỏ đã có dòng `skuId` chưa (đổi số lượng thì không tính là dòng mới). */
-export async function cartLineState(
+export async function findCartLineState(
   cartId: string,
   skuId: string,
-  db: Db,
+  db: Db = prisma,
 ): Promise<{ lines: number; hasLine: boolean }> {
   const [lines, existing] = await Promise.all([
     db.cartItem.count({ where: { cartId } }),
@@ -94,7 +94,7 @@ export async function upsertCartLine(
   cartId: string,
   skuId: string,
   quantity: number,
-  db: Db,
+  db: Db = prisma,
 ): Promise<void> {
   await db.cartItem.upsert({
     where: { cartId_skuId: { cartId, skuId } },
@@ -103,15 +103,23 @@ export async function upsertCartLine(
   })
 }
 
-export async function deleteCartLine(userId: string, skuId: string): Promise<void> {
-  await prisma.cartItem.deleteMany({ where: { skuId, cart: { userId } } })
+export async function deleteCartLine(
+  userId: string,
+  skuId: string,
+  db: Db = prisma,
+): Promise<void> {
+  await db.cartItem.deleteMany({ where: { skuId, cart: { userId } } })
 }
 
-export async function deleteCartLines(userId: string): Promise<void> {
-  await prisma.cartItem.deleteMany({ where: { cart: { userId } } })
+export async function deleteCartLines(userId: string, db: Db = prisma): Promise<void> {
+  await db.cartItem.deleteMany({ where: { cart: { userId } } })
 }
 
 /** FR-ORD-05: xoá các dòng đã đặt, trong transaction của đơn. */
-export async function deleteOrderedLines(userId: string, skuIds: string[], db: Db): Promise<void> {
+export async function deleteOrderedLines(
+  userId: string,
+  skuIds: string[],
+  db: Db = prisma,
+): Promise<void> {
   await db.cartItem.deleteMany({ where: { cart: { userId }, skuId: { in: skuIds } } })
 }

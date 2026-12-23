@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import {
-  getMyOrderByCode,
-  getMyOrders,
+  getOrder,
+  getOrders,
   postCancellation,
   postOrder,
 } from '../controllers/order.controller.ts'
@@ -10,6 +10,6 @@ import { authenticate } from '../middlewares/authenticate.ts'
 export const orderRouter: Router = Router()
 
 orderRouter.post('/orders', authenticate, postOrder)
-orderRouter.get('/orders', authenticate, getMyOrders)
-orderRouter.get('/orders/:code', authenticate, getMyOrderByCode)
+orderRouter.get('/orders', authenticate, getOrders)
+orderRouter.get('/orders/:code', authenticate, getOrder)
 orderRouter.post('/orders/:code/cancellation', authenticate, postCancellation)

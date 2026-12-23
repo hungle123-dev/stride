@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
-import { address, fakeStore, problem, type FakeSku, type Request } from '../../test/fake-store.ts'
+import { problem, type Request } from '../../test/fake-http.ts'
+import { fakeStore, sampleAddress, type FakeSku } from '../../test/fake-store.ts'
 import { renderApp } from '../../test/render.tsx'
 
 afterEach(() => {
@@ -25,7 +26,7 @@ function setup(options: Parameters<typeof fakeStore>[0] = {}) {
   const store = fakeStore({
     skus: [SKU],
     cart: { a: 2 },
-    addresses: [address(1), address(2, { isDefault: true })],
+    addresses: [sampleAddress(1), sampleAddress(2, { isDefault: true })],
     ...options,
   })
   return { ...renderApp('/thanh-toan'), store, user: userEvent.setup() }

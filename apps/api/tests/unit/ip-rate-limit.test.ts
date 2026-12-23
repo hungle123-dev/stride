@@ -26,7 +26,7 @@ function appWithClock(clock: { now: Date }) {
 const from = (app: express.Express, ip: string) => request(app).get('/').set('X-Forwarded-For', ip)
 
 describe('ipRateLimit', () => {
-  it('answers 429 with Retry-After once an IP goes over the limit', async () => {
+  it('AUTH-06: answers 429 with Retry-After once an IP goes over the limit', async () => {
     const clock = { now: new Date('2026-12-22T10:00:00.000Z') }
     const app = appWithClock(clock)
     for (let i = 0; i < 3; i += 1) expect((await from(app, '203.0.113.1')).status).toBe(200)
@@ -40,7 +40,7 @@ describe('ipRateLimit', () => {
     expect((await from(app, '198.51.100.2')).status).toBe(200)
   })
 
-  it('starts a new window once the old one is over', async () => {
+  it('AUTH-06: starts a new window once the old one is over', async () => {
     const clock = { now: new Date('2026-12-22T10:00:00.000Z') }
     const app = appWithClock(clock)
     for (let i = 0; i < 4; i += 1) await from(app, '203.0.113.1')
@@ -52,7 +52,7 @@ describe('ipRateLimit', () => {
 })
 
 describe('retryAfterSeconds', () => {
-  it('rounds up and never answers less than one second', () => {
+  it('AUTH-06: rounds up and never answers less than one second', () => {
     const start = new Date('2026-12-22T10:00:00.000Z')
 
     expect(retryAfterSeconds(start, 60_000, new Date('2026-12-22T10:00:00.500Z'))).toBe(60)

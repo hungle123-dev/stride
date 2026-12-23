@@ -70,7 +70,7 @@ describe('cartTotals', () => {
     })
   })
 
-  it('treats an empty cart as nothing to pay and nothing to check out', () => {
+  it('FR-CART-04: treats an empty cart as nothing to pay and nothing to check out', () => {
     expect(cartTotals([], rule)).toEqual({
       subtotal: 0,
       shippingFee: 0,

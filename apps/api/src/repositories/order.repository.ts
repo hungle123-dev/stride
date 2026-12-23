@@ -1,7 +1,8 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { OrderStatus } from '../models/order-status.ts'
+import type { PageWindow } from '../models/page.ts'
 import { prisma } from '../utils/prisma.ts'
-import type { Db } from './transaction.repository.ts'
+import { rethrowUniqueViolation, type Db } from './transaction.repository.ts'
 
 export interface NewOrderLine {
   skuId: string
@@ -34,42 +35,16 @@ export interface NewOrder {
 }
 
 /** Mã đơn hoặc Idempotency-Key đã có; service quyết định sinh mã khác hay trả đơn cũ. */
-export class DuplicateOrderError extends Error {
-  override name = 'DuplicateOrderError'
-  readonly field: 'code' | 'idempotencyKey'
-
-  constructor(field: 'code' | 'idempotencyKey') {
-    super(`Duplicate order ${field}`)
-    this.field = field
-  }
-}
-
-/**
- * Trừ kho nếu còn đủ (04-database mục 5): điều kiện `stock >= qty` nằm trong câu UPDATE nên
- * hai đơn cùng lúc không trừ quá số còn lại. false nếu không đủ.
- */
-export async function decrementStock(skuId: string, quantity: number, db: Db): Promise<boolean> {
-  const updated = await db.$executeRaw`
-    UPDATE skus
-    SET stock = stock - ${quantity}, version = version + 1, updated_at = now()
-    WHERE id = ${skuId}::uuid AND stock >= ${quantity}
-  `
-  return updated === 1
-}
-
-export async function findStocks(skuIds: string[], db: Db): Promise<Map<string, number>> {
-  const rows = await db.sku.findMany({
-    where: { id: { in: skuIds } },
-    select: { id: true, stock: true },
-  })
-  return new Map(rows.map((row) => [row.id, row.stock]))
-}
+const ORDER_UNIQUE = {
+  orders_code_key: 'code',
+  orders_user_id_idempotency_key_key: 'idempotencyKey',
+} as const
 
 /** Đơn đã tạo bằng key này của khách (FR-ORD-04); key của khách khác không liên quan. */
 export async function findOrderByIdempotencyKey(
   userId: string,
   idempotencyKey: string,
-  db: Db,
+  db: Db = prisma,
 ): Promise<{ id: string; requestHash: string } | null> {
   return db.order.findUnique({
     where: { userId_idempotencyKey: { userId, idempotencyKey } },
@@ -78,24 +53,20 @@ export async function findOrderByIdempotencyKey(
 }
 
 /** Ghi đơn, các dòng (bản chụp) và dòng lịch sử đầu tiên `→ PENDING` (FR-ORD-11). */
-export async function insertOrder(order: NewOrder, db: Db): Promise<{ id: string }> {
+export async function insertOrder(order: NewOrder, db: Db = prisma): Promise<{ id: string }> {
   const { lines, ...fields } = order
-  try {
-    return await db.order.create({
-      data: {
-        ...fields,
-        items: { create: lines },
-        history: { create: { toStatus: 'PENDING', changedByUserId: order.userId } },
-      },
-      select: { id: true },
-    })
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      const target = JSON.stringify(error.meta ?? {})
-      throw new DuplicateOrderError(target.includes('idempotency_key') ? 'idempotencyKey' : 'code')
-    }
-    throw error
-  }
+  return rethrowUniqueViolation(
+    () =>
+      db.order.create({
+        data: {
+          ...fields,
+          items: { create: lines },
+          history: { create: { toStatus: 'PENDING', changedByUserId: order.userId } },
+        },
+        select: { id: true },
+      }),
+    ORDER_UNIQUE,
+  )
 }
 
 export const ORDER_DETAIL_SELECT = {
@@ -139,7 +110,10 @@ export const ORDER_DETAIL_SELECT = {
 
 export type OrderDetailRow = Prisma.OrderGetPayload<{ select: typeof ORDER_DETAIL_SELECT }>
 
-export async function findOrderDetailById(id: string, db: Db): Promise<OrderDetailRow | null> {
+export async function findOrderDetailById(
+  id: string,
+  db: Db = prisma,
+): Promise<OrderDetailRow | null> {
   return db.order.findUnique({ where: { id }, select: ORDER_DETAIL_SELECT })
 }
 
@@ -165,20 +139,20 @@ const SUMMARY_SELECT = {
 
 export type OrderSummaryRow = Prisma.OrderGetPayload<{ select: typeof SUMMARY_SELECT }>
 
-export async function countOrders(userId: string): Promise<number> {
-  return prisma.order.count({ where: { userId } })
+export async function countOwnedOrders(userId: string, db: Db = prisma): Promise<number> {
+  return db.order.count({ where: { userId } })
 }
 
 /** Mới nhất trước; `id` (UUIDv7) phân xử khi hai đơn cùng thời điểm. */
-export async function findOrderSummaries(
+export async function findOwnedOrderSummaries(
   userId: string,
-  { offset, limit }: { offset: number; limit: number },
+  page: PageWindow,
+  db: Db = prisma,
 ): Promise<OrderSummaryRow[]> {
-  return prisma.order.findMany({
+  return db.order.findMany({
     where: { userId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    skip: offset,
-    take: limit,
+    ...page,
     select: SUMMARY_SELECT,
   })
 }
@@ -201,7 +175,7 @@ export const TRANSITION_SELECT = {
 export async function findOwnedOrderForTransition(
   userId: string,
   code: string,
-  db: Db,
+  db: Db = prisma,
 ): Promise<OrderForTransition | null> {
   return db.order.findFirst({ where: { code, userId }, select: TRANSITION_SELECT })
 }
@@ -224,7 +198,10 @@ export interface StatusChange {
  * Hai yêu cầu cùng lúc: yêu cầu sau chờ khoá dòng, rồi PostgreSQL kiểm lại WHERE trên bản đã
  * commit, thấy không còn khớp nên không sửa gì. false khi đơn đã đổi trước đó.
  */
-export async function changeOrderStatus(change: StatusChange, db: Db): Promise<boolean> {
+export async function updateOrderStatusIfVersion(
+  change: StatusChange,
+  db: Db = prisma,
+): Promise<boolean> {
   const { count } = await db.order.updateMany({
     where: { id: change.orderId, status: change.from, version: change.version },
     data: {
@@ -246,13 +223,4 @@ export async function changeOrderStatus(change: StatusChange, db: Db): Promise<b
     },
   })
   return true
-}
-
-/** Cộng trả kho khi huỷ đơn (BR-09). */
-export async function restock(skuId: string, quantity: number, db: Db): Promise<void> {
-  await db.$executeRaw`
-    UPDATE skus
-    SET stock = stock + ${quantity}, version = version + 1, updated_at = now()
-    WHERE id = ${skuId}::uuid
-  `
 }

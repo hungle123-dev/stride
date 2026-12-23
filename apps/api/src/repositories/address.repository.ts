@@ -26,8 +26,8 @@ const SELECT = {
 } as const
 
 /** Mặc định lên đầu, sau đó mới nhất trước. */
-export async function findAddresses(userId: string): Promise<AddressRow[]> {
-  return prisma.address.findMany({
+export async function findOwnedAddresses(userId: string, db: Db = prisma): Promise<AddressRow[]> {
+  return db.address.findMany({
     where: { userId },
     orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
     select: SELECT,
@@ -38,18 +38,18 @@ export async function findAddresses(userId: string): Promise<AddressRow[]> {
 export async function findOwnedAddress(
   userId: string,
   id: string,
-  db: Db,
+  db: Db = prisma,
 ): Promise<AddressRow | null> {
   return db.address.findFirst({ where: { id, userId }, select: SELECT })
 }
 
-export async function countAddresses(userId: string, db: Db): Promise<number> {
+export async function countOwnedAddresses(userId: string, db: Db = prisma): Promise<number> {
   return db.address.count({ where: { userId } })
 }
 
 export async function insertAddress(
   data: AddressFields & { userId: string; isDefault: boolean },
-  db: Db,
+  db: Db = prisma,
 ): Promise<AddressRow> {
   return db.address.create({ data, select: SELECT })
 }
@@ -57,21 +57,21 @@ export async function insertAddress(
 export async function updateAddressById(
   id: string,
   data: Changes<AddressFields & { isDefault: boolean }>,
-  db: Db,
+  db: Db = prisma,
 ): Promise<AddressRow> {
   return db.address.update({ where: { id }, data: definedOnly(data), select: SELECT })
 }
 
-export async function deleteAddressById(id: string, db: Db): Promise<void> {
+export async function deleteAddressById(id: string, db: Db = prisma): Promise<void> {
   await db.address.delete({ where: { id } })
 }
 
 /** Bỏ mặc định trước khi đặt cái mới, vì partial unique index chỉ cho một dòng `is_default`. */
-export async function clearDefaultAddress(userId: string, db: Db): Promise<void> {
+export async function unsetDefaultAddress(userId: string, db: Db = prisma): Promise<void> {
   await db.address.updateMany({ where: { userId, isDefault: true }, data: { isDefault: false } })
 }
 
-export async function findNewestAddressId(userId: string, db: Db): Promise<string | null> {
+export async function findNewestAddressId(userId: string, db: Db = prisma): Promise<string | null> {
   const row = await db.address.findFirst({
     where: { userId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

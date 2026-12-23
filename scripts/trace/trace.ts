@@ -121,7 +121,7 @@ export function findTestedIds(source: string): Set<string> {
 
 /**
  * Tên `it`/`test` không mở đầu bằng một mã (10-quy-uoc-code mục 4): mã yêu cầu như `FR-ORD-02`
- * hoặc mã story, kịch bản như `WEB-05`, `INF-01`, `E2E-1`. Chỉ liệt kê, chưa chặn CI.
+ * hoặc mã story, kịch bản như `WEB-05`, `INF-01`, `E2E-1`. Có test như vậy thì `pnpm trace` thoát mã 1, cả trên CI.
  */
 export function findTestsWithoutId(source: string): string[] {
   return testCalls(source)

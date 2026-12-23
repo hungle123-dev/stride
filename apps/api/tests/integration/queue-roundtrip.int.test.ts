@@ -24,7 +24,7 @@ function processOne(): Promise<Job> {
 }
 
 describe('BullMQ over Redis', () => {
-  it('keeps one job per jobId and delivers it to a worker', async () => {
+  it('INF-15: keeps one job per jobId and delivers it to a worker', async () => {
     // jobId trùng thì BullMQ bỏ qua lần đẩy sau: nền cho việc relay outbox đẩy lại an toàn.
     await queue.add('ping', { hello: 'stride' }, { jobId: 'event-1' })
     await queue.add('ping', { hello: 'again' }, { jobId: 'event-1' })

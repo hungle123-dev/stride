@@ -18,7 +18,7 @@ function appThatThrows(error: unknown) {
 }
 
 describe('errorHandler', () => {
-  it('turns an unexpected error into 500 INTERNAL_ERROR without leaking details', async () => {
+  it('INF-03: turns an unexpected error into 500 INTERNAL_ERROR without leaking details', async () => {
     const res = await request(appThatThrows(new Error('SELECT * FROM secret'))).post('/boom')
 
     expect(res.status).toBe(500)
@@ -33,8 +33,8 @@ describe('errorHandler', () => {
     expect(JSON.stringify(res.body)).not.toContain('secret')
   })
 
-  it('renders an AppError with its code, detail and errors', async () => {
-    const error = new AppError('OUT_OF_STOCK', 409, {
+  it('INF-03: renders an AppError with its code, detail and errors', async () => {
+    const error = new AppError('OUT_OF_STOCK', {
       detail: 'Size 42 chỉ còn 1.',
       errors: [{ skuId: 'a', requested: 2, available: 1 }],
     })
@@ -50,7 +50,7 @@ describe('errorHandler', () => {
     })
   })
 
-  it('answers 400 VALIDATION_ERROR for malformed JSON', async () => {
+  it('INF-03: answers 400 VALIDATION_ERROR for malformed JSON', async () => {
     const res = await request(appThatThrows(new Error('unused')))
       .post('/boom')
       .set('Content-Type', 'application/json')
@@ -60,7 +60,7 @@ describe('errorHandler', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR')
   })
 
-  it('answers 413 PAYLOAD_TOO_LARGE above the body limit', async () => {
+  it('INF-03: answers 413 PAYLOAD_TOO_LARGE above the body limit', async () => {
     const res = await request(appThatThrows(new Error('unused')))
       .post('/boom')
       .send({ text: 'more than ten bytes' })
@@ -69,7 +69,7 @@ describe('errorHandler', () => {
     expect(res.body.code).toBe('PAYLOAD_TOO_LARGE')
   })
 
-  it('answers 404 NOT_FOUND as problem+json for an unknown route', async () => {
+  it('INF-03: answers 404 NOT_FOUND as problem+json for an unknown route', async () => {
     const res = await request(appThatThrows(new Error('unused'))).get('/nope')
 
     expect(res.status).toBe(404)

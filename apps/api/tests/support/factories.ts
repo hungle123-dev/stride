@@ -47,6 +47,13 @@ export async function makeSport(data: Partial<Prisma.SportUncheckedCreateInput> 
   return prisma.sport.create({ data: { name: `Môn ${n}`, slug: `mon-${n}`, ...data } })
 }
 
+/** Gắn sản phẩm với môn (bảng nối `product_sports`); thiếu bên nào thì tạo bên đó. */
+export async function linkSport(data: Partial<Prisma.ProductSportUncheckedCreateInput> = {}) {
+  const productId = data.productId ?? (await makeProduct()).id
+  const sportId = data.sportId ?? (await makeSport()).id
+  return prisma.productSport.create({ data: { productId, sportId } })
+}
+
 export async function makeImage(data: Partial<Prisma.ProductImageUncheckedCreateInput> = {}) {
   const colorwayId = data.colorwayId ?? (await makeColorway()).id
   return prisma.productImage.create({
@@ -67,14 +74,11 @@ export async function makeUser(data: Partial<Prisma.UserUncheckedCreateInput> = 
   })
 }
 
-export async function makeAddress(
-  userId: string,
-  data: Partial<Omit<Prisma.AddressUncheckedCreateInput, 'userId'>> = {},
-) {
+export async function makeAddress(data: Partial<Prisma.AddressUncheckedCreateInput> = {}) {
   const n = next()
+  const userId = data.userId ?? (await makeUser()).id
   return prisma.address.create({
     data: {
-      userId,
       recipientName: `Người nhận ${n}`,
       phone: '0901234567',
       province: 'TP. Hồ Chí Minh',
@@ -82,18 +86,28 @@ export async function makeAddress(
       ward: 'Phường Bến Nghé',
       street: `${n} Lê Lợi`,
       ...data,
+      userId,
     },
   })
 }
 
-/** Thêm một dòng vào giỏ của `userId`, tạo giỏ nếu chưa có. */
-export async function makeCartItem(
-  userId: string,
-  skuId: string,
-  data: Partial<Pick<Prisma.CartItemUncheckedCreateInput, 'quantity' | 'createdAt'>> = {},
-) {
-  const cart = await prisma.cart.upsert({ where: { userId }, create: { userId }, update: {} })
-  return prisma.cartItem.create({ data: { cartId: cart.id, skuId, quantity: 1, ...data } })
+type CartItemOverrides = Partial<
+  Pick<Prisma.CartItemUncheckedCreateInput, 'quantity' | 'createdAt'>
+> & {
+  userId?: string
+  skuId?: string
+}
+
+/** Thêm một dòng vào giỏ của `userId`, tạo giỏ nếu chưa có. Giỏ đi theo người dùng nên nhận `userId` thay cho `cartId`. */
+export async function makeCartItem({ userId, skuId, ...data }: CartItemOverrides = {}) {
+  const owner = userId ?? (await makeUser()).id
+  const sku = skuId ?? (await makeSku()).id
+  const cart = await prisma.cart.upsert({
+    where: { userId: owner },
+    create: { userId: owner },
+    update: {},
+  })
+  return prisma.cartItem.create({ data: { quantity: 1, ...data, cartId: cart.id, skuId: sku } })
 }
 
 /** Mã đơn đúng định dạng và khác nhau cho mỗi `n`: viết `n` theo cơ số 32 bằng bảng ký tự mã đơn. */
@@ -107,17 +121,14 @@ function testOrderCode(n: number): string {
   return `STR-261222-${random}`
 }
 
-/** Đơn tối thiểu hợp lệ của `userId` (một dòng, PENDING, có lịch sử đầu tiên). */
-export async function makeOrder(
-  userId: string,
-  data: Partial<Omit<Prisma.OrderUncheckedCreateInput, 'userId'>> = {},
-) {
+/** Đơn tối thiểu hợp lệ (một dòng, PENDING, có lịch sử đầu tiên). */
+export async function makeOrder(data: Partial<Prisma.OrderUncheckedCreateInput> = {}) {
   const n = next()
+  const userId = data.userId ?? (await makeUser()).id
   const skuId = (await makeSku()).id
   return prisma.order.create({
     data: {
       code: testOrderCode(n),
-      userId,
       subtotal: 3_290_000,
       shippingFee: 0,
       total: 3_290_000,
@@ -130,6 +141,7 @@ export async function makeOrder(
       idempotencyKey: `key-${n}`,
       requestHash: 'hash',
       ...data,
+      userId,
       items: {
         create: {
           skuId,

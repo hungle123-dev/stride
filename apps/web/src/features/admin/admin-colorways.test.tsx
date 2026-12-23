@@ -19,6 +19,12 @@ const withColorway = () =>
     ],
   })
 
+/** Điền cả giá trị một lần: test này kiểm thứ tự ảnh, không cần gõ từng phím (gõ từng phím làm test chậm quá 5 giây khi chạy cùng cả bộ). */
+async function fill(ui: ReturnType<typeof userEvent.setup>, field: HTMLElement, value: string) {
+  await ui.click(field)
+  await ui.paste(value)
+}
+
 describe('admin colorways', () => {
   it('FR-ADM-01: adds a colorway with images in the order shown', async () => {
     const server = fakeAdmin({ products: [sampleProduct(1)] })
@@ -26,15 +32,15 @@ describe('admin colorways', () => {
     const ui = userEvent.setup()
 
     await ui.click(await screen.findByText('Thêm phối màu', { selector: 'summary' }))
-    await ui.type(screen.getByLabelText('Mã style'), 'SPR-010')
-    await ui.type(screen.getByLabelText('Tên phối màu'), 'Xanh lá')
-    await ui.type(screen.getByLabelText('Giá gốc (VND)'), '2500000')
+    await fill(ui, screen.getByLabelText('Mã style'), 'SPR-010')
+    await fill(ui, screen.getByLabelText('Tên phối màu'), 'Xanh lá')
+    await fill(ui, screen.getByLabelText('Giá gốc (VND)'), '2500000')
     await ui.click(screen.getByRole('checkbox', { name: 'Xanh lá' }))
-    await ui.type(screen.getByLabelText('URL ảnh 1'), 'https://img.vn/a.png')
-    await ui.type(screen.getByLabelText('Mô tả ảnh 1 (alt)'), 'Nhìn nghiêng')
+    await fill(ui, screen.getByLabelText('URL ảnh 1'), 'https://img.vn/a.png')
+    await fill(ui, screen.getByLabelText('Mô tả ảnh 1 (alt)'), 'Nhìn nghiêng')
     await ui.click(screen.getByRole('button', { name: 'Thêm ảnh' }))
-    await ui.type(screen.getByLabelText('URL ảnh 2'), 'https://img.vn/b.png')
-    await ui.type(screen.getByLabelText('Mô tả ảnh 2 (alt)'), 'Đế giày')
+    await fill(ui, screen.getByLabelText('URL ảnh 2'), 'https://img.vn/b.png')
+    await fill(ui, screen.getByLabelText('Mô tả ảnh 2 (alt)'), 'Đế giày')
     await ui.click(screen.getByRole('button', { name: 'Đưa ảnh 2 lên' }))
     await ui.click(screen.getByRole('button', { name: 'Thêm phối màu' }))
 

@@ -2,8 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { jwtVerify, SignJWT } from 'jose'
 import { config } from '../config.ts'
 import { durationToMs } from '../models/duration.ts'
-
-export type Role = 'CUSTOMER' | 'ADMIN'
+import { isRole, type Role } from '../models/role.ts'
 
 export interface AccessClaims {
   userId: string
@@ -24,22 +23,27 @@ export async function signAccessToken(claims: AccessClaims, now: Date): Promise<
     .sign(SECRET)
 }
 
+/** Access token sai chữ ký, sai thuật toán, hết hạn hoặc thiếu trường. */
+export class InvalidTokenError extends Error {
+  override name = 'InvalidTokenError'
+}
+
 /**
- * Kiểm tra chữ ký và hạn; null nếu không hợp lệ. Chỉ nhận HS256, để token giả mạo
- * với `alg: none` hay thuật toán khác bị từ chối.
+ * Kiểm tra chữ ký và hạn; không hợp lệ thì ném `InvalidTokenError`. Chỉ nhận HS256, để token
+ * giả mạo với `alg: none` hay thuật toán khác bị từ chối.
  */
-export async function verifyAccessToken(token: string, now: Date): Promise<AccessClaims | null> {
+export async function verifyAccessToken(token: string, now: Date): Promise<AccessClaims> {
+  let payload: Awaited<ReturnType<typeof jwtVerify>>['payload']
   try {
-    const { payload } = await jwtVerify(token, SECRET, {
-      algorithms: [ALGORITHM],
-      currentDate: now,
-    })
-    const role = payload['role']
-    if (typeof payload.sub !== 'string' || (role !== 'CUSTOMER' && role !== 'ADMIN')) return null
-    return { userId: payload.sub, role }
-  } catch {
-    return null
+    ;({ payload } = await jwtVerify(token, SECRET, { algorithms: [ALGORITHM], currentDate: now }))
+  } catch (error) {
+    throw new InvalidTokenError('Access token is invalid', { cause: error })
   }
+  const role = payload['role']
+  if (typeof payload.sub !== 'string' || !isRole(role)) {
+    throw new InvalidTokenError('Access token has no valid subject or role')
+  }
+  return { userId: payload.sub, role }
 }
 
 /** Refresh token: 256 bit ngẫu nhiên (06-security mục 3). */

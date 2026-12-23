@@ -62,7 +62,7 @@ describe('GET /api/v1/cart', () => {
       alt: 'Pegasus đen',
     })
     const sku = await makeSku({ colorwayId: colorway.id, size: '42', stock: 10 })
-    await makeCartItem(me.user.id, sku.id, { quantity: 2 })
+    await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 2 })
     // Giá giảm sau khi khách bỏ vào giỏ: giỏ phải theo giá mới
     await prisma.colorway.update({ where: { id: colorway.id }, data: { salePrice: 2_632_000 } })
 
@@ -108,10 +108,10 @@ describe('GET /api/v1/cart', () => {
     const soldOut = await makeSku({ stock: 0 })
     const short = await makeSku({ stock: 1 })
     const at = (minute: number) => ({ createdAt: new Date(`2026-12-22T10:0${minute}:00.000Z`) })
-    await makeCartItem(me.user.id, hidden.id, at(1))
-    await makeCartItem(me.user.id, hiddenColorway.id, at(2))
-    await makeCartItem(me.user.id, soldOut.id, at(3))
-    await makeCartItem(me.user.id, short.id, { quantity: 3, ...at(4) })
+    await makeCartItem({ userId: me.user.id, skuId: hidden.id, ...at(1) })
+    await makeCartItem({ userId: me.user.id, skuId: hiddenColorway.id, ...at(2) })
+    await makeCartItem({ userId: me.user.id, skuId: soldOut.id, ...at(3) })
+    await makeCartItem({ userId: me.user.id, skuId: short.id, quantity: 3, ...at(4) })
 
     const res = await me.getCart()
 
@@ -129,7 +129,7 @@ describe('GET /api/v1/cart', () => {
   it('BR-07: charges shipping below the free-shipping threshold', async () => {
     const me = await customer()
     const sku = await makeSku({ colorwayId: (await makeColorway({ price: 1_999_999 })).id })
-    await makeCartItem(me.user.id, sku.id)
+    await makeCartItem({ userId: me.user.id, skuId: sku.id })
 
     expect((await me.getCart()).body).toMatchObject({
       subtotal: 1_999_999,
@@ -138,10 +138,10 @@ describe('GET /api/v1/cart', () => {
     })
   })
 
-  it('shows only the caller’s own cart and requires sign-in', async () => {
+  it('FR-CART-01: shows only the caller’s own cart and requires sign-in', async () => {
     const me = await customer()
     const someoneElse = await makeUser()
-    await makeCartItem(someoneElse.id, (await makeSku()).id)
+    await makeCartItem({ userId: someoneElse.id })
 
     expect((await me.getCart()).body.items).toEqual([])
     expect((await request(app).get('/api/v1/cart')).status).toBe(401)

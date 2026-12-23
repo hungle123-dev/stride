@@ -17,7 +17,7 @@ export type AddressFields = Omit<Address, 'id' | 'isDefault'>
 export const MAX_ADDRESSES = 10
 
 export async function fetchAddresses(signal?: AbortSignal): Promise<Address[]> {
-  return (await apiRequest<{ items: Address[] }>('/me/addresses', { signal })).items
+  return (await apiRequest<{ data: Address[] }>('/me/addresses', { signal })).data
 }
 
 export function createAddress(input: AddressFields & { isDefault?: boolean }): Promise<Address> {

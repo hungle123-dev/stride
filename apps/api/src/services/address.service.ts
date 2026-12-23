@@ -1,16 +1,16 @@
 import {
-  clearDefaultAddress,
-  countAddresses,
+  countOwnedAddresses,
   deleteAddressById,
-  findAddresses,
   findNewestAddressId,
   findOwnedAddress,
+  findOwnedAddresses,
   insertAddress,
+  unsetDefaultAddress,
   updateAddressById,
   type AddressRow,
 } from '../repositories/address.repository.ts'
 import type { Db } from '../repositories/transaction.repository.ts'
-import { AppError } from '../utils/app-error.ts'
+import { AppError, notFound } from '../utils/app-error.ts'
 import type { CreateAddressInput, UpdateAddressInput } from '../validators/address.schema.ts'
 import { withUserLock } from './user-lock.service.ts'
 
@@ -20,21 +20,21 @@ export const MAX_ADDRESSES = 10
 export type Address = AddressRow
 
 export function listAddresses(userId: string): Promise<Address[]> {
-  return findAddresses(userId)
+  return findOwnedAddresses(userId)
 }
 
 /** Địa chỉ đầu tiên luôn là mặc định, để khách có địa chỉ giao hàng ngay khi đặt đơn. */
 export function createAddress(userId: string, input: CreateAddressInput): Promise<Address> {
   return withUserLock(userId, async (tx) => {
-    const count = await countAddresses(userId, tx)
+    const count = await countOwnedAddresses(userId, tx)
     if (count >= MAX_ADDRESSES) {
-      throw new AppError('ADDRESS_LIMIT_REACHED', 422, {
-        detail: `Sổ địa chỉ đã đủ ${MAX_ADDRESSES} địa chỉ; hãy xoá bớt trước khi thêm`,
+      throw new AppError('ADDRESS_LIMIT_REACHED', {
+        detail: `Sổ địa chỉ đã đủ ${MAX_ADDRESSES} địa chỉ. Hãy xoá bớt trước khi thêm.`,
       })
     }
     const { isDefault: wantsDefault, ...fields } = input
     const isDefault = count === 0 || wantsDefault === true
-    if (isDefault) await clearDefaultAddress(userId, tx)
+    if (isDefault) await unsetDefaultAddress(userId, tx)
     return insertAddress({ ...fields, userId, isDefault }, tx)
   })
 }
@@ -42,18 +42,22 @@ export function createAddress(userId: string, input: CreateAddressInput): Promis
 async function findOrNotFound(userId: string, id: string, tx: Db): Promise<Address> {
   const address = await findOwnedAddress(userId, id, tx)
   // Địa chỉ của người khác cũng trả 404, để không đoán được mã nào tồn tại
-  if (address === null) throw new AppError('NOT_FOUND', 404, { detail: 'Không tìm thấy địa chỉ' })
+  if (address === null) throw notFound('địa chỉ')
   return address
 }
 
-export function updateAddress(
-  userId: string,
-  id: string,
-  input: UpdateAddressInput,
-): Promise<Address> {
+export function updateAddress({
+  userId,
+  id,
+  input,
+}: {
+  userId: string
+  id: string
+  input: UpdateAddressInput
+}): Promise<Address> {
   return withUserLock(userId, async (tx) => {
     const current = await findOrNotFound(userId, id, tx)
-    if (input.isDefault === true && !current.isDefault) await clearDefaultAddress(userId, tx)
+    if (input.isDefault === true && !current.isDefault) await unsetDefaultAddress(userId, tx)
     return updateAddressById(id, input, tx)
   })
 }

@@ -1,6 +1,6 @@
 import type { LowStockRow } from '../features/admin/admin-inventory-api.ts'
 import type { AdminProduct, AdminSku } from '../features/admin/admin-products-api.ts'
-import { json, problem, type Request } from './fake-store.ts'
+import { json, problem, type Request } from './fake-http.ts'
 
 type Products = Map<string, AdminProduct>
 

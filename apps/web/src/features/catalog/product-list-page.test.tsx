@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CATEGORY_TREE, mockApi, SPORTS } from '../../test/mock-api.ts'
+import { CATEGORY_TREE, fakeApi, SPORTS } from '../../test/fake-api.ts'
 import { renderApp } from '../../test/render.tsx'
 import type { ProductCard, ProductFacets } from './products-api.ts'
 
@@ -41,10 +41,10 @@ const FACETS: ProductFacets = {
 
 /** API giả: thẻ đầu tiên mang tên bộ lọc màu, để thấy kết quả đổi theo URL. */
 function setup(url: string) {
-  const fetch = mockApi({
+  const fetch = fakeApi({
     '/categories': { data: CATEGORY_TREE },
     '/sports': { data: SPORTS },
-    '/products/facets': { data: FACETS },
+    '/products/facets': FACETS,
     '/products': (requestUrl: URL) => {
       const color = requestUrl.searchParams.get('color') ?? 'ALL'
       const page = Number(requestUrl.searchParams.get('page') ?? '1')

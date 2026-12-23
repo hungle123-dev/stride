@@ -20,7 +20,7 @@ const PAYLOADS = [
 ]
 
 describe('SQL injection', () => {
-  it.each(PAYLOADS)('treats the search term %s as plain text', async (payload) => {
+  it.each(PAYLOADS)('FR-CAT-06: treats the search term %s as plain text', async (payload) => {
     await makeColorway()
 
     const res = await request(app).get('/api/v1/products').query({ q: payload })
@@ -30,7 +30,7 @@ describe('SQL injection', () => {
     expect(await prisma.product.count()).toBe(1)
   })
 
-  it('rejects SQL in list filters before it reaches the database', async () => {
+  it('FR-CAT-03: rejects SQL in list filters before it reaches the database', async () => {
     const res = await request(app).get('/api/v1/products').query({ category: PAYLOADS[0] })
 
     expect(res.status).toBe(400)

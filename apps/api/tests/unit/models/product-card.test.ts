@@ -36,7 +36,7 @@ describe('toProductCard', () => {
     })
   })
 
-  it('has no image when the colorway has none', () => {
+  it('FR-CAT-09: has no image when the colorway has none', () => {
     expect(toProductCard({ ...row, imageUrl: null, imageAlt: null }, now).image).toBeNull()
   })
 })

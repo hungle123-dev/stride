@@ -1,24 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { config } from '../config.ts'
 import { durationToMs } from '../models/duration.ts'
+import { toPublicUser, type PublicUser } from '../models/user.ts'
 import {
   findRefreshToken,
   insertRefreshToken,
   revokeFamily,
   revokeIfActive,
-  setReplacedBy,
+  updateReplacedBy,
 } from '../repositories/refresh-token.repository.ts'
 import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
 import type { UserRow } from '../repositories/user.repository.ts'
 import { AppError } from '../utils/app-error.ts'
-import { hashToken, newRefreshToken, signAccessToken, type Role } from '../utils/tokens.ts'
-
-export interface PublicUser {
-  id: string
-  email: string
-  fullName: string
-  role: Role
-}
+import { hashToken, newRefreshToken, signAccessToken } from '../utils/tokens.ts'
 
 export interface Session {
   accessToken: string
@@ -32,13 +26,6 @@ export interface ClientInfo {
   userAgent: string | null
   ip: string | null
 }
-
-export const toPublicUser = ({ id, email, fullName, role }: UserRow): PublicUser => ({
-  id,
-  email,
-  fullName,
-  role,
-})
 
 /** Cấp một refresh token trong `familyId` và một access token đi kèm. */
 async function issueSession(
@@ -71,13 +58,21 @@ async function issueSession(
 }
 
 /** Mở phiên mới khi đăng ký hoặc đăng nhập: một family refresh token mới (ADR-0007). */
-export async function startSession(user: UserRow, client: ClientInfo, now: Date): Promise<Session> {
+export async function startSession({
+  user,
+  client,
+  now,
+}: {
+  user: UserRow
+  client: ClientInfo
+  now: Date
+}): Promise<Session> {
   const { refreshTokenId: _id, ...session } = await issueSession(user, randomUUID(), client, now)
   return session
 }
 
 const unauthenticated = () =>
-  new AppError('UNAUTHENTICATED', 401, { detail: 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại' })
+  new AppError('UNAUTHENTICATED', { detail: 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.' })
 
 /**
  * Token đã thu hồi mà vẫn được gửi lên nghĩa là nó đã lộ: kẻ gian hoặc chủ thật đang giữ
@@ -86,17 +81,21 @@ const unauthenticated = () =>
  */
 async function rejectReuse(familyId: string, now: Date): Promise<never> {
   await revokeFamily(familyId, now)
-  throw new AppError('TOKEN_REUSED', 401, {
-    detail: 'Phiên đăng nhập không còn hợp lệ, hãy đăng nhập lại',
+  throw new AppError('TOKEN_REUSED', {
+    detail: 'Phiên đăng nhập không còn hợp lệ. Hãy đăng nhập lại.',
   })
 }
 
 /** Xoay vòng (FR-AUTH-04): thu hồi token cũ, cấp token mới cùng family, trong một transaction. */
-export async function refreshSession(
-  rawToken: string | undefined,
-  client: ClientInfo,
-  now: Date = new Date(),
-): Promise<Session> {
+export async function refreshSession({
+  rawToken,
+  client,
+  now,
+}: {
+  rawToken: string | undefined
+  client: ClientInfo
+  now: Date
+}): Promise<Session> {
   const stored = rawToken === undefined ? null : await findRefreshToken(hashToken(rawToken))
   if (stored === null) throw unauthenticated()
   if (stored.revokedAt !== null) return rejectReuse(stored.familyId, now)
@@ -106,7 +105,7 @@ export async function refreshSession(
     // Request khác vừa xoay chính token này: coi như dùng lại
     if (!(await revokeIfActive({ id: stored.id }, now, tx))) return null
     const next = await issueSession(stored.user, stored.familyId, client, now, tx)
-    await setReplacedBy(stored.id, next.refreshTokenId, tx)
+    await updateReplacedBy(stored.id, next.refreshTokenId, tx)
     return next
   })
   if (rotated === null) return rejectReuse(stored.familyId, now)
@@ -115,10 +114,7 @@ export async function refreshSession(
 }
 
 /** Đăng xuất (FR-AUTH-05): thu hồi token đang dùng; không có hay đã hết hạn thì thôi. */
-export async function endSession(
-  rawToken: string | undefined,
-  now: Date = new Date(),
-): Promise<void> {
+export async function endSession(rawToken: string | undefined, now: Date): Promise<void> {
   if (rawToken === undefined) return
   await revokeIfActive({ tokenHash: hashToken(rawToken) }, now)
 }

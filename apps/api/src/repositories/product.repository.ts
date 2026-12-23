@@ -1,9 +1,14 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { ProductFilters, ProductSort } from '../models/catalog.ts'
+import type { PageWindow } from '../models/page.ts'
 import type { ProductCardRow } from '../models/product-card.ts'
 import type { ProductDetailRow } from '../models/product-detail.ts'
 import { escapeLikePattern } from '../models/search.ts'
 import { prisma } from '../utils/prisma.ts'
+import type { Db } from './transaction.repository.ts'
+
+/** Giá bán của phối màu `c` (BR-02): giá sale nếu có, không thì giá gốc. Dùng chung cho lọc, sắp xếp, khoảng giá. */
+const SELLING_PRICE = Prisma.sql`COALESCE(c.sale_price, c.price)`
 
 type Sql = Prisma.Sql
 
@@ -47,8 +52,8 @@ function searchCondition(q: string): Sql {
 const ORDER_BY: Record<ProductSort, Sql> = {
   featured: Prisma.sql`c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id`,
   newest: Prisma.sql`c.released_at DESC, c.id`,
-  price_asc: Prisma.sql`COALESCE(c.sale_price, c.price) ASC, c.id`,
-  price_desc: Prisma.sql`COALESCE(c.sale_price, c.price) DESC, c.id`,
+  price_asc: Prisma.sql`${SELLING_PRICE} ASC, c.id`,
+  price_desc: Prisma.sql`${SELLING_PRICE} DESC, c.id`,
 }
 
 /**
@@ -66,10 +71,10 @@ function filterSql(filters: ProductFilters): Sql {
   if (size?.length) conditions.push(sizeCondition(size))
   // BR-02: lọc theo giá bán, không theo giá gốc
   if (minPrice !== undefined) {
-    conditions.push(Prisma.sql`COALESCE(c.sale_price, c.price) >= ${minPrice}`)
+    conditions.push(Prisma.sql`${SELLING_PRICE} >= ${minPrice}`)
   }
   if (maxPrice !== undefined) {
-    conditions.push(Prisma.sql`COALESCE(c.sale_price, c.price) <= ${maxPrice}`)
+    conditions.push(Prisma.sql`${SELLING_PRICE} <= ${maxPrice}`)
   }
   if (onSale === true) conditions.push(Prisma.sql`c.sale_price IS NOT NULL`)
   if (onSale === false) conditions.push(Prisma.sql`c.sale_price IS NULL`)
@@ -78,8 +83,8 @@ function filterSql(filters: ProductFilters): Sql {
 }
 
 /** Số Colorway khớp bộ lọc. */
-export async function countProducts(filters: ProductFilters): Promise<number> {
-  const rows = await prisma.$queryRaw<{ total: number }[]>`
+export async function countProducts(filters: ProductFilters, db: Db = prisma): Promise<number> {
+  const rows = await db.$queryRaw<{ total: number }[]>`
     SELECT count(*)::int AS total
     FROM colorways c JOIN products p ON p.id = c.product_id
     WHERE ${filterSql(filters)}`
@@ -123,9 +128,10 @@ const FACET_SQL: Record<FacetDimension, { select: Sql; join: Sql; group: Sql }> 
 export async function countByDimension(
   filters: ProductFilters,
   dimension: FacetDimension,
+  db: Db = prisma,
 ): Promise<{ key: string; count: number }[]> {
   const { select, join, group } = FACET_SQL[dimension]
-  return prisma.$queryRaw`
+  return db.$queryRaw`
     SELECT ${select}
     FROM colorways c JOIN products p ON p.id = c.product_id ${join}
     WHERE ${filterSql(filters)}
@@ -135,10 +141,11 @@ export async function countByDimension(
 /** Giá bán thấp nhất và cao nhất trong các phối màu khớp bộ lọc; null nếu không có. */
 export async function findPriceRange(
   filters: ProductFilters,
+  db: Db = prisma,
 ): Promise<{ min: number; max: number } | null> {
-  const rows = await prisma.$queryRaw<{ min: number | null; max: number | null }[]>`
-    SELECT min(COALESCE(c.sale_price, c.price))::int AS min,
-      max(COALESCE(c.sale_price, c.price))::int AS max
+  const rows = await db.$queryRaw<{ min: number | null; max: number | null }[]>`
+    SELECT min(${SELLING_PRICE})::int AS min,
+      max(${SELLING_PRICE})::int AS max
     FROM colorways c JOIN products p ON p.id = c.product_id
     WHERE ${filterSql(filters)}`
   const row = rows[0]
@@ -149,9 +156,11 @@ export async function findPriceRange(
 /** Một trang dữ liệu thẻ sản phẩm; ảnh là ảnh đầu tiên của phối màu. */
 export async function findProductCards(
   filters: ProductFilters,
-  { offset, limit, sort }: { offset: number; limit: number; sort: ProductSort },
+  sort: ProductSort,
+  { skip, take }: PageWindow,
+  db: Db = prisma,
 ): Promise<ProductCardRow[]> {
-  return prisma.$queryRaw<ProductCardRow[]>`
+  return db.$queryRaw<ProductCardRow[]>`
     SELECT p.slug AS "productSlug", c.style_code AS "styleCode", p.name,
       c.name AS "colorwayName", cat.name AS "categoryName", p.gender,
       c.price, c.sale_price AS "salePrice", c.released_at AS "releasedAt",
@@ -169,12 +178,15 @@ export async function findProductCards(
     ) img ON true
     WHERE ${filterSql(filters)}
     ORDER BY ${ORDER_BY[sort]}
-    LIMIT ${limit} OFFSET ${offset}`
+    LIMIT ${take} OFFSET ${skip}`
 }
 
 /** Sản phẩm đang bán theo slug, kèm phối màu đang bán, ảnh và SKU theo thứ tự hiển thị. */
-export async function findActiveProductBySlug(slug: string): Promise<ProductDetailRow | null> {
-  const product = await prisma.product.findFirst({
+export async function findActiveProductBySlug(
+  slug: string,
+  db: Db = prisma,
+): Promise<ProductDetailRow | null> {
+  const product = await db.product.findFirst({
     where: { slug, isActive: true },
     select: {
       slug: true,

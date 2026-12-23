@@ -26,7 +26,7 @@ async function fingerprint(): Promise<string> {
 }
 
 describe('seedCatalog', () => {
-  it('gives identical data when run twice in a row', async () => {
+  it('INF-09: gives identical data when run twice in a row', async () => {
     await seedCatalog(prisma, 'default')
     const first = await fingerprint()
 
@@ -35,7 +35,7 @@ describe('seedCatalog', () => {
     expect(await fingerprint()).toBe(first)
   })
 
-  it('restores rows changed after seeding', async () => {
+  it('INF-09: restores rows changed after seeding', async () => {
     await seedCatalog(prisma, 'default')
     const seeded = await fingerprint()
     await prisma.sku.updateMany({ data: { stock: 0 } })
@@ -45,7 +45,7 @@ describe('seedCatalog', () => {
     expect(await fingerprint()).toBe(seeded)
   })
 
-  it('writes the documented volume and edge cases', async () => {
+  it('INF-09: writes the documented volume and edge cases', async () => {
     const rows = await seedCatalog(prisma, 'default')
 
     expect(await prisma.category.count()).toBe(rows.categories.length)
@@ -59,11 +59,11 @@ describe('seedCatalog', () => {
 })
 
 describe('buildCatalog', () => {
-  it('is deterministic', () => {
+  it('INF-09: is deterministic', () => {
     expect(buildCatalog('default')).toEqual(buildCatalog('default'))
   })
 
-  it('keeps every sale price below its price (BR-02)', () => {
+  it('BR-02: keeps every sale price below its price', () => {
     for (const colorway of buildCatalog('default').colorways) {
       if (colorway['sale_price'] === null) continue
       expect(colorway['sale_price']).toBeLessThan(colorway['price'] as number)
@@ -77,7 +77,7 @@ describe('seedUsers', () => {
     SEED_CUSTOMER_PASSWORD: 'Cust-pw-1',
   })
 
-  it('creates the admin and customer accounts with hashed passwords', async () => {
+  it('AUTH-01: creates the admin and customer accounts with hashed passwords', async () => {
     await seedUsers(prisma, accounts)
 
     const users = await prisma.user.findMany({ orderBy: { email: 'asc' } })
@@ -88,7 +88,7 @@ describe('seedUsers', () => {
     expect(await verifyPassword(users[0]!.passwordHash, 'Admin-pw-1')).toBe(true)
   })
 
-  it('keeps the same data when run twice, and rehashes only a changed password', async () => {
+  it('AUTH-01: keeps the same data when run twice, and rehashes only a changed password', async () => {
     await seedUsers(prisma, accounts)
     const first = await prisma.user.findMany({ orderBy: { email: 'asc' } })
     await seedUsers(prisma, accounts)
@@ -106,7 +106,7 @@ describe('seedUsers', () => {
     expect(await verifyPassword(admin.passwordHash, 'Admin-pw-2')).toBe(true)
   })
 
-  it('fails clearly when a seed password is missing', () => {
+  it('AUTH-01: fails clearly when a seed password is missing', () => {
     expect(() => seedAccounts({ SEED_ADMIN_PASSWORD: 'x' })).toThrow(/SEED_CUSTOMER_PASSWORD/)
   })
 })

@@ -22,7 +22,7 @@ afterAll(async () => {
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` })
 
 describe('GET /api/v1/me', () => {
-  it('returns the signed-in user', async () => {
+  it('AUTH-05: returns the signed-in user', async () => {
     const user = await makeUser({ email: 'an@example.com', fullName: 'Nguyễn An' })
     const token = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, new Date())
 
@@ -37,7 +37,7 @@ describe('GET /api/v1/me', () => {
     })
   })
 
-  it('answers 401 UNAUTHENTICATED for a missing, malformed, expired or forged token', async () => {
+  it('AUTH-05: answers 401 UNAUTHENTICATED for a missing, malformed, expired or forged token', async () => {
     const user = await makeUser()
     const hourAgo = new Date(Date.now() - 3_600_000)
     const expired = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, hourAgo)
@@ -62,7 +62,7 @@ describe('GET /api/v1/me', () => {
     }
   })
 
-  it('answers 401 when the account no longer exists', async () => {
+  it('AUTH-05: answers 401 when the account no longer exists', async () => {
     const user = await makeUser()
     const token = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, new Date())
     await prisma.user.delete({ where: { id: user.id } })
@@ -104,7 +104,7 @@ describe('requireRole', () => {
     expect(res.body.code).toBe('FORBIDDEN')
   })
 
-  it('answers 401 before checking the role when there is no token', async () => {
+  it('FR-AUTH-07: answers 401 before checking the role when there is no token', async () => {
     expect((await request(adminOnly).get('/admin-only')).status).toBe(401)
   })
 })
