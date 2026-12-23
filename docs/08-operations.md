@@ -60,6 +60,8 @@ Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá
 pnpm --filter e2e exec playwright install chromium   # lần đầu
 pnpm e2e                                             # build, dựng database, API, web rồi chạy Playwright
 pnpm e2e --headed -g "E2E-1"                         # tham số sau cùng chuyển cho Playwright
+pnpm perf                                            # như pnpm e2e nhưng chạy Lighthouse; báo cáo ở e2e/perf-report
+pnpm --filter web build && pnpm size                 # JS tải ngay của web so với ngân sách gzip
 ```
 
 Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy một PostgreSQL riêng và truyền đủ biến môi trường, nên database dev không bị đụng tới. Cổng 3100 và 4173 khác cổng dev, chạy được khi `pnpm dev` đang mở. Hành trình lỗi thì xem trace: `pnpm --filter e2e exec playwright show-trace <đường dẫn trace.zip>`; trên CI, trace nằm trong artifact `playwright-report`.

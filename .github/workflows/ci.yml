@@ -40,6 +40,9 @@ jobs:
       - name: Test
         # Integration test tự chạy PostgreSQL 17 bằng Testcontainers (Docker có sẵn trên runner)
         run: pnpm test
+      - name: Bundle size
+        # Ngân sách JS tải ngay của web (backlog M4.5, scripts/size/size.ts)
+        run: pnpm --filter web build && pnpm size
       - name: Trace
         # Chặn khi mốc đã qua còn thiếu test P0. Mốc đang làm chỉ liệt kê: trước khi đóng mốc,
         # chạy `pnpm trace` (không có --past-only) trên máy, phải thoát mã 0.
@@ -75,4 +78,35 @@ jobs:
           path: |
             e2e/playwright-report
             e2e/test-results
+          retention-days: 7
+
+  # NFR-07: Lighthouse trên trang chủ, danh sách, chi tiết. Chưa bắt buộc trong ruleset: chỉ bắt buộc khi
+  # 10 lần chạy liên tiếp có trung vị LCP lệch nhau dưới 0,3 s (backlog M4.5)
+  perf:
+    name: perf
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - name: Lighthouse
+        run: pnpm perf
+      - name: Summary
+        if: always()
+        run: cat e2e/perf-report/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: e2e/perf-report
           retention-days: 7

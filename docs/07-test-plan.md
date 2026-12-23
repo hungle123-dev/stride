@@ -15,6 +15,7 @@ Chứng minh bằng test tự động rằng các **rào chắn** trong PRD luô
 | **Unit** | `models/` (Money, pricing, máy trạng thái, mã đơn), service có logic rẽ nhánh | Vitest | Không | Mỗi lần lưu file, mỗi PR | ~70% |
 | **Integration** | Route → controller → service → PostgreSQL thật: transaction, ràng buộc, đồng thời, phân quyền | Vitest + Supertest + Testcontainers (PostgreSQL 17) | Container riêng cho mỗi lần chạy | Mỗi PR (CI) | ~25% |
 | **E2E** | 3 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL mới (Testcontainers), API và web bản build; từ M5 chạy thêm trên staging | Mỗi PR từ M4 (job `e2e`); hằng đêm trên staging từ M5 | ~5% |
+| **Hiệu năng trang** | NFR-07: LCP, CLS ở trang chủ, danh sách, chi tiết | Lighthouse (`pnpm perf`) | Như E2E | Mỗi PR từ M4.5 (job `perf`, chưa bắt buộc) | |
 | **Load** | NFR-01, đợt drop (M8) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
 
 Component React có logic (bộ lọc, chọn size) được test bằng Vitest + Testing Library. Không viết snapshot test cho giao diện.
@@ -138,7 +139,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | NFR-04 | TC-SEC-06 | Đã viết (`log-redaction.int.test.ts`) |
 | NFR-05 | TC-SEC-05 | Đã viết (`auth-rate-limit.int.test.ts`) |
 | NFR-06 | | Đã viết (`e2e/tests/accessibility.spec.ts`: mua hàng chỉ bằng bàn phím, không cuộn ngang ở 360 px; `product-list-page.test.tsx`). Lighthouse Accessibility đo tay, ghi trong PR của WEB-17 |
-| NFR-07 | | Đo tay bằng Lighthouse (mobile, 4G giả lập), ghi trong PR của WEB-17; từ M4.5 đo bằng job `perf` (INF-13) |
+| NFR-07 | | Job `perf` (`e2e/perf.ts`, INF-13): Lighthouse mobile, 4G giả lập, trung vị 3 lần ở trang chủ, danh sách, chi tiết; ngân sách JS tải ngay: `pnpm size` trong job `check` (`scripts/size/size.test.ts`). Trước M4.5 đo tay, ghi trong PR của WEB-17 |
 | NFR-11 | | Chưa viết (INF-14: `e2e/tests/home.spec.ts`) |
 
 Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Có hai chế độ:

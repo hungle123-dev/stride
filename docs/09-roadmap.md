@@ -184,6 +184,8 @@ Trang chủ theo bố cục quen thuộc của các cửa hàng đồ thể thao
 
 Đo hiện tại (cuối M4): chunk JS đầu 127,7 kB gzip, chứa cả trang chủ; LCP trang chủ 1,5–2,1 s, danh sách 2,2–2,3 s, chi tiết 2,5–2,7 s (CLS 0,10).
 
+Số đo nền của job `perf` (INF-13, trung vị 3 lần trên máy dev): LCP trang chủ 2,39 s, danh sách 2,11 s, chi tiết 2,61 s; CLS trang chủ 0,355 (phần hàng mới hiện ra sau khi tải và đẩy các phần dưới xuống), danh sách 0,128 và chi tiết 0,102 (footer nằm trong màn hình lúc đang tải, rồi bị nội dung đẩy xuống). Lần đo tay ở WEB-17 không thấy CLS của footer. WEB-18 sửa footer, WEB-20 sửa trang chủ.
+
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
 | INF-13 | Job `perf`: Lighthouse và ngân sách bundle trên CI | 3 | `pnpm perf` dựng môi trường như `pnpm e2e`, chạy Lighthouse (mobile, 4G giả lập) 3 lần mỗi trang ở trang chủ, danh sách, chi tiết, lấy trung vị; lỗi khi LCP > 2,5 s hoặc CLS > 0,1; lưu báo cáo HTML làm artifact; `pnpm size` lỗi khi chunk đầu vượt 131 kB gzip, chạy trong job `check`. Ghi số đo nền vào PR |
