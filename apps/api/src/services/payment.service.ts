@@ -9,6 +9,7 @@ import {
   type VnpayIpnCode,
 } from '../models/payment.ts'
 import { updateOrderPaid } from '../repositories/order.repository.ts'
+import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import {
   lockPaymentForSettlement,
   updatePaymentSettled,
@@ -48,7 +49,10 @@ async function settle(
   if (!canSettle(payment.status, outcome)) return '02'
   const gatewayTransactionNo = params['vnp_TransactionNo'] ?? null
   await updatePaymentSettled({ id: paymentId, status: outcome, gatewayTransactionNo }, tx)
-  // BR-17: đơn đã huỷ vẫn ghi đã trả, để nhân viên thấy cần hoàn tiền
-  if (outcome === 'SUCCEEDED') await updateOrderPaid(payment.orderId, tx)
+  // BR-17: đơn đã huỷ vẫn ghi đã trả, để nhân viên thấy cần hoàn tiền. Email (FR-NTF-02) chỉ
+  // gửi khi đơn vừa chuyển sang PAID, nên một đơn không bao giờ nhận hai email thanh toán
+  const orderId = payment.orderId
+  if (outcome === 'SUCCEEDED' && (await updateOrderPaid(orderId, tx)))
+    await insertOutboxEvent({ type: 'PAYMENT_SUCCEEDED', orderId, payload: {} }, tx)
   return '00'
 }

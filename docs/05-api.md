@@ -420,7 +420,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | `00` | Đã ghi nhận | Giao dịch `SUCCEEDED` (lưu `vnp_TransactionNo`) hoặc `FAILED` |
 
 - Thành công khi `vnp_ResponseCode` và `vnp_TransactionStatus` đều là `00`; mọi kết quả khác (khách huỷ là `24`) là thất bại, đơn vẫn `UNPAID` để khách thanh toán lại.
-- Thành công thì đơn sang `paymentStatus = PAID` trong cùng transaction (FR-PAY-04), kể cả khi đơn đã huỷ: giao dịch `EXPIRED` vẫn nhận tiền về trễ, đơn giữ `CANCELLED` và cần hoàn tiền (BR-17).
+- Thành công thì đơn sang `paymentStatus = PAID` trong cùng transaction (FR-PAY-04), kể cả khi đơn đã huỷ: giao dịch `EXPIRED` vẫn nhận tiền về trễ, đơn giữ `CANCELLED` và cần hoàn tiền (BR-17). Đơn vừa chuyển sang `PAID` thì ghi sự kiện `PAYMENT_SUCCEEDED` vào outbox, để worker gửi email "thanh toán thành công" (FR-NTF-02); đơn huỷ rồi thì email báo sẽ hoàn tiền.
 - Dòng giao dịch bị khoá trong lúc xử lý, nên cùng một IPN tới nhiều lần cùng lúc chỉ được ghi một lần; các lần sau nhận `02`.
 - Lỗi không lường trước (database không trả lời) thì trả 500 như mọi endpoint khác, để VNPay gửi lại sau.
 
