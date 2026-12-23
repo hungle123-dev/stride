@@ -38,7 +38,7 @@ test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày
   await page.getByRole('button', { name: 'Đặt hàng' }).click()
 
   await expect(page.getByRole('heading', { name: 'Đặt hàng thành công' })).toBeVisible()
-  const code = (await page.locator('strong').first().textContent()) ?? ''
+  const code = (await page.getByRole('main').locator('strong').first().textContent()) ?? ''
   expect(code).toMatch(/^STR-\d{6}-[A-Z0-9]{6}$/)
 
   await page.getByRole('link', { name: 'Xem đơn của tôi' }).click()
