@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { AddressBookPage } from '../features/account/address-book-page.tsx'
 import { LoginPage } from '../features/auth/login-page.tsx'
 import { RegisterPage } from '../features/auth/register-page.tsx'
 import { RequireLogin } from '../features/auth/require-login.tsx'
@@ -38,7 +37,14 @@ export const routes: RouteObject[] = [
       {
         element: <RequireLogin />,
         children: [
-          { path: '/tai-khoan/dia-chi', element: <AddressBookPage /> },
+          {
+            // Tải riêng như trang Yêu thích: khách ít khi mở, nhường chỗ trong ngân sách cho WEB-25
+            path: '/tai-khoan/dia-chi',
+            lazy: lazyPage(
+              () => import('../features/account/address-book-page.tsx'),
+              'AddressBookPage',
+            ),
+          },
           { path: '/tai-khoan/don-hang', element: <MyOrdersPage /> },
           { path: '/tai-khoan/don-hang/:code', element: <OrderDetailPage /> },
           {

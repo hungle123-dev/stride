@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { BADGE_LABELS, labelOf } from '../../shared/labels.ts'
 import { Price } from '../../shared/ui/price.tsx'
+import { RatingSummary } from '../../shared/ui/rating.tsx'
 import { FavoriteButton } from '../favorites/index.ts'
 import { productDetailPath } from './catalog-links.ts'
 import type { ProductCard as ProductCardData } from './products-api.ts'
@@ -46,6 +47,11 @@ export function ProductCard({ card }: { card: ProductCardData }) {
         {card.colorwayCount > 1 && <> · {card.colorwayCount} màu</>}
       </p>
       <Price price={card.price} salePrice={card.salePrice} discountPercent={card.discountPercent} />
+      {card.rating && (
+        <p className="text-sm text-neutral-600">
+          <RatingSummary average={card.rating.average} count={card.rating.count} />
+        </p>
+      )}
     </article>
   )
 }

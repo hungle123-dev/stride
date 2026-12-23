@@ -26,6 +26,7 @@ const card = (slug: string, name: string): ProductCardData => ({
   colorwayCount: 1,
   badges: [],
   isSoldOut: false,
+  rating: null,
 })
 
 const PACE = card('stride-pace', 'Stride Pace')

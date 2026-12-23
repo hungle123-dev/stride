@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { isNotFound } from '../../shared/api-client.ts'
 import { BADGE_LABELS, labelOf } from '../../shared/labels.ts'
@@ -7,6 +7,7 @@ import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Price } from '../../shared/ui/price.tsx'
 import { AddToCart } from '../cart/index.ts'
 import { FavoriteButton } from '../favorites/index.ts'
+import { ReviewSection } from '../reviews/index.ts'
 import { productListPath } from './catalog-links.ts'
 import { ColorwayPicker } from './colorway-picker.tsx'
 import type { Colorway, ProductDetail } from './products-api.ts'
@@ -83,44 +84,50 @@ function ProductView({ product }: { product: ProductDetail }) {
   }
 
   return (
-    <article className="grid gap-8 md:grid-cols-[3fr_2fr]">
-      <title>{`${product.name} | Stride`}</title>
-      <Gallery colorway={colorway} />
-      <div className="space-y-6">
-        <Breadcrumb path={product.categoryPath} />
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="text-2xl font-bold">{product.name}</h1>
-          <FavoriteButton slug={product.slug} productName={product.name} />
+    <>
+      <article className="grid gap-8 md:grid-cols-[3fr_2fr]">
+        <title>{`${product.name} | Stride`}</title>
+        <Gallery colorway={colorway} />
+        <div className="space-y-6">
+          <Breadcrumb path={product.categoryPath} />
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-2xl font-bold">{product.name}</h1>
+            <FavoriteButton slug={product.slug} productName={product.name} />
+          </div>
+          <div>
+            <p className="text-neutral-600">{colorway.name}</p>
+            {colorway.badges.length > 0 && (
+              <p className="mt-2 flex gap-2 text-xs font-semibold">
+                {colorway.badges.map((badge) => (
+                  <span key={badge} className="bg-neutral-100 px-2 py-1">
+                    {labelOf(BADGE_LABELS, badge)}
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+          <Price
+            price={colorway.price}
+            salePrice={colorway.salePrice}
+            discountPercent={colorway.discountPercent}
+          />
+          <ColorwayPicker
+            colorways={product.colorways}
+            selected={colorway.styleCode}
+            onSelect={selectColorway}
+          />
+          <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
+          <SizeGuide sizes={colorway.sizes.map((size) => size.size)} />
+          {/* key: đổi size thì bỏ thông báo của size trước */}
+          <AddToCart key={skuId ?? 'none'} skuId={skuId} />
+          {product.description && <p className="text-neutral-700">{product.description}</p>}
         </div>
-        <div>
-          <p className="text-neutral-600">{colorway.name}</p>
-          {colorway.badges.length > 0 && (
-            <p className="mt-2 flex gap-2 text-xs font-semibold">
-              {colorway.badges.map((badge) => (
-                <span key={badge} className="bg-neutral-100 px-2 py-1">
-                  {labelOf(BADGE_LABELS, badge)}
-                </span>
-              ))}
-            </p>
-          )}
-        </div>
-        <Price
-          price={colorway.price}
-          salePrice={colorway.salePrice}
-          discountPercent={colorway.discountPercent}
-        />
-        <ColorwayPicker
-          colorways={product.colorways}
-          selected={colorway.styleCode}
-          onSelect={selectColorway}
-        />
-        <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
-        <SizeGuide sizes={colorway.sizes.map((size) => size.size)} />
-        {/* key: đổi size thì bỏ thông báo của size trước */}
-        <AddToCart key={skuId ?? 'none'} skuId={skuId} />
-        {product.description && <p className="text-neutral-700">{product.description}</p>}
-      </div>
-    </article>
+      </article>
+      {/* fallback rỗng: chunk nhỏ, tải gần như ngay; khung chờ chỉ làm trang giật thêm một lần */}
+      <Suspense fallback={null}>
+        <ReviewSection slug={product.slug} />
+      </Suspense>
+    </>
   )
 }
 

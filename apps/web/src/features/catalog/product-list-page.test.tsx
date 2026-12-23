@@ -22,6 +22,7 @@ const card = (styleCode: string, extra: Partial<ProductCard> = {}): ProductCard 
   colorwayCount: 1,
   badges: [],
   isSoldOut: false,
+  rating: null,
   ...extra,
 })
 
