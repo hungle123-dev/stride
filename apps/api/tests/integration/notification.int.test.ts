@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Queue, type Worker } from 'bullmq'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { config } from '../../src/config.ts'
@@ -96,8 +97,8 @@ describe('order emails', () => {
 
   it('FR-NTF-02: emails of one order go out in the order its events happened', async () => {
     const { event, order } = await placedEvent()
-    const changes = (['CONFIRMED', 'SHIPPING'] as const).map((to, i) => ({
-      id: `${event.id.slice(0, -1)}${i}`,
+    const changes = (['CONFIRMED', 'SHIPPING'] as const).map((to) => ({
+      id: randomUUID(),
       type: 'ORDER_STATUS_CHANGED' as const,
       orderId: order.id,
       payload: { from: 'PENDING' as const, to, reason: null },
