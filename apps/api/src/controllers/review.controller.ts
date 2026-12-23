@@ -16,3 +16,9 @@ export const putMyReview: RequestHandler = async (req, res) => {
   const { review, created } = await reviewService.saveMyReview(authOf(req).userId, slug, input)
   res.status(created ? 201 : 200).json(review)
 }
+
+export const deleteMyReview: RequestHandler = async (req, res) => {
+  const { slug } = parseInput(productSlugParamsSchema, req.params)
+  await reviewService.deleteMyReview(authOf(req).userId, slug)
+  res.status(204).end()
+}

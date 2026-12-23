@@ -106,7 +106,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | GET | `/api/v1/sports` | 🔓 | Danh sách môn | CAT-01 |
 | GET | `/api/v1/products` | 🔓 | Danh sách thẻ (mỗi thẻ là một Colorway). Query: `gender, category, sport, size, color, minPrice, maxPrice, onSale, q, sort, page, limit` | CAT-02 → 06, 09 |
 | GET | `/api/v1/products/{slug}` | 🔓 | Chi tiết sản phẩm, mọi phối màu, size và trạng thái kho | CAT-07, 08 |
-| GET, PUT | `/api/v1/products/{slug}/reviews/me` | 🔑 | Đánh giá của mình | REV-01 |
+| GET, PUT, DELETE | `/api/v1/products/{slug}/reviews/me` | 🔑 | Đánh giá của mình | REV-01 |
 | GET | `/api/v1/products/facets` | 🔓 | Số lượng theo từng giá trị bộ lọc cho bộ lọc hiện tại (để hiện "Đen (24)") | CAT-03 |
 
 `GET /categories`: cây lồng nhau gồm mọi danh mục, kể cả danh mục chưa có sản phẩm; mỗi tầng xếp theo `position`, trùng thì theo tên.
@@ -173,6 +173,7 @@ Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`.
 
 - `GET /products/{slug}/reviews/me` → `{ "canReview": true, "review": { "rating", "comment", "isHidden", "createdAt", "updatedAt" } | null }`. `canReview`: khách có ít nhất một đơn `DELIVERED` chứa SKU của sản phẩm (BR-19); web dựa vào đây để hiện form.
 - `PUT /products/{slug}/reviews/me` nhận `{ "rating": 1–5, "comment": "…" | null }` (trường lạ → 400). Chưa có thì tạo → 201, có rồi thì sửa → 200 (BR-20); trả đánh giá như trên. Nhận xét cắt khoảng trắng hai đầu, rỗng thì là `null`, tối đa 2.000 ký tự, lưu nguyên văn (không lọc HTML; client hiện dạng chữ). Chưa đủ điều kiện → 403 `REVIEW_NOT_ALLOWED`. Đánh giá nhân viên đã ẩn thì sửa xong vẫn ẩn.
+- `DELETE /products/{slug}/reviews/me` → 204, kể cả khi chưa có đánh giá hay sản phẩm đã ẩn.
 - Sản phẩm đã ẩn hoặc không tồn tại → 404 cho `GET`, `PUT`. Điểm của sản phẩm (`rating_count`, `rating_sum`) đổi trong cùng transaction.
 
 `GET /products/facets` *(CAT-07)*: nhận cùng bộ lọc với `GET /products` (không có `sort`, `page`, `limit`). Mỗi nhóm bỏ qua bộ lọc của chính nó (disjunctive), nên `count` của một giá trị bằng `meta.total` của danh sách khi chọn thêm giá trị đó. Chỉ trả giá trị có `count > 0`. Phản hồi là một object, không bọc.

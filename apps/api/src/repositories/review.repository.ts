@@ -80,6 +80,10 @@ export async function updateReviewById(
   return db.review.update({ where: { id }, data, select: SELECT })
 }
 
+export async function deleteReviewById(id: string, db: Db = prisma): Promise<void> {
+  await db.review.delete({ where: { id } })
+}
+
 /**
  * Cộng thẳng trong câu UPDATE, không đọc rồi ghi: hai khách đánh giá cùng lúc thì PostgreSQL xếp
  * hai câu lần lượt trên dòng sản phẩm, không mất lần cộng nào (FR-REV-03).

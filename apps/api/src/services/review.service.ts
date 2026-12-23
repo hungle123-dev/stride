@@ -1,7 +1,8 @@
 import { ratingChange } from '../models/review.ts'
-import { findVisibleProductId } from '../repositories/product.repository.ts'
+import { findProductIdBySlug, findVisibleProductId } from '../repositories/product.repository.ts'
 import {
   adjustProductRating,
+  deleteReviewById,
   findOwnReview,
   hasDeliveredPurchase,
   insertReview,
@@ -62,5 +63,17 @@ export function saveMyReview(
         : await updateReviewById(before.id, input, tx)
     await adjustProductRating(productId, ratingChange(before, after), tx)
     return { review: toMyReview(after), created: before === null }
+  })
+}
+
+/** Xoá đánh giá của mình; không có thì cũng coi là xong. Được xoá cả khi sản phẩm đã ẩn. */
+export function deleteMyReview(userId: string, slug: string): Promise<void> {
+  return withUserLock(userId, async (tx) => {
+    const productId = await findProductIdBySlug(slug, tx)
+    if (productId === null) return
+    const before = await lockOwnReview(productId, userId, tx)
+    if (before === null) return
+    await deleteReviewById(before.id, tx)
+    await adjustProductRating(productId, ratingChange(before, null), tx)
   })
 }
