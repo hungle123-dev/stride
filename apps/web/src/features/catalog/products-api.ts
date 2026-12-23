@@ -18,6 +18,8 @@ export interface ProductCard {
   colorwayCount: number
   badges: Badge[]
   isSoldOut: boolean
+  /** Chưa có đánh giá → null (FR-REV-03) */
+  rating: { average: number; count: number } | null
 }
 
 export interface FacetCount {

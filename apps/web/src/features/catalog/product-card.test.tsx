@@ -19,6 +19,7 @@ const card: ProductCardData = {
   colorwayCount: 3,
   badges: ['NEW', 'SALE'],
   isSoldOut: false,
+  rating: null,
 }
 
 afterEach(() => {
@@ -65,5 +66,14 @@ describe('ProductCard', () => {
 
     expect(screen.getByText('Hết hàng')).toBeInTheDocument()
     expect(screen.queryByText(/%/)).not.toBeInTheDocument()
+  })
+
+  it('FR-REV-03: shows the rating when the product has reviews, nothing otherwise', () => {
+    const { unmount } = renderCard({ ...card, rating: { average: 4.3, count: 12 } })
+    expect(screen.getByText('4,3 trên 5 sao, 12 đánh giá')).toBeInTheDocument()
+    unmount()
+
+    renderCard(card)
+    expect(screen.queryByText(/trên 5 sao/)).toBeNull()
   })
 })
