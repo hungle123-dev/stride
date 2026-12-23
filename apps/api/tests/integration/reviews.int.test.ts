@@ -166,3 +166,62 @@ describe('my review', () => {
     expect(anonymous.map((r) => r.status)).toEqual([401, 401, 401])
   })
 })
+
+describe('public reviews', () => {
+  async function reviewed(shoe: { id: string }, fullName: string, rating: number, at: string) {
+    const user = await makeUser({ fullName })
+    return prisma.review.create({
+      data: { productId: shoe.id, userId: user.id, rating, createdAt: new Date(at) },
+    })
+  }
+
+  it('FR-REV-02, BR-21, FR-REV-04: visible reviews newest first with the summary, short names, no email', async () => {
+    const shoe = await product()
+    await reviewed(shoe, 'Nguyễn Văn An', 5, '2026-12-01')
+    await reviewed(shoe, 'Trần Bình', 4, '2026-12-03')
+    const hidden = await reviewed(shoe, 'Lê Cúc', 1, '2026-12-02')
+    await prisma.review.update({ where: { id: hidden.id }, data: { isHidden: true } })
+    await prisma.product.update({ where: { id: shoe.id }, data: { ratingCount: 2, ratingSum: 9 } })
+
+    const res = await request(app).get(`/api/v1/products/${shoe.slug}/reviews?limit=1`)
+
+    expect(res.status).toBe(200)
+    expect(res.body.data).toEqual([
+      {
+        id: expect.any(String),
+        author: 'Trần B.',
+        rating: 4,
+        comment: null,
+        createdAt: expect.any(String),
+      },
+    ])
+    expect(res.body.meta).toEqual({ page: 1, limit: 1, total: 2, totalPages: 2 })
+    expect(res.body.summary.rating).toEqual({ average: 4.5, count: 2 })
+    expect(res.body.summary.byStars.map((s: { count: number }) => s.count)).toEqual([1, 1, 0, 0, 0])
+    expect(JSON.stringify(res.body)).not.toContain('@')
+  })
+
+  it('FR-REV-03: product cards carry the kept rating', async () => {
+    const rated = await product()
+    await product()
+    await prisma.product.update({
+      where: { id: rated.id },
+      data: { ratingCount: 3, ratingSum: 13 },
+    })
+
+    const res = await request(app).get('/api/v1/products')
+
+    const ratings = Object.fromEntries(
+      res.body.data.map((c: { productSlug: string; rating: unknown }) => [c.productSlug, c.rating]),
+    )
+    expect(ratings).toEqual({
+      [rated.slug]: { average: 4.3, count: 3 },
+      [Object.keys(ratings).find((slug) => slug !== rated.slug) ?? '']: null,
+    })
+  })
+
+  it('FR-REV-02: a hidden product has no public reviews (404)', async () => {
+    const shoe = await product({ isActive: false })
+    expect((await request(app).get(`/api/v1/products/${shoe.slug}/reviews`)).status).toBe(404)
+  })
+})

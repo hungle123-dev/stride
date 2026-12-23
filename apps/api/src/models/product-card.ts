@@ -1,6 +1,7 @@
 import { colorwayBadges, type Badge } from './badges.ts'
 import type { Gender } from './catalog.ts'
 import { discountPercent } from './pricing.ts'
+import { productRating, type ProductRating } from './review.ts'
 
 const GENDER_LABELS: Record<Gender, string> = {
   MEN: 'Nam',
@@ -24,6 +25,8 @@ export interface ProductCardRow {
   imageAlt: string | null
   colorwayCount: number
   isSoldOut: boolean
+  ratingCount: number
+  ratingSum: number
 }
 
 export interface ProductCard {
@@ -39,6 +42,8 @@ export interface ProductCard {
   colorwayCount: number
   badges: Badge[]
   isSoldOut: boolean
+  /** FR-REV-03: điểm giữ sẵn trên sản phẩm, không tính lại mỗi lần mở trang. */
+  rating: ProductRating | null
 }
 
 /** Dựng thẻ sản phẩm (05-api mục 4.2, FR-CAT-09). `now` truyền vào để nhãn "Mới" test được. */
@@ -59,5 +64,6 @@ export function toProductCard(row: ProductCardRow, now: Date): ProductCard {
     colorwayCount: row.colorwayCount,
     badges: colorwayBadges({ ...row, soldOut: row.isSoldOut }, now),
     isSoldOut: row.isSoldOut,
+    rating: productRating(row.ratingSum, row.ratingCount),
   }
 }

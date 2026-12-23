@@ -106,6 +106,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | GET | `/api/v1/sports` | 🔓 | Danh sách môn | CAT-01 |
 | GET | `/api/v1/products` | 🔓 | Danh sách thẻ (mỗi thẻ là một Colorway). Query: `gender, category, sport, size, color, minPrice, maxPrice, onSale, q, sort, page, limit` | CAT-02 → 06, 09 |
 | GET | `/api/v1/products/{slug}` | 🔓 | Chi tiết sản phẩm, mọi phối màu, size và trạng thái kho | CAT-07, 08 |
+| GET | `/api/v1/products/{slug}/reviews` | 🔓 | Đánh giá đang hiện, điểm, số theo từng mức sao | REV-02 → 04 |
 | GET, PUT, DELETE | `/api/v1/products/{slug}/reviews/me` | 🔑 | Đánh giá của mình | REV-01 |
 | GET | `/api/v1/products/facets` | 🔓 | Số lượng theo từng giá trị bộ lọc cho bộ lọc hiện tại (để hiện "Đen (24)") | CAT-03 |
 
@@ -169,6 +170,21 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`.
 
 
+**Đánh giá của sản phẩm** *(REV-01, M7)*: `GET /products/{slug}/reviews?page&limit` → cùng dạng phân trang, thêm `summary`:
+
+```json
+{
+  "data": [{ "id": "…", "author": "Nguyễn A.", "rating": 5, "comment": "Êm chân.", "createdAt": "…" }],
+  "meta": { "page": 1, "limit": 24, "total": 12, "totalPages": 1 },
+  "summary": {
+    "rating": { "average": 4.3, "count": 12 },
+    "byStars": [{ "stars": 5, "count": 7 }, { "stars": 4, "count": 3 }, { "stars": 3, "count": 1 }, { "stars": 2, "count": 1 }, { "stars": 1, "count": 0 }]
+  }
+}
+```
+
+Chỉ đánh giá đang hiện, mới nhất trước (BR-21, FR-REV-02). `author` là họ và chữ cái đầu của tên (FR-REV-04); không có email hay id người viết. `summary.rating` cùng con số với thẻ sản phẩm, `null` khi chưa có đánh giá; `byStars` luôn đủ năm mức. Sản phẩm đã ẩn → 404.
+
 **Đánh giá của mình** *(REV-01, M7)*: 🔑, cùng `{slug}` với trang chi tiết.
 
 - `GET /products/{slug}/reviews/me` → `{ "canReview": true, "review": { "rating", "comment", "isHidden", "createdAt", "updatedAt" } | null }`. `canReview`: khách có ít nhất một đơn `DELIVERED` chứa SKU của sản phẩm (BR-19); web dựa vào đây để hiện form.
@@ -209,9 +225,12 @@ Ví dụ một thẻ trong `GET /products`:
   "discountPercent": 20,
   "colorwayCount": 4,
   "badges": ["SALE"],
-  "isSoldOut": false
+  "isSoldOut": false,
+  "rating": { "average": 4.3, "count": 12 }
 }
 ```
+
+`rating` *(M7, FR-REV-03)*: điểm trung bình (một chữ số thập phân) và số đánh giá đang hiện, đọc từ số giữ sẵn trên sản phẩm; chưa có đánh giá thì `null`. Thẻ ở danh sách yêu thích cũng có trường này.
 
 ### 4.3. Tài khoản
 

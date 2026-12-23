@@ -1,3 +1,4 @@
+import type { PageWindow } from '../models/page.ts'
 import type { RatingChange } from '../models/review.ts'
 import { prisma } from '../utils/prisma.ts'
 import type { Db } from './transaction.repository.ts'
@@ -97,4 +98,48 @@ export async function adjustProductRating(
   await db.$executeRaw`
     UPDATE products SET rating_count = rating_count + ${count}, rating_sum = rating_sum + ${sum}
     WHERE id = ${productId}::uuid`
+}
+
+export interface PublicReviewRow {
+  id: string
+  rating: number
+  comment: string | null
+  createdAt: Date
+  authorName: string
+}
+
+/** Một trang đánh giá đang hiện, mới nhất trước (FR-REV-02); khớp partial index của bảng. */
+export async function findVisibleReviews(
+  productId: string,
+  { skip, take }: PageWindow,
+  db: Db = prisma,
+): Promise<PublicReviewRow[]> {
+  return db.$queryRaw<PublicReviewRow[]>`
+    SELECT r.id, r.rating, r.comment, r.created_at AS "createdAt", u.full_name AS "authorName"
+    FROM reviews r JOIN users u ON u.id = r.user_id
+    WHERE r.product_id = ${productId}::uuid AND NOT r.is_hidden
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT ${take} OFFSET ${skip}`
+}
+
+/** Số đánh giá đang hiện theo từng mức sao; mức không có đánh giá nào thì không có dòng. */
+export async function countVisibleByStars(
+  productId: string,
+  db: Db = prisma,
+): Promise<{ rating: number; count: number }[]> {
+  return db.$queryRaw<{ rating: number; count: number }[]>`
+    SELECT rating::int AS rating, count(*)::int AS count
+    FROM reviews WHERE product_id = ${productId}::uuid AND NOT is_hidden
+    GROUP BY rating`
+}
+
+/** Điểm giữ sẵn trên sản phẩm (FR-REV-03): tổng đã khớp với các đánh giá đang hiện. */
+export async function findProductRating(
+  productId: string,
+  db: Db = prisma,
+): Promise<{ ratingCount: number; ratingSum: number }> {
+  return db.product.findUniqueOrThrow({
+    where: { id: productId },
+    select: { ratingCount: true, ratingSum: true },
+  })
 }

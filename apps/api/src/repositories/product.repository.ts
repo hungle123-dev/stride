@@ -165,7 +165,8 @@ export const CARD_COLUMNS = Prisma.sql`
   (SELECT count(*)::int FROM colorways c2
     WHERE c2.product_id = p.id AND c2.is_active) AS "colorwayCount",
   NOT EXISTS (SELECT 1 FROM skus k
-    WHERE k.colorway_id = c.id AND k.stock > 0) AS "isSoldOut"`
+    WHERE k.colorway_id = c.id AND k.stock > 0) AS "isSoldOut",
+  p.rating_count AS "ratingCount", p.rating_sum AS "ratingSum"`
 
 /** Ảnh đầu tiên của phối màu `c`, tên `img`; phối màu chưa có ảnh thì các cột là NULL. */
 export const FIRST_IMAGE = Prisma.sql`LEFT JOIN LATERAL (
