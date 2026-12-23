@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-22 | [ADR-0001](adr/0001-technology-stack.md), [ADR-0002](adr/0002-mvc-service.md), [ADR-0006](adr/0006-monorepo-pnpm.md) |
+| Đã duyệt | 2026-12-23 | [ADR-0001](adr/0001-technology-stack.md), [ADR-0002](adr/0002-mvc-service.md), [ADR-0006](adr/0006-monorepo-pnpm.md), [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md) |
 
 Tài liệu này mô tả hệ thống **gồm những phần nào và chúng nói chuyện với nhau thế nào**, theo mô hình C4 (bài G3.06). Lý do của từng lựa chọn nằm trong ADR.
 
@@ -32,11 +32,17 @@ flowchart LR
     subgraph stride [Stride]
         web["<b>Web app</b><br/>React + Vite (SPA)<br/>Trang khách + /admin"]
         api["<b>API</b><br/>Node.js + Express 5<br/>REST JSON /api/v1"]
-        db[("<b>PostgreSQL 17</b><br/>Sản phẩm, tồn kho,<br/>giỏ, đơn, người dùng")]
+        db[("<b>PostgreSQL 17</b><br/>Sản phẩm, tồn kho,<br/>giỏ, đơn, người dùng, outbox")]
+        worker["<b>Worker</b><br/>Node.js, cùng code với API<br/>relay outbox, gửi email, job theo lịch"]
+        redis[("<b>Redis 8</b><br/>Hàng đợi BullMQ")]
     end
+    smtp["Máy chủ SMTP<br/>(Mailpit ở máy dev)"]
     browser -- tải HTML/JS/CSS --> web
     browser -- "fetch JSON (access token)<br/>cookie refresh token" --> api
     api -- "Prisma (SQL)" --> db
+    worker -- "đọc outbox (SQL)" --> db
+    worker -- "BullMQ" --> redis
+    worker -- SMTP --> smtp
 ```
 
 | Container | Công nghệ | Trách nhiệm | Không làm |
@@ -44,6 +50,8 @@ flowchart LR
 | Web app | React 19, Vite, React Router, TanStack Query, Tailwind | Hiển thị, điều hướng, giữ trạng thái giao diện, cache dữ liệu đọc | Tính giá, kiểm tra quyền (chỉ ẩn nút cho dễ dùng) |
 | API | Express 5, TypeScript, Zod, Prisma, pino | Mọi luật nghiệp vụ, xác thực, phân quyền, transaction | Render HTML |
 | PostgreSQL | PostgreSQL 17 | Nguồn sự thật duy nhất; ràng buộc toàn vẹn (`CHECK stock >= 0`, unique) | |
+| Worker | Cùng code và `config.ts` với API, BullMQ | Chuyển sự kiện từ outbox sang hàng đợi, gửi email, job theo lịch ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) | Nhận request HTTP |
+| Redis | Redis 8, `noeviction`, AOF | Giữ job của BullMQ | Lưu dữ liệu nghiệp vụ. API không kết nối Redis |
 
 **Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M8):** API phục vụ luôn file tĩnh của web, hoặc đặt cả hai sau một reverse proxy cùng domain ([08. Vận hành](08-operations.md)).
 
@@ -92,6 +100,15 @@ routes → middlewares, controllers → services → repositories → utils/pris
 
 Ngoài bảng trên còn năm quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; chỉ `app.ts` được import `routes/`; ở web, các luật theo tính năng ở cuối mục này (ADR-0009).
 
+**Worker** ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) có hai tầng riêng. `worker.ts` lắp chúng lại, giống `app.ts` lắp routes:
+
+| Tầng | Được import | Không được import | Lý do |
+|---|---|---|---|
+| `jobs/` | services, models, utils | routes, controllers, middlewares, repositories, prisma, `bullmq` | Giống controller: nhận dữ liệu job (không phải đối tượng `Job` của BullMQ), gọi service |
+| `queues/` | `bullmq`, utils, models (kiểu) | services, repositories, jobs, routes, controllers | Chỉ bọc BullMQ: tên hàng đợi, tạo `Queue`/`Worker`, tuỳ chọn thử lại |
+
+Chỉ `queues/`, `utils/redis.ts` và `worker.ts` được import `bullmq` và `ioredis`; chỉ `worker.ts` được import `jobs/`; chỉ `services/` và `worker.ts` được import `queues/`.
+
 Mọi quy tắc nằm trong `.dependency-cruiser.cjs`, được kiểm tra bằng `pnpm boundaries` trên CI (INF-05). Muốn nới một quy tắc thì sửa cả file đó và bảng này trong cùng PR.
 
 ### 3.2. Cấu trúc thư mục
@@ -105,17 +122,20 @@ apps/api/
 ├── src/
 │   ├── app.ts                   createApp(): lắp middleware và routes, không listen
 │   ├── server.ts                Đọc config, listen, tắt êm (graceful shutdown)
+│   ├── worker.ts                Tiến trình worker: lắp jobs/ vào queues/, tắt êm (ADR-0011)
 │   ├── config.ts                Đọc và kiểm tra biến môi trường bằng Zod, fail-fast
 │   ├── routes/                  index.ts, product.routes.ts, cart.routes.ts, order.routes.ts, auth.routes.ts, admin.routes.ts (mọi route /admin, chặn quyền một lần cho cả nhánh)
 │   ├── controllers/             product.controller.ts ...
 │   ├── services/                product.service.ts, cart.service.ts, order.service.ts, auth.service.ts, product-admin.service.ts, colorway-admin.service.ts, inventory.service.ts
 │   ├── repositories/            product.repository.ts, sku.repository.ts (tồn kho), order.repository.ts ... (truy vấn Prisma, SQL)
 │   ├── models/                  money.ts, order-status.ts, pricing.ts, order-code.ts, types.ts
+│   ├── jobs/                    *.job.ts: nhận dữ liệu job, gọi service (từ NTF-02)
+│   ├── queues/                  *.queue.ts: bọc BullMQ, tên hàng đợi, tuỳ chọn thử lại (từ NTF-01)
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
 │   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts
 │   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
 │   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
-│   └── utils/                   app-error.ts, logger.ts, prisma.ts, validate.ts (Zod → 400)
+│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), validate.ts (Zod → 400)
 └── tests/
     ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
@@ -160,7 +180,7 @@ Luật phụ thuộc (`.dependency-cruiser.cjs`):
 
 **Đặt hàng trên web** (WEB-10). Trang thanh toán sinh một `Idempotency-Key` (`crypto.randomUUID()`) khi mở và dùng nó cho mọi lần bấm "Đặt hàng" trên trang đó. Nhờ vậy, lỗi mạng rồi bấm lại vẫn chỉ ra một đơn. Gặp `PRICE_CHANGED`, `OUT_OF_STOCK` hay địa chỉ không còn, trang tải lại giỏ và sổ địa chỉ để khách thấy số mới rồi bấm lại. Các lỗi này không giữ key ở server, nên gửi lại cùng key vẫn được xử lý từ đầu.
 
-**Tên file và thư mục luôn là `kebab-case`**, kể cả component React: file `product-card.tsx` export `ProductCard`. Hậu tố theo tầng ở API (`.routes.ts`, `.controller.ts`, `.service.ts`, `.schema.ts`) chỉ được dùng trong đúng thư mục của tầng đó. Cả hai quy tắc được `ls-lint` kiểm tra trên CI (INF-05).
+**Tên file và thư mục luôn là `kebab-case`**, kể cả component React: file `product-card.tsx` export `ProductCard`. Hậu tố theo tầng ở API (`.routes.ts`, `.controller.ts`, `.service.ts`, `.repository.ts`, `.schema.ts`, `.job.ts`, `.queue.ts`) chỉ được dùng trong đúng thư mục của tầng đó. Cả hai quy tắc được `ls-lint` kiểm tra trên CI (INF-05).
 
 ## 4. Luồng chính: đặt hàng
 
@@ -229,6 +249,6 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 | Khi nào | Thay đổi | Phần không phải sửa |
 |---|---|---|
 | Có trên ~10 nhóm tính năng | Xếp lại thư mục theo module (`modules/order/…`), vẫn MVC + Service | Toàn bộ service và model |
-| M5: email | Thêm hàng đợi (BullMQ + Redis); service đặt hàng ghi sự kiện vào bảng outbox | Luồng đặt hàng |
+| M5: email | Hàng đợi BullMQ trên Redis, worker riêng; service đặt hàng ghi sự kiện vào bảng outbox ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) | Luồng đặt hàng |
 | M6: listing chậm | Thêm index trigram, cache Redis cho cây danh mục và trang danh sách | Controller, API contract |
 | M7: drop | Hàng đợi vào cửa, rate limit theo người dùng | Trừ kho có điều kiện |

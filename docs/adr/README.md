@@ -14,5 +14,6 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0008](0008-tang-repository.md) | Tách tầng Repository khỏi Service | Chấp nhận |
 | [0009](0009-frontend-chia-theo-tinh-nang.md) | Frontend chia theo tính năng | Chấp nhận |
 | [0010](0010-khong-dung-thu-vien-hieu-ung.md) | Không dùng thư viện hiệu ứng ở trang khách | Chấp nhận |
+| [0011](0011-outbox-va-hang-doi-bullmq.md) | Outbox trong PostgreSQL, hàng đợi BullMQ trên Redis | Chấp nhận |
 
-**Dự kiến:** hàng đợi và outbox cho email (M5) · cổng thanh toán giả lập và webhook (M5) · chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M6) · cách deploy lên VPS (M8).
+**Dự kiến:** cổng thanh toán giả lập và webhook (M5) · chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M6) · cách deploy lên VPS (M8).

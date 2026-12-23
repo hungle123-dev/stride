@@ -21,7 +21,7 @@ export default defineConfig({
         test: {
           name: 'integration',
           include: ['tests/integration/**/*.int.test.ts'],
-          globalSetup: ['tests/support/postgres-container.ts'],
+          globalSetup: ['tests/support/postgres-container.ts', 'tests/support/redis-container.ts'],
           setupFiles: ['tests/support/test-env.ts'],
           // Mọi file dùng chung một database và TRUNCATE ở beforeEach, nên chạy lần lượt từng file.
           fileParallelism: false,

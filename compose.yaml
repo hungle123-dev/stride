@@ -1,4 +1,4 @@
-# PostgreSQL cho máy dev. Cổng 55432 để không đụng PostgreSQL cài sẵn trên máy (thường chiếm 5432).
+# Hạ tầng cho máy dev. Cổng lệch khỏi cổng mặc định (5432, 6379) để không đụng dịch vụ cài sẵn trên máy.
 name: stride-local
 
 services:
@@ -18,5 +18,27 @@ services:
       timeout: 3s
       retries: 15
 
+  # Hàng đợi BullMQ của worker (ADR-0011). noeviction: Redis đầy thì báo lỗi, không lặng lẽ xoá job.
+  redis:
+    image: redis:8-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:56379:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Hộp thư giả: nhận mọi email qua SMTP cổng 1025, xem ở http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
 volumes:
   pgdata:
+  redisdata:

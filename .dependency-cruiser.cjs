@@ -103,6 +103,45 @@ module.exports = {
       from: { path: API, pathNot: `${API}(app\\.ts|routes/)` },
       to: { path: `${API}routes/` },
     },
+    // Worker (ADR-0011): worker.ts lắp jobs/ vào queues/, giống app.ts lắp routes/.
+    {
+      name: 'queue-libraries-via-adapters',
+      severity: 'error',
+      comment:
+        'BullMQ và ioredis chỉ nằm ở queues/, utils/redis.ts và worker.ts; đổi hàng đợi thì chỉ sửa ở đó.',
+      from: { path: API, pathNot: `${API}(queues/|utils/redis\\.ts|worker\\.ts)` },
+      to: { path: '(^|/)node_modules/(bullmq|ioredis)/' },
+    },
+    {
+      name: 'only-worker-imports-jobs',
+      severity: 'error',
+      comment: 'Bộ xử lý job chỉ được lắp trong worker.ts.',
+      from: { path: API, pathNot: `${API}(worker\\.ts|jobs/)` },
+      to: { path: `${API}jobs/` },
+    },
+    {
+      name: 'jobs-are-thin',
+      severity: 'error',
+      comment:
+        'jobs/ giống controller: đọc dữ liệu job, gọi service. Không biết HTTP, không chạm database.',
+      from: { path: `${API}jobs/` },
+      to: { path: `${API}(routes|controllers|middlewares|utils/prisma)` },
+    },
+    {
+      name: 'queues-are-adapters',
+      severity: 'error',
+      comment: 'queues/ chỉ bọc BullMQ: không gọi service, repository hay HTTP.',
+      from: { path: `${API}queues/` },
+      to: { path: `${API}(routes|controllers|middlewares|services|repositories|jobs)/` },
+    },
+    {
+      name: 'only-services-use-queues',
+      severity: 'error',
+      comment:
+        'Đẩy job là một bước nghiệp vụ nên đi qua service; worker.ts dùng queues/ để lắp Worker.',
+      from: { path: API, pathNot: `${API}(services/|queues/|worker\\.ts)` },
+      to: { path: `${API}queues/` },
+    },
     // Web chia theo tính năng (ADR-0009): app/ lắp ráp, features/<x>/ là nghiệp vụ, shared/ dùng chung.
     {
       name: 'web-shared-is-leaf',

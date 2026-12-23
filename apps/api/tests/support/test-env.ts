@@ -2,6 +2,7 @@ import { inject } from 'vitest'
 
 // Chạy trước khi file test import code của app, vì config.ts kiểm tra env ngay khi được import.
 const databaseUrl = inject('databaseUrl') as string | undefined
+const redisUrl = inject('redisUrl') as string | undefined
 
 process.env['NODE_ENV'] = 'test'
 process.env['LOG_LEVEL'] ??= 'silent'
@@ -10,3 +11,5 @@ process.env['RATE_LIMIT_PER_MINUTE'] ??= '1000000'
 process.env['JWT_SECRET'] ??= 'test-only-secret-test-only-secret-test-only'
 // Unit test không kết nối database: PrismaClient chỉ mở kết nối ở câu truy vấn đầu tiên.
 process.env['DATABASE_URL'] = databaseUrl ?? 'postgresql://unit:unit@127.0.0.1:1/unit'
+// Unit test không có Redis; chỉ worker mở kết nối, API không bao giờ dùng biến này.
+process.env['REDIS_URL'] = redisUrl ?? 'redis://127.0.0.1:1'

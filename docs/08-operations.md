@@ -35,6 +35,9 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*` |
 | `TRUST_PROXY` | | `0` | Số reverse proxy đứng trước API; đặt khi triển khai sau proxy ([06](06-security.md#3-xác-thực)) |
 | `RATE_LIMIT_PER_MINUTE` | | `300` | Giới hạn chung mỗi IP trên `/api/v1` |
+| `REDIS_URL` | | `redis://localhost:56379` | Chỉ worker dùng (ADR-0011); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
+| `SMTP_URL` | | `smtp://localhost:1025` | Chỉ worker dùng. Ở máy dev là Mailpit |
+| `MAIL_FROM` | | `Stride <no-reply@stride.local>` | Người gửi của mọi email |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ `pnpm db:seed` đọc; không dùng ở staging |
 
 `apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).
@@ -44,13 +47,21 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 ```sh
 pnpm install
 cp .env.example .env
-pnpm infra:up        # PostgreSQL (Docker), đợi healthcheck
+pnpm infra:up        # PostgreSQL, Redis, Mailpit (Docker), đợi healthcheck
 pnpm db:migrate      # tạo bảng
 pnpm db:seed         # dữ liệu mẫu
-pnpm dev             # API :3000 + web :5173
+pnpm dev             # API :3000 + worker + web :5173
 ```
 
-Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đó chạy hai terminal: `pnpm dev:api` và `pnpm dev:web`.
+Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đó chạy ba terminal: `pnpm dev:api`, `pnpm dev:worker` và `pnpm dev:web`.
+
+| Dịch vụ | Cổng trên máy | Dùng để |
+|---|---|---|
+| PostgreSQL | `55432` | Database |
+| Redis | `56379` | Hàng đợi của worker (ADR-0011). API không kết nối Redis |
+| Mailpit | `1025` (SMTP), `8025` (giao diện web) | Hộp thư giả: mọi email worker gửi đều nằm ở http://localhost:8025, không ra ngoài |
+
+Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, không mở cổng HTTP. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi.
 
 Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá sạch dữ liệu: `docker compose down -v`.
 
@@ -99,6 +110,8 @@ Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01
 ## 6. Tắt êm (graceful shutdown)
 
 Khi nhận `SIGTERM`: ngừng nhận kết nối mới → đợi request đang chạy (tối đa 10 giây) → đóng Prisma → thoát mã 0. Nhờ vậy transaction đặt hàng không bị cắt ngang khi deploy.
+
+Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (tối đa 10 giây) → đóng kết nối Redis → thoát mã 0. Job chưa lấy vẫn nằm trong Redis cho lần chạy sau.
 
 ## 7. Kế hoạch theo mốc
 
