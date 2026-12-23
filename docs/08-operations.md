@@ -31,8 +31,8 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `SHIPPING_FEE` | | `30000` | BR-07 |
 | `FREE_SHIPPING_THRESHOLD` | | `2000000` | BR-07 |
 | `LOG_LEVEL` | | `debug` | `info` ở staging |
-| `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*` |
-| `TRUST_PROXY` | | `0` | Số reverse proxy đứng trước API; đặt khi triển khai sau proxy ([06](06-security.md#3-xác-thực)) |
+| `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*`. Trên VPS là `https://stride.huzgle.me`; sai thì đăng nhập, làm mới token bị 403 |
+| `TRUST_PROXY` | | `0` | Số reverse proxy đứng trước API; đặt khi triển khai sau proxy ([06](06-security.md#3-xác-thực)). Trên VPS là `1`: Nginx ghi đè `X-Forwarded-For` bằng IP khách lấy từ Cloudflare |
 | `RATE_LIMIT_PER_MINUTE` | | `300` | Giới hạn chung mỗi IP trên `/api/v1` |
 | `METRICS_PORT`, `WORKER_METRICS_PORT` | | `9464`, `9465` | Cổng `/metrics` của API và worker (NFR-13), tách khỏi cổng `PORT` |
 | `METRICS_HOST` | | `127.0.0.1` | Địa chỉ nghe của cổng metrics. Chỉ đổi khi Prometheus chạy ở máy khác, và khi đó chặn cổng này bằng tường lửa |
@@ -112,7 +112,7 @@ Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy PostgreSQL, Re
 
 ### Image Docker
 
-Một image cho API, worker và migration ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)); job `image` của CI build và chạy thử nó trên mỗi PR.
+Hai image ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)): `apps/api/Dockerfile` cho API, worker và migration; `apps/web/Dockerfile` là Nginx chứa bản build của web. Job `image` của CI build cả hai và chạy `bash infra/ci/image-smoke.sh`: dựng PostgreSQL, Redis, API, worker, Nginx trong một mạng Docker, kiểm chuyển HTTPS, cache header, CSP, `/api/`, việc chặn kết nối không qua Cloudflare và tắt êm. Script chạy được cả trên máy, kể cả Git Bash trên Windows.
 
 ```sh
 docker build -f apps/api/Dockerfile -t stride-api .                    # build từ gốc repo
@@ -121,7 +121,9 @@ docker run --env-file <file env> -p 3000:3000 stride-api               # API
 docker run --env-file <file env> -e HEALTHCHECK_URL=http://127.0.0.1:9465/metrics stride-api node dist/worker.js
 ```
 
-Image đặt sẵn `NODE_ENV=production`, nên `JWT_SECRET`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` phải khác giá trị mẫu của `.env.example`. Image không đọc `.env`: biến môi trường truyền vào qua `--env-file` hoặc Compose. `HEALTHCHECK` của image gọi `/healthz`; worker không có HTTP nên đặt `HEALTHCHECK_URL` trỏ tới cổng metrics của nó. Tiến trình chạy bằng user `node`; `docker stop` gửi `SIGTERM` và cả hai tiến trình tắt êm ([mục 6](#6-tắt-êm-graceful-shutdown)).
+Nginx đọc `SERVER_NAME` (mặc định `stride.huzgle.me`), `API_UPSTREAM` (mặc định `api:3000`) và chứng chỉ ở `/etc/nginx/certs/origin.pem`, `origin.key`. `NGINX_ALLOW_NON_CLOUDFLARE=1` chỉ dùng khi không có Cloudflare đứng trước (CI, máy dev).
+
+Image API đặt sẵn `NODE_ENV=production`, nên `JWT_SECRET`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` phải khác giá trị mẫu của `.env.example`. Image không đọc `.env`: biến môi trường truyền vào qua `--env-file` hoặc Compose. `HEALTHCHECK` của image gọi `/healthz`; worker không có HTTP nên đặt `HEALTHCHECK_URL` trỏ tới cổng metrics của nó. Tiến trình chạy bằng user `node`; `docker stop` gửi `SIGTERM` và cả hai tiến trình tắt êm ([mục 6](#6-tắt-êm-graceful-shutdown)).
 
 ### Đo tải (NFR-01)
 

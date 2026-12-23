@@ -74,59 +74,20 @@ jobs:
         # --redact: log của CI ai xem repo cũng đọc được, không in lại secret vừa tìm thấy
         run: ./gitleaks git --redact --no-banner --verbose .
 
-  # INF-24: image của API và worker build được, migrate được, chạy được, và tắt êm (ADR-0014)
+  # INF-24, INF-25: image API và web build được, chạy được cùng nhau qua Nginx, tắt êm (ADR-0014).
+  # Các phép kiểm ở infra/ci/image-smoke.sh, chạy được cả trên máy.
   image:
     name: image
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: stride
-          POSTGRES_PASSWORD: stride
-          POSTGRES_DB: stride
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U stride" --health-interval 2s --health-retries 30
-      redis:
-        image: redis:8-alpine
-        ports: ['6379:6379']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build
+      - name: Build API image
         run: docker build -f apps/api/Dockerfile -t stride-api:ci .
-      - name: Migrate, run API and worker
-        run: |
-          # Secret sinh ngẫu nhiên cho mỗi lần chạy: NODE_ENV=production không nhận giá trị mẫu
-          cat > ci.env <<EOF
-          DATABASE_URL=postgresql://stride:stride@127.0.0.1:5432/stride
-          REDIS_URL=redis://127.0.0.1:6379
-          JWT_SECRET=$(openssl rand -hex 32)
-          VNPAY_TMN_CODE=CIIMAGE1
-          VNPAY_HASH_SECRET=$(openssl rand -hex 16)
-          EOF
-          run() { docker run --network host --env-file ci.env "$@"; }
-          run --rm stride-api:ci node_modules/.bin/prisma migrate deploy
-          run -d --name api stride-api:ci
-          run -d --name worker -e HEALTHCHECK_URL=http://127.0.0.1:9465/metrics stride-api:ci node dist/worker.js
-          for name in api worker; do
-            for _ in $(seq 30); do
-              [ "$(docker inspect -f '{{.State.Health.Status}}' "$name")" = healthy ] && break
-              sleep 2
-            done
-            docker inspect -f "$name {{.State.Health.Status}}" "$name"
-          done
-          curl -fsS http://127.0.0.1:3000/readyz
-          [ "$(docker inspect -f '{{.State.Health.Status}}' worker)" = healthy ]
-      - name: Graceful shutdown
-        run: |
-          docker stop api worker
-          docker inspect -f '{{.Name}} exit {{.State.ExitCode}}' api worker
-          [ "$(docker inspect -f '{{.State.ExitCode}}' api)" = 0 ]
-          [ "$(docker inspect -f '{{.State.ExitCode}}' worker)" = 0 ]
-      - name: Logs
-        if: failure()
-        run: docker logs api; docker logs worker
+      - name: Build web image
+        run: docker build -f apps/web/Dockerfile -t stride-web:ci .
+      - name: Smoke test
+        run: bash infra/ci/image-smoke.sh
 
   # docs/07-test-plan.md mục 4.5: hành trình chính trên trình duyệt thật, chạy cho mỗi PR từ M4
   e2e:

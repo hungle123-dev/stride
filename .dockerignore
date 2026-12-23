@@ -13,5 +13,9 @@
 !apps/api/prisma.config.ts
 !apps/api/prisma/
 !apps/api/src/
+!apps/web/
+apps/web/node_modules/
+apps/web/dist/
+!infra/nginx/
 # Prisma Client sinh lại trong image theo đúng schema; bản trên máy có thể đã cũ
 apps/api/src/generated/
