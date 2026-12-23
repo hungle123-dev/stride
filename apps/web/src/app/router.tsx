@@ -41,6 +41,14 @@ export const routes: RouteObject[] = [
           { path: '/tai-khoan/dia-chi', element: <AddressBookPage /> },
           { path: '/tai-khoan/don-hang', element: <MyOrdersPage /> },
           { path: '/tai-khoan/don-hang/:code', element: <OrderDetailPage /> },
+          {
+            // Tải riêng: chỉ khách đã đăng nhập mở, giữ JS tải ngay dưới ngân sách (WEB-13)
+            path: '/tai-khoan/yeu-thich',
+            lazy: lazyPage(
+              () => import('../features/favorites/favorites-page.tsx'),
+              'FavoritesPage',
+            ),
+          },
           { path: '/gio-hang', element: <CartPage /> },
           { path: '/thanh-toan', element: <CheckoutPage /> },
           { path: '/dat-hang-thanh-cong/:code', element: <OrderPlacedPage /> },

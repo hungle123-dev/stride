@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { BADGE_LABELS, labelOf } from '../../shared/labels.ts'
 import { Price } from '../../shared/ui/price.tsx'
+import { FavoriteButton } from '../favorites/index.ts'
 import { productDetailPath } from './catalog-links.ts'
 import type { ProductCard as ProductCardData } from './products-api.ts'
 
@@ -16,6 +17,10 @@ export function ProductCard({ card }: { card: ProductCardData }) {
             className={`size-full object-cover ${card.isSoldOut ? 'opacity-50' : ''}`}
           />
         )}
+        {/* Nổi trên liên kết phủ thẻ, để bấm tim không mở trang chi tiết */}
+        <div className="absolute right-2 top-2 z-10">
+          <FavoriteButton slug={card.productSlug} productName={card.name} />
+        </div>
         {card.badges.length > 0 && (
           <ul className="absolute left-2 top-2 flex gap-1 text-xs font-semibold">
             {card.badges.map((badge) => (

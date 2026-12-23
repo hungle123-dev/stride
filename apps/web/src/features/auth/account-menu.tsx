@@ -45,6 +45,13 @@ export function AccountMenu() {
           Đơn của tôi
         </Link>
         <Link
+          to="/tai-khoan/yeu-thich"
+          className="block px-4 py-2 text-sm hover:bg-neutral-100"
+          onClick={() => details.current?.removeAttribute('open')}
+        >
+          Yêu thích
+        </Link>
+        <Link
           to="/tai-khoan/dia-chi"
           className="block px-4 py-2 text-sm hover:bg-neutral-100"
           onClick={() => details.current?.removeAttribute('open')}

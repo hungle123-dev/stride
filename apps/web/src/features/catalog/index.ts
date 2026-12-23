@@ -5,7 +5,8 @@ export {
   productListPath,
   type MenuGender,
 } from './catalog-links.ts'
-export type { ProductDetail, StockStatus } from './products-api.ts'
+export { ProductCard } from './product-card.tsx'
+export type { ProductCard as ProductCardData, ProductDetail, StockStatus } from './products-api.ts'
 export type { CategoryNode } from './categories-api.ts'
 export type { Sport } from './sports-api.ts'
 export { useCategories } from './use-categories.ts'
