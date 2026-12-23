@@ -1,7 +1,7 @@
 name: Deploy
 
-# INF-26: mỗi commit vào main có image trên GHCR, tag là SHA của commit, để VPS kéo đúng bản đó
-# (ADR-0014). Quét lỗ hổng và tự deploy lên VPS thêm ở INF-27.
+# INF-26, INF-27: mỗi commit vào main được build, quét lỗ hổng, đẩy lên GHCR với tag là SHA của
+# commit, rồi deploy lên VPS (ADR-0014, 08-operations "Deploy tự động").
 on:
   push:
     branches: [main]
@@ -18,6 +18,8 @@ permissions:
 jobs:
   publish:
     name: publish
+    # Chạy tay từ nhánh khác thì không được đẩy image hay deploy bản chưa vào main
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -28,8 +30,6 @@ jobs:
       TAG: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Log in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Build images
         # Nhãn source gắn package GHCR với repo; revision cho biết image build từ commit nào
         run: |
@@ -39,5 +39,36 @@ jobs:
               --label "org.opencontainers.image.revision=$TAG" \
               -t "$REGISTRY/stride-$app:$TAG" .
           done
+      # Quét lại dù PR đã quét: lỗ hổng mới công bố giữa lúc gộp PR và lúc deploy vẫn bị chặn
+      - name: Scan images
+        run: bash infra/ci/trivy-scan.sh "$REGISTRY/stride-api:$TAG" "$REGISTRY/stride-web:$TAG"
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Push images
         run: for app in api web; do docker push "$REGISTRY/stride-$app:$TAG"; done
+
+  deploy:
+    name: deploy
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Secret của VPS chỉ nằm trong environment này; quy tắc của environment chỉ cho nhánh main
+    environment:
+      name: production
+      url: https://stride.huzgle.me
+    steps:
+      - name: Deploy over SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        # Key deploy là forced command: VPS chỉ chạy /opt/stride/deploy.sh, nhận đúng SHA gửi đi.
+        # known_hosts ghim sẵn, nên kết nối tới máy giả mạo IP thì dừng thay vì gửi key.
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "stride@$DEPLOY_HOST" "$GITHUB_SHA"
+      - name: Check site
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null https://stride.huzgle.me/api/v1/categories

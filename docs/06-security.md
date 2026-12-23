@@ -63,9 +63,9 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 | A03 | Injection | Tìm kiếm, bộ lọc | Prisma tham số hoá; SQL thô chỉ dùng `$queryRaw` dạng tagged template và `Prisma.sql`. oxlint `no-restricted-properties` **cấm** `$queryRawUnsafe`, `$executeRawUnsafe`, `Prisma.raw`; chỉ miễn `prisma/seed/upsert.ts` và `tests/support/database.ts` (tên bảng lấy từ code, không từ người dùng). `ORDER BY` chọn từ bảng cố định theo enum. Test: `sql-injection.int.test.ts` |
 | A04 | Insecure Design | Giá từ client, bán quá tồn kho | BR-06; ADR-0005 |
 | A05 | Security Misconfiguration | Header, CORS, thông báo lỗi | `helmet`; cùng origin nên không bật CORS; `NODE_ENV=production` tắt lỗi chi tiết. Từ M6: Nginx đặt CSP cho trang web, chỉ nhận kết nối từ dải IP của Cloudflare, cắt kết nối tới tên miền lạ hoặc gọi thẳng bằng IP (ADR-0014) |
-| A06 | Vulnerable Components | Thư viện npm | `pnpm audit` trên CI (chặn mức high); Dependabot; khoá phiên bản bằng `pnpm-lock.yaml` |
+| A06 | Vulnerable Components | Thư viện npm | `pnpm audit` trên CI (chặn mức high); Dependabot; khoá phiên bản bằng `pnpm-lock.yaml`. Từ M6: Trivy quét hai image ở mỗi PR và trước khi đẩy lên GHCR, chặn lỗ hổng HIGH, CRITICAL đã có bản vá; image chạy không chứa npm, corepack, yarn |
 | A07 | Identification & Authentication Failures | Đăng nhập | Mục 3; rate limit |
-| A08 | Software & Data Integrity Failures | Pipeline CI | GitHub Actions pin theo SHA; `pnpm install --frozen-lockfile` |
+| A08 | Software & Data Integrity Failures | Pipeline CI | GitHub Actions pin theo SHA; `pnpm install --frozen-lockfile`; gitleaks và Trivy ghim phiên bản, kiểm SHA256. Từ M6: VPS chỉ chạy image có tag là SHA của commit trên `main`; key deploy là forced command, chỉ gửi được SHA |
 | A09 | Logging & Monitoring Failures | Không biết bị tấn công | Log đăng nhập thất bại, `TOKEN_REUSED`, `403` kèm `userId`, `ip`; **không** log mật khẩu, token, header `Authorization`, cookie (pino `redact`) |
 | A10 | SSRF | URL ảnh do admin nhập | Server không tải URL ảnh; chỉ lưu và trả về. Kiểm tra URL phải là `https://` |
 
@@ -77,6 +77,7 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 - Job `secrets` của CI chạy gitleaks trên **toàn bộ lịch sử git** ở mỗi PR và mỗi lần đẩy lên `main` (NFR-10); chạy tay bằng `gitleaks git --redact .`. Luật mặc định của gitleaks cộng allowlist trong `.gitleaks.toml`. Allowlist ghi đúng **giá trị** mẫu (mật khẩu của tài khoản test, `Idempotency-Key` mẫu), không bỏ qua cả file, để secret thật lỡ dán vào file test vẫn bị bắt. Lần quét đầu (INF-18, 109 commit) chỉ thấy hai giá trị mẫu đó.
 - gitleaks báo một secret thật: coi như đã lộ, vì repo công khai. **Xoay khoá trước** (tạo khoá mới ở nơi cấp, thu hồi khoá cũ), rồi mới gỡ khỏi code. Viết lại lịch sử git không thu hồi được bản đã có người clone.
 - Xoay vòng `JWT_SECRET`: hỗ trợ hai khoá (`kid`) trong một khoảng chuyển tiếp (làm ở M7).
+- Trên VPS, secret nằm ở `/opt/stride/.env` quyền 600, private key của chứng chỉ Origin ở `/opt/stride/certs/origin.key` quyền 600; không cái nào rời VPS. Secret để deploy (`DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`) nằm trong environment `production` của GitHub, chỉ job `deploy` đọc được. Key deploy trên VPS có `restrict` và `command="/opt/stride/deploy.sh"`: lộ key thì kẻ gian chỉ deploy lại được một commit đã có trên `main`, không mở shell, không chuyển tiếp cổng ([08](08-operations.md#cài-deploy-tự-động)).
 
 ## 7. Checklist cho mỗi PR
 

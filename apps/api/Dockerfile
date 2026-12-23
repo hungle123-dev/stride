@@ -41,10 +41,15 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
   && rm -rf apps/api/src
 
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
-# Schema engine của Prisma (migrate deploy) cần OpenSSL
+# Schema engine của Prisma (migrate deploy) cần OpenSSL. `upgrade`: lấy bản vá bảo mật mới hơn
+# image gốc, để qua cổng quét lỗ hổng (INF-27). npm, corepack, yarn chỉ dùng lúc build; lỗ hổng
+# của chúng (tar, cross-spawn…) không có lý do gì nằm trong image chạy.
 RUN apt-get update \
+  && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production
 WORKDIR /repo/apps/api
 # File thuộc root, tiến trình chạy bằng user `node`: code trong image không tự sửa được chính nó
