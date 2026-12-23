@@ -4,12 +4,16 @@ import { pingDatabase } from '../repositories/health.repository.ts'
 const READINESS_TIMEOUT_MS = 1000
 
 /** true nếu database trả lời kịp; không ném lỗi. */
-export async function isDatabaseReady(timeoutMs = READINESS_TIMEOUT_MS): Promise<boolean> {
+// `ping` truyền vào được để test hết giờ chắc chắn: đua với một SELECT thật thì kết quả tuỳ máy
+export async function isDatabaseReady(
+  timeoutMs = READINESS_TIMEOUT_MS,
+  ping: () => Promise<unknown> = pingDatabase,
+): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined
   const timeout = new Promise<false>((resolve) => {
     timer = setTimeout(() => resolve(false), timeoutMs)
   })
-  const query = pingDatabase().then(
+  const query = ping().then(
     () => true,
     () => false,
   )

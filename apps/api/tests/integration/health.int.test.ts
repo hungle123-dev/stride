@@ -17,6 +17,7 @@ describe('GET /readyz', () => {
   })
 
   it('INF-03: reports not ready when the query exceeds the timeout', async () => {
-    expect(await isDatabaseReady(0)).toBe(false)
+    const neverAnswers = () => new Promise<never>(() => {})
+    expect(await isDatabaseReady(10, neverAnswers)).toBe(false)
   })
 })
