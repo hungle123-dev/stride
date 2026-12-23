@@ -2,7 +2,7 @@
 
 Cửa hàng đồ thể thao trực tuyến: giày, quần áo, phụ kiện. Khách lọc theo giới tính, môn, size, màu, giá; chọn phối màu và size; đặt hàng COD. Nhân viên quản lý tồn kho và xử lý đơn. Thiết kế để **không bao giờ bán quá số hàng đang có**, kể cả khi nhiều người cùng mua món cuối cùng.
 
-> **Trạng thái:** M5 đã xong. Ngoài bản 1 hoàn chỉnh (M4) và trang chủ (M4.5), khách thanh toán online qua VNPay sandbox, nhận email cho mỗi bước của đơn (outbox, hàng đợi BullMQ trên Redis, worker riêng), và thêm hàng vào giỏ khi chưa đăng nhập. API và worker xuất metrics cho Prometheus và Grafana; CI có thêm quét secret, và mutation testing chạy hằng tuần. E2E có bốn hành trình, trong đó có thanh toán online. Mốc tiếp theo: M6 (đo hiệu năng tới giới hạn rồi thêm thành phần, yêu thích, đánh giá).
+> **Trạng thái:** M5 đã xong. Ngoài bản 1 hoàn chỉnh (M4) và trang chủ (M4.5), khách thanh toán online qua VNPay sandbox, nhận email cho mỗi bước của đơn (outbox, hàng đợi BullMQ trên Redis, worker riêng), và thêm hàng vào giỏ khi chưa đăng nhập. API và worker xuất metrics cho Prometheus và Grafana; CI có thêm quét secret, và mutation testing chạy hằng tuần. E2E có bốn hành trình, trong đó có thanh toán online. Mốc tiếp theo: M6 (Docker, CI/CD, deploy lên VPS); sau đó M7 đo hiệu năng trên VPS tới giới hạn rồi thêm thành phần.
 
 ## Công nghệ
 

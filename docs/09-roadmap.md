@@ -12,7 +12,7 @@
 
 Mỗi mốc kết thúc bằng một bản **chạy được, demo được**, kèm điều kiện hoàn thành kiểm tra được.
 
-Thứ tự M5 → M8 đổi ngày 2026-12-23: chủ dự án muốn làm xong tính năng rồi mới deploy một lần, nên Docker, CI/CD và deploy (trước là M5) dời về M8; các mốc sau lên một số.
+Thứ tự M5 → M8 đổi ngày 2026-12-23: chủ dự án muốn làm xong tính năng rồi mới deploy một lần, nên Docker, CI/CD và deploy (trước là M5) dời về M8; các mốc sau lên một số. Cùng ngày, sau khi M5 xong, đổi lần hai: deploy lên làm M6 để đo hiệu năng trên VPS thật; hiệu năng, yêu thích, đánh giá thành M7, drop thành M8.
 
 | Mốc | Nội dung | Điều kiện hoàn thành | Bài nên đọc trước |
 |---|---|---|---|
@@ -23,9 +23,9 @@ Thứ tự M5 → M8 đổi ngày 2026-12-23: chủ dự án muốn làm xong t�
 | **M4** | Quản trị và trạng thái đơn | Hai luồng E2E đầu chạy được; TC-ST-* đạt. **→ Bản 1 hoàn chỉnh** | G3.05 (State), G8.03 |
 | M4.5 | Trang chủ kiểu cửa hàng thể thao: banner, băng chuyền sản phẩm, ô danh mục; không dùng thư viện hiệu ứng | LCP ≤ 2,5 s ở trang chủ, danh sách, chi tiết, đo bằng job `perf` (NFR-07); chunk JS đầu ≤ 131 kB gzip; NFR-11 đạt | |
 | M5 | Thanh toán online qua VNPay (sandbox), email qua hàng đợi, metrics | IPN gửi trùng hoặc trễ không làm sai trạng thái thanh toán (NFR-12); hành trình E2E thanh toán online đạt | G4.11, G4.12, G7.02 → G7.04 |
-| M6 | Hiệu năng (đo tới giới hạn rồi thêm thành phần), yêu thích, đánh giá | NFR-01 đạt với seed lớn (Docker Compose trên máy); mỗi thành phần thêm vào có số đo trước và sau; yêu thích, đánh giá chạy được | G4.10, G5.04 |
-| M7 | Đợt ra mắt giới hạn (drop) | 1.000 người tranh 100 đôi: đúng 100 đơn, không lỗi 5xx | G9.04, G9.05 |
-| M8 | Docker, CI/CD, deploy một lần lên VPS | Gộp vào `main` thì tự deploy lên VPS; E2E chạy trên bản đã deploy | G6.01 → G6.04 |
+| M6 | Docker, CI/CD, deploy lên VPS | Gộp vào `main` thì tự deploy lên VPS; khách mua và trả bằng VNPay sandbox trên tên miền thật, nhận email thật; E2E chỉ đọc chạy trên bản đã deploy; backup khôi phục thử được | G6.01 → G6.04 |
+| M7 | Hiệu năng (đo trên VPS tới giới hạn rồi thêm thành phần), yêu thích, đánh giá | NFR-01 đạt với seed lớn trên VPS; mỗi thành phần thêm vào có số đo trước và sau; yêu thích, đánh giá chạy được | G4.10, G5.04 |
+| M8 | Đợt ra mắt giới hạn (drop) | 1.000 người tranh 100 đôi: đúng 100 đơn, không lỗi 5xx | G9.04, G9.05 |
 | M9 | Diễn tập sự cố, postmortem, portfolio | README có demo, sơ đồ, số liệu load test | G7.05, G10.01 |
 
 ## 2. Quy ước backlog
@@ -290,59 +290,96 @@ Tổng 54 điểm (46 điểm P0), chưa tính 30 điểm REF. Thứ tự: INF-1
 
 ## 10. Backlog M6
 
-Hiệu năng, yêu thích, đánh giá. Luật chi tiết: SRS BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-01, NFR-07, NFR-14, NFR-15.
+Docker, CI/CD, deploy lên VPS. Thứ tự mốc đổi lần hai ngày 2026-12-23: chủ dự án muốn có bản chạy thật trên VPS trước, rồi đo hiệu năng ngay trên VPS đó (M7) thay vì trên máy dev. PERF-01 đã làm trên máy dev (#212) rồi hoàn tác (#213) vì đổi thứ tự. ADR mới viết trong story đầu tiên: ADR-0014 (kiến trúc deploy, ghi các lựa chọn đã chốt ở cuối mục này).
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| INF-24 | Image Docker cho API và worker; ADR-0014 | 3 | Dockerfile nhiều tầng: tầng build cài dependency, chạy `prisma generate` và `tsc`; tầng chạy chỉ có `dist/`, dependency production và Prisma CLI để chạy `migrate deploy`; chạy bằng user không phải root; một image cho hai lệnh (`node dist/server.js`, `node dist/worker.js`); `HEALTHCHECK` gọi `/healthz`; `.dockerignore` loại `.env`, `node_modules`, test; CI build image trên mỗi PR |
+| INF-25 | Nginx: web tĩnh và reverse proxy | 3 | Image Nginx chứa bản build của web; `/api/` chuyển sang API, còn lại trả file tĩnh, đường dẫn không có file thì trả `index.html`; file có hash trong tên cache một năm (`immutable`), `index.html` `no-cache`; gzip; giới hạn kích thước body; TLS bằng chứng chỉ Cloudflare Origin CA, HTTP chuyển sang HTTPS; chỉ nhận kết nối từ dải IP của Cloudflare, IP khách lấy từ `CF-Connecting-IP`, `TRUST_PROXY=1` nên `req.ip` và rate limit đúng; `/metrics` không ra ngoài; CI chạy `nginx -t` và một smoke test qua Nginx |
+| INF-26 | Docker Compose production và dựng VPS | 5 | `compose.prod.yaml`: PostgreSQL, Redis, API, worker, Nginx, image lấy từ GHCR theo tag; PostgreSQL và Redis không mở cổng ra ngoài; giới hạn RAM từng container theo cấu hình VPS; log Docker xoay vòng; secret ở `/opt/stride/.env` quyền 600, không vào repo; tường lửa chỉ mở 22, 80 (chỉ để chuyển sang HTTPS), 443; SSH chỉ bằng key; tự cài bản vá bảo mật; dữ liệu ban đầu là danh mục mẫu và một tài khoản admin mật khẩu mạnh, không có hai tài khoản seed của dev; runbook "Dựng VPS từ đầu" trong 08 |
+| INF-27 | CI/CD: đẩy image lên GHCR, tự deploy | 5 | Gộp vào `main` → build image, quét lỗ hổng, đẩy lên GHCR với tag là SHA của commit → SSH vào VPS bằng key deploy riêng (GitHub Secrets, environment `production`) → `prisma migrate deploy` → `docker compose up -d` → smoke test `/readyz` qua tên miền; smoke test lỗi thì chạy lại image trước; hai lần deploy không chạy chồng nhau; migration theo expand → migrate → contract ([04. Database](04-database.md) mục 6) |
+| INF-28 | Runbook rollback và SLO | 1 | Runbook "Deploy lỗi, cần rollback" trong 08: quay về image trước theo tag, và trường hợp không quay được vì migration đã chạy; SLO sơ bộ 99% request `GET /products` < 500 ms trong 28 ngày, đọc từ Prometheus |
+| INF-29 | Metrics trên VPS | 2 | Profile `obs` chạy trên VPS; Grafana chỉ xem qua SSH tunnel, mật khẩu admin là secret; Prometheus giữ dữ liệu 30 ngày (đủ cho SLO 28 ngày); RAM của Prometheus và Grafana có giới hạn |
+| NTF-03 | Email thật qua Resend | 2 | `SMTP_URL`, `MAIL_FROM` theo tên miền của cửa hàng; SPF, DKIM, DMARC khai trên Cloudflare; email đặt hàng tới hộp thư Gmail thật, không vào thư rác; khoá Resend chỉ có quyền gửi; Mailpit không chạy trên VPS |
+| WEB-26 | Nhãn bản demo | 1 | Dải "Bản demo: không giao hàng, thanh toán là giao dịch thử" ở mọi trang khách, không che nội dung, đọc được bằng trình đọc màn hình; trang thanh toán ghi cách trả thử bằng thẻ test của VNPay sandbox |
+| PAY-06 | VNPay sandbox trên tên miền thật | 2 | URL trả về và URL IPN khai trên trang merchant sandbox trỏ tới tên miền thật; trả thử một đơn bằng thẻ NCB từ đầu tới cuối: IPN về, đơn "Đã thanh toán", email thật tới; ghi lại trong 08 cách đổi sang khoá VNPay thật (chỉ đổi biến môi trường) khi có hợp đồng merchant; **điều kiện đóng mốc** |
+| INF-30 | Backup hằng ngày lên Cloudflare R2 | 3 | `pg_dump` mỗi ngày, giữ 7 bản trên VPS và 30 bản trên R2; token R2 chỉ ghi được vào một bucket; thử khôi phục một bản vào database trống và đếm số dòng các bảng chính; một lệnh cho biết lần backup thành công gần nhất; runbook "Khôi phục từ backup" trong 08 |
+| INF-31 | E2E trên bản đã deploy | 3 | Sau mỗi lần deploy, Playwright chạy các hành trình chỉ đọc trên tên miền thật: danh sách, lọc, chi tiết, thêm vào giỏ tạm, đăng nhập bằng tài khoản smoke (mật khẩu là secret); không tạo đơn trên dữ liệu thật; hỏng thì job deploy đỏ; **điều kiện đóng mốc** |
+
+Tổng 30 điểm. Thứ tự: INF-24 → INF-25 → INF-26 (cần VPS) → INF-27 → NTF-03 → WEB-26 → PAY-06 → INF-30 → INF-29 → INF-28 → INF-31. M5 làm được 54 điểm, nhưng mốc này phụ thuộc vào việc chủ dự án chuẩn bị VPS, DNS và tài khoản dịch vụ ngoài, nên ước lượng thời gian theo những việc đó.
+
+**Đã chốt khi lập backlog (2026-12-23):**
+
+- Reverse proxy: **Nginx**. Nginx phục vụ luôn file tĩnh của web, thay cho phương án API phục vụ file tĩnh ở [03. Kiến trúc](03-architecture.md) mục 2.
+- Image build trên GitHub Actions, đẩy lên **GHCR**; VPS chỉ kéo image về, không build.
+- **GitHub Actions tự deploy** qua SSH khi gộp vào `main`; key deploy do chủ dự án tạo, lưu trong GitHub Secrets.
+- Traffic đi qua **Cloudflare** (bật proxy); chặng Cloudflare → Nginx dùng chứng chỉ **Cloudflare Origin CA**, chế độ SSL Full (strict). Không dùng certbot: luôn đi qua Cloudflare thì Let's Encrypt chỉ thêm một secret và một job gia hạn.
+- Email thật qua **Resend**, gửi được tới mọi địa chỉ ngay mà không qua chế độ sandbox như Amazon SES.
+- Backup ngoài VPS lên **Cloudflare R2**, dùng tài khoản Cloudflare có sẵn.
+- **Giữ VNPay sandbox** trên VPS, kèm nhãn bản demo. Cổng thanh toán là cách làm chuẩn (chữ ký trên IPN, `querydr`, hoàn tiền bằng API); khoá thật cần hợp đồng merchant của doanh nghiệp, và khi có thì chỉ đổi biến môi trường. SePay (chuyển khoản VietQR, webhook) để sau, làm như phương thức thanh toán thứ hai.
+- Môi trường trên VPS gọi là `production` (thay cho `staging` trong 08); chỉ có một VPS.
+
+**Cần chốt trong M6:**
+
+- Cấu hình VPS (số vCPU, RAM, hệ điều hành) và tên miền; RAM quyết định giới hạn của từng container ở INF-26.
+- Công cụ quét lỗ hổng image ở INF-27; hỏi chủ dự án trước khi chọn.
+- Việc chủ dự án tự làm, không gửi secret qua chat hay issue: tạo user và SSH key trên VPS, key deploy cho GitHub, chứng chỉ Origin CA, bản ghi DNS, tài khoản Resend, bucket và token R2, khai URL IPN trên trang merchant sandbox của VNPay.
+
+## 11. Backlog M7
+
+Hiệu năng đo trên VPS, yêu thích, đánh giá. Bảng dưới là thứ tự dự kiến; sau khi deploy xong có thể đổi theo số đo trên VPS. Luật chi tiết: SRS BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-01, NFR-07, NFR-14, NFR-15.
 
 **Cách làm phần hiệu năng.** Mục tiêu là tìm giới hạn của hệ thống hiện tại rồi thêm thành phần để vượt qua giới hạn đó, không phải thêm thành phần vì nó phổ biến. Mỗi story PERF là một thí nghiệm có năm bước:
 
 1. Tăng tải bằng k6 tới khi hỏng: p95 vượt 300 ms, hoặc lỗi trên 1%.
 2. Chỉ ra chỗ nghẽn bằng số liệu: metrics của M5, `EXPLAIN ANALYZE`, `pg_stat_statements`, CPU của từng container.
 3. Thêm đúng thành phần cho chỗ nghẽn đó.
-4. Đo lại với cùng kịch bản.
+4. Đo lại với cùng kịch bản, trên cùng VPS.
 5. Ghi số trước và sau vào [11. Nhật ký hiệu năng](11-nhat-ky-hieu-nang.md); thành phần mới có ADR.
 
 Thứ tự trong bảng là dự đoán. Đo xong mà chỗ nghẽn khác thì làm theo số đo, và sửa bảng này trong PR của story đó. Đã đẩy tải cao hết mức máy chịu được mà một thành phần vẫn không cần, thì ghi lại mức tải đã thử và lý do không thêm; đó cũng là một kết quả.
 
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
-| PERF-01 | Môi trường đo và mốc gốc | 3 | Docker Compose profile `perf` chạy API bản build (`node dist/server.js`, không `tsx watch`) với seed lớn nâng lên đủ NFR-01 (2.000 phối màu, ≥ 25.000 SKU; hiện là 23.709); kịch bản k6 thứ hai tăng dần người dùng ảo tới khi hỏng, ghi điểm gãy (số người dùng, request/s); `pg_stat_statements` bật; mốc gốc NFR-01 ở 20 người dùng và điểm gãy ghi vào 11 |
+| PERF-01 | Môi trường đo và mốc gốc | 3 | Profile `perf` trên VPS: PostgreSQL và API riêng, không đụng dữ liệu thật, seed lớn nâng lên đủ NFR-01 (2.000 phối màu, ≥ 25.000 SKU; hiện là 23.709); k6 chạy từ ngoài VPS, đủ băng thông; tăng dần người dùng ảo tới khi hỏng, ghi điểm gãy (số người dùng, request/s); `pg_stat_statements` bật; mốc gốc NFR-01 ở 20 người dùng và điểm gãy ghi vào 11 |
 | FAV-01 | API yêu thích | 3 | `PUT`, `DELETE /me/favorites/{productId}` idempotent; `GET /me/favorites` mới thêm trước, phân trang, dòng như thẻ sản phẩm; sản phẩm thứ 101 → 422 `FAVORITES_FULL`; sản phẩm ngừng bán không hiện nhưng không bị xoá (BR-22, FR-FAV-01, 02) |
 | WEB-24 | Yêu thích trên web | 3 | Nút tim trên thẻ sản phẩm và trang chi tiết, có tên cho trình đọc màn hình và trạng thái `aria-pressed`; chưa đăng nhập thì sang đăng nhập rồi quay lại; trang "Yêu thích" trong tài khoản (FR-FAV-03) |
 | REV-01 | API đánh giá | 5 | `PUT /products/{slug}/reviews/me` viết hoặc sửa (BR-20), `DELETE` để xoá; chưa có đơn `DELIVERED` chứa sản phẩm → 403 `REVIEW_NOT_ALLOWED` (BR-19); `GET /products/{slug}/reviews` phân trang, mới nhất trước; điểm và số đánh giá giữ sẵn trên `products`, cập nhật trong cùng transaction với đánh giá; hai đánh giá cùng lúc không làm lệch điểm; tên rút gọn, không có email (FR-REV-01 → 04) |
 | REV-02 | Nhân viên ẩn đánh giá | 2 | `GET /admin/reviews` lọc theo sản phẩm, trạng thái; `PATCH /admin/reviews/{id}` ẩn, hiện lại; ẩn, hiện thì điểm trung bình tính lại trong cùng transaction (BR-21, FR-REV-05) |
 | WEB-25 | Đánh giá trên web | 5 | Trang chi tiết: điểm trung bình, số đánh giá, số theo từng mức sao, danh sách phân trang; form chấm sao dùng được bằng bàn phím (radio), chỉ hiện với khách đủ điều kiện; thẻ sản phẩm hiện điểm; trang quản trị "Đánh giá" có lọc, ẩn, hiện (FR-REV-02 → 05) |
 | PERF-02 | Index theo truy vấn chậm nhất | 3 | Đo lại mốc gốc sau khi có đánh giá trên thẻ sản phẩm; `EXPLAIN ANALYZE` trước và sau cho các truy vấn đứng đầu `pg_stat_statements`; thêm index cho bộ lọc, trigram cho tìm kiếm nếu tìm kiếm là chỗ nghẽn (Q4 của PRD); migration có `CONCURRENTLY` nếu được; số trước và sau ghi vào 11 |
-| PERF-03 | Cache cho dữ liệu đọc công khai | 5 | Chỉ làm khi PERF-02 xong mà database vẫn là chỗ nghẽn khi tăng tải. Cache cây danh mục, bộ lọc, trang danh sách; ADR-0014 chọn nơi cache (Redis trong API hay micro-cache ở proxy) và sửa luật "API không chạm Redis" của ADR-0011 nếu chọn Redis; NFR-14 đạt; tỉ lệ trúng cache có trong metrics |
-| PERF-04 | Nhiều bản API sau bộ chia tải | 5 | Chỉ làm khi một bản API chạm giới hạn một nhân CPU trước database. Proxy chia tải trong profile `perf` (ADR-0015 chọn công cụ); thông lượng đo với 1, 2, 4 bản; chặn `/metrics` từ ngoài; `TRUST_PROXY` đúng nên `req.ip` là IP khách |
+| PERF-03 | Cache cho dữ liệu đọc công khai | 5 | Chỉ làm khi PERF-02 xong mà database vẫn là chỗ nghẽn khi tăng tải. Cache cây danh mục, bộ lọc, trang danh sách; ADR-0015 chọn nơi cache (Redis trong API hay micro-cache ở Nginx) và sửa luật "API không chạm Redis" của ADR-0011 nếu chọn Redis; NFR-14 đạt; tỉ lệ trúng cache có trong metrics |
+| PERF-04 | Nhiều bản API sau bộ chia tải | 5 | Chỉ làm khi một bản API chạm giới hạn một nhân CPU trước database. Nginx của M6 chia tải cho nhiều bản API (sửa ADR-0014); thông lượng đo với 1, 2, 4 bản; `req.ip` vẫn là IP khách |
 | PERF-05 | Rate limit dùng chung | 3 | Test đỏ trước: hai bản API cho qua `2 × max` request của một IP; sau đó bộ đếm chung (Redis hoặc PostgreSQL, chọn trong ADR) và NFR-15 đạt; bộ đếm hỏng thì chọn rõ là cho qua hay chặn, và ghi lý do |
 | PERF-06 | Pool kết nối khi nhiều bản API | 3 | Chỉ làm khi số bản × `DATABASE_POOL_SIZE` gần `max_connections`: dựng lại lỗi `too many clients`, theo runbook "Database đầy kết nối" của 08; thêm pooler (PgBouncer hoặc tương đương, chọn trong ADR) và kiểm chứng transaction, `FOR UPDATE`, NFR-02 vẫn đúng qua pooler |
 | PERF-07 | LCP trang chi tiết có biên an toàn | 2 | Trung vị LCP trang chi tiết ≤ 2,3 s trên job `perf` (NFR-07), để job không đỏ vì dao động quanh 2,5 s; job `perf` xanh 10 lần liên tiếp thì thêm vào ruleset |
 | INF-21 | *(P1)* Xoay vòng `JWT_SECRET` | 2 | Hai khoá chạy song song, mỗi token ghi `kid`; token ký bằng khoá cũ vẫn dùng được tới khi hết hạn; runbook đổi khoá trong 08 ([06. Bảo mật](06-security.md) mục 6) |
 | INF-22 | *(P1)* Thay `prom-client` | 1 | Đánh giá `@prometheus-io/client`; dùng được thì thay, test NFR-13 vẫn xanh; chưa dùng được thì ghi lý do và mốc xem lại vào 08 |
 | INF-23 | *(P1)* Nâng điểm mutation | 2 | Unit test cho các file điểm thấp (`payment.ts`, `product-card.ts`, `order-detail.ts`, `page.ts`, `user.ts`); điểm chung ≥ 80% |
+| PAY-07 | *(P1)* Chuyển khoản VietQR qua SePay | 5 | Phương thức thanh toán thứ hai cạnh VNPay, ADR riêng; trang đơn hiện mã QR, số tiền, nội dung chuyển khoản; webhook của SePay chống trùng theo `id`; sai số tiền hoặc sai nội dung thì vào danh sách cần xử lý tay; luồng VNPay không đổi |
 
-Tổng 47 điểm (42 điểm P0). Thứ tự:
+Tổng 52 điểm (42 điểm P0). Thứ tự:
 
 1. PERF-01: đo mốc gốc khi chưa có tính năng mới.
 2. FAV-01, WEB-24, REV-01, REV-02, WEB-25: thẻ sản phẩm có thêm điểm đánh giá, nên truy vấn danh sách đổi trước khi tối ưu.
 3. PERF-02 → PERF-07, theo số đo.
 4. Các story P1.
 
-Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không cần, thì story đó kết thúc bằng một mục trong nhật ký hiệu năng thay vì thành phần mới, và không tính điểm. M5 làm được 54 điểm, nên mốc này vừa sức. Nếu vượt 150% ước lượng thì dời INF-21 → 23 sang M7.
+Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không cần, thì story đó kết thúc bằng một mục trong nhật ký hiệu năng thay vì thành phần mới, và không tính điểm. M5 làm được 54 điểm, nên mốc này vừa sức. Nếu vượt 150% ước lượng thì dời các story P1 sang M8.
 
 **Đã chốt khi lập backlog (2026-12-23):**
 
-- M6 làm theo kiểu thí nghiệm như trên. Chủ dự án muốn có số đo trước và sau cho từng thành phần, để kể lại được vì sao mỗi thành phần có mặt.
+- Phần hiệu năng làm theo kiểu thí nghiệm như trên. Chủ dự án muốn có số đo trước và sau cho từng thành phần, để kể lại được vì sao mỗi thành phần có mặt.
 - Chỉ khách đã nhận hàng mới được đánh giá (BR-19), để điểm đánh giá đáng tin. Không có duyệt trước khi hiện; nhân viên ẩn sau (BR-21). Không có ảnh trong đánh giá, vì upload ảnh để bản 2.
 - Yêu thích theo **sản phẩm**, không theo phối màu, và phải đăng nhập; không làm danh sách yêu thích tạm như giỏ tạm.
 - Điểm đánh giá giữ sẵn trên `products` (`rating_count`, `rating_sum`), không tính bằng `AVG` mỗi lần mở trang danh sách.
 - Mã lỗi mới: `FAVORITES_FULL` (422, FAV-01), `REVIEW_NOT_ALLOWED` (403, REV-01), thêm vào [05. API](05-api.md) mục 3 trong PR của story đó.
 
-**Cần chốt trong M6:**
+**Cần chốt trong M7:**
 
-- Công cụ cho thành phần mới, hỏi chủ dự án trước khi viết ADR: nơi cache (PERF-03), proxy chia tải như Nginx, Caddy hay HAProxy (PERF-04), pooler kết nối (PERF-06).
-- Proxy của PERF-04 có dùng tiếp khi deploy ở M8 không (thay cho việc API phục vụ file tĩnh, [03. Kiến trúc](03-architecture.md) mục 2).
+- Công cụ cho thành phần mới, hỏi chủ dự án trước khi viết ADR: nơi cache (PERF-03), pooler kết nối (PERF-06). Bộ chia tải của PERF-04 là Nginx, đã chốt ở M6.
 
-## 11. Rủi ro tiến độ
+## 12. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.
 - Nếu M1 vượt 150% ước lượng thì cắt CAT-07 (facets) và WEB-04 sang M4.

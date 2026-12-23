@@ -2,9 +2,9 @@
 
 | Trạng thái | Cập nhật | Liên quan |
 |---|---|---|
-| Đang ghi | 2026-12-23 | [02. SRS](02-srs.md) NFR-01, NFR-07, NFR-14, NFR-15; [09. Lộ trình](09-roadmap.md) mục 10 |
+| Đang ghi | 2026-12-23 | [02. SRS](02-srs.md) NFR-01, NFR-07, NFR-14, NFR-15; [09. Lộ trình](09-roadmap.md) mục 11 |
 
-Mỗi thành phần hạ tầng thêm vào từ M6 phải có một mục ở đây: chỗ nghẽn đo được trước, thay đổi, số đo sau. Một thử nghiệm không giúp được gì cũng ghi lại, kèm lý do bỏ. Cách chạy k6 và bảng số đo NFR-01 nằm ở [08. Vận hành](08-operations.md), mục "Đo tải".
+Mỗi thành phần hạ tầng thêm vào từ M7 phải có một mục ở đây: chỗ nghẽn đo được trước, thay đổi, số đo sau. Một thử nghiệm không giúp được gì cũng ghi lại, kèm lý do bỏ. Cách chạy k6 và bảng số đo NFR-01 nằm ở [08. Vận hành](08-operations.md), mục "Đo tải".
 
 ## Cách ghi một mục
 

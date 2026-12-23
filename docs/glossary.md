@@ -28,4 +28,4 @@ Một khái niệm chỉ có **một tên**, dùng giống nhau trong tài liệ
 | Khoá idempotency | `idempotencyKey` | Mã client gửi kèm yêu cầu đặt hàng, để gửi lại nhiều lần vẫn chỉ tạo một đơn | |
 | Nhân viên | `ADMIN` | Người dùng có quyền quản trị | Admin, quản lý |
 | Khách | `CUSTOMER` | Người mua hàng đã có tài khoản | User |
-| Đợt ra mắt | drop | Mở bán một mẫu số lượng giới hạn vào giờ định trước (M7) | Flash sale |
+| Đợt ra mắt | drop | Mở bán một mẫu số lượng giới hạn vào giờ định trước (M8) | Flash sale |

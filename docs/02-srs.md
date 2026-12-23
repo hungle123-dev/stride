@@ -179,7 +179,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 5 lần thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
 
-### 4.8. Yêu thích (FAV, từ M6)
+### 4.8. Yêu thích (FAV, từ M7)
 
 | ID | Yêu cầu | Story |
 |---|---|---|
@@ -187,7 +187,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-FAV-02 | Khách phải xem được danh sách yêu thích của mình, mới thêm trước, phân trang, mỗi dòng như một thẻ sản phẩm của trang danh sách (FR-CAT-02). | US-15 |
 | FR-FAV-03 | Trang danh sách và trang chi tiết phải cho khách đã đăng nhập biết sản phẩm nào đã nằm trong danh sách yêu thích. | US-15 |
 
-### 4.9. Đánh giá (REV, từ M6)
+### 4.9. Đánh giá (REV, từ M7)
 
 | ID | Yêu cầu | Story |
 |---|---|---|
@@ -201,21 +201,21 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 
 | ID | Yêu cầu | Cách đo | Mốc |
 |---|---|---|---|
-| NFR-01 | `GET /products` với tối đa 3 bộ lọc: p95 ≤ 300 ms, p99 ≤ 800 ms với dữ liệu 2.000 Colorway / 25.000 SKU, 20 người dùng đồng thời | k6 trên máy dev (sơ bộ M1; seed lớn, Docker Compose ở M6) | M1, M6 |
+| NFR-01 | `GET /products` với tối đa 3 bộ lọc: p95 ≤ 300 ms, p99 ≤ 800 ms với dữ liệu 2.000 Colorway / 25.000 SKU, 20 người dùng đồng thời | k6 (sơ bộ trên máy dev ở M1; seed lớn trên VPS ở M7) | M1, M7 |
 | NFR-02 | 50 yêu cầu đặt hàng đồng thời cho một SKU còn 1 cái: đúng 1 đơn thành công, 49 nhận `OUT_OF_STOCK`, tồn kho cuối = 0. Lặp 20 lần, không có lần nào sai | Integration test (`order-concurrency.int.test.ts`) | M3 |
 | NFR-03 | Gửi 10 lần cùng một `Idempotency-Key` (tuần tự và đồng thời): đúng 1 đơn | Integration test | M3 |
 | NFR-04 | Mật khẩu băm bằng argon2id; không log mật khẩu, token, header `Authorization` | Review code; test log | M2 |
 | NFR-05 | Đăng nhập sai quá 5 lần trong 15 phút từ cùng email và IP thì bị chặn tạm thời (`429 TOO_MANY_REQUESTS`) | Integration test | M2 |
 | NFR-06 | Giao diện dùng được từ 360 px; các luồng chính dùng được bằng bàn phím, độ tương phản đạt WCAG 2.1 AA | Lighthouse Accessibility ≥ 90; thử thủ công | M4 |
-| NFR-07 | Trang chủ, trang danh sách và trang chi tiết: LCP ≤ 2,5 s, CLS ≤ 0,1 ở chế độ giả lập 4G | Lighthouse (job `perf` trên CI từ M4.5) | M4, M4.5, M6 |
+| NFR-07 | Trang chủ, trang danh sách và trang chi tiết: LCP ≤ 2,5 s, CLS ≤ 0,1 ở chế độ giả lập 4G | Lighthouse (job `perf` trên CI từ M4.5) | M4, M4.5, M7 |
 | NFR-08 | Coverage của `services/`, `repositories/` và `models/` ≥ 80% (dòng và nhánh) | Vitest coverage trên CI | M1 trở đi |
 | NFR-09 | Mọi request có `requestId` xuyên suốt log; log dạng JSON | Kiểm tra log | M1 |
 | NFR-10 | Cấu hình hoàn toàn qua biến môi trường; không có secret trong repo | Review; secret scanning trên CI | M0, M5 |
 | NFR-11 | Trong khi người dùng bật `prefers-reduced-motion`, trang không được có chuyển động trang trí (phóng ảnh khi rê chuột, cuộn mượt). Trang không được có nội dung tự chạy hoặc tự chuyển (banner xoay vòng, băng chuyền tự cuộn) | E2E test (`home.spec.ts`) | M4.5 |
 | NFR-12 | Cùng một IPN gửi 10 lần song song, và các IPN gửi theo thứ tự đảo: trạng thái cuối của giao dịch và của đơn đúng như mục 3.2, đúng một email "thanh toán thành công". Lặp 20 lần, không có lần nào sai | Integration test (`payment-webhook-concurrency.int.test.ts`) | M5 |
 | NFR-13 | API và worker xuất metrics dạng Prometheus: thời gian phản hồi theo route (histogram), số đơn tạo mới, số lỗi `OUT_OF_STOCK`, độ sâu hàng đợi, độ trễ của outbox. Cổng metrics không đi qua cổng công khai của API | Integration test | M5 |
-| NFR-14 | Nếu có cache: dữ liệu khách thấy cũ tối đa 30 giây; nhân viên sửa sản phẩm, giá, tồn kho thì cache liên quan bị xoá ngay. Cache hỏng (ví dụ Redis tắt) thì API vẫn trả đúng dữ liệu từ database, không lỗi 5xx | Integration test | M6 |
-| NFR-15 | Chạy nhiều bản API sau bộ chia tải: giới hạn request chung theo IP vẫn đúng với cả hệ thống, không thành `max` × số bản | Integration test | M6 |
+| NFR-14 | Nếu có cache: dữ liệu khách thấy cũ tối đa 30 giây; nhân viên sửa sản phẩm, giá, tồn kho thì cache liên quan bị xoá ngay. Cache hỏng (ví dụ Redis tắt) thì API vẫn trả đúng dữ liệu từ database, không lỗi 5xx | Integration test | M7 |
+| NFR-15 | Chạy nhiều bản API sau bộ chia tải: giới hạn request chung theo IP vẫn đúng với cả hệ thống, không thành `max` × số bản | Integration test | M7 |
 
 ## 6. Ma trận truy vết
 
@@ -231,3 +231,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.3 | 2026-12-23 | Backlog M5: BR-14 → 18, máy trạng thái thanh toán (mục 3.2), FR-PAY-01 → 07, FR-NTF-01 → 04, NFR-12, NFR-13; NFR-01, NFR-07 đổi mốc theo thứ tự mốc mới |
 | 0.4 | 2026-12-23 | Cổng thanh toán là VNPay sandbox thay cổng giả lập (ADR-0013): FR-PAY-02, 03, 06 và NFR-12 theo IPN của VNPay; bỏ kiểm thời điểm ký vì IPN không có |
 | 0.5 | 2026-12-23 | Backlog M6: BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-14 (cache), NFR-15 (rate limit khi chạy nhiều bản) |
+| 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
