@@ -10,7 +10,7 @@
 - Một đơn có tối đa 20 dòng; phải trừ kho **tất cả hoặc không** (BR-05).
 - Cách ngây thơ "đọc `stock` → kiểm tra trong code → ghi `stock - q`" có race condition: hai request cùng đọc `stock = 1`, cả hai đều thấy đủ, cả hai đều ghi. Kết quả là hai đơn cho một món hàng (lost update, bài G0.15, G4.06).
 - Ngoài đặt hàng, tồn kho còn được sửa bởi nhân viên (kiểm kho) và khi huỷ đơn (cộng lại).
-- Ở bản 1, số người tranh một SKU là thấp. Ở M8 (drop) sẽ là hàng trăm người.
+- Ở bản 1, số người tranh một SKU là thấp. Ở M7 (drop) sẽ là hàng trăm người.
 
 ## Các lựa chọn đã cân nhắc
 
@@ -34,5 +34,5 @@
 
 - (+) Đúng dưới tải đồng thời mà không cần thử lại; chỉ dùng PostgreSQL.
 - (+) Cùng một bài học ở hai dạng: UPDATE có điều kiện (trừ kho) và khoá lạc quan (ghi đè), mỗi cái dùng đúng chỗ.
-- (−) Mọi đơn chứa cùng một SKU "nóng" phải xếp hàng lần lượt trên khoá của dòng đó. Ổn với bản 1; ở M8 (drop) có thể thành nút cổ chai.
-- **Xem lại khi:** load test M8 cho thấy p99 của `POST /orders` > 1 giây do tranh khoá. Khi đó cân nhắc hàng đợi vào cửa hoặc giữ hàng bằng Redis (phương án 5), với PostgreSQL vẫn là nguồn sự thật.
+- (−) Mọi đơn chứa cùng một SKU "nóng" phải xếp hàng lần lượt trên khoá của dòng đó. Ổn với bản 1; ở M7 (drop) có thể thành nút cổ chai.
+- **Xem lại khi:** load test M7 cho thấy p99 của `POST /orders` > 1 giây do tranh khoá. Khi đó cân nhắc hàng đợi vào cửa hoặc giữ hàng bằng Redis (phương án 5), với PostgreSQL vẫn là nguồn sự thật.

@@ -33,4 +33,4 @@ Chọn **phương án 2**:
 - (+) Muốn unit test một service thì mock vài hàm repository, không phải mock Prisma.
 - (−) Thêm một thư mục và một bước gọi; truy vấn đơn giản (`findMany` một bảng) cũng phải qua repository.
 - (−) Coverage NFR-08 đo thêm `repositories/`; repository được kiểm chứng bằng integration test trên database thật.
-- **Xem lại khi:** cần đổi nguồn dữ liệu cho một phần (ví dụ tìm kiếm sang engine riêng ở M7) thì cân nhắc phương án 3 cho riêng phần đó.
+- **Xem lại khi:** cần đổi nguồn dữ liệu cho một phần (ví dụ tìm kiếm sang engine riêng ở M6) thì cân nhắc phương án 3 cho riêng phần đó.

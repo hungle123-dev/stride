@@ -13,8 +13,8 @@ flowchart LR
     customer["👤 Khách hàng<br/>Duyệt, mua hàng"]
     admin["👤 Nhân viên<br/>Quản lý hàng, xử lý đơn"]
     stride["🟦 Stride<br/>Website bán đồ thể thao"]
-    email["⬜ Dịch vụ email<br/>(M6)"]
-    pay["⬜ Cổng thanh toán giả lập<br/>(M6)"]
+    email["⬜ Dịch vụ email<br/>(M5)"]
+    pay["⬜ Cổng thanh toán giả lập<br/>(M5)"]
 
     customer -- HTTPS --> stride
     admin -- HTTPS --> stride
@@ -45,7 +45,7 @@ flowchart LR
 | API | Express 5, TypeScript, Zod, Prisma, pino | Mọi luật nghiệp vụ, xác thực, phân quyền, transaction | Render HTML |
 | PostgreSQL | PostgreSQL 17 | Nguồn sự thật duy nhất; ràng buộc toàn vẹn (`CHECK stock >= 0`, unique) | |
 
-**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M5):** API phục vụ luôn file tĩnh của web, hoặc đặt cả hai sau một reverse proxy cùng domain ([08. Vận hành](08-operations.md)).
+**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M8):** API phục vụ luôn file tĩnh của web, hoặc đặt cả hai sau một reverse proxy cùng domain ([08. Vận hành](08-operations.md)).
 
 ## 3. Mức 3: thành phần bên trong API (MVC + Service + Repository)
 
@@ -229,6 +229,6 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 | Khi nào | Thay đổi | Phần không phải sửa |
 |---|---|---|
 | Có trên ~10 nhóm tính năng | Xếp lại thư mục theo module (`modules/order/…`), vẫn MVC + Service | Toàn bộ service và model |
-| M6: email | Thêm hàng đợi (BullMQ + Redis); service đặt hàng ghi sự kiện vào bảng outbox | Luồng đặt hàng |
-| M7: listing chậm | Thêm index trigram, cache Redis cho cây danh mục và trang danh sách | Controller, API contract |
-| M8: drop | Hàng đợi vào cửa, rate limit theo người dùng | Trừ kho có điều kiện |
+| M5: email | Thêm hàng đợi (BullMQ + Redis); service đặt hàng ghi sự kiện vào bảng outbox | Luồng đặt hàng |
+| M6: listing chậm | Thêm index trigram, cache Redis cho cây danh mục và trang danh sách | Controller, API contract |
+| M7: drop | Hàng đợi vào cửa, rate limit theo người dùng | Trừ kho có điều kiện |

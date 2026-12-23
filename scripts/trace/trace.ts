@@ -19,6 +19,8 @@ export const FR_AREA_MILESTONE: Record<string, string> = {
   CART: 'M3',
   ORD: 'M3',
   ADM: 'M4',
+  PAY: 'M5',
+  NTF: 'M5',
 }
 
 const ID_PATTERN = /\b(?:FR-[A-Z]+-\d{2}|NFR-\d{2}|BR-\d{2})\b/g

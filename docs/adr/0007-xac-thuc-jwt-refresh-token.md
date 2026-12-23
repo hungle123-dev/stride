@@ -24,7 +24,7 @@ Chọn **phương án 3**, chi tiết ở [06. Bảo mật, mục 3](../06-secur
 
 ## Hệ quả
 
-- (+) Request thường chỉ cần kiểm tra chữ ký JWT; hợp với scale ngang ở M8.
+- (+) Request thường chỉ cần kiểm tra chữ ký JWT; hợp với scale ngang ở M7.
 - (+) Phát hiện được refresh token bị đánh cắp và dùng lại.
 - (−) Đổi vai trò hoặc khoá tài khoản chỉ có hiệu lực sau tối đa 15 phút. Với `ADMIN` bị khoá: chấp nhận ở bản 1.
 - (−) Web phải xử lý tự refresh khi gặp 401, và chặn nhiều request refresh cùng lúc.

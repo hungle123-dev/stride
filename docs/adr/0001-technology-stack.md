@@ -9,7 +9,7 @@
 - Dự án học tập và portfolio, một người làm. Mục tiêu là luyện các kỹ năng của bộ bài `LearningSE/Lessons` (thiết kế, transaction, locking, idempotency, test, DevOps).
 - Người làm muốn dùng **Express + React**.
 - Dữ liệu có quan hệ rõ ràng (sản phẩm → phối màu → SKU, đơn → dòng) và cần **transaction ACID** cùng **ràng buộc toàn vẹn** (tồn kho ≥ 0).
-- Ngân sách hạ tầng bằng 0 cho tới M5.
+- Ngân sách hạ tầng bằng 0 (tới M7 chạy trên máy; M8 deploy lên VPS có sẵn).
 
 ## Các lựa chọn đã cân nhắc
 
@@ -40,4 +40,4 @@
 - (+) PostgreSQL bảo vệ luật quan trọng nhất (tồn kho ≥ 0) ở tầng dữ liệu, không chỉ dựa vào code.
 - (−) SPA kém SEO hơn SSR. Chấp nhận vì đây không phải mục tiêu của dự án học.
 - (−) Express không có cấu trúc sẵn. Bù lại bằng [ADR-0002](0002-mvc-service.md) và `dependency-cruiser`.
-- **Xem lại khi:** cần SEO thật (chuyển trang danh mục sang SSR), hoặc Prisma cản trở truy vấn phức tạp ở M7 (dùng SQL thô cho riêng truy vấn đó).
+- **Xem lại khi:** cần SEO thật (chuyển trang danh mục sang SSR), hoặc Prisma cản trở truy vấn phức tạp ở M6 (dùng SQL thô cho riêng truy vấn đó).

@@ -74,7 +74,7 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 - Secret (`JWT_SECRET`, `DATABASE_URL`) chỉ nằm trong biến môi trường. `.env` có trong `.gitignore`; `.env.example` chỉ chứa giá trị cho máy dev.
 - `config.ts` từ chối khởi động nếu `JWT_SECRET` ngắn hơn 32 byte, hoặc vẫn là giá trị mẫu khi `NODE_ENV=production`.
 - CI bật GitHub secret scanning và push protection.
-- Xoay vòng `JWT_SECRET`: hỗ trợ hai khoá (`kid`) trong một khoảng chuyển tiếp (làm ở M7).
+- Xoay vòng `JWT_SECRET`: hỗ trợ hai khoá (`kid`) trong một khoảng chuyển tiếp (làm ở M6).
 
 ## 7. Checklist cho mỗi PR
 

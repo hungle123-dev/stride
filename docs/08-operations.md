@@ -13,7 +13,7 @@ Bản 1 chỉ chạy trên máy dev. Các mục có ghi mốc là kế hoạch, 
 | `local` | Máy dev | PostgreSQL trong Docker Compose | Phát triển | M0 |
 | `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test (`pnpm --filter api test:int`) | M0 |
 | `e2e` | Máy dev và CI | Testcontainers, migrate và seed mỗi lần chạy | E2E (`pnpm e2e`): API :3100, web bản build :4173 | M4 |
-| `staging` | Cloud, gói miễn phí (ví dụ Render, Railway hoặc Fly.io; chốt bằng ADR ở M5) | PostgreSQL managed | Demo, E2E, load test | M5 |
+| `staging` | VPS có sẵn, sau Cloudflare (chốt cách đưa traffic vào và cách deploy bằng ADR ở M8) | PostgreSQL trong Docker trên VPS | Demo, E2E, diễn tập sự cố | M8 |
 | `production` | Không có ở bản 1 | | | |
 
 Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở biến môi trường** (12-Factor, bài G6.03).
@@ -80,7 +80,7 @@ docker run --rm -i -e API_URL=http://host.docker.internal:3000 grafana/k6 run - 
 |---|---|---|---|---|---|---|
 | 2026-12-22 | M1 (sơ bộ) | Máy dev Windows, `tsx watch`, PostgreSQL 17 trong Docker | 95 ms | 118 ms | 0% | 316 request/s |
 
-Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo trên staging ở M7.
+Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn ở M6, chạy bằng Docker Compose trên máy.
 
 ## 4. Log
 
@@ -104,11 +104,12 @@ Khi nhận `SIGTERM`: ngừng nhận kết nối mới → đợi request đang 
 
 | Mốc | Việc |
 |---|---|
-| M5 | Dockerfile nhiều tầng (multi-stage) cho API, phục vụ luôn file tĩnh của web; CI/CD: build → test → scan → push image → deploy staging → chạy `prisma migrate deploy` → smoke test `/readyz` |
-| M6 | Metrics (thời gian phản hồi theo route, số đơn tạo mới, số lỗi `OUT_OF_STOCK`); SLO sơ bộ: 99% request `GET /products` < 500 ms trong 28 ngày |
-| M6 | Runbook: "Database đầy kết nối", "Deploy lỗi, cần rollback", "Phát hiện tồn kho âm" |
+| M5 | Metrics (thời gian phản hồi theo route, số đơn tạo mới, số lỗi `OUT_OF_STOCK`, hàng đợi, outbox); Prometheus và Grafana trong Docker Compose |
+| M5 | Runbook: "Database đầy kết nối", "Phát hiện tồn kho âm", "Hàng đợi email bị nghẽn" |
+| M8 | Dockerfile nhiều tầng (multi-stage) cho API, phục vụ luôn file tĩnh của web; CI/CD: build → test → scan → push image → deploy lên VPS → chạy `prisma migrate deploy` → smoke test `/readyz` |
+| M8 | Runbook "Deploy lỗi, cần rollback"; SLO sơ bộ: 99% request `GET /products` < 500 ms trong 28 ngày |
 | M9 | Diễn tập sự cố và viết postmortem theo mẫu blameless (bài G7.05) |
 
 ## 8. Sao lưu
 
-Ở `local` không cần. Ở `staging` (M5) dùng tính năng backup hằng ngày của nhà cung cấp, và **thử khôi phục một lần** để chắc chắn backup dùng được.
+Ở `local` không cần. Ở `staging` (M8) chạy `pg_dump` hằng ngày, giữ vài bản trên VPS và một bản ở ngoài VPS, và **thử khôi phục một lần** để chắc chắn backup dùng được.
