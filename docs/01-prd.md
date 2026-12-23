@@ -40,7 +40,7 @@ Stride là thương hiệu đồ thể thao (giày, quần áo, phụ kiện) b�
 | Đổi trả, hoàn hàng | Quy trình nghiệp vụ riêng (nhận hàng, kiểm tra, hoàn kho) | Bản 2 |
 | Mã giảm giá, chương trình thành viên | Luật cộng dồn phức tạp, không phải vấn đề cốt lõi | Bản 2 |
 | Đánh giá sản phẩm, danh sách yêu thích | Không chặn luồng mua hàng | M7 |
-| Giỏ hàng khi chưa đăng nhập | Phải gộp giỏ khi đăng nhập; làm sau khi luồng chính ổn định | M4 (P1) |
+| Giỏ hàng khi chưa đăng nhập | Phải gộp giỏ khi đăng nhập; làm sau khi luồng chính ổn định | M5 (P1), chờ Q5 |
 | Tự thiết kế giày, gợi ý phối đồ | Quá phức tạp, ít giá trị học backend | Không làm |
 | Ứng dụng di động, đa ngôn ngữ, đa tiền tệ | Web responsive là đủ; chỉ tiếng Việt và VND | Không làm |
 | Tích hợp hãng vận chuyển | Phí ship cố định là đủ cho bản 1 | Bản 2 |
