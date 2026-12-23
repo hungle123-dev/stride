@@ -158,3 +158,11 @@ export async function makeOrder(data: Partial<Prisma.OrderUncheckedCreateInput> 
     },
   })
 }
+
+/** Sự kiện chưa chuyển trong outbox, như đơn vừa đặt để lại; thiếu `orderId` thì tạo đơn. */
+export async function makeOutboxEvent(data: Partial<Prisma.OutboxEventUncheckedCreateInput> = {}) {
+  const orderId = data.orderId ?? (await makeOrder()).id
+  return prisma.outboxEvent.create({
+    data: { type: 'ORDER_PLACED', payload: {}, ...data, orderId },
+  })
+}
