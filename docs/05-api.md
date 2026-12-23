@@ -77,6 +77,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
 | `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
 | `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
+| `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `PAYLOAD_TOO_LARGE` | 413 | `express.json({ limit: '100kb' })` |
@@ -322,6 +323,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | GET | `/api/v1/orders` | 🔑 | Đơn của tôi | ORD-08 |
 | GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
 | POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
+| POST | `/api/v1/orders/{code}/payments` | 🔑 | Thanh toán lại đơn online, không có body → 201 | PAY-05 |
 
 `POST /orders` đặt **toàn bộ** giỏ thành một đơn, mặc định COD:
 
@@ -402,6 +404,13 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 - Chỉ huỷ được đơn `PENDING` của chính mình (BR-08). Trạng thái khác → 409 `INVALID_TRANSITION`, `errors: [{ from, to: "CANCELLED" }]`. Đơn của khách khác → 404.
 - Trong cùng một transaction: đơn sang `CANCELLED`, `cancelledAt` và `cancelReason` được ghi, `version` tăng, mọi dòng được cộng trả kho (BR-09), thêm dòng lịch sử `PENDING → CANCELLED` kèm lý do.
 - Hai yêu cầu huỷ cùng lúc: chỉ một yêu cầu đổi được trạng thái (điều kiện `status` và `version` trong câu UPDATE), yêu cầu kia nhận 409; kho chỉ được trả một lần.
+
+`POST /orders/{code}/payments` mở một giao dịch mới khi lần trả trước lỗi hoặc bị bỏ dở (FR-PAY-05), trả 201 với chi tiết đơn và `paymentUrl` như `POST /orders`:
+
+- Chỉ đơn `ONLINE` của chính mình, còn `PENDING`, chưa trả và chưa quá `PAYMENT_TTL` kể từ lúc đặt (BR-14). Khác → 409 `PAYMENT_NOT_ALLOWED`. Đơn của khách khác → 404.
+- Trong cùng một transaction: giao dịch `PENDING` cũ (nếu có) thành `EXPIRED`, thêm giao dịch `PENDING` mới bằng `total`, nên `vnp_TxnRef` mới. Hạn của URL vẫn tính từ lúc đặt đơn, không gia hạn.
+- Khách lỡ trả cả giao dịch cũ thì IPN của nó vẫn được ghi nhận (`EXPIRED → SUCCEEDED`, SRS mục 3.2).
+- Nhiều yêu cầu cùng lúc chạy lần lượt (khoá đơn), luôn còn đúng một giao dịch `PENDING`.
 
 ### 4.6. Thanh toán
 

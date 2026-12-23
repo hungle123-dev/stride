@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Money } from './money.ts'
+import type { OrderStatus } from './order-status.ts'
 import { VIETNAM_OFFSET_MS } from './vietnam-day.ts'
 
 export type PaymentMethod = 'COD' | 'ONLINE'
@@ -14,6 +15,24 @@ export function awaitsPayment(order: {
   paymentStatus: PaymentStatus
 }): boolean {
   return order.paymentMethod === 'ONLINE' && order.paymentStatus !== 'PAID'
+}
+
+/**
+ * FR-PAY-05: chỉ thanh toán lại được đơn online còn chờ, chưa trả và còn hạn (BR-14); đơn quá hạn
+ * sắp bị job huỷ, mở giao dịch mới chỉ làm khách trả tiền cho một đơn sẽ huỷ.
+ */
+export function canRetryPayment(
+  order: {
+    status: OrderStatus
+    paymentMethod: PaymentMethod
+    paymentStatus: PaymentStatus
+    createdAt: Date
+  },
+  now: Date,
+  ttlMs: number,
+): boolean {
+  const inTime = now.getTime() < order.createdAt.getTime() + ttlMs
+  return order.status === 'PENDING' && awaitsPayment(order) && inTime
 }
 
 /** Một giao dịch cần mở trang thanh toán VNPay (FR-PAY-01, ADR-0013). */

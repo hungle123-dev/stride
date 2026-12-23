@@ -141,7 +141,8 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
   return id
 }
 
-async function withPaymentUrl(
+/** Chi tiết đơn kèm URL VNPay của giao dịch đang chờ; đơn COD hay không còn giao dịch chờ thì null. */
+export async function withPaymentUrl(
   orderId: string,
   clientIp: string | null,
   tx: Db,

@@ -285,3 +285,39 @@ export async function findOrderForTransition(
 ): Promise<OrderForTransition | null> {
   return db.order.findUnique({ where: { id }, select: TRANSITION_SELECT })
 }
+
+export interface OrderPaymentState {
+  id: string
+  status: OrderStatus
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  createdAt: Date
+  total: number
+}
+
+const PAYMENT_STATE_SELECT = {
+  id: true,
+  status: true,
+  paymentMethod: true,
+  paymentStatus: true,
+  createdAt: true,
+  total: true,
+} as const satisfies Prisma.OrderSelect
+
+/** Đơn của `userId` theo mã; đơn của người khác coi như không có. */
+export async function findOwnedOrderPaymentState(
+  userId: string,
+  code: string,
+  db: Db = prisma,
+): Promise<OrderPaymentState | null> {
+  return db.order.findFirst({ where: { code, userId }, select: PAYMENT_STATE_SELECT })
+}
+
+/** Khoá đơn tới hết transaction rồi đọc lại: hai lần thanh toán lại cùng lúc chạy lần lượt. */
+export async function lockOrderPaymentState(
+  id: string,
+  db: Db = prisma,
+): Promise<OrderPaymentState> {
+  await db.$queryRaw`SELECT id FROM orders WHERE id = ${id}::uuid FOR UPDATE`
+  return db.order.findUniqueOrThrow({ where: { id }, select: PAYMENT_STATE_SELECT })
+}
