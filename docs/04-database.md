@@ -91,7 +91,7 @@ erDiagram
 | `payment_method` | `COD`, `ONLINE` (PAY-01) |
 | `payment_status` | `UNPAID`, `PAID` (thêm `REFUNDED` ở bản 2) |
 | `payment_transaction_status` | `PENDING`, `SUCCEEDED`, `FAILED`, `EXPIRED` (SRS mục 3.2) |
-| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED` (thêm sự kiện thanh toán ở PAY-03) |
+| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED`, `PAYMENT_SUCCEEDED` (PAY-03) |
 
 ## 3. Bảng
 
@@ -209,11 +209,12 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal + shipping_fe
 
 ### 3.6. Thanh toán
 
-**`payments`** (FR-PAY-01, SRS mục 3.2): mỗi dòng là một lần khách thanh toán online một đơn. `order_id` (FK, `ON DELETE RESTRICT`), `amount` (VND, bằng `orders.total` lúc tạo; CHECK `payments_amount_positive`), `status` (mặc định `PENDING`), `created_at`, `updated_at`. `id` cũng là mã giao dịch gửi sang cổng.
+**`payments`** (FR-PAY-01, SRS mục 3.2): mỗi dòng là một lần khách thanh toán online một đơn. `order_id` (FK, `ON DELETE RESTRICT`), `amount` (VND, bằng `orders.total` lúc tạo; CHECK `payments_amount_positive`), `status` (mặc định `PENDING`), `gateway_transaction_no` (`vnp_TransactionNo` VNPay cấp khi có kết quả, cần khi hoàn tiền tay ở cổng, BR-17), `created_at`, `updated_at`. `id` viết liền không gạch là `vnp_TxnRef` gửi sang VNPay.
 
 - Đơn `ONLINE` và giao dịch `PENDING` đầu tiên ghi trong cùng transaction với đặt hàng. Đơn COD không có dòng nào.
 - Một đơn có thể có nhiều giao dịch (thanh toán lại, FR-PAY-05), nhưng tối đa một `PENDING`: unique index một phần `payments_one_pending_per_order`. Thanh toán lại phải chuyển giao dịch cũ sang `EXPIRED` trước khi thêm giao dịch mới.
 - Hạn thanh toán không lưu: tính từ `orders.created_at` cộng `PAYMENT_TTL` (BR-14).
+- IPN đổi trạng thái theo SRS mục 3.2 trong một transaction khoá dòng giao dịch (`FOR UPDATE`) rồi mới cập nhật đơn. Job nào đụng cả giao dịch lẫn đơn cũng khoá theo thứ tự này, để không deadlock.
 
 ## 4. Index
 

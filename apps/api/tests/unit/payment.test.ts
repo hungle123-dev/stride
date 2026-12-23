@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { toMoney } from '../../src/models/money.ts'
 import {
   awaitsPayment,
+  canSettle,
+  paymentIdFromTxnRef,
   vnpayDate,
+  vnpayOutcome,
   vnpayPaymentUrl,
   vnpayQuery,
+  vnpaySign,
+  vnpaySignatureValid,
   vnpayTxnRef,
   type PaymentRequest,
 } from '../../src/models/payment.ts'
@@ -58,5 +63,57 @@ describe('VNPay payment URL', () => {
 
   it('PAY-02: the signed query sorts names and encodes spaces as +, like the VNPay sample code', () => {
     expect(vnpayQuery({ b: 'x y', a: 'http://h/p?q=1' })).toBe('a=http%3A%2F%2Fh%2Fp%3Fq%3D1&b=x+y')
+  })
+})
+
+describe('VNPay IPN', () => {
+  it.each([
+    ['PENDING', 'SUCCEEDED', true],
+    ['PENDING', 'FAILED', true],
+    ['EXPIRED', 'SUCCEEDED', true],
+    ['EXPIRED', 'FAILED', false],
+    ['SUCCEEDED', 'SUCCEEDED', false],
+    ['SUCCEEDED', 'FAILED', false],
+    ['FAILED', 'SUCCEEDED', false],
+    ['FAILED', 'FAILED', false],
+  ] as const)('FR-PAY-04: a %s transaction accepts %s: %s', (from, outcome, expected) => {
+    expect(canSettle(from, outcome)).toBe(expected)
+  })
+
+  it('FR-PAY-02: the signature covers every vnp_ field and ignores letter case', () => {
+    const secret = 'K'.repeat(32)
+    const params = { vnp_Amount: '1000000', vnp_TxnRef: 'abc' }
+    const hash = vnpaySign(vnpayQuery(params), secret)
+
+    expect(vnpaySignatureValid({ ...params, vnp_SecureHash: hash.toUpperCase() }, secret)).toBe(
+      true,
+    )
+    expect(
+      vnpaySignatureValid(
+        { ...params, vnp_SecureHash: hash, vnp_SecureHashType: 'HmacSHA512' },
+        secret,
+      ),
+    ).toBe(true)
+    expect(vnpaySignatureValid({ ...params, vnp_Amount: '1', vnp_SecureHash: hash }, secret)).toBe(
+      false,
+    )
+    expect(vnpaySignatureValid(params, secret)).toBe(false)
+  })
+
+  it('FR-PAY-02: vnp_TxnRef turns back into the payment id only when it is 32 hex digits', () => {
+    expect(paymentIdFromTxnRef('01968a2b000070008000000000000001')).toBe(
+      '01968a2b-0000-7000-8000-000000000001',
+    )
+    expect(paymentIdFromTxnRef('01968a2b-0000')).toBeNull()
+  })
+
+  it.each([
+    ['00', '00', 'SUCCEEDED'],
+    ['24', '02', 'FAILED'],
+    ['00', '01', 'FAILED'],
+  ] as const)('FR-PAY-04: response %s with status %s is %s', (response, status, expected) => {
+    expect(vnpayOutcome({ vnp_ResponseCode: response, vnp_TransactionStatus: status })).toBe(
+      expected,
+    )
   })
 })
