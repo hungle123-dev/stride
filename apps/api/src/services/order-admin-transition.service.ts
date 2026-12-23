@@ -1,4 +1,5 @@
 import { canTransition, requiresReason } from '../models/order-status.ts'
+import { awaitsPayment } from '../models/payment.ts'
 import { findOrderForTransition } from '../repositories/order-admin.repository.ts'
 import type { OrderForTransition } from '../repositories/order.repository.ts'
 import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
@@ -29,6 +30,11 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
       throw new AppError('INVALID_TRANSITION', {
         detail: 'Không chuyển được đơn sang trạng thái này.',
         errors: [{ from: order.status, to: input.to }],
+      })
+    }
+    if (input.to === 'CONFIRMED' && awaitsPayment(order)) {
+      throw new AppError('ORDER_NOT_PAID', {
+        detail: 'Đơn thanh toán online chưa được trả nên chưa xác nhận được.',
       })
     }
     if (requiresReason(order.status, input.to) && input.reason === undefined) {

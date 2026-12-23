@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'INVALID_TRANSITION'
   | 'VERSION_CONFLICT'
+  | 'ORDER_NOT_PAID'
   | 'PAYLOAD_TOO_LARGE'
   | 'INVALID_QUANTITY'
   | 'CART_FULL'
@@ -44,6 +45,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   IDEMPOTENCY_KEY_REUSED: 409,
   INVALID_TRANSITION: 409,
   VERSION_CONFLICT: 409,
+  ORDER_NOT_PAID: 409,
   PAYLOAD_TOO_LARGE: 413,
   INVALID_QUANTITY: 422,
   CART_FULL: 422,
@@ -73,6 +75,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   IDEMPOTENCY_KEY_REUSED: 'Khoá idempotency đã được dùng cho yêu cầu khác',
   INVALID_TRANSITION: 'Không thể chuyển sang trạng thái này',
   VERSION_CONFLICT: 'Dữ liệu vừa được người khác thay đổi',
+  ORDER_NOT_PAID: 'Đơn chưa được thanh toán',
   PAYLOAD_TOO_LARGE: 'Dữ liệu gửi lên quá lớn',
   INVALID_QUANTITY: 'Số lượng không hợp lệ',
   CART_FULL: 'Giỏ hàng đã đầy',

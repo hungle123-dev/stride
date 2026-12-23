@@ -4,6 +4,14 @@ import type { Money } from './money.ts'
 export type PaymentMethod = 'COD' | 'ONLINE'
 export type PaymentStatus = 'UNPAID' | 'PAID'
 
+/** BR-18: đơn ONLINE chỉ được xác nhận khi đã trả; đơn COD trả khi nhận hàng (BR-12). */
+export function awaitsPayment(order: {
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+}): boolean {
+  return order.paymentMethod === 'ONLINE' && order.paymentStatus !== 'PAID'
+}
+
 /** Những gì cổng cần để mở trang thanh toán cho một giao dịch (FR-PAY-01). */
 export interface PaymentRequest {
   paymentId: string
