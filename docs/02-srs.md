@@ -2,7 +2,7 @@
 
 | Trạng thái | Phiên bản | Cập nhật | Nguồn |
 |---|---|---|---|
-| Đã duyệt | 0.4 | 2026-12-23 | [01. PRD](01-prd.md) v0.2 |
+| Đã duyệt | 0.5 | 2026-12-23 | [01. PRD](01-prd.md) v0.3 |
 
 ## 1. Quy ước
 
@@ -47,6 +47,10 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ l�
 | BR-16 | Số tiền cổng báo đã thu phải bằng đúng `total` của đơn. Khác thì không ghi nhận, giao dịch giữ nguyên trạng thái và ghi log `warn`. |
 | BR-17 | Nếu tiền về sau khi đơn đã huỷ (khách tự huỷ, hoặc thông báo tới trễ hơn hạn ở BR-14), thì hệ thống vẫn ghi nhận đã trả (`paymentStatus = PAID`), đơn giữ `CANCELLED`, và nhân viên thấy đơn trong danh sách **cần hoàn tiền**. Hoàn tiền làm tay ở cổng; hoàn tiền tự động ở bản 2. |
 | BR-18 | Đơn `ONLINE` chỉ được xác nhận (`PENDING → CONFIRMED`) khi đã trả (`paymentStatus = PAID`). Đơn COD giữ nguyên BR-12. |
+| BR-19 | Khách chỉ được đánh giá một sản phẩm khi có ít nhất một đơn **`DELIVERED`** của chính mình chứa một SKU của sản phẩm đó. |
+| BR-20 | Mỗi khách có tối đa **một** đánh giá cho một sản phẩm; gửi lại thì sửa đánh giá cũ. Số sao là số nguyên 1 → 5; nhận xét không bắt buộc, tối đa 2.000 ký tự, chỉ là văn bản (không HTML). |
+| BR-21 | Điểm trung bình và số đánh giá của sản phẩm chỉ tính các đánh giá **đang hiện**. Nhân viên ẩn được đánh giá vi phạm; đánh giá bị ẩn không hiện với khách nào khác, kể cả trong điểm trung bình. |
+| BR-22 | Danh sách yêu thích của một khách có tối đa 100 sản phẩm. Sản phẩm ngừng bán (BR-13) vẫn nằm trong danh sách nhưng không hiện với khách, và hiện lại khi bán tiếp. |
 
 ### 3.1. Máy trạng thái đơn hàng
 
@@ -175,6 +179,24 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 5 lần thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
 
+### 4.8. Yêu thích (FAV, từ M6)
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-FAV-01 | Khách đã đăng nhập phải thêm và bỏ được một sản phẩm khỏi danh sách yêu thích. Thêm lại sản phẩm đã có, hay bỏ sản phẩm không có, cho cùng kết quả (idempotent). Vượt 100 sản phẩm → `FAVORITES_FULL` (BR-22). | US-15 |
+| FR-FAV-02 | Khách phải xem được danh sách yêu thích của mình, mới thêm trước, phân trang, mỗi dòng như một thẻ sản phẩm của trang danh sách (FR-CAT-02). | US-15 |
+| FR-FAV-03 | Trang danh sách và trang chi tiết phải cho khách đã đăng nhập biết sản phẩm nào đã nằm trong danh sách yêu thích. | US-15 |
+
+### 4.9. Đánh giá (REV, từ M6)
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-REV-01 | Khách đủ điều kiện (BR-19) phải viết, sửa và xoá được đánh giá của mình (BR-20). Khách chưa nhận hàng → `REVIEW_NOT_ALLOWED`. | US-16 |
+| FR-REV-02 | Trang chi tiết phải hiện điểm trung bình (làm tròn một chữ số thập phân), số đánh giá, số đánh giá theo từng mức sao, và danh sách đánh giá đang hiện, mới nhất trước, phân trang (BR-21). | US-16 |
+| FR-REV-03 | Thẻ sản phẩm ở trang danh sách phải hiện điểm trung bình và số đánh giá. Điểm được giữ sẵn trên sản phẩm và cập nhật trong cùng transaction với đánh giá, để trang danh sách không phải tính lại mỗi lần. | US-16 |
+| FR-REV-04 | Mỗi đánh giá hiện tên khách đã rút gọn (ví dụ "Nguyễn A."), không bao giờ hiện email. | US-16 |
+| FR-REV-05 | Nhân viên phải xem được mọi đánh giá, lọc theo sản phẩm và theo trạng thái hiện, ẩn; ẩn và hiện lại được (BR-21). | US-16 |
+
 ## 5. Yêu cầu phi chức năng
 
 | ID | Yêu cầu | Cách đo | Mốc |
@@ -192,6 +214,8 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | NFR-11 | Trong khi người dùng bật `prefers-reduced-motion`, trang không được có chuyển động trang trí (phóng ảnh khi rê chuột, cuộn mượt). Trang không được có nội dung tự chạy hoặc tự chuyển (banner xoay vòng, băng chuyền tự cuộn) | E2E test (`home.spec.ts`) | M4.5 |
 | NFR-12 | Cùng một IPN gửi 10 lần song song, và các IPN gửi theo thứ tự đảo: trạng thái cuối của giao dịch và của đơn đúng như mục 3.2, đúng một email "thanh toán thành công". Lặp 20 lần, không có lần nào sai | Integration test (`payment-webhook-concurrency.int.test.ts`) | M5 |
 | NFR-13 | API và worker xuất metrics dạng Prometheus: thời gian phản hồi theo route (histogram), số đơn tạo mới, số lỗi `OUT_OF_STOCK`, độ sâu hàng đợi, độ trễ của outbox. Cổng metrics không đi qua cổng công khai của API | Integration test | M5 |
+| NFR-14 | Nếu có cache: dữ liệu khách thấy cũ tối đa 30 giây; nhân viên sửa sản phẩm, giá, tồn kho thì cache liên quan bị xoá ngay. Cache hỏng (ví dụ Redis tắt) thì API vẫn trả đúng dữ liệu từ database, không lỗi 5xx | Integration test | M6 |
+| NFR-15 | Chạy nhiều bản API sau bộ chia tải: giới hạn request chung theo IP vẫn đúng với cả hệ thống, không thành `max` × số bản | Integration test | M6 |
 
 ## 6. Ma trận truy vết
 
@@ -206,3 +230,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.2 | 2026-12-23 | Backlog M4.5: NFR-07 thêm trang chi tiết và CLS; thêm NFR-11 (chuyển động và tiếp cận) |
 | 0.3 | 2026-12-23 | Backlog M5: BR-14 → 18, máy trạng thái thanh toán (mục 3.2), FR-PAY-01 → 07, FR-NTF-01 → 04, NFR-12, NFR-13; NFR-01, NFR-07 đổi mốc theo thứ tự mốc mới |
 | 0.4 | 2026-12-23 | Cổng thanh toán là VNPay sandbox thay cổng giả lập (ADR-0013): FR-PAY-02, 03, 06 và NFR-12 theo IPN của VNPay; bỏ kiểm thời điểm ký vì IPN không có |
+| 0.5 | 2026-12-23 | Backlog M6: BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-14 (cache), NFR-15 (rate limit khi chạy nhiều bản) |

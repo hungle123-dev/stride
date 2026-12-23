@@ -2,7 +2,7 @@
 
 Cửa hàng đồ thể thao trực tuyến: giày, quần áo, phụ kiện. Khách lọc theo giới tính, môn, size, màu, giá; chọn phối màu và size; đặt hàng COD. Nhân viên quản lý tồn kho và xử lý đơn. Thiết kế để **không bao giờ bán quá số hàng đang có**, kể cả khi nhiều người cùng mua món cuối cùng.
 
-> **Trạng thái:** M4.5 đã xong. Bản 1 hoàn chỉnh (M4) có thêm trang chủ theo bố cục cửa hàng thể thao: banner, ba băng chuyền sản phẩm, ô theo giới tính, loại hàng và môn. Mỗi PR chạy Lighthouse (LCP ≤ 2,5 s, CLS ≤ 0,1 ở trang chủ, danh sách, chi tiết) và E2E gồm ba hành trình (mua hàng, xử lý đơn, huỷ đơn), mua hàng chỉ bằng bàn phím và trang chủ. Trang quản trị `/admin` quản lý sản phẩm, tồn kho và trạng thái đơn. Mốc tiếp theo: M5 (Docker, CI/CD, staging).
+> **Trạng thái:** M5 đã xong. Ngoài bản 1 hoàn chỉnh (M4) và trang chủ (M4.5), khách thanh toán online qua VNPay sandbox, nhận email cho mỗi bước của đơn (outbox, hàng đợi BullMQ trên Redis, worker riêng), và thêm hàng vào giỏ khi chưa đăng nhập. API và worker xuất metrics cho Prometheus và Grafana; CI có thêm quét secret, và mutation testing chạy hằng tuần. E2E có bốn hành trình, trong đó có thanh toán online. Mốc tiếp theo: M6 (đo hiệu năng tới giới hạn rồi thêm thành phần, yêu thích, đánh giá).
 
 ## Công nghệ
 
@@ -39,6 +39,7 @@ E2E trên trình duyệt thật: `pnpm e2e`, không cần `.env` hay `pnpm infra
 | Chạy, cấu hình, theo dõi | [08. Vận hành](docs/08-operations.md) |
 | Đang ở đâu, làm gì tiếp | [09. Lộ trình và backlog](docs/09-roadmap.md) |
 | Viết code thế nào cho nhất quán | [10. Quy ước code](docs/10-quy-uoc-code.md) |
+| Hệ thống chịu được bao nhiêu, vì sao có từng thành phần | [11. Nhật ký hiệu năng](docs/11-nhat-ky-hieu-nang.md) |
 | Vì sao quyết định như vậy | [ADR](docs/adr/README.md) |
 | Từ này nghĩa là gì | [Thuật ngữ](docs/glossary.md) |
 
