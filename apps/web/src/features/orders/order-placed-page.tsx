@@ -1,9 +1,9 @@
 import { Link, useParams } from 'react-router'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { OrderSummary } from '../cart/index.ts'
+import { productListPath } from '../catalog/index.ts'
 import { OrderItems, ShippingAddress } from './order-items.tsx'
 import { useOrder } from './use-orders.ts'
-import { productListPath } from '../catalog/index.ts'
 
 /** Trang đặt hàng thành công (WEB-10): `/dat-hang-thanh-cong/{code}`. */
 export function OrderPlacedPage() {

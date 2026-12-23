@@ -2,9 +2,9 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../shared/api-client.ts'
-import type { ProductDetail } from '../catalog/index.ts'
 import { fakeStore, problem, type FakeSku } from '../../test/fake-store.ts'
 import { renderApp } from '../../test/render.tsx'
+import type { ProductDetail } from '../catalog/index.ts'
 
 afterEach(() => {
   setSession(null)

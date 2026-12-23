@@ -1,5 +1,6 @@
 import { Prisma, type ColorFamily } from '../generated/prisma/client.ts'
 import { prisma } from '../utils/prisma.ts'
+import { definedOnly, type Changes } from './transaction.repository.ts'
 
 /** Mã style (UNIQUE `colorways.style_code`) hoặc size trong phối màu (UNIQUE `skus`) đã có. */
 export class DuplicateCatalogError extends Error {
@@ -68,13 +69,13 @@ export async function insertColorway(
 /** Có `images` thì thay cả danh sách ảnh; cả lệnh là một transaction (nested write). */
 export async function updateColorwayById(
   id: string,
-  { images, ...changes }: Partial<ColorwayWrite>,
+  { images, ...changes }: Changes<ColorwayWrite>,
 ): Promise<void> {
   await rethrowDuplicate('styleCode', () =>
     prisma.colorway.update({
       where: { id },
       data: {
-        ...changes,
+        ...definedOnly(changes),
         ...(images !== undefined && { images: { deleteMany: {}, create: imageRows(images) } }),
       },
       select: { id: true },

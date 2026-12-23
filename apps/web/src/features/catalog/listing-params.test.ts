@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { apiQuery, facetQuery, selectedValues, toggleValue } from './listing-params.ts'
 import { withParam } from '../../shared/url-params.ts'
+import { apiQuery, facetQuery, selectedValues, toggleValue } from './listing-params.ts'
 
 const params = (query: string) => new URLSearchParams(query)
 

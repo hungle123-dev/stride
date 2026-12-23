@@ -63,8 +63,8 @@ flowchart TB
     subgraph express [Express app]
         mw1["Middleware chung<br/>requestId · pino-http · helmet · json · cookie"]
         routes["<b>routes/</b><br/>URL → middleware → controller"]
-        mw2["Middleware theo route<br/>authenticate · requireRole · validate(zod)"]
-        ctrl["<b>controllers/</b><br/>đọc req → gọi service → trả res"]
+        mw2["Middleware theo route<br/>authenticate · requireRole · ipRateLimit · requireSameOrigin"]
+        ctrl["<b>controllers/</b><br/>parseInput (Zod) → gọi service → trả res"]
         svc["<b>services/</b><br/>điều phối, luật nghiệp vụ,<br/>ranh giới transaction"]
         repo["<b>repositories/</b><br/>truy vấn database có tên"]
         models["<b>models/</b><br/>kiểu dữ liệu, máy trạng thái,<br/>Money, hàm thuần"]
@@ -126,9 +126,9 @@ apps/api/
 │   ├── config.ts                Đọc và kiểm tra biến môi trường bằng Zod, fail-fast
 │   ├── routes/                  index.ts, product.routes.ts, cart.routes.ts, order.routes.ts, auth.routes.ts, admin.routes.ts (mọi route /admin, chặn quyền một lần cho cả nhánh)
 │   ├── controllers/             product.controller.ts ...
-│   ├── services/                product.service.ts, cart.service.ts, order.service.ts, auth.service.ts, product-admin.service.ts, colorway-admin.service.ts, inventory.service.ts
+│   ├── services/                <tài nguyên>.service.ts; phía quản trị <tài nguyên>-admin.service.ts (product-admin, colorway-admin, order-admin…)
 │   ├── repositories/            product.repository.ts, sku.repository.ts (tồn kho), order.repository.ts ... (truy vấn Prisma, SQL)
-│   ├── models/                  money.ts, order-status.ts, pricing.ts, order-code.ts, types.ts
+│   ├── models/                  hàm và kiểu miền thuần: money.ts, order-status.ts, pricing.ts, order-code.ts, page.ts…
 │   ├── jobs/                    *.job.ts: nhận dữ liệu job, gọi service (từ NTF-02)
 │   ├── queues/                  *.queue.ts: bọc BullMQ, tên hàng đợi, tuỳ chọn thử lại (từ NTF-01)
 │   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
@@ -179,6 +179,8 @@ Luật phụ thuộc (`.dependency-cruiser.cjs`):
 **Giỏ hàng trên web** (WEB-08). Giỏ nằm ở server và được cache dưới `['me', 'cart']`. Giá và tổng luôn lấy từ phản hồi của API, giao diện không tự tính (BR-06). `PUT /cart/items/{skuId}` trả lại cả giỏ nên ghi thẳng vào cache; xoá dòng trả 204 nên tải lại giỏ. API đặt số lượng chứ không cộng dồn, nên nút "Thêm vào giỏ" gửi số đang có cộng 1.
 
 **Đặt hàng trên web** (WEB-10). Trang thanh toán sinh một `Idempotency-Key` (`crypto.randomUUID()`) khi mở và dùng nó cho mọi lần bấm "Đặt hàng" trên trang đó. Nhờ vậy, lỗi mạng rồi bấm lại vẫn chỉ ra một đơn. Gặp `PRICE_CHANGED`, `OUT_OF_STOCK` hay địa chỉ không còn, trang tải lại giỏ và sổ địa chỉ để khách thấy số mới rồi bấm lại. Các lỗi này không giữ key ở server, nên gửi lại cùng key vẫn được xử lý từ đầu.
+
+Cách đặt tên hàm, kiểu, lỗi và component trong từng thư mục: [10. Quy ước code](10-quy-uoc-code.md).
 
 **Tên file và thư mục luôn là `kebab-case`**, kể cả component React: file `product-card.tsx` export `ProductCard`. Hậu tố theo tầng ở API (`.routes.ts`, `.controller.ts`, `.service.ts`, `.repository.ts`, `.schema.ts`, `.job.ts`, `.queue.ts`) chỉ được dùng trong đúng thư mục của tầng đó. Cả hai quy tắc được `ls-lint` kiểm tra trên CI (INF-05).
 

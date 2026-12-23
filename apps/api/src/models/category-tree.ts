@@ -24,7 +24,7 @@ function byPosition(a: CategoryRow, b: CategoryRow): number {
  */
 export function buildCategoryTree(rows: readonly CategoryRow[]): CategoryNode[] {
   const nodes = new Map<string, CategoryNode>()
-  const sorted = [...rows].sort(byPosition)
+  const sorted = rows.toSorted(byPosition)
   for (const row of sorted) {
     nodes.set(row.id, { id: row.id, name: row.name, slug: row.slug, children: [] })
   }

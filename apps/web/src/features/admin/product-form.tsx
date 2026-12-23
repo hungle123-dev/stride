@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
-import type { AdminProduct, Gender, ProductInput } from './admin-products-api.ts'
-import { slugify } from './slugify.ts'
-import { useCategories, useSports, type CategoryNode } from '../catalog/index.ts'
 import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../../shared/form-errors.ts'
 import { GENDER_LABELS } from '../../shared/labels.ts'
 import { TextField } from '../../shared/ui/text-field.tsx'
+import { useCategories, useSports, type CategoryNode } from '../catalog/index.ts'
+import type { AdminProduct, Gender, ProductInput } from './admin-products-api.ts'
+import { slugify } from './slugify.ts'
 
 const GENDERS: Gender[] = ['MEN', 'WOMEN', 'KIDS', 'UNISEX']
 

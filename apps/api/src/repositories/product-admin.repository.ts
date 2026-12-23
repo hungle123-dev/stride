@@ -1,5 +1,6 @@
 import { Prisma, type Gender } from '../generated/prisma/client.ts'
 import { prisma } from '../utils/prisma.ts'
+import { definedOnly, type Changes } from './transaction.repository.ts'
 
 /** Slug sản phẩm đã có (UNIQUE `products.slug`); service đổi thành 409 `SLUG_TAKEN`. */
 export class SlugTakenError extends Error {
@@ -62,7 +63,7 @@ export interface NewProduct {
 }
 
 /** Trường nào có mới đổi; có `sportIds` thì thay cả danh sách môn. */
-export type ProductChanges = Partial<NewProduct>
+export type ProductChanges = Changes<NewProduct>
 
 // Trang quản trị thấy cả sản phẩm ẩn (FR-ADM-01), nên không lọc theo is_active
 function searchWhere(q: string | undefined): Prisma.ProductWhereInput {
@@ -113,7 +114,7 @@ export async function updateProductById(id: string, data: ProductChanges): Promi
     prisma.product.update({
       where: { id },
       data: {
-        ...product,
+        ...definedOnly(product),
         ...(sportIds !== undefined && {
           sports: { deleteMany: {}, create: sportIds.map((sportId) => ({ sportId })) },
         }),

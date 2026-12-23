@@ -15,13 +15,14 @@ REST, JSON, tiền tố `/api/v1`. Từ M1, tài liệu chi tiết từng endpoi
 | Định danh trong URL | Dùng định danh "người đọc được" khi có: `slug`, `styleCode`, mã đơn `code`. Trang quản trị dùng `id` |
 | Tiền | Số nguyên VND: `"price": 3290000` (BR-01). Không gửi chuỗi đã định dạng |
 | Thời gian | ISO 8601 UTC: `"2026-12-22T08:30:00.000Z"` |
+| Dạng phản hồi | Danh sách bọc trong `{ "data": [...] }`, có phân trang thì thêm `meta`. Một tài nguyên trả object trần, không bọc |
 | Phân trang | `?page=1&limit=24` (limit tối đa 48). Phản hồi: `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }` |
 | Lọc nhiều giá trị | Lặp tham số, giá trị cách nhau bằng dấu phẩy: `?color=BLACK,WHITE&size=42,42.5` |
 | Sắp xếp | `?sort=featured|newest|price_asc|price_desc` |
 | Xác thực | `Authorization: Bearer <accessToken>`; refresh token chỉ nằm trong cookie `stride_rt` (path `/api/v1/auth`) |
 | Idempotency | `POST /orders` **bắt buộc** header `Idempotency-Key` (UUID do client sinh mỗi lần mở trang thanh toán) |
 | Truy vết | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id` |
-| Phiên bản | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ |
+| Phiên bản | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ. Trước M8 (deploy) chỉ có web trong repo gọi API, nên thay đổi phá vỡ vẫn ở `/api/v1`, miễn sửa web cùng PR |
 
 ## 2. Mã trạng thái HTTP
 

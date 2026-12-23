@@ -2,6 +2,14 @@ packages:
   - apps/*
   - e2e
 
+# Gói dùng ở nhiều package khai phiên bản một lần ở đây; package.json ghi `catalog:`
+catalog:
+  '@testcontainers/postgresql': ^12.2.3
+  '@types/node': ^26.6.12
+  tsx: ^4.23.16
+  typescript: ~7.1.2
+  vitest: ^5.1.2
+
 # pnpm 10 không chạy script cài đặt của thư viện trừ khi được liệt kê ở đây
 onlyBuiltDependencies:
   - '@prisma/engines'

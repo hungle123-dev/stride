@@ -110,7 +110,7 @@ describe('POST /api/v1/orders/{code}/cancellation', () => {
 
     const results = await Promise.all(Array.from({ length: 5 }, () => me.cancel(code)))
 
-    expect(results.map((res) => res.status).sort()).toEqual([200, 409, 409, 409, 409])
+    expect(results.map((res) => res.status).toSorted()).toEqual([200, 409, 409, 409, 409])
     expect(await stocks(a.id, b.id)).toEqual([5, 3])
     expect(await prisma.orderStatusHistory.count({ where: { toStatus: 'CANCELLED' } })).toBe(1)
   })

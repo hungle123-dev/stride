@@ -121,7 +121,7 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
       second(code, { to: 'CONFIRMED', version: 0 }),
     ])
 
-    expect(results.map((res) => res.status).sort()).toEqual([200, 409])
+    expect(results.map((res) => res.status).toSorted()).toEqual([200, 409])
     expect(results.find((res) => res.status === 409)?.body.code).toBe('VERSION_CONFLICT')
     const history = await prisma.orderStatusHistory.count({
       where: { orderId: id, toStatus: 'CONFIRMED' },

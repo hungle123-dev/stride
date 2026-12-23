@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import type { AdminColorway, ColorwayInput } from './admin-products-api.ts'
-import { ImageListField } from './image-list-field.tsx'
-import { useImageRows } from './use-image-rows.ts'
 import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../../shared/form-errors.ts'
 import { COLOR_LABELS } from '../../shared/labels.ts'
 import { TextField } from '../../shared/ui/text-field.tsx'
+import type { AdminColorway, ColorwayInput } from './admin-products-api.ts'
+import { ImageListField } from './image-list-field.tsx'
+import { useImageRows } from './use-image-rows.ts'
 
 function readInput(form: HTMLFormElement, images: ColorwayInput['images']): ColorwayInput {
   const data = new FormData(form)

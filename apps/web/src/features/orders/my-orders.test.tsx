@@ -29,7 +29,7 @@ describe('MyOrdersPage', () => {
     await user.click(main().getByRole('link', { name: 'Trang sau' }))
 
     expect(router.state.location.search).toBe('?page=2')
-    expect(await main().findByRole('link', { name: orders[0]?.code })).toHaveAttribute(
+    expect(await main().findByRole('link', { name: orders[0]?.code ?? '' })).toHaveAttribute(
       'href',
       `/tai-khoan/don-hang/${orders[0]?.code}`,
     )

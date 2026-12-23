@@ -2,19 +2,34 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "import", "oxc", "react"],
   "categories": {
-    "correctness": "error"
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
   },
   "rules": {
     "typescript/no-explicit-any": "error",
     "no-console": "error",
     "eqeqeq": "error",
     "import/no-cycle": "error",
+    "import/no-duplicates": "error",
     "unicorn/filename-case": [
       "error",
       {
         "case": "kebabCase"
       }
     ],
+    // Tắt vì không hợp dự án: JSX transform mới không cần import React; await tuần tự là cố ý
+    // (transaction, test); map + spread giữ dữ liệu bất biến; import CSS/setup chỉ để chạy;
+    // `export {}` cần cho module augmentation; effect theo `errors` là để focus ô lỗi; key theo
+    // index chỉ ở bảng tĩnh và danh sách ô nhập có điều khiển; hàm nhỏ khai cạnh chỗ dùng cho dễ đọc.
+    "react/react-in-jsx-scope": "off",
+    "no-await-in-loop": "off",
+    "oxc/no-map-spread": "off",
+    "import/no-unassigned-import": "off",
+    "unicorn/require-module-specifiers": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/no-array-index-key": "off",
+    "unicorn/consistent-function-scoping": "off",
     "react/rules-of-hooks": "error",
     "react/only-export-components": [
       "warn",

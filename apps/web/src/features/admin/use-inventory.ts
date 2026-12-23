@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ApiError } from '../../shared/api-client.ts'
 import { fetchLowStock, setStock } from './admin-inventory-api.ts'
 import type { AdminProduct, AdminSku } from './admin-products-api.ts'
 import { ADMIN_PRODUCTS_KEY } from './use-admin-products.ts'
-import { ApiError } from '../../shared/api-client.ts'
 
 // Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts)
 const LOW_STOCK_KEY = ['me', 'admin', 'low-stock'] as const

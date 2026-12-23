@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildReport,
   findTestedIds,
+  findTestsWithoutId,
   parseCurrentMilestone,
   parseRequirements,
   parseStoryPriorities,
@@ -78,7 +79,7 @@ describe('findTestedIds', () => {
       it.each(Array.from({ length: 3 }, (_, i) => i + 1))('NFR-02: run %i', async (run) => {})
     `
 
-    expect([...findTestedIds(source)].sort()).toEqual([
+    expect([...findTestedIds(source)].toSorted()).toEqual([
       'BR-03',
       'FR-CAT-01',
       'FR-ORD-02',
@@ -95,6 +96,24 @@ describe('findTestedIds', () => {
     `
 
     expect(findTestedIds(source).size).toBe(0)
+  })
+})
+
+describe('findTestsWithoutId', () => {
+  it('lists it and test titles that do not start with an ID', () => {
+    const source = `
+      describe('GET /api/v1/products', () => {
+        it('FR-CAT-01: returns the tree', () => {})
+        it('WEB-05: creates the account', () => {})
+        it.each([1, 2])('INF-01: run %i', () => {})
+        test('reads config', () => {})
+        test.describe('on a 360 px screen', () => {})
+        test('E2E-1 (FR-ORD-01): buys a shoe', () => {})
+        it('mentions FR-CAT-02 too late', () => {})
+      })
+    `
+
+    expect(findTestsWithoutId(source)).toEqual(['reads config', 'mentions FR-CAT-02 too late'])
   })
 })
 

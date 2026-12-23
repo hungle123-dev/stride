@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import type { CategoryNode } from '../features/catalog/categories-api.ts'
 import { GENDER_MENU, productListPath } from '../features/catalog/catalog-links.ts'
+import type { CategoryNode } from '../features/catalog/categories-api.ts'
 
 type Gender = (typeof GENDER_MENU)[number]['gender']
 

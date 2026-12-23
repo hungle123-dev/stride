@@ -42,6 +42,6 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
 
 /** Theo `sku_id` tăng dần, cùng thứ tự với lúc trừ kho, để không deadlock với đơn đang đặt. */
 async function returnStock(order: OrderForTransition, tx: Db): Promise<void> {
-  const items = [...order.items].sort(bySkuId)
+  const items = order.items.toSorted(bySkuId)
   for (const item of items) await restock(item.skuId, item.quantity, tx)
 }

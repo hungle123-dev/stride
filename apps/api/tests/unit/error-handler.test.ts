@@ -1,7 +1,7 @@
 import express from 'express'
+import { pinoHttp } from 'pino-http'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { pinoHttp } from 'pino-http'
 import { errorHandler, notFoundHandler } from '../../src/middlewares/error-handler.ts'
 import { requestId } from '../../src/middlewares/request-id.ts'
 import { AppError } from '../../src/utils/app-error.ts'

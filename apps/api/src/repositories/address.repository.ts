@@ -1,5 +1,5 @@
 import { prisma } from '../utils/prisma.ts'
-import type { Db } from './transaction.repository.ts'
+import { definedOnly, type Changes, type Db } from './transaction.repository.ts'
 
 export interface AddressRow {
   id: string
@@ -56,10 +56,10 @@ export async function insertAddress(
 
 export async function updateAddressById(
   id: string,
-  data: Partial<AddressFields> & { isDefault?: boolean },
+  data: Changes<AddressFields & { isDefault: boolean }>,
   db: Db,
 ): Promise<AddressRow> {
-  return db.address.update({ where: { id }, data, select: SELECT })
+  return db.address.update({ where: { id }, data: definedOnly(data), select: SELECT })
 }
 
 export async function deleteAddressById(id: string, db: Db): Promise<void> {

@@ -80,7 +80,7 @@ describe('POST /api/v1/auth/refresh', () => {
 
     const results = await Promise.all([refresh(first), refresh(first)])
 
-    expect(results.map((r) => r.status).sort()).toEqual([200, 401])
+    expect(results.map((r) => r.status).toSorted()).toEqual([200, 401])
     expect(await activeTokens()).toBe(0)
   })
 

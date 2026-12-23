@@ -1,6 +1,6 @@
 import { Prisma } from '../generated/prisma/client.ts'
-import { prisma } from '../utils/prisma.ts'
 import type { OrderStatus } from '../models/order-status.ts'
+import { prisma } from '../utils/prisma.ts'
 import type { Db } from './transaction.repository.ts'
 
 export interface NewOrderLine {

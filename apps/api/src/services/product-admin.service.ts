@@ -1,5 +1,4 @@
-import type { Page } from '../models/page.ts'
-import { toPage } from '../models/page.ts'
+import { toPage, type Page } from '../models/page.ts'
 import { findCategoryIdBySlug } from '../repositories/category.repository.ts'
 import {
   countAdminProducts,

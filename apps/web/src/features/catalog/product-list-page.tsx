@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
+import { SORT_OPTIONS } from '../../shared/labels.ts'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
-import { FilterSidebar } from './filter-sidebar.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
+import { withParam } from '../../shared/url-params.ts'
+import { FilterSidebar } from './filter-sidebar.tsx'
+import { apiQuery, facetQuery, toggleValue, type MultiKey } from './listing-params.ts'
 import { ProductCard } from './product-card.tsx'
 import { useFacets, useProducts } from './use-products.ts'
-import { SORT_OPTIONS } from '../../shared/labels.ts'
-import { apiQuery, facetQuery, toggleValue, type MultiKey } from './listing-params.ts'
-import { withParam } from '../../shared/url-params.ts'
 
 function SearchForm({ initial, onSearch }: { initial: string; onSearch: (q: string) => void }) {
   const [tooShort, setTooShort] = useState(false)

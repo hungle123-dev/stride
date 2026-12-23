@@ -1,6 +1,6 @@
 import { colorwayBadges, type Badge } from './badges.ts'
-import type { CategoryRow } from './category-tree.ts'
 import type { ColorFamily, Gender } from './catalog.ts'
+import type { CategoryRow } from './category-tree.ts'
 import { discountPercent } from './pricing.ts'
 import { stockStatus, type StockStatus } from './stock-status.ts'
 

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { useSession } from '../auth/index.ts'
 import { MAX_LINE_QUANTITY } from './cart-api.ts'
 import { cartErrorMessage } from './cart-errors.ts'
 import { useCart, useCartMutations } from './use-cart.ts'
-import { useSession } from '../auth/index.ts'
 
 type Notice = { tone: 'error' | 'success'; text: string } | null
 

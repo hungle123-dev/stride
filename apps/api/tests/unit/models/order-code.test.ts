@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { orderCode, ORDER_CODE_ALPHABET } from '../../../src/models/order-code.ts'
+import { ORDER_CODE_ALPHABET, orderCode } from '../../../src/models/order-code.ts'
 
 const bytes = (...values: number[]) => Uint8Array.from(values)
 

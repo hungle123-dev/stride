@@ -1,7 +1,7 @@
 import { Link, Navigate } from 'react-router'
+import { TextField } from '../../shared/ui/text-field.tsx'
 import { register, type RegisterInput } from './auth-api.ts'
 import { AuthFormShell } from './auth-form-shell.tsx'
-import { TextField } from '../../shared/ui/text-field.tsx'
 import { text, useAuthForm } from './use-auth-form.ts'
 import { useSession } from './use-session.ts'
 

@@ -1,11 +1,13 @@
 // pnpm trace: liệt kê yêu cầu trong SRS chưa có test (07-test-plan mục 6).
 // Mã thoát 1 nếu có yêu cầu P0 của mốc hiện tại (hoặc mốc trước) chưa có test.
 // --past-only (dùng trên CI): chỉ chặn mốc đã qua; mốc đang làm thì chỉ liệt kê.
+// Cuối báo cáo liệt kê các test chưa ghi ID ở đầu tên (10-quy-uoc-code mục 4), chưa chặn.
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import {
   buildReport,
   findTestedIds,
+  findTestsWithoutId,
   parseCurrentMilestone,
   parseRequirements,
   parseStoryPriorities,
@@ -35,7 +37,13 @@ const milestone = parseCurrentMilestone(read('docs/09-roadmap.md'))
 // E2E nằm ngoài apps/ nhưng cũng ghi ID yêu cầu trong tên test
 const TEST_ROOTS = ['apps', 'e2e']
 const files = TEST_ROOTS.flatMap((dir) => testFiles(join(root, dir)))
-const tested = new Set(files.flatMap((file) => [...findTestedIds(readFileSync(file, 'utf8'))]))
+const sources = new Map(files.map((file) => [file, readFileSync(file, 'utf8')]))
+const tested = new Set([...sources.values()].flatMap((source) => [...findTestedIds(source)]))
+const withoutId = [...sources].flatMap(([file, source]) =>
+  findTestsWithoutId(source).map(
+    (title) => `  ${relative(root, file).replaceAll('\\', '/')}: ${title}`,
+  ),
+)
 const pastOnly = process.argv.includes('--past-only')
 const report = buildReport(requirements, tested, milestone, { includeCurrent: !pastOnly })
 const scope = pastOnly ? `các mốc trước ${milestone}` : milestone
@@ -57,6 +65,9 @@ const out: string[] = [
     ? `✅ Không thiếu yêu cầu P0 nào tới hạn ở ${scope}`
     : `❌ Thiếu test cho yêu cầu P0 tới hạn ở ${scope} (${report.blocking.length})`,
   ...report.blocking.map(line),
+  '',
+  `🏷️  Test chưa ghi ID ở đầu tên (${withoutId.length})`,
+  ...withoutId,
 ]
 process.stdout.write(`${out.join('\n')}\n`)
 process.exitCode = report.blocking.length > 0 ? 1 : 0

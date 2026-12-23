@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
-import { ProductRail } from './product-rail.tsx'
-import { ShopByCategory, ShopByGender, ShopBySport } from './home-tiles.tsx'
 import { productListPath } from './catalog-links.ts'
+import { ShopByCategory, ShopByGender, ShopBySport } from './home-tiles.tsx'
+import { ProductRail } from './product-rail.tsx'
 
 // Nút dạng viên thuốc dùng chung cho banner; màu truyền vào theo nền của banner
 const PILL = 'rounded-full px-6 py-3 font-medium motion-safe:transition-colors'

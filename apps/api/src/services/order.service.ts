@@ -3,8 +3,8 @@ import { orderTotals, priceLine } from '../models/cart.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { orderCode } from '../models/order-code.ts'
-import { toPage, type Page } from '../models/page.ts'
 import type { OrderStatus } from '../models/order-status.ts'
+import { toPage, type Page } from '../models/page.ts'
 import { findOwnedAddress, type AddressRow } from '../repositories/address.repository.ts'
 import {
   deleteOrderedLines,
@@ -12,10 +12,10 @@ import {
   type CartLineRow,
 } from '../repositories/cart.repository.ts'
 import {
+  countOrders,
   decrementStock,
   DuplicateOrderError,
   findOrderByIdempotencyKey,
-  countOrders,
   findOrderDetailById,
   findOrderSummaries,
   findOwnedOrderDetail,
@@ -204,7 +204,7 @@ function toOrderLine(row: CartLineRow): NewOrderLine & { lineTotal: Money } {
  * thiếu, và lỗi làm transaction rollback những dòng đã trừ.
  */
 async function takeStock(lines: NewOrderLine[], tx: Db): Promise<void> {
-  const sorted = [...lines].sort(bySkuId)
+  const sorted = lines.toSorted(bySkuId)
   const short: NewOrderLine[] = []
   for (const line of sorted) {
     if (!(await decrementStock(line.skuId, line.quantity, tx))) short.push(line)

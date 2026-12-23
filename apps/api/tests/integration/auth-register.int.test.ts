@@ -80,7 +80,7 @@ describe('POST /api/v1/auth/register', () => {
   it('FR-AUTH-01: two simultaneous sign-ups with one email create one user', async () => {
     const results = await Promise.all([register(body), register(body)])
 
-    expect(results.map((r) => r.status).sort()).toEqual([201, 409])
+    expect(results.map((r) => r.status).toSorted()).toEqual([201, 409])
     expect(await prisma.user.count()).toBe(1)
   })
 

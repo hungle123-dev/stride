@@ -1,9 +1,9 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ProductCard, ProductFacets } from './products-api.ts'
 import { CATEGORY_TREE, mockApi, SPORTS } from '../../test/mock-api.ts'
 import { renderApp } from '../../test/render.tsx'
+import type { ProductCard, ProductFacets } from './products-api.ts'
 
 afterEach(() => {
   vi.restoreAllMocks()

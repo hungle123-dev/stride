@@ -24,7 +24,7 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 
 - File: `*.test.ts` (unit), `*.int.test.ts` (integration), `e2e/tests/*.spec.ts`.
 - Mẫu **AAA** (Arrange, Act, Assert); một hành vi một test.
-- **Tên test ghi ID yêu cầu**: `it('FR-ORD-02: rolls back every line when one SKU is short')`. Ma trận truy vết (mục 6) được sinh bằng script grep các ID này.
+- **Tên test ghi ID yêu cầu**: `it('FR-ORD-02: rolls back every line when one SKU is short')`. Ma trận truy vết (mục 6) được sinh bằng script grep các ID này. Mã nào được dùng, cách đặt tên `describe` và factory: [10. Quy ước code](10-quy-uoc-code.md) mục 4.
 - Integration test **không mock database**. Mỗi file test làm sạch dữ liệu bằng `resetDatabase()` (`TRUNCATE … CASCADE`) trong `beforeEach`. Vì mọi file dùng chung một container, các file integration chạy **lần lượt**; test đồng thời (TC-ORD-04) chạy song song **bên trong** một file.
 - Dữ liệu test tạo bằng factory (`makeProduct()`, `makeSku({ stock: 1 })`), không phụ thuộc seed.
 - Không dùng `sleep`. Thời gian được tiêm vào qua tham số `now` hoặc `vi.useFakeTimers()`.

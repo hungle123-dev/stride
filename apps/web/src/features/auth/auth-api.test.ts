@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { login } from './auth-api.ts'
 import { setSession } from '../../shared/api-client.ts'
+import { login } from './auth-api.ts'
 
 const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' as const }
 const problem = (status: number, code: string) =>

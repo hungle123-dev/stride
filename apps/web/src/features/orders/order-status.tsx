@@ -1,6 +1,6 @@
-import type { OrderDetail, OrderStatus } from './orders-api.ts'
 import { formatDateTime } from '../../shared/format-date.ts'
 import { labelOf, ORDER_STATUS_LABELS } from '../../shared/labels.ts'
+import type { OrderDetail, OrderStatus } from './orders-api.ts'
 
 const TONE: Record<OrderStatus, string> = {
   PENDING: 'bg-amber-100 text-amber-900',

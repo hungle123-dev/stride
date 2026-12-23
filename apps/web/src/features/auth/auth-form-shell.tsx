@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject, FormEvent } from 'react'
+import type { FormEvent, ReactNode, RefObject } from 'react'
 
 interface AuthFormShellProps {
   title: string

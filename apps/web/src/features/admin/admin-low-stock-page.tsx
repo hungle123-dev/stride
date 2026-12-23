@@ -1,10 +1,10 @@
 import { Link, useSearchParams, type SetURLSearchParams } from 'react-router'
-import { DEFAULT_THRESHOLD } from './admin-inventory-api.ts'
-import { StockEditor } from './stock-editor.tsx'
-import { useLowStock } from './use-inventory.ts'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
 import { withParam } from '../../shared/url-params.ts'
+import { DEFAULT_THRESHOLD } from './admin-inventory-api.ts'
+import { StockEditor } from './stock-editor.tsx'
+import { useLowStock } from './use-inventory.ts'
 
 function readThreshold(params: URLSearchParams): number {
   const value = Number.parseInt(params.get('threshold') ?? '', 10)

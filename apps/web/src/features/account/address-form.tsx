@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Address, AddressFields } from './addresses-api.ts'
 import { formErrorsFrom, NO_ERRORS, type FormErrors } from '../../shared/form-errors.ts'
 import { TextField } from '../../shared/ui/text-field.tsx'
+import type { Address, AddressFields } from './addresses-api.ts'
 
 const FIELDS: { name: keyof AddressFields; label: string; autoComplete: string; empty: string }[] =
   [

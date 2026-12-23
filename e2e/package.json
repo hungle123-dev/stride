@@ -10,11 +10,11 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@testcontainers/postgresql": "^12.2.3",
-    "@types/node": "^26.6.12",
+    "@testcontainers/postgresql": "catalog:",
+    "@types/node": "catalog:",
     "chrome-launcher": "^1.2.3",
     "lighthouse": "13.9.1",
-    "tsx": "^4.23.16",
-    "typescript": "~7.1.2"
+    "tsx": "catalog:",
+    "typescript": "catalog:"
   }
 }
