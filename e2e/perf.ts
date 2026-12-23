@@ -6,22 +6,25 @@ import lighthouse from 'lighthouse'
 import { API_URL, WEB_URL } from './support/config.ts'
 import { startStack } from './support/stack.ts'
 
-// pnpm perf (INF-13, NFR-07): Lighthouse mobile, 4G giả lập (cấu hình mặc định), mỗi trang 3 lần,
-// lấy trung vị vì một lần đo trên máy CI dao động nhiều. Báo cáo HTML nằm ở e2e/perf-report.
+// pnpm perf (INF-13, NFR-07; Accessibility của NFR-06 từ INF-14): Lighthouse mobile, 4G giả lập (cấu hình
+// mặc định), mỗi trang 3 lần, lấy trung vị vì một lần đo trên máy CI dao động nhiều. Báo cáo HTML ở e2e/perf-report.
 const RUNS = 3
 const LCP_BUDGET_MS = 2500
 const CLS_BUDGET = 0.1
+const A11Y_MIN = 0.9
 const OUT = join(import.meta.dirname, 'perf-report')
 
 interface Sample {
   lcp: number
   cls: number
+  a11y: number
 }
 
 interface PageResult {
   name: string
   lcp: number
   cls: number
+  a11y: number
   ok: boolean
 }
 
@@ -34,13 +37,14 @@ async function audit(chrome: LaunchedChrome, name: string, url: string, run: num
   const result = await lighthouse(url, {
     port: chrome.port,
     output: 'html',
-    onlyCategories: ['performance'],
+    onlyCategories: ['performance', 'accessibility'],
     logLevel: 'error',
   })
   if (!result) throw new Error(`Lighthouse không trả kết quả cho ${url}`)
   writeFileSync(join(OUT, `${name}-${run}.html`), String(result.report))
-  const { audits } = result.lhr
+  const { audits, categories } = result.lhr
   return {
+    a11y: categories['accessibility']?.score ?? Number.NaN,
     lcp: audits['largest-contentful-paint']?.numericValue ?? Number.NaN,
     cls: audits['cumulative-layout-shift']?.numericValue ?? Number.NaN,
   } satisfies Sample
@@ -51,7 +55,9 @@ async function measure(chrome: LaunchedChrome, name: string, url: string): Promi
   for (let run = 1; run <= RUNS; run += 1) samples.push(await audit(chrome, name, url, run))
   const lcp = median(samples.map((s) => s.lcp))
   const cls = median(samples.map((s) => s.cls))
-  return { name, lcp, cls, ok: lcp <= LCP_BUDGET_MS && cls <= CLS_BUDGET }
+  const a11y = median(samples.map((s) => s.a11y))
+  const ok = lcp <= LCP_BUDGET_MS && cls <= CLS_BUDGET && a11y >= A11Y_MIN
+  return { name, lcp, cls, a11y, ok }
 }
 
 // Trang chi tiết lấy sản phẩm đầu tiên của seed, như khách bấm từ trang danh sách
@@ -70,13 +76,13 @@ async function pages(): Promise<[string, string][]> {
 function summary(results: PageResult[]): string {
   const rows = results.map(
     (r) =>
-      `| ${r.ok ? '✅' : '❌'} ${r.name} | ${(r.lcp / 1000).toFixed(2)} s | ${r.cls.toFixed(3)} |`,
+      `| ${r.ok ? '✅' : '❌'} ${r.name} | ${(r.lcp / 1000).toFixed(2)} s | ${r.cls.toFixed(3)} | ${Math.round(r.a11y * 100)} |`,
   )
   return [
-    `Trung vị ${RUNS} lần, Lighthouse mobile (4G giả lập). Ngưỡng: LCP ≤ ${LCP_BUDGET_MS / 1000} s, CLS ≤ ${CLS_BUDGET}.`,
+    `Trung vị ${RUNS} lần, Lighthouse mobile (4G giả lập). Ngưỡng: LCP ≤ ${LCP_BUDGET_MS / 1000} s, CLS ≤ ${CLS_BUDGET}, Accessibility ≥ ${A11Y_MIN * 100}.`,
     '',
-    '| Trang | LCP | CLS |',
-    '|---|---|---|',
+    '| Trang | LCP | CLS | Accessibility |',
+    '|---|---|---|---|',
     ...rows,
     '',
   ].join('\n')
