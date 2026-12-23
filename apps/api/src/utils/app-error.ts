@@ -17,6 +17,7 @@ export type ErrorCode =
   | 'INVALID_TRANSITION'
   | 'VERSION_CONFLICT'
   | 'ORDER_NOT_PAID'
+  | 'PAYMENT_NOT_ALLOWED'
   | 'PAYLOAD_TOO_LARGE'
   | 'INVALID_QUANTITY'
   | 'CART_FULL'
@@ -46,6 +47,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   INVALID_TRANSITION: 409,
   VERSION_CONFLICT: 409,
   ORDER_NOT_PAID: 409,
+  PAYMENT_NOT_ALLOWED: 409,
   PAYLOAD_TOO_LARGE: 413,
   INVALID_QUANTITY: 422,
   CART_FULL: 422,
@@ -76,6 +78,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   INVALID_TRANSITION: 'Không thể chuyển sang trạng thái này',
   VERSION_CONFLICT: 'Dữ liệu vừa được người khác thay đổi',
   ORDER_NOT_PAID: 'Đơn chưa được thanh toán',
+  PAYMENT_NOT_ALLOWED: 'Đơn không thanh toán được nữa',
   PAYLOAD_TOO_LARGE: 'Dữ liệu gửi lên quá lớn',
   INVALID_QUANTITY: 'Số lượng không hợp lệ',
   CART_FULL: 'Giỏ hàng đã đầy',

@@ -3,6 +3,7 @@ import { authOf } from '../middlewares/authenticate.ts'
 import * as orderCancellationService from '../services/order-cancellation.service.ts'
 import * as orderPlacementService from '../services/order-placement.service.ts'
 import * as orderService from '../services/order.service.ts'
+import * as paymentRetryService from '../services/payment-retry.service.ts'
 import { parseInput } from '../utils/validate.ts'
 import {
   cancelOrderSchema,
@@ -24,6 +25,17 @@ export const postOrder: RequestHandler = async (req, res) => {
     clientIp: req.ip ?? null,
   })
   res.status(replayed ? 200 : 201).json({ ...order, paymentUrl })
+}
+
+export const postPayment: RequestHandler = async (req, res) => {
+  const { code } = parseInput(orderCodeParamsSchema, req.params)
+  const { order, paymentUrl } = await paymentRetryService.retryPayment({
+    userId: authOf(req).userId,
+    code,
+    now: new Date(),
+    clientIp: req.ip ?? null,
+  })
+  res.status(201).json({ ...order, paymentUrl })
 }
 
 export const getOrders: RequestHandler = async (req, res) => {
