@@ -70,17 +70,21 @@ function transition(orders: Orders, code: string, body: unknown): Response {
 
 function listOrders(orders: Orders, url: URL): Response {
   const status = url.searchParams.get('status')
+  const refund = url.searchParams.get('needsRefund') === 'true'
   const q = (url.searchParams.get('q') ?? '').toLowerCase()
   const page = Number(url.searchParams.get('page') ?? '1')
   const limit = Number(url.searchParams.get('limit') ?? '20')
   const matches = [...orders.values()]
-    .filter((o) => status === null || o.status === status)
+    .filter((o) => (refund ? o.status === 'CANCELLED' && o.paymentStatus === 'PAID' : true))
+    .filter((o) => refund || status === null || o.status === status)
     .filter((o) => `${o.code} ${o.customer.email}`.toLowerCase().includes(q))
     .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
   return json({
     data: matches.slice((page - 1) * limit, page * limit).map((o) => ({
       code: o.code,
       status: o.status,
+      paymentMethod: o.paymentMethod,
+      paymentStatus: o.paymentStatus,
       total: o.total,
       itemCount: o.items.reduce((sum, item) => sum + item.quantity, 0),
       customer: o.customer,

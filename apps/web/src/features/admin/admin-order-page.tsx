@@ -4,6 +4,7 @@ import { NotFoundPage } from '../../shared/not-found-page.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { OrderDetailView } from '../orders/index.ts'
+import { adminPaymentLabel } from './admin-payment.ts'
 import { OrderActions } from './order-actions.tsx'
 import { useAdminOrder } from './use-admin-orders.ts'
 
@@ -23,7 +24,7 @@ export function AdminOrderPage() {
       order={data}
       title={`Đơn ${data.code} | Quản trị Stride`}
       back={{ to: '/admin/don-hang', label: 'Danh sách đơn' }}
-      paymentNote={data.paymentStatus === 'PAID' ? 'Đã thu tiền' : 'Chưa thu tiền'}
+      paymentNote={adminPaymentLabel(data)}
     >
       <div className="space-y-2">
         <h2 className="font-semibold">Thao tác</h2>

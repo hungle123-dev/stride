@@ -2,7 +2,7 @@ import { toMoney, type Money } from '../models/money.ts'
 import { toOrderDetail, type OrderDetail } from '../models/order-detail.ts'
 import { allowedTransitions, type OrderStatus } from '../models/order-status.ts'
 import { pageWindow, toPage, type Page } from '../models/page.ts'
-import { awaitsPayment } from '../models/payment.ts'
+import { awaitsPayment, type PaymentMethod, type PaymentStatus } from '../models/payment.ts'
 import { vietnamDayRange } from '../models/vietnam-day.ts'
 import {
   countAdminOrders,
@@ -24,6 +24,8 @@ interface Customer {
 export interface AdminOrderSummary {
   code: string
   status: OrderStatus
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
   total: Money
   itemCount: number
   customer: Customer
@@ -42,10 +44,11 @@ export interface AdminOrderDetail extends OrderDetail {
 export async function listAdminOrders(
   query: AdminOrderListQuery,
 ): Promise<Page<AdminOrderSummary>> {
-  const { status, from, to, q, page, limit } = query
+  const { status, from, to, q, needsRefund, page, limit } = query
   const filter: AdminOrderFilter = {
     ...(status !== undefined && { status }),
     ...(q !== undefined && { q }),
+    ...(needsRefund !== undefined && { needsRefund }),
     createdAt: vietnamDayRange(from, to),
   }
   const [total, rows] = await Promise.all([
@@ -73,6 +76,8 @@ function toAdminSummary(row: AdminOrderSummaryRow): AdminOrderSummary {
   return {
     code: row.code,
     status: row.status,
+    paymentMethod: row.paymentMethod,
+    paymentStatus: row.paymentStatus,
     total: toMoney(row.total),
     itemCount: row.items.reduce((sum, item) => sum + item.quantity, 0),
     customer: row.user,

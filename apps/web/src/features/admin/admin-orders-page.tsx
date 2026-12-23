@@ -11,9 +11,10 @@ import { Pagination } from '../../shared/ui/pagination.tsx'
 import { readPage } from '../../shared/url-params.ts'
 import { OrderStatusBadge } from '../orders/index.ts'
 import type { AdminOrderFilters } from './admin-orders-api.ts'
+import { adminPaymentLabel, PAYMENT_METHOD_SHORT } from './admin-payment.ts'
 import { useAdminOrders } from './use-admin-orders.ts'
 
-const FILTER_KEYS = ['status', 'from', 'to', 'q'] as const
+const FILTER_KEYS = ['status', 'from', 'to', 'q', 'needsRefund'] as const
 
 function readFilters(params: URLSearchParams): AdminOrderFilters {
   const value = (key: string) => params.get(key)?.trim() ?? ''
@@ -22,6 +23,7 @@ function readFilters(params: URLSearchParams): AdminOrderFilters {
     from: value('from'),
     to: value('to'),
     q: value('q'),
+    needsRefund: value('needsRefund') === 'true' ? 'true' : '',
     page: readPage(params),
   }
 }
@@ -56,6 +58,7 @@ export function AdminOrdersPage() {
               { label: 'Mã đơn' },
               { label: 'Khách' },
               { label: 'Trạng thái' },
+              { label: 'Thanh toán' },
               { label: 'Số món', wideOnly: true },
               { label: 'Tổng' },
               { label: 'Đặt lúc', wideOnly: true },
@@ -74,6 +77,10 @@ export function AdminOrdersPage() {
                 </td>
                 <td>
                   <OrderStatusBadge status={order.status} />
+                </td>
+                <td className="text-sm">
+                  {PAYMENT_METHOD_SHORT[order.paymentMethod]}
+                  <span className="block text-xs text-neutral-500">{adminPaymentLabel(order)}</span>
                 </td>
                 <td className="hidden sm:table-cell">{order.itemCount}</td>
                 <td>{formatVnd(order.total)}</td>
@@ -104,7 +111,7 @@ function FilterForm({
     <form
       role="search"
       aria-label="Lọc đơn hàng"
-      className="grid gap-3 sm:grid-cols-5 sm:items-end"
+      className="grid gap-3 sm:grid-cols-6 sm:items-end"
       onSubmit={(event) => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
@@ -139,6 +146,15 @@ function FilterForm({
       <label className="space-y-1 text-sm">
         <span className="block font-medium">Mã đơn hoặc email</span>
         <input type="search" name="q" defaultValue={filters.q} className={field} />
+      </label>
+      <label className="flex items-center gap-2 text-sm sm:pb-2">
+        <input
+          type="checkbox"
+          name="needsRefund"
+          value="true"
+          defaultChecked={filters.needsRefund === 'true'}
+        />
+        Cần hoàn tiền
       </label>
       <Button type="submit" variant="secondary">
         Lọc
