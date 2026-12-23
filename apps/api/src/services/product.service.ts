@@ -18,7 +18,7 @@ import type { ProductListQuery } from '../validators/product.schema.ts'
 /** Danh sách thẻ sản phẩm, mỗi thẻ là một Colorway (FR-CAT-02 → 05, 09). */
 export async function listProducts(
   { page, limit, sort, ...filters }: ProductListQuery,
-  now: Date = new Date(),
+  now: Date,
 ): Promise<Page<ProductCard>> {
   const [total, rows] = await Promise.all([
     countProducts(filters),
@@ -35,10 +35,7 @@ export async function listProducts(
  * Chi tiết sản phẩm (FR-CAT-07). Sản phẩm đã ẩn hoặc không còn phối màu đang bán thì coi như
  * không tồn tại (BR-13), để khách không mở được trang không mua được gì.
  */
-export async function getProductDetail(
-  slug: string,
-  now: Date = new Date(),
-): Promise<ProductDetail> {
+export async function getProduct(slug: string, now: Date): Promise<ProductDetail> {
   const product = await findActiveProductBySlug(slug)
   if (product === null || product.colorways.length === 0) {
     throw notFound('sản phẩm')
@@ -66,7 +63,7 @@ const toFacetCounts = (rows: { key: string; count: number }[]): FacetCount[] =>
  * (disjunctive): đang chọn màu Đen thì nhóm màu vẫn đếm các màu khác, để khách chọn thêm được;
  * số của một giá trị bằng tổng kết quả nếu chọn thêm giá trị đó.
  */
-export async function getProductFacets(filters: ProductFilters): Promise<ProductFacets> {
+export async function getFacets(filters: ProductFilters): Promise<ProductFacets> {
   const without = (...keys: (keyof ProductFilters)[]): ProductFilters => {
     const copy = { ...filters }
     for (const key of keys) delete copy[key]

@@ -1,3 +1,4 @@
+import type { OrderDetail } from '../models/order-detail.ts'
 import { canTransition } from '../models/order-status.ts'
 import {
   findOwnedOrderForTransition,
@@ -6,7 +7,7 @@ import {
 import { runInTransaction } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
 import { applyTransition } from './order-transition.service.ts'
-import { getOrderDetail, type OrderDetail } from './order.service.ts'
+import { getOrderDetail } from './order.service.ts'
 
 export interface CancelOrderRequest {
   userId: string
@@ -21,7 +22,7 @@ export interface CancelOrderRequest {
  * `status` và `version` trong câu UPDATE: hai lần huỷ cùng lúc (hay khách huỷ đúng lúc nhân
  * viên xác nhận) thì chỉ một bên đổi được, nên kho chỉ được trả một lần.
  */
-export function cancelMyOrder(request: CancelOrderRequest): Promise<OrderDetail> {
+export function cancelOrder(request: CancelOrderRequest): Promise<OrderDetail> {
   return runInTransaction(async (tx) => {
     const order = await findOwnedOrderForTransition(request.userId, request.code, tx)
     if (order === null) {

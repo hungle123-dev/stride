@@ -4,6 +4,8 @@ import {
   MAX_CART_LINES,
   MAX_LINE_QUANTITY,
   priceLine,
+  shippingRule,
+  toCartLineInput,
   type CartLineIssue,
   type CartTotals,
 } from '../models/cart.ts'
@@ -46,28 +48,12 @@ export interface Cart extends CartTotals {
   itemCount: number
 }
 
-/** BR-07, lấy từ cấu hình; đơn hàng (ORD-02) dùng cùng quy tắc. */
-export const SHIPPING_RULE = {
-  fee: toMoney(config.SHIPPING_FEE),
-  freeFrom: toMoney(config.FREE_SHIPPING_THRESHOLD),
-}
-
-/** Dữ liệu một dòng cho model tính giá (models/cart.ts). */
-export function lineInput({ quantity, sku }: CartLineRow) {
-  const { colorway } = sku
-  return {
-    quantity,
-    stock: sku.stock,
-    price: colorway.price,
-    salePrice: colorway.salePrice,
-    isActive: colorway.isActive && colorway.product.isActive,
-  }
-}
+const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
 
 function toCartLine(row: CartLineRow): CartLine {
   const { quantity, sku } = row
   const { colorway } = sku
-  const priced = priceLine(lineInput(row))
+  const priced = priceLine(toCartLineInput(row))
   return {
     skuId: sku.id,
     size: sku.size,
@@ -108,7 +94,15 @@ function assertQuantity(quantity: number): void {
  * quả). Chạy trong khoá dòng user nên hai request thêm cùng lúc không vượt được 20 dòng.
  * Thêm vào giỏ không giữ hàng (BR-04): tồn kho chỉ được kiểm, không bị trừ.
  */
-export async function setCartItem(userId: string, skuId: string, quantity: number): Promise<Cart> {
+export async function setCartItem({
+  userId,
+  skuId,
+  quantity,
+}: {
+  userId: string
+  skuId: string
+  quantity: number
+}): Promise<Cart> {
   assertQuantity(quantity)
   await withUserLock(userId, async (tx) => {
     const sku = await findSkuForCart(skuId, tx)
@@ -134,10 +128,10 @@ export async function setCartItem(userId: string, skuId: string, quantity: numbe
 }
 
 /** FR-CART-05: không có dòng đó cũng coi như đã xoá. */
-export async function removeCartItem(userId: string, skuId: string): Promise<void> {
+export async function deleteCartItem(userId: string, skuId: string): Promise<void> {
   await deleteCartLine(userId, skuId)
 }
 
-export async function clearCart(userId: string): Promise<void> {
+export async function deleteCart(userId: string): Promise<void> {
   await deleteCartLines(userId)
 }

@@ -1,7 +1,8 @@
 import type { RequestHandler } from 'express'
 import { authOf } from '../middlewares/authenticate.ts'
-import { cancelMyOrder } from '../services/order-cancellation.service.ts'
-import { getMyOrder, listMyOrders, placeOrder } from '../services/order.service.ts'
+import * as orderCancellationService from '../services/order-cancellation.service.ts'
+import * as orderPlacementService from '../services/order-placement.service.ts'
+import * as orderService from '../services/order.service.ts'
 import { parseInput } from '../utils/validate.ts'
 import {
   cancelOrderSchema,
@@ -15,7 +16,7 @@ export const postOrder: RequestHandler = async (req, res) => {
   const headers = parseInput(orderHeadersSchema, req.headers)
   const idempotencyKey = headers['idempotency-key']
   const input = parseInput(placeOrderSchema, req.body)
-  const { order, replayed } = await placeOrder({
+  const { order, replayed } = await orderPlacementService.placeOrder({
     userId: authOf(req).userId,
     idempotencyKey,
     input,
@@ -24,14 +25,14 @@ export const postOrder: RequestHandler = async (req, res) => {
   res.status(replayed ? 200 : 201).json(order)
 }
 
-export const getMyOrders: RequestHandler = async (req, res) => {
+export const getOrders: RequestHandler = async (req, res) => {
   const query = parseInput(orderListQuerySchema, req.query)
-  res.json(await listMyOrders(authOf(req).userId, query))
+  res.json(await orderService.listMyOrders(authOf(req).userId, query))
 }
 
-export const getMyOrderByCode: RequestHandler = async (req, res) => {
+export const getOrder: RequestHandler = async (req, res) => {
   const { code } = parseInput(orderCodeParamsSchema, req.params)
-  res.json(await getMyOrder(authOf(req).userId, code))
+  res.json(await orderService.getMyOrder(authOf(req).userId, code))
 }
 
 export const postCancellation: RequestHandler = async (req, res) => {
@@ -39,5 +40,12 @@ export const postCancellation: RequestHandler = async (req, res) => {
   // Body không bắt buộc: không gửi gì nghĩa là huỷ không ghi lý do.
   const { reason } = parseInput(cancelOrderSchema, req.body ?? {})
   const userId = authOf(req).userId
-  res.json(await cancelMyOrder({ userId, code, reason: reason ?? null, now: new Date() }))
+  res.json(
+    await orderCancellationService.cancelOrder({
+      userId,
+      code,
+      reason: reason ?? null,
+      now: new Date(),
+    }),
+  )
 }

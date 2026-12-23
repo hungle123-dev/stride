@@ -194,7 +194,7 @@ sequenceDiagram
     participant B as Trình duyệt
     participant R as routes + middlewares
     participant C as order.controller
-    participant S as order.service
+    participant S as order-placement.service
     participant DB as PostgreSQL
 
     B->>R: POST /api/v1/orders<br/>Idempotency-Key: 7f3c…<br/>{ addressId, expectedTotal }

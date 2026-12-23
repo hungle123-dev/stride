@@ -149,7 +149,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - Mã lỗi và HTTP status khai ở `utils/app-error.ts` (bảng `ERROR_STATUS`, mỗi mã một status), giải thích ở [05. API](05-api.md) mục 3. Thêm mã mới thì sửa cả hai chỗ.
 - Ném bằng `throw new AppError(code, { detail, errors })`. Hai trường hợp hay gặp đã có helper:
   - `notFound('đơn hàng')` → `404 NOT_FOUND`, `detail` là "Không tìm thấy đơn hàng.";
-  - `fieldError('slug', 'Slug đã được dùng.')` → `400 VALIDATION_ERROR` gắn với đúng ô.
+  - `fieldError('category', 'Danh mục không tồn tại')` → `400 VALIDATION_ERROR` gắn với đúng ô. `message` hiện dưới ô nên viết ngắn, không dấu chấm; `detail` là chính câu đó thêm dấu chấm. Lỗi của một ô mà có mã riêng thì truyền mã ở tham số thứ ba: `fieldError('slug', 'Slug đã được dùng', 'SLUG_TAKEN')`.
 - `detail` là một hoặc vài câu tiếng Việt hoàn chỉnh, **kết thúc bằng dấu chấm**. Câu đầu nói chuyện gì đã xảy ra, câu sau nói khách làm gì tiếp (nếu có): `'Đơn vừa được người khác cập nhật. Hãy tải lại rồi thử lại.'` Không đưa câu SQL, stack hay dữ liệu của người khác vào `detail`.
 - `errors[]`: với `VALIDATION_ERROR` luôn có dạng `{ path, message }`; với mã khác là object có khoá cố định, ghi trong 05-api.
 - Tiêu đề lỗi (`ERROR_TITLES`) là cụm từ ngắn, không có dấu chấm.

@@ -1,4 +1,5 @@
 import { toMoney, type Money } from '../models/money.ts'
+import { toOrderDetail, type OrderDetail } from '../models/order-detail.ts'
 import { allowedTransitions, type OrderStatus } from '../models/order-status.ts'
 import { pageWindow, toPage, type Page } from '../models/page.ts'
 import { vietnamDayRange } from '../models/vietnam-day.ts'
@@ -11,7 +12,6 @@ import {
 } from '../repositories/order-admin.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import type { AdminOrderListQuery } from '../validators/order-admin.schema.ts'
-import { toOrderDetail, type OrderDetail } from './order.service.ts'
 
 interface Customer {
   email: string

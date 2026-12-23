@@ -8,23 +8,30 @@ import { hashPassword, verifyPassword } from '../utils/password.ts'
 import type { LoginInput, RegisterInput } from '../validators/auth.schema.ts'
 import { startSession, type ClientInfo, type Session } from './session.service.ts'
 
+/** Dữ liệu đã kiểm, máy khách gửi và thời điểm của một yêu cầu đăng ký hay đăng nhập. */
+export interface AuthRequest<I> {
+  input: I
+  client: ClientInfo
+  now: Date
+}
+
 const emailTaken = () => fieldError('email', 'Email này đã được dùng để đăng ký', 'EMAIL_TAKEN')
 
 /**
  * Đăng ký rồi đăng nhập luôn (FR-AUTH-01). Vai trò luôn là CUSTOMER vì không có đường nào
  * đưa `role` từ request vào đây (FR-AUTH-07).
  */
-export async function register(
-  input: RegisterInput,
-  client: ClientInfo,
-  now: Date = new Date(),
-): Promise<Session> {
+export async function register({
+  input,
+  client,
+  now,
+}: AuthRequest<RegisterInput>): Promise<Session> {
   // Kiểm tra trước để khỏi tốn một lần băm argon2 khi email đã có
   if ((await findUserByEmail(input.email)) !== null) throw emailTaken()
   const passwordHash = await hashPassword(input.password)
   try {
     const user = await insertUser({ email: input.email, fullName: input.fullName, passwordHash })
-    return await startSession(user, client, now)
+    return await startSession({ user, client, now })
   } catch (error) {
     // Hai request đăng ký cùng email lọt qua bước kiểm tra trên: UNIQUE chặn request sau
     if (error instanceof UniqueViolationError) throw emailTaken()
@@ -56,11 +63,7 @@ async function guardLoginAttempt(key: string, now: Date): Promise<void> {
 }
 
 /** FR-AUTH-02, 03: sai email hay sai mật khẩu đều cùng một lỗi. */
-export async function login(
-  input: LoginInput,
-  client: ClientInfo,
-  now: Date = new Date(),
-): Promise<Session> {
+export async function login({ input, client, now }: AuthRequest<LoginInput>): Promise<Session> {
   const attemptKey = `login:${input.email.toLowerCase()}:${client.ip ?? 'unknown'}`
   await guardLoginAttempt(attemptKey, now)
   const user = await findUserByEmail(input.email)
@@ -72,5 +75,5 @@ export async function login(
     throw new AppError('INVALID_CREDENTIALS', { detail: 'Email hoặc mật khẩu không đúng.' })
   }
   await deleteHits(attemptKey)
-  return startSession(user, client, now)
+  return startSession({ user, client, now })
 }

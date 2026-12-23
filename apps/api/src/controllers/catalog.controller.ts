@@ -1,10 +1,10 @@
 import type { RequestHandler } from 'express'
-import { getCategoryTree, listSports } from '../services/catalog.service.ts'
+import * as catalogService from '../services/catalog.service.ts'
 
 export const getCategories: RequestHandler = async (_req, res) => {
-  res.json({ data: await getCategoryTree() })
+  res.json({ data: await catalogService.listCategories() })
 }
 
 export const getSports: RequestHandler = async (_req, res) => {
-  res.json({ data: await listSports() })
+  res.json({ data: await catalogService.listSports() })
 }

@@ -46,6 +46,37 @@ function lineIssue({ isActive, stock, quantity }: CartLineInput): CartLineIssue 
 }
 
 /** Giá hiện tại của một dòng: giỏ không lưu giá, nên đổi giá là giỏ đổi theo. */
+/** BR-07: phí và ngưỡng miễn phí là cấu hình, service đọc rồi truyền vào. */
+export function shippingRule(fee: number, freeFrom: number): ShippingRule {
+  return { fee: toMoney(fee), freeFrom: toMoney(freeFrom) }
+}
+
+/** Một dòng giỏ như đọc từ database: SKU kèm phối màu và sản phẩm của nó. */
+export interface CartLineSource {
+  quantity: number
+  sku: {
+    stock: number
+    colorway: {
+      price: number
+      salePrice: number | null
+      isActive: boolean
+      product: { isActive: boolean }
+    }
+  }
+}
+
+/** Dữ liệu một dòng cho `priceLine`; giỏ và đơn hàng (ORD-02) dùng chung. */
+export function toCartLineInput({ quantity, sku }: CartLineSource): CartLineInput {
+  const { colorway } = sku
+  return {
+    quantity,
+    stock: sku.stock,
+    price: colorway.price,
+    salePrice: colorway.salePrice,
+    isActive: colorway.isActive && colorway.product.isActive,
+  }
+}
+
 export function priceLine(line: CartLineInput): PricedLine {
   const unitPrice = effectivePrice(line)
   const issue = lineIssue(line)

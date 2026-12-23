@@ -1,11 +1,6 @@
 import type { RequestHandler } from 'express'
 import { authOf } from '../middlewares/authenticate.ts'
-import {
-  createAddress,
-  deleteAddress,
-  listAddresses,
-  updateAddress,
-} from '../services/address.service.ts'
+import * as addressService from '../services/address.service.ts'
 import { parseInput } from '../utils/validate.ts'
 import {
   addressIdParamsSchema,
@@ -14,22 +9,22 @@ import {
 } from '../validators/address.schema.ts'
 
 export const getAddresses: RequestHandler = async (req, res) => {
-  res.json({ data: await listAddresses(authOf(req).userId) })
+  res.json({ data: await addressService.listAddresses(authOf(req).userId) })
 }
 
 export const postAddress: RequestHandler = async (req, res) => {
   const input = parseInput(createAddressSchema, req.body)
-  res.status(201).json(await createAddress(authOf(req).userId, input))
+  res.status(201).json(await addressService.createAddress(authOf(req).userId, input))
 }
 
 export const patchAddress: RequestHandler = async (req, res) => {
   const { id } = parseInput(addressIdParamsSchema, req.params)
   const input = parseInput(updateAddressSchema, req.body)
-  res.json(await updateAddress(authOf(req).userId, id, input))
+  res.json(await addressService.updateAddress({ userId: authOf(req).userId, id, input }))
 }
 
-export const removeAddress: RequestHandler = async (req, res) => {
+export const deleteAddress: RequestHandler = async (req, res) => {
   const { id } = parseInput(addressIdParamsSchema, req.params)
-  await deleteAddress(authOf(req).userId, id)
+  await addressService.deleteAddress(authOf(req).userId, id)
   res.status(204).end()
 }

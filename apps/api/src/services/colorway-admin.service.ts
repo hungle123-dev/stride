@@ -21,11 +21,15 @@ import { getAdminProduct, type AdminProductDetail } from './product-admin.servic
 // Mọi thao tác trả chi tiết sản phẩm, để trang quản trị vẽ lại từ một nguồn sau mỗi lần lưu.
 
 /** FR-ADM-01, 02: phối màu mới đứng cuối; ngày ra mắt mặc định là lúc tạo. */
-export async function addColorway(
-  productId: string,
-  input: CreateColorwayInput,
-  now: Date,
-): Promise<AdminProductDetail> {
+export async function createColorway({
+  productId,
+  input,
+  now,
+}: {
+  productId: string
+  input: CreateColorwayInput
+  now: Date
+}): Promise<AdminProductDetail> {
   if (!(await productExists(productId))) {
     throw notFound('sản phẩm')
   }
@@ -53,7 +57,7 @@ export async function updateColorway(
 }
 
 /** FR-ADM-02: size không trùng trong cùng phối màu; vị trí theo `sizeOrder`. */
-export async function addSku(
+export async function createSku(
   colorwayId: string,
   input: CreateSkuInput,
 ): Promise<AdminProductDetail> {

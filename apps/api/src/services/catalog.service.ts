@@ -3,7 +3,7 @@ import { findAllCategories } from '../repositories/category.repository.ts'
 import { findAllSports, type SportRow } from '../repositories/sport.repository.ts'
 
 /** Cây danh mục cho menu (FR-CAT-01). */
-export async function getCategoryTree(): Promise<CategoryNode[]> {
+export async function listCategories(): Promise<CategoryNode[]> {
   return buildCategoryTree(await findAllCategories())
 }
 

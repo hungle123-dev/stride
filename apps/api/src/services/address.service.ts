@@ -46,11 +46,15 @@ async function findOrNotFound(userId: string, id: string, tx: Db): Promise<Addre
   return address
 }
 
-export function updateAddress(
-  userId: string,
-  id: string,
-  input: UpdateAddressInput,
-): Promise<Address> {
+export function updateAddress({
+  userId,
+  id,
+  input,
+}: {
+  userId: string
+  id: string
+  input: UpdateAddressInput
+}): Promise<Address> {
   return withUserLock(userId, async (tx) => {
     const current = await findOrNotFound(userId, id, tx)
     if (input.isDefault === true && !current.isDefault) await unsetDefaultAddress(userId, tx)

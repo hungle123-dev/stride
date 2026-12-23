@@ -1,6 +1,6 @@
+import { toPublicUser, type PublicUser } from '../models/user.ts'
 import { findUserById } from '../repositories/user.repository.ts'
 import { AppError } from '../utils/app-error.ts'
-import { toPublicUser, type PublicUser } from './session.service.ts'
 
 /**
  * Người dùng đang đăng nhập. Access token còn hạn tới 15 phút sau khi tài khoản bị xoá,
