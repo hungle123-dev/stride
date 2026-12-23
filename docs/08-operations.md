@@ -83,6 +83,13 @@ Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá
 
 API và worker mỗi bên mở `/metrics` ở cổng riêng: API ở `9464`, worker ở `9465`, chỉ nghe trên `127.0.0.1`. Cổng 3000 của API không có `/metrics`, nên metrics không lộ ra cùng API công khai.
 
+```sh
+pnpm obs:up          # Prometheus :9090, Grafana :3001 (admin/admin), profile `obs` của compose.yaml
+pnpm obs:down
+```
+
+Prometheus hỏi hai cổng trên qua `host.docker.internal` mỗi 15 giây và giữ dữ liệu 7 ngày. Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/dashboards/stride.json`. Muốn sửa dashboard thì sửa trên giao diện, xuất JSON rồi ghi đè file này: Grafana không cho lưu thẳng dashboard nạp từ file.
+
 | Metric | Từ | Ý nghĩa |
 |---|---|---|
 | `http_request_duration_seconds` | API | Histogram theo `method`, `route`, `status`. `route` là mẫu (`/api/v1/orders/:code`); request không khớp route nào có `route="unmatched"`, để URL lạ không đẻ thêm chuỗi thời gian |
@@ -155,7 +162,7 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 
 | Mốc | Việc |
 |---|---|
-| M5 | Metrics (thời gian phản hồi theo route, số đơn tạo mới, số lỗi `OUT_OF_STOCK`, hàng đợi, outbox); Prometheus và Grafana trong Docker Compose |
+| M5 | ✅ Metrics (thời gian phản hồi theo route, số đơn tạo mới, số lỗi `OUT_OF_STOCK`, hàng đợi, outbox); Prometheus và Grafana trong Docker Compose ([mục 3](#metrics-nfr-13)) |
 | M5 | Runbook: "Database đầy kết nối", "Phát hiện tồn kho âm", "Hàng đợi email bị nghẽn" |
 | M8 | Dockerfile nhiều tầng (multi-stage) cho API, phục vụ luôn file tĩnh của web; CI/CD: build → test → scan → push image → deploy lên VPS → chạy `prisma migrate deploy` → smoke test `/readyz` |
 | M8 | Runbook "Deploy lỗi, cần rollback"; SLO sơ bộ: 99% request `GET /products` < 500 ms trong 28 ngày |

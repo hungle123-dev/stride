@@ -157,6 +157,8 @@ e2e/                             Playwright (07-test-plan mục 4.5)
 ├── run.ts                       dựng PostgreSQL (Testcontainers), API và web bản build, rồi gọi Playwright
 ├── support/                     config.ts (cổng, tài khoản seed), stack.ts (dựng và dừng môi trường)
 └── tests/                       *.spec.ts: mỗi file một hành trình
+
+infra/observability/             Prometheus (prometheus.yml) và Grafana (provisioning/, dashboards/) của profile `obs` (NFR-13)
 ```
 
 Trong mỗi tính năng để phẳng, tên file nói vai trò:
