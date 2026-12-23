@@ -166,3 +166,12 @@ export async function makeOutboxEvent(data: Partial<Prisma.OutboxEventUncheckedC
     data: { type: 'ORDER_PLACED', payload: {}, ...data, orderId },
   })
 }
+
+/** Giao dịch của một đơn ONLINE; thiếu `orderId` thì tạo đơn, số tiền mặc định là `total`. */
+export async function makePayment(data: Partial<Prisma.PaymentUncheckedCreateInput> = {}) {
+  const order =
+    data.orderId === undefined
+      ? await makeOrder({ paymentMethod: 'ONLINE' })
+      : await prisma.order.findUniqueOrThrow({ where: { id: data.orderId } })
+  return prisma.payment.create({ data: { amount: order.total, ...data, orderId: order.id } })
+}

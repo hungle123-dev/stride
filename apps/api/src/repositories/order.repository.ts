@@ -245,3 +245,12 @@ export async function updateOrderStatusIfVersion(
   })
   return true
 }
+
+/** Đánh dấu đã trả; trả false nếu đơn đã PAID từ trước (thu hai lần, cần hoàn một lần). */
+export async function updateOrderPaid(orderId: string, db: Db = prisma): Promise<boolean> {
+  const { count } = await db.order.updateMany({
+    where: { id: orderId, paymentStatus: 'UNPAID' },
+    data: { paymentStatus: 'PAID' },
+  })
+  return count === 1
+}

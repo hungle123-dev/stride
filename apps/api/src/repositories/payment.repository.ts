@@ -1,3 +1,4 @@
+import type { GatewayOutcome, PaymentTransactionStatus } from '../models/payment.ts'
 import { prisma } from '../utils/prisma.ts'
 import type { Db } from './transaction.repository.ts'
 
@@ -18,4 +19,36 @@ export async function findPendingPayment(
     where: { orderId, status: 'PENDING' },
     select: { id: true, amount: true, createdAt: true },
   })
+}
+
+export interface PaymentForSettlement {
+  id: string
+  orderId: string
+  amount: number
+  status: PaymentTransactionStatus
+}
+
+/**
+ * Khoá giao dịch tới hết transaction. IPN trùng tới cùng lúc thì lần sau chờ lần trước xong
+ * rồi mới đọc, nên thấy trạng thái đã đổi (FR-PAY-03).
+ */
+export async function lockPaymentForSettlement(
+  id: string,
+  db: Db = prisma,
+): Promise<PaymentForSettlement | null> {
+  const rows = await db.$queryRaw<PaymentForSettlement[]>`
+    SELECT id, order_id AS "orderId", amount, status::text AS status
+    FROM payments
+    WHERE id = ${id}::uuid
+    FOR UPDATE
+  `
+  return rows[0] ?? null
+}
+
+export async function updatePaymentSettled(
+  settlement: { id: string; status: GatewayOutcome; gatewayTransactionNo: string | null },
+  db: Db = prisma,
+): Promise<void> {
+  const { id, ...data } = settlement
+  await db.payment.update({ where: { id }, data })
 }
