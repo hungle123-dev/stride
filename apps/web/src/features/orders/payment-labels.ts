@@ -20,3 +20,11 @@ export function paymentStateLabel(order: PaymentFields, now: number): string | n
     ? `Chờ thanh toán, còn ${minutesLeft} phút`
     : 'Đã quá hạn thanh toán, đơn sẽ được huỷ'
 }
+
+/** Lúc khách vừa từ VNPay quay về: còn đang hỏi lại đơn, hay đã hết 60 giây chờ. */
+export type ReturnState = 'none' | 'waiting' | 'timedOut'
+
+/** Đơn online còn chờ trả: trang quay về hỏi lại, nút thanh toán lại hiện được. */
+export function awaitsOnlinePayment(order: PaymentFields): boolean {
+  return order.paymentMethod === 'ONLINE' && order.paymentStatus === 'UNPAID'
+}

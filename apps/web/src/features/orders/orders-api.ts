@@ -51,14 +51,21 @@ export interface PlaceOrderInput {
   note?: string
   /** Tổng khách đang thấy; server tính lại và từ chối nếu khác (BR-06). */
   expectedTotal: number
+  paymentMethod: OrderDetail['paymentMethod']
 }
+
+/** Đặt hàng và thanh toán lại trả thêm trang VNPay của giao dịch đang chờ; đơn COD là null. */
+export type OrderWithPaymentUrl = OrderDetail & { paymentUrl: string | null }
 
 /**
  * Cùng `idempotencyKey` thì server trả lại đúng đơn đã tạo (FR-ORD-04), nên gửi lại sau lỗi
  * mạng không sinh đơn thứ hai.
  */
-export function placeOrder(input: PlaceOrderInput, idempotencyKey: string): Promise<OrderDetail> {
-  return apiRequest<OrderDetail>('/orders', {
+export function placeOrder(
+  input: PlaceOrderInput,
+  idempotencyKey: string,
+): Promise<OrderWithPaymentUrl> {
+  return apiRequest<OrderWithPaymentUrl>('/orders', {
     method: 'POST',
     body: input,
     headers: { 'Idempotency-Key': idempotencyKey },
@@ -96,5 +103,12 @@ export function cancelOrder(code: string, reason: string): Promise<OrderDetail> 
   return apiRequest<OrderDetail>(`/orders/${encodeURIComponent(code)}/cancellation`, {
     method: 'POST',
     body: reason === '' ? {} : { reason },
+  })
+}
+
+/** Mở giao dịch mới cho đơn online chưa trả (FR-PAY-05); giao dịch cũ hết hiệu lực. */
+export function retryPayment(code: string): Promise<OrderWithPaymentUrl> {
+  return apiRequest<OrderWithPaymentUrl>(`/orders/${encodeURIComponent(code)}/payments`, {
+    method: 'POST',
   })
 }
