@@ -110,6 +110,19 @@ pnpm --filter web build && pnpm size                 # JS tải ngay của web s
 
 Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy PostgreSQL, Redis và Mailpit riêng (Testcontainers) và truyền đủ biến môi trường, nên hạ tầng dev không bị đụng tới. Cổng 3100 (API), 3101, 3102 (metrics của API, worker) và 4173 (web) khác cổng dev, chạy được khi `pnpm dev` đang mở. Khoá VNPay của E2E là khoá riêng trong `e2e/support/config.ts`; trang thanh toán trỏ tới tên miền `.invalid`, nên E2E không bao giờ gọi sandbox thật. Hành trình lỗi thì xem trace: `pnpm --filter e2e exec playwright show-trace <đường dẫn trace.zip>`; trên CI, trace nằm trong artifact `playwright-report`.
 
+### Image Docker
+
+Một image cho API, worker và migration ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)); job `image` của CI build và chạy thử nó trên mỗi PR.
+
+```sh
+docker build -f apps/api/Dockerfile -t stride-api .                    # build từ gốc repo
+docker run --env-file <file env> stride-api node_modules/.bin/prisma migrate deploy
+docker run --env-file <file env> -p 3000:3000 stride-api               # API
+docker run --env-file <file env> -e HEALTHCHECK_URL=http://127.0.0.1:9465/metrics stride-api node dist/worker.js
+```
+
+Image đặt sẵn `NODE_ENV=production`, nên `JWT_SECRET`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` phải khác giá trị mẫu của `.env.example`. Image không đọc `.env`: biến môi trường truyền vào qua `--env-file` hoặc Compose. `HEALTHCHECK` của image gọi `/healthz`; worker không có HTTP nên đặt `HEALTHCHECK_URL` trỏ tới cổng metrics của nó. Tiến trình chạy bằng user `node`; `docker stop` gửi `SIGTERM` và cả hai tiến trình tắt êm ([mục 6](#6-tắt-êm-graceful-shutdown)).
+
 ### Đo tải (NFR-01)
 
 Kịch bản k6 ở `apps/api/perf/products-k6.js`: 20 người dùng đồng thời trong 30 giây, trộn các truy vấn `GET /products` có 0–3 bộ lọc, tìm kiếm, sắp xếp, trang sau. Ngưỡng p95 ≤ 300 ms, p99 ≤ 800 ms, lỗi < 1%; không đạt thì k6 thoát mã khác 0.

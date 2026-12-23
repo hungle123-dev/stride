@@ -1,0 +1,17 @@
+# Build context là gốc repo. Chỉ cho vào những gì image cần (danh sách cho phép), để .env,
+# node_modules, dist trên máy hay file mới thêm sau này không lọt vào image.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+# package.json của mọi package trong workspace: pnpm cần đủ để đối chiếu lockfile
+!apps/*/package.json
+!e2e/package.json
+!apps/api/tsconfig.json
+!apps/api/tsconfig.build.json
+!apps/api/prisma.config.ts
+!apps/api/prisma/
+!apps/api/src/
+# Prisma Client sinh lại trong image theo đúng schema; bản trên máy có thể đã cũ
+apps/api/src/generated/
