@@ -37,8 +37,8 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `METRICS_PORT`, `WORKER_METRICS_PORT` | | `9464`, `9465` | Cổng `/metrics` của API và worker (NFR-13), tách khỏi cổng `PORT` |
 | `METRICS_HOST` | | `127.0.0.1` | Địa chỉ nghe của cổng metrics. Trên VPS là `0.0.0.0` trong container (compose.prod.yaml đặt sẵn), để Prometheus hỏi được qua mạng của Compose; cổng không publish ra máy |
 | `REDIS_URL` | | `redis://localhost:56379` | Chỉ worker dùng (ADR-0011); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
-| `SMTP_URL` | | `smtp://localhost:1025` | Chỉ worker dùng. Ở máy dev là Mailpit |
-| `MAIL_FROM` | | `Stride <no-reply@stride.local>` | Người gửi của mọi email |
+| `SMTP_URL` | | `smtp://localhost:1025` | Chỉ worker dùng. Ở máy dev là Mailpit; trên VPS là Resend, `smtps://resend:<API key>@smtp.resend.com:465` ([Email thật qua Resend](#email-thật-qua-resend)) |
+| `MAIL_FROM` | | `Stride <no-reply@stride.local>` | Người gửi của mọi email. Trên VPS là `Stride <no-reply@stride.huzgle.me>`, tên miền phải trùng tên miền đã xác minh trên Resend |
 | `VNPAY_TMN_CODE` | ✅ ở production | giá trị mẫu, bị từ chối ở production | Mã website VNPay, 8 ký tự; lấy khi đăng ký sandbox ([ADR-0013](adr/0013-vnpay-sandbox.md)) |
 | `VNPAY_HASH_SECRET` | ✅ ở production | giá trị mẫu, bị từ chối ở production | Khoá ký HMAC-SHA512 VNPay cấp cùng mã website; chỉ đặt trong `.env`, không commit |
 | `VNPAY_PAYMENT_URL` | | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` | Trang thanh toán; `paymentUrl` trỏ tới đây |
@@ -255,6 +255,24 @@ Cài một lần (chủ dự án làm, không gửi key hay IP qua chat, issue):
 5. Thử: Actions → Deploy → Run workflow trên `main`, hoặc trên VPS `./deploy.sh <sha>`.
 
 `deploy.sh` không tự cập nhật (là forced command). Sửa nó trong repo thì lần deploy sau ghi cảnh báo vào log; chép lại bằng lệnh `curl` ở bước 3 của [Dựng VPS từ đầu](#dựng-vps-từ-đầu).
+
+### Email thật qua Resend
+
+Worker gửi email qua SMTP của Resend; Mailpit chỉ có ở máy dev, `compose.prod.yaml` không có nó. Cài một lần (chủ dự án làm, không gửi key qua chat, issue):
+
+1. Resend → Domains → thêm `stride.huzgle.me`, đúng tên miền trong `MAIL_FROM`. Khai các bản ghi Resend đưa ra trên Cloudflare, để "DNS only": DKIM là TXT `resend._domainkey.stride`, SPF và MX (địa chỉ nhận thư bị trả lại) ở `send.stride`. Chờ Resend báo Verified.
+2. Thêm DMARC trên Cloudflare: TXT `_dmarc.stride`, giá trị `v=DMARC1; p=none;`. `p=none` chỉ theo dõi; khi email đã đi ổn vài tuần thì nâng lên `p=quarantine`.
+3. Resend → API Keys: tạo key quyền "Sending access", chỉ cho domain `stride.huzgle.me`. Key này không đọc được log hay sửa domain; lộ thì xoá và tạo key khác.
+4. Trên VPS, trong `.env`: `SMTP_URL=smtps://resend:<key>@smtp.resend.com:465`. Tên đăng nhập luôn là `resend`. Cổng 465 (TLS ngay từ đầu); nhà cung cấp VPS thường chặn cổng 25, không ảnh hưởng. Rồi `docker compose up -d --no-deps worker`.
+5. Thử gửi một email bằng đúng cấu hình của worker, xem thư vào Hộp thư đến hay Thư rác:
+
+   ```sh
+   docker compose exec worker node --input-type=module -e "import { createTransport } from 'nodemailer'; const t = createTransport(process.env.SMTP_URL, { from: process.env.MAIL_FROM }); console.log((await t.sendMail({ to: process.argv[1], subject: 'Stride: thử email', text: 'Thư thử từ worker.' })).response); t.close()" <email của bạn>
+   ```
+
+   In `250 <id>` là Resend đã nhận. Trong Gmail, "Hiện thư gốc" phải có `SPF: PASS`, `DKIM: PASS`, `DMARC: PASS`.
+
+Email không tới thì xem [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) và trang Logs của Resend.
 
 ### Database đầy kết nối
 
