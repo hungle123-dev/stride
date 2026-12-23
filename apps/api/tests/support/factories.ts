@@ -122,10 +122,14 @@ function testOrderCode(n: number): string {
 }
 
 /** Đơn tối thiểu hợp lệ (một dòng, PENDING, có lịch sử đầu tiên). */
-export async function makeOrder(data: Partial<Prisma.OrderUncheckedCreateInput> = {}) {
+/** Đơn một dòng; `skuId` chọn SKU của dòng đó (đánh giá cần đơn chứa đúng sản phẩm, BR-19). */
+export async function makeOrder(
+  data: Partial<Prisma.OrderUncheckedCreateInput> = {},
+  item: { skuId?: string } = {},
+) {
   const n = next()
   const userId = data.userId ?? (await makeUser()).id
-  const skuId = (await makeSku()).id
+  const skuId = item.skuId ?? (await makeSku()).id
   return prisma.order.create({
     data: {
       code: testOrderCode(n),
