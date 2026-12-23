@@ -1,5 +1,6 @@
 # Production trên VPS (INF-26, ADR-0014). Trên VPS file này nằm ở /opt/stride cùng `.env`
-# (mẫu: infra/deploy/env.example) và thư mục `certs/` (chứng chỉ Origin của Cloudflare):
+# (mẫu: infra/deploy/env.example), thư mục `certs/` (chứng chỉ Origin của Cloudflare) và
+# `infra/observability/` mà deploy.sh lấy cùng commit:
 #   docker compose -f compose.prod.yaml up -d
 # Image lấy từ GHCR theo tag là SHA của commit (STRIDE_TAG trong .env), không build trên VPS.
 name: stride
@@ -76,6 +77,8 @@ services:
       DATABASE_URL: *database-url
       # Request đi qua đúng một proxy là Nginx; IP thật của khách do Nginx lấy từ Cloudflare
       TRUST_PROXY: '1'
+      # Nghe trong mạng của Compose để Prometheus hỏi được; cổng này không publish ra máy
+      METRICS_HOST: 0.0.0.0
     depends_on:
       migrate: { condition: service_completed_successfully }
     mem_limit: 512m
@@ -89,6 +92,7 @@ services:
       DATABASE_URL: *database-url
       REDIS_URL: redis://redis:6379
       HEALTHCHECK_URL: http://127.0.0.1:9465/metrics
+      METRICS_HOST: 0.0.0.0
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -109,6 +113,40 @@ services:
       api: { condition: service_healthy }
     mem_limit: 128m
 
+  # NFR-13, INF-29: giữ 30 ngày cho SLO 28 ngày (08-operations); tối đa 2 GB để không đầy đĩa
+  prometheus:
+    <<: *service
+    image: prom/prometheus:v3
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=2GB
+    volumes:
+      - ./infra/observability/prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    mem_limit: 512m
+
+  # Chỉ nghe trên 127.0.0.1 của VPS: xem qua SSH tunnel (08-operations, Metrics trên VPS)
+  grafana:
+    <<: *service
+    image: grafana/grafana:13.0
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?đặt GRAFANA_ADMIN_PASSWORD trong .env}
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/stride.json
+    ports:
+      - '127.0.0.1:3001:3000'
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    mem_limit: 256m
+
 volumes:
   pgdata:
   redisdata:
+  promdata:
+  grafanadata:

@@ -48,8 +48,11 @@ JWT_SECRET=$(openssl rand -hex 32)
 WEB_ORIGIN=$BASE
 VNPAY_TMN_CODE=SMOKETS1
 VNPAY_HASH_SECRET=$(openssl rand -hex 16)
+GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)
 ENV
-mkdir "$WORK/certs"
+mkdir "$WORK/certs" "$WORK/infra"
+# deploy.sh đặt thư mục này cạnh compose.prod.yaml trên VPS
+cp -R "$ROOT/infra/observability" "$WORK/infra/"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
   -keyout "$WORK/certs/origin.key" -out "$WORK/certs/origin.pem" 2>/dev/null
 
@@ -78,6 +81,12 @@ expect "admin seed đăng nhập được" "$(c -o /dev/null -w '%{http_code}' -
   -d "{\"email\":\"ops@example.com\",\"password\":\"$password\"}" "$BASE/api/v1/auth/login")" 200
 expect "/readyz của API" "$(compose exec -T api node -e "fetch('http://127.0.0.1:3000/readyz').then((r) => console.log(r.status))")" 200
 expect "/metrics không ra ngoài" "$(c "$BASE/metrics" | grep -c '^# HELP' || true)" 0
+
+# INF-29: Prometheus hỏi được API và worker qua mạng của Compose; lần hỏi đầu sau tối đa 15 giây
+targets_up() { compose exec -T prometheus wget -qO- 'http://127.0.0.1:9090/api/v1/query?query=sum(up)' | grep -oE '"[0-9]+"\]' | tr -d '"]'; }
+for _ in $(seq 15); do [ "$(targets_up)" = 2 ] && break; sleep 2; done
+expect "Prometheus thấy API và worker" "$(targets_up)" 2
+expect "Grafana chạy" "$(compose exec -T grafana wget -qO- http://127.0.0.1:3000/api/health | grep -c '"database": *"ok"')" 1
 
 # Cấu hình production (không đặt NGINX_ALLOW_NON_CLOUDFLARE): kết nối không đến từ Cloudflare bị cắt
 docker run -d --name smoke-web-cf --network stride-smoke_default -p 127.0.0.1:18444:443 -e SERVER_NAME=localhost \
