@@ -4,7 +4,13 @@
 import { check } from 'k6'
 import http from 'k6/http'
 
+const BASE = __ENV.API_URL || 'http://localhost:3000'
+// TARGET_IP, INSECURE_TLS: đo thẳng VPS, như breakpoint-k6.js
+const host = BASE.replace(/^https?:\/\//, '').replace(/[:/].*$/, '')
+
 export const options = {
+  ...(__ENV.TARGET_IP && { hosts: { [host]: __ENV.TARGET_IP } }),
+  insecureSkipTLSVerify: __ENV.INSECURE_TLS === '1',
   vus: 20,
   duration: '30s',
   thresholds: {
@@ -12,8 +18,6 @@ export const options = {
     http_req_failed: ['rate<0.01'],
   },
 }
-
-const BASE = __ENV.API_URL || 'http://localhost:3000'
 
 // Trộn các dạng truy vấn khách hay dùng: không lọc, 1–3 bộ lọc, tìm kiếm, sắp xếp, trang sau
 const QUERIES = [

@@ -1,0 +1,110 @@
+# Bộ đo tải trên VPS (PERF-01): database, API, Nginx riêng, dùng đúng image của một commit. Chạy
+# trong khung bảo trì, khi bản demo đã dừng; dữ liệu thật không bị đụng. Cách chạy:
+# docs/08-operations.md, "Khung bảo trì để đo tải".
+#   STRIDE_TAG=<sha> docker compose -f compose.perf.yaml up -d --wait
+name: stride-perf
+
+x-service: &service
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '2' }
+  security_opt: ['no-new-privileges:true']
+
+x-api-image: &api-image ghcr.io/hungle123-dev/stride-api:${STRIDE_TAG:?đặt STRIDE_TAG là SHA cần đo}
+
+# Mật khẩu chỉ dùng trong mạng riêng của bộ đo, database không mở cổng nào ra ngoài
+x-database-url: &database-url postgresql://stride:perf@postgres:5432/stride
+
+services:
+  # Cùng giới hạn RAM với bản demo, để số đo nói về máy thật. pg_stat_statements: xem câu nào tốn nhất
+  postgres:
+    <<: *service
+    image: postgres:17-alpine
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=top
+    environment:
+      POSTGRES_USER: stride
+      POSTGRES_PASSWORD: perf
+      POSTGRES_DB: stride
+    volumes:
+      - perfdata:/var/lib/postgresql/data
+      - ./infra/perf/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U stride -d stride']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 768m
+
+  migrate:
+    <<: *service
+    image: *api-image
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Seed lớn của NFR-01 (2.000 phối màu, ≥ 25.000 SKU); chạy lại không sinh thêm dòng
+  seed:
+    <<: *service
+    image: *api-image
+    command: ['node', 'dist-seed/prisma/seed.js']
+    environment:
+      DATABASE_URL: *database-url
+      SEED_SCALE: large
+      NODE_ENV: production
+      SEED_ADMIN_EMAIL: perf-admin@stride.local
+      SEED_ADMIN_PASSWORD: ${PERF_ADMIN_PASSWORD:?đặt PERF_ADMIN_PASSWORD, ví dụ openssl rand -hex 16}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    <<: *service
+    image: *api-image
+    env_file: .env
+    environment:
+      DATABASE_URL: *database-url
+      TRUST_PROXY: '1'
+      METRICS_HOST: 0.0.0.0
+      # k6 bắn từ một IP; khách thật đến từ nhiều IP. Giữ 300/phút thì chỉ đo được bộ giới hạn
+      RATE_LIMIT_PER_MINUTE: '100000000'
+      # Không ghi log mỗi request: đo API chứ không đo việc ghi log ra đĩa
+      LOG_LEVEL: warn
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    mem_limit: 512m
+
+  # Nginx của đúng commit đó ở cổng 8443; tường lửa chỉ mở cổng này cho IP máy k6
+  web:
+    <<: *service
+    image: ghcr.io/hungle123-dev/stride-web:${STRIDE_TAG}
+    environment:
+      # Máy k6 gọi thẳng, không qua Cloudflare
+      NGINX_ALLOW_NON_CLOUDFLARE: '1'
+    ports:
+      - '8443:443'
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 128m
+
+  maintenance:
+    <<: *service
+    image: nginx:1.30-alpine
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+      - ./infra/perf/maintenance.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/perf/maintenance.html:/usr/share/nginx/maintenance/maintenance.html:ro
+    mem_limit: 32m
+
+volumes:
+  perfdata:

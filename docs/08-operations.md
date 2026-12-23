@@ -153,7 +153,7 @@ Image API đặt sẵn `NODE_ENV=production`, nên `JWT_SECRET`, `VNPAY_TMN_CODE
 Kịch bản k6 ở `apps/api/perf/products-k6.js`: 20 người dùng đồng thời trong 30 giây, trộn các truy vấn `GET /products` có 0–3 bộ lọc, tìm kiếm, sắp xếp, trang sau. Ngưỡng p95 ≤ 300 ms, p99 ≤ 800 ms, lỗi < 1%; không đạt thì k6 thoát mã khác 0.
 
 ```sh
-SEED_SCALE=large pnpm db:seed                # 2.000 phối màu, 23.709 SKU
+SEED_SCALE=large pnpm db:seed                # 2.000 phối màu, 26.103 SKU
 LOG_LEVEL=warn pnpm dev:api                  # bớt log mỗi request để không đo cả việc ghi log
 docker run --rm -i -e API_URL=http://host.docker.internal:3000 grafana/k6 run - < apps/api/perf/products-k6.js
 ```
@@ -162,7 +162,7 @@ docker run --rm -i -e API_URL=http://host.docker.internal:3000 grafana/k6 run - 
 |---|---|---|---|---|---|---|
 | 2026-12-22 | M1 (sơ bộ) | Máy dev Windows, `tsx watch`, PostgreSQL 17 trong Docker | 95 ms | 118 ms | 0% | 316 request/s |
 
-Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn trên VPS ở M7.
+Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn trên VPS ở M7 (runbook "Khung bảo trì để đo tải" ở mục 9).
 
 ### Chạy thử VNPay sandbox
 
@@ -422,3 +422,56 @@ Migration không chạy ngược: bản cũ chạy trên schema đã đổi. `pr
 2. **Dữ liệu đã hỏng, sửa tới không cứu được**: `pg_dump` bản hiện tại để đối chiếu, rồi khôi phục từ backup ("Khôi phục từ backup", INF-30). Đơn đặt từ lúc backup tới lúc khôi phục bị mất, phải đối chiếu tay với email đã gửi và giao dịch VNPay.
 
 Để không rơi vào trường hợp này: PR có migration ghi rõ nó là bước nào trong expand → migrate → contract, và bước contract chỉ gộp khi bản đang chạy đã không còn đọc, ghi cột đó.
+
+### Khung bảo trì để đo tải
+
+Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo dừng khoảng một giờ; bộ đo (`compose.perf.yaml`) có database, API, Nginx riêng dùng đúng image của commit cần đo, nên dữ liệu thật không bị đụng.
+
+**Trước một ngày.** Ghi giờ đo (buổi tối) vào issue của story. Chủ dự án tạo một máy ảo Azure tạm cùng vùng Southeast Asia để chạy k6, cài Docker; IP của máy đó không ghi vào issue, PR hay chat.
+
+**Mở đường cho máy k6.** Trong Network Security Group của VPS, thêm luật cho cổng `8443` chỉ từ IP máy k6. Nginx của bộ đo nghe ở cổng này; cổng 80, 443 vẫn chỉ phục vụ Cloudflare.
+
+**Đo.**
+
+1. Ghi "CPU Credits Remaining" của VPS (Azure Portal → máy ảo → Metrics) trước mỗi lần đo.
+2. Trên VPS, lấy file của commit cần đo, dừng bản demo, bật bộ đo kèm trang bảo trì:
+
+   ```sh
+   cd /opt/stride && export COMPOSE_FILE=/opt/stride/compose.prod.yaml
+   sha=<SHA đầy đủ của commit cần đo>
+   curl -fsSL "https://codeload.github.com/hungle123-dev/stride/tar.gz/$sha" |
+     tar -xz --strip-components=1 "stride-$sha/compose.perf.yaml" "stride-$sha/infra/perf"
+   docker compose stop                       # dừng bản demo, giữ nguyên volume
+   STRIDE_TAG=$sha PERF_ADMIN_PASSWORD=$(openssl rand -hex 16) \
+     docker compose -f compose.perf.yaml up -d --wait   # lần đầu seed lớn mất vài phút
+   ```
+
+3. Trong lúc đo, ghi CPU và RAM từng container: `while sleep 5; do date -u +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; done > stats.log`.
+4. Trên máy k6, với hai file `apps/api/perf/*.js` của cùng commit:
+
+   ```sh
+   k6() { docker run --rm -i -v "$PWD:/out" -w /out -e API_URL=https://stride.huzgle.me:8443 \
+     -e TARGET_IP=<IP của VPS> -e INSECURE_TLS=1 "$@" grafana/k6 run - ; }
+   k6 < products-k6.js                       # mốc NFR-01: 20 người dùng, 30 giây
+   k6 < breakpoint-k6.js                     # bậc 20 → 300 người dùng, mỗi bậc 60 giây
+   ```
+
+   `TARGET_IP` gửi request thẳng tới VPS mà vẫn đúng tên miền, để Nginx nhận. `INSECURE_TLS=1` vì chứng chỉ Origin của Cloudflare chỉ Cloudflare tin. Bộ đo đặt giới hạn tốc độ rất cao: k6 bắn từ một IP, giữ 300 request/phút thì chỉ đo được bộ giới hạn. `breakpoint-k6.js` in bảng từng bậc; điểm gãy là bậc đầu tiên "KHÔNG ĐẠT" (p95 > 300 ms hoặc lỗi > 1%). Đổi bậc bằng `-e LEVELS=20,60,100 -e STEP_SECONDS=90`.
+5. Câu nào tốn nhất, xoá số đếm trước lần đo sau:
+
+   ```sh
+   docker compose -f compose.perf.yaml exec postgres psql -U stride -c "SELECT calls, round(mean_exec_time::numeric, 1) AS mean_ms, round(total_exec_time::numeric) AS total_ms, left(query, 100) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10"
+   docker compose -f compose.perf.yaml exec postgres psql -U stride -c "SELECT pg_stat_statements_reset()"
+   ```
+
+6. Đo hai mức CPU: lần đầu khi còn credit; lần sau khi credit đã cạn, chỉ còn mức nền. Credit còn nhiều thì chạy `breakpoint-k6.js` với `-e LEVELS=300 -e STEP_SECONDS=600` cho tới khi metric về gần 0, rồi đo lại. Ghi credit trước và sau mỗi lần.
+
+**Kết thúc.**
+
+```sh
+docker compose -f compose.perf.yaml down   # giữ volume perfdata cho lần đo sau; `down -v` khi story xong
+docker compose up -d --wait                # bật lại bản demo
+curl -fsS -o /dev/null https://stride.huzgle.me/api/v1/categories && echo ok
+```
+
+Xoá luật cổng `8443` trong Network Security Group, xoá máy k6. Ghi số vào [11](11-nhat-ky-hieu-nang.md): commit, credit trước và sau, bảng của `breakpoint-k6.js`, CPU từng container ở bậc gãy, các câu đứng đầu `pg_stat_statements`.
