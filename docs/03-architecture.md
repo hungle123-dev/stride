@@ -162,9 +162,9 @@ e2e/                             Playwright (07-test-plan mục 4.5)
 
 compose.yaml                     hạ tầng cho máy dev (PostgreSQL, Redis, Mailpit, profile `obs`)
 compose.prod.yaml                production trên VPS: image từ GHCR, migrate, API, worker, Nginx (INF-26)
-infra/deploy/env.example         mẫu /opt/stride/.env trên VPS
+infra/deploy/                    env.example (mẫu /opt/stride/.env), deploy.sh (chạy trên VPS mỗi lần deploy, INF-27)
 infra/nginx/                     conf.d/ (dùng chung cho máy: TLS, gzip, chặn tên miền lạ), templates/ (Cloudflare, khối server của Stride)
-infra/ci/                        image-smoke.sh chạy thử compose.prod.yaml với image vừa build (job `image`); compose.smoke.yaml đổi cổng, tên miền
+infra/ci/                        image-smoke.sh chạy thử compose.prod.yaml với image vừa build (job `image`); compose.smoke.yaml đổi cổng, tên miền; trivy-scan.sh quét lỗ hổng image
 infra/observability/             Prometheus (prometheus.yml) và Grafana (provisioning/, dashboards/) của profile `obs` (NFR-13)
 ```
 

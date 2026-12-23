@@ -54,8 +54,8 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
   -keyout "$WORK/certs/origin.key" -out "$WORK/certs/origin.pem" 2>/dev/null
 
 cleanup
-compose up -d --quiet-pull
-for service in api worker web; do wait_healthy "$(compose ps -q "$service")"; done
+# Như infra/deploy/deploy.sh: `--wait` chờ migrate thoát mã 0 và API, worker, Nginx healthy
+compose up -d --quiet-pull --wait --wait-timeout 180
 expect "migration xong trước khi API chạy" "$(docker inspect -f '{{.State.ExitCode}}' "$(compose ps -aq migrate)")" 0
 
 # Seed production: danh mục và một admin, mật khẩu truyền lúc chạy (08-operations, Dựng VPS từ đầu)

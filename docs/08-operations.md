@@ -113,7 +113,7 @@ Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy PostgreSQL, Re
 
 ### Image Docker
 
-Hai image ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)): `apps/api/Dockerfile` cho API, worker, migration và seed; `apps/web/Dockerfile` là Nginx chứa bản build của web. Mỗi commit vào `main`, job `publish` của workflow `deploy.yml` đẩy cả hai lên GHCR với tag là SHA của commit: `ghcr.io/hungle123-dev/stride-api:<sha>`, `stride-web:<sha>`. Job `image` của CI build cả hai và chạy `bash infra/ci/image-smoke.sh`: dựng chính `compose.prod.yaml` (cổng, tên miền đổi bằng `infra/ci/compose.smoke.yaml`), chạy seed production, kiểm chuyển HTTPS, cache header, CSP, `/api/`, đăng nhập admin, việc chặn kết nối không qua Cloudflare và tắt êm. Script chạy được cả trên máy, kể cả Git Bash trên Windows.
+Hai image ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)): `apps/api/Dockerfile` cho API, worker, migration và seed; `apps/web/Dockerfile` là Nginx chứa bản build của web. Mỗi commit vào `main`, job `publish` của workflow `deploy.yml` đẩy cả hai lên GHCR với tag là SHA của commit: `ghcr.io/hungle123-dev/stride-api:<sha>`, `stride-web:<sha>`. Job `image` của CI build cả hai và chạy `bash infra/ci/image-smoke.sh`: dựng chính `compose.prod.yaml` (cổng, tên miền đổi bằng `infra/ci/compose.smoke.yaml`), chạy seed production, kiểm chuyển HTTPS, cache header, CSP, `/api/`, đăng nhập admin, việc chặn kết nối không qua Cloudflare và tắt êm. Script chạy được cả trên máy, kể cả Git Bash trên Windows. Sau đó `bash infra/ci/trivy-scan.sh` quét lỗ hổng của hai image (chỉ chạy trên Linux); job `publish` quét lại trước khi đẩy lên GHCR.
 
 ```sh
 docker build -f apps/api/Dockerfile -t stride-api .                    # build từ gốc repo
@@ -224,6 +224,36 @@ VPS đang dùng: Ubuntu 24.04, 2 vCPU, 4 GB RAM, sau Cloudflare ([ADR-0014](adr/
 6. **Kiểm tra.** Mở `https://stride.huzgle.me`, xem danh sách sản phẩm, đăng nhập admin. `docker compose exec api node -e "fetch('http://127.0.0.1:3000/readyz').then((r) => console.log(r.status))"` in `200`. `docker stats --no-stream` cho thấy RAM từng container.
 
 Giới hạn RAM trong `compose.prod.yaml`: PostgreSQL 768 MB, API 512 MB, worker 384 MB, migrate 256 MB, Redis 192 MB (dữ liệu tối đa 128 MB), Nginx 128 MB; tổng khoảng 2 GB, phần còn lại cho hệ điều hành và Prometheus, Grafana (INF-29). Số này là ước lượng ban đầu; M7 đo tải rồi chỉnh. Log Docker giữ tối đa 5 file × 10 MB mỗi container. Container tự chạy lại khi lỗi hay khi VPS khởi động lại (`restart: unless-stopped`). Không container nào ngoài Nginx mở cổng ra máy.
+
+### Cài deploy tự động
+
+Mỗi commit vào `main`, workflow `deploy.yml` chạy job `publish` (build, Trivy quét, đẩy lên GHCR với tag SHA) rồi job `deploy`: SSH vào VPS bằng key deploy, VPS chạy `/opt/stride/deploy.sh <sha>`:
+
+1. Lấy `compose.prod.yaml` đúng SHA từ GitHub, kéo image. Bước này lỗi thì bản đang chạy vẫn nguyên.
+2. Ghi tag mới vào `.env`, `docker compose up -d --wait`: migrate chạy trước, API, worker, Nginx phải healthy trong 3 phút.
+3. Gọi `https://stride.huzgle.me/api/v1/categories` (qua Cloudflare) tới khi được 200, tối đa 1 phút.
+4. Bước 2 hay 3 hỏng thì quay về tag và `compose.prod.yaml` trước, job đỏ. Migration đã chạy thì không đảo lại được, nên migration phải theo expand → migrate → contract ([04](04-database.md) mục 6) để bản trước vẫn chạy trên schema mới.
+
+Mỗi lần deploy ghi vào `/opt/stride/deploy.log`. VPS giữ image của bản đang chạy và bản trước; bản cũ hơn bị xoá (mỗi bản khoảng 1 GB). Khoá `flock` chặn hai lần deploy cùng lúc, kể cả khi chạy tay.
+
+Cài một lần (chủ dự án làm, không gửi key hay IP qua chat, issue):
+
+1. Trên máy dev, sinh key riêng cho deploy, không passphrase vì Actions không gõ được: `ssh-keygen -t ed25519 -f stride_deploy -N "" -C github-deploy`.
+2. Trên VPS, user `stride`:
+
+   ```sh
+   cd /opt/stride
+   curl -fsSL -o deploy.sh https://raw.githubusercontent.com/hungle123-dev/stride/main/infra/deploy/deploy.sh
+   chmod 755 deploy.sh
+   ```
+
+   Thêm vào `~/.ssh/authorized_keys` một dòng: `restrict,command="/opt/stride/deploy.sh" ` rồi nội dung `stride_deploy.pub`. Với key này VPS chỉ chạy `deploy.sh`, không mở shell, không chuyển tiếp cổng.
+
+3. Trên máy dev, `ssh-keyscan -t ed25519 <IP của VPS>` cho dòng known_hosts; vân tay (`ssh-keygen -lf`) phải khớp với lúc SSH vào VPS lần đầu.
+4. GitHub, Settings → Environments, tạo `production`; Deployment branches chỉ cho `main`. Thêm secret `DEPLOY_SSH_KEY` (cả file `stride_deploy`), `DEPLOY_HOST` (IP của VPS), `DEPLOY_KNOWN_HOSTS` (dòng ở bước 3). Rồi xoá `stride_deploy` trên máy dev; mất thì sinh key mới.
+5. Thử: Actions → Deploy → Run workflow trên `main`, hoặc trên VPS `./deploy.sh <sha>`.
+
+`deploy.sh` không tự cập nhật (là forced command). Sửa nó trong repo thì lần deploy sau ghi cảnh báo vào log; chép lại bằng lệnh `curl` ở bước 2.
 
 ### Database đầy kết nối
 
