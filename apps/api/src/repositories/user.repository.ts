@@ -1,6 +1,6 @@
 import { Prisma } from '../generated/prisma/client.ts'
-import type { Role } from '../utils/tokens.ts'
 import { prisma } from '../utils/prisma.ts'
+import type { Role } from '../utils/tokens.ts'
 import type { Db } from './transaction.repository.ts'
 
 export interface UserRow {

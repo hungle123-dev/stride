@@ -1,5 +1,5 @@
-import type { OrderDetail } from './orders-api.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
+import type { OrderDetail } from './orders-api.ts'
 
 /** Các dòng của đơn, đọc từ bản chụp lúc đặt (BR-11). */
 export function OrderItems({ items }: { items: OrderDetail['items'] }) {

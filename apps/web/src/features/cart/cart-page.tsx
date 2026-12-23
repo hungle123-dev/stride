@@ -1,11 +1,11 @@
 import { Link, Navigate, useLocation } from 'react-router'
-import type { Cart } from './cart-api.ts'
-import { CartLineItem } from './cart-line.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
-import { OrderSummary } from './order-summary.tsx'
-import { useCart, useCartMutations } from './use-cart.ts'
 import { useSession } from '../auth/index.ts'
 import { productListPath } from '../catalog/index.ts'
+import type { Cart } from './cart-api.ts'
+import { CartLineItem } from './cart-line.tsx'
+import { OrderSummary } from './order-summary.tsx'
+import { useCart, useCartMutations } from './use-cart.ts'
 
 /** Trang giỏ hàng (WEB-09): `/gio-hang`. */
 export function CartPage() {

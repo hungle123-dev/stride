@@ -1,9 +1,9 @@
 import { Link, useSearchParams, type SetURLSearchParams } from 'react-router'
-import { useAdminProducts } from './use-admin-products.ts'
 import { GENDER_LABELS } from '../../shared/labels.ts'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Pagination } from '../../shared/ui/pagination.tsx'
 import { withParam } from '../../shared/url-params.ts'
+import { useAdminProducts } from './use-admin-products.ts'
 
 /** `/admin/san-pham?q&page` (WEB-14): có cả sản phẩm đang ẩn, mới tạo trước. */
 export function AdminProductsPage() {

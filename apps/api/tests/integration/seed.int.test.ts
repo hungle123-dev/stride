@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { prisma } from '../../src/utils/prisma.ts'
 import { seedAccounts, seedUsers } from '../../prisma/seed/accounts.ts'
 import { buildCatalog, seedCatalog } from '../../prisma/seed/catalog.ts'
 import { verifyPassword } from '../../src/utils/password.ts'
+import { prisma } from '../../src/utils/prisma.ts'
 import { resetDatabase } from '../support/database.ts'
 
 beforeEach(resetDatabase)

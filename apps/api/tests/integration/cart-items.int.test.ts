@@ -94,7 +94,7 @@ describe('PUT /api/v1/cart/items/:skuId', () => {
 
     const results = await Promise.all(skus.slice(18).map((sku) => me.put(sku.id, { quantity: 1 })))
 
-    expect(results.map((r) => r.status).sort()).toEqual([200, 200, 422, 422, 422])
+    expect(results.map((r) => r.status).toSorted()).toEqual([200, 200, 422, 422, 422])
     expect(await lines(me.user.id)).toHaveLength(20)
   })
 

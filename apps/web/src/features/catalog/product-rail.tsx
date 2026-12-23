@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
-import type { ProductCard as ProductCardData } from './products-api.ts'
 import { ProductCard } from './product-card.tsx'
+import type { ProductCard as ProductCardData } from './products-api.ts'
 import { useProducts } from './use-products.ts'
 import { useRailScroll } from './use-rail-scroll.ts'
 

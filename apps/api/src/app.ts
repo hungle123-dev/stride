@@ -1,6 +1,6 @@
 import express, { type Express, type Request } from 'express'
-import type { Logger } from 'pino'
 import helmet from 'helmet'
+import type { Logger } from 'pino'
 import { pinoHttp } from 'pino-http'
 import { config } from './config.ts'
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.ts'

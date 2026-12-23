@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
+import { formErrorsFrom } from '../../shared/form-errors.ts'
 import type { AdminSku } from './admin-products-api.ts'
 import { stockConflict, useSetStock } from './use-inventory.ts'
-import { formErrorsFrom } from '../../shared/form-errors.ts'
 
 type Note = { text: string; error: boolean } | null
 

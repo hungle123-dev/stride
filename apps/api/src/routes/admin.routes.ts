@@ -1,5 +1,4 @@
 import { Router } from 'express'
-import { authenticate, requireRole } from '../middlewares/authenticate.ts'
 import { getLowStock, putSkuStock } from '../controllers/inventory.controller.ts'
 import {
   getAdminOrderByCode,
@@ -15,6 +14,7 @@ import {
   postAdminProduct,
   postAdminSku,
 } from '../controllers/product-admin.controller.ts'
+import { authenticate, requireRole } from '../middlewares/authenticate.ts'
 
 /** Mọi route quản trị (05-api mục 4.6). */
 export const adminRouter: Router = Router()

@@ -36,16 +36,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "^12.2.3",
+    "@testcontainers/postgresql": "catalog:",
     "@testcontainers/redis": "^12.2.3",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
+    "@types/node": "catalog:",
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "prisma": "7.10.1",
     "supertest": "^7.3.2",
-    "tsx": "^4.23.16",
-    "typescript": "~7.1.2",
-    "vitest": "^5.1.2"
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

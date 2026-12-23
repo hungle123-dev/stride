@@ -1,6 +1,6 @@
-import type { Paged } from './admin-products-api.ts'
 import { apiRequest } from '../../shared/api-client.ts'
 import type { OrderDetail, OrderStatus } from '../orders/index.ts'
+import type { Paged } from './admin-products-api.ts'
 
 // Định dạng ở docs/05-api.md mục 4.6, phần "Đơn hàng"
 export interface Customer {

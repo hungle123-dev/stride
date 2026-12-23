@@ -68,7 +68,7 @@ function lowStock(products: Products, url: URL): Response {
         ),
     )
     .filter((row) => row.stock <= threshold)
-    .sort((a, b) => a.stock - b.stock || a.id.localeCompare(b.id))
+    .toSorted((a, b) => a.stock - b.stock || a.id.localeCompare(b.id))
   return json({
     data: rows.slice((page - 1) * limit, page * limit),
     meta: { page, limit, total: rows.length, totalPages: Math.ceil(rows.length / limit) },

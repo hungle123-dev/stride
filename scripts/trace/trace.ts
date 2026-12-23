@@ -24,6 +24,7 @@ export const FR_AREA_MILESTONE: Record<string, string> = {
 }
 
 const ID_PATTERN = /\b(?:FR-[A-Z]+-\d{2}|NFR-\d{2}|BR-\d{2})\b/g
+const LEADING_ID = /^(?:[A-Z]+-)?[A-Z0-9]+-\d+\b/
 
 function cells(line: string): string[] {
   return line
@@ -112,13 +113,32 @@ export function parseCurrentMilestone(roadmap: string): string {
  */
 export function findTestedIds(source: string): Set<string> {
   const ids = new Set<string>()
-  const titles = source.matchAll(
-    /\b(?:it|test|describe)(?:\.\w+)*(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g,
-  )
-  for (const [, , title] of titles) {
-    for (const [id] of (title ?? '').matchAll(ID_PATTERN)) ids.add(id)
+  for (const { title } of testCalls(source)) {
+    for (const [id] of title.matchAll(ID_PATTERN)) ids.add(id)
   }
   return ids
+}
+
+/**
+ * Tên `it`/`test` không mở đầu bằng một mã (10-quy-uoc-code mục 4): mã yêu cầu như `FR-ORD-02`
+ * hoặc mã story, kịch bản như `WEB-05`, `INF-01`, `E2E-1`. Chỉ liệt kê, chưa chặn CI.
+ */
+export function findTestsWithoutId(source: string): string[] {
+  return testCalls(source)
+    .filter(({ kind, title }) => kind !== 'describe' && !LEADING_ID.test(title))
+    .map(({ title }) => title)
+}
+
+// Tên là chuỗi đầu tiên sau `it(`, `it.each(…)(`, `describe.skip(`…
+const TEST_CALL =
+  /\b(it|test|describe)((?:\.\w+)*)(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?\(\s*(['"`])((?:\\.|(?!\3)[^\\])*)\3/g
+
+// `test.describe` của Playwright là một nhóm, không phải một test
+function testCalls(source: string): { kind: string; title: string }[] {
+  return [...source.matchAll(TEST_CALL)].map(([, name, modifiers, , title]) => ({
+    kind: modifiers?.includes('.describe') === true ? 'describe' : (name ?? ''),
+    title: title ?? '',
+  }))
 }
 
 /** M4.5 → 4.5, để so sánh mốc. */

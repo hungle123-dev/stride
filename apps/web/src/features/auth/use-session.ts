@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { logout } from './auth-api.ts'
 import { onSessionChange, refreshSession, type SessionUser } from '../../shared/api-client.ts'
+import { logout } from './auth-api.ts'
 
 export const SESSION_KEY = ['session'] as const
 

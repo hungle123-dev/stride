@@ -4,7 +4,7 @@ import { SIZE_PATTERN, sizeOrder } from '../../../src/models/size.ts'
 describe('sizeOrder', () => {
   it('FR-ADM-02: orders shoe sizes by number and apparel sizes small to large', () => {
     const sizes = ['42', 'L', '40.5', 'ONE_SIZE', 'S', '40', 'XXL']
-    expect([...sizes].sort((a, b) => sizeOrder(a) - sizeOrder(b))).toEqual([
+    expect(sizes.toSorted((a, b) => sizeOrder(a) - sizeOrder(b))).toEqual([
       'ONE_SIZE',
       'S',
       'L',

@@ -30,7 +30,7 @@ Thứ tự M5 → M8 đổi ngày 2026-12-23: chủ dự án muốn làm xong t�
 
 ## 2. Quy ước backlog
 
-- **ID story:** `INF` hạ tầng, `CAT` danh mục, `AUTH` tài khoản, `CART` giỏ, `ORD` đơn, `ADM` quản trị, `PAY` thanh toán online, `NTF` thông báo, `WEB` giao diện chung.
+- **ID story:** `INF` hạ tầng, `CAT` danh mục, `AUTH` tài khoản, `CART` giỏ, `ORD` đơn, `ADM` quản trị, `PAY` thanh toán online, `NTF` thông báo, `WEB` giao diện chung, `REF` dọn code theo [quy ước](10-quy-uoc-code.md).
 - **Ước lượng:** story point theo dãy 1, 2, 3, 5, 8. Story 8 điểm thì phải tách nhỏ trước khi làm (bài G2.05).
 - Mỗi story là **một issue và một PR**. Story chỉ chuyển sang *Done* khi đạt [Definition of Done](07-test-plan.md#7-definition-of-done-cho-mỗi-story).
 
@@ -250,7 +250,21 @@ Thanh toán giả lập, email qua hàng đợi, metrics. Chưa deploy: mọi th
 | CART-03 | *(P1, từ M3)* `POST /cart/merge` | 3 | Như ở backlog M3 (Q5 đã chốt: làm) |
 | WEB-12 | *(P1, từ M3)* Giỏ tạm khi chưa đăng nhập | 3 | Như ở backlog M3 |
 
-Tổng 54 điểm (46 điểm P0). Thứ tự: INF-15 → NTF-01 → NTF-02 (email cho luồng COD có sẵn), rồi PAY-01 → PAY-05, WEB-22, WEB-23, INF-16 → INF-19; các story P1 để cuối. M4 làm được 51 điểm, nên mốc này ở mức trên. Nếu vượt 150% ước lượng thì dời INF-20 sang M6; CART-03 và WEB-12 giữ lại vì Q5 đã chốt làm.
+**Dọn code theo quy ước (REF).** Chủ dự án quyết định ngày 2026-12-23: viết [10. Quy ước code](10-quy-uoc-code.md) rồi đưa toàn bộ code về quy ước trước khi viết tiếp tính năng M5. Các story này không thêm tính năng; hành vi giữ nguyên, trừ dạng phản hồi API ở REF-03 (sửa web cùng PR, được phép trước M8 theo [05. API](05-api.md) mục 1). Mọi test cũ vẫn xanh.
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| REF-01 | Tài liệu quy ước và công cụ kiểm tra | 2 | `docs/10-quy-uoc-code.md`; `tsconfig.base.json` dùng chung, có `exactOptionalPropertyTypes`; Prettier sắp import; oxlint thêm `import/no-duplicates`, nhóm `suspicious`, `perf`; `catalog:` của pnpm; `pnpm trace` liệt kê test chưa có mã |
+| REF-02 | Lỗi ở API | 3 | `AppError` tự lấy status theo mã; helper `notFound`, `fieldError`; vi phạm unique chỉ bắt ở `rethrowUniqueViolation`; `detail` là câu hoàn chỉnh có dấu chấm; không hàm nào trả `null` để báo lỗi |
+| REF-03 | Dạng phản hồi API | 3 | Danh sách là `{ data[, meta] }`, một tài nguyên là object trần, ở mọi endpoint; web, e2e và 05-api sửa cùng PR |
+| REF-04 | Repository | 3 | Mọi hàm `async`, `db: Db = prisma`; tên theo 10 mục 2.1; truy vấn tồn kho ở `sku.repository.ts`; phân trang qua `pageWindow`; kiểu miền (`Role`, múi giờ, BR-02) khai một lần ở `models/` |
+| REF-05 | Service và controller | 5 | Service đơn hàng chia theo use case; tên theo 10 mục 2.1; controller gọi service qua namespace; quá 2 tham số thì gom object; `now` chỉ tạo ở controller, job |
+| REF-06 | Web: dữ liệu và điều hướng | 3 | Chỉ `apiRequest`, `Paged<T>`; query key factory `<x>Keys`; route `RequireLogin` thay cho 6 đoạn chặn chưa đăng nhập; `messageFor`, `readPage`, `loginPath` |
+| REF-07 | Web: giao diện dùng chung | 5 | `shared/ui/` có `Button` (bo góc), `TextField`, `Select`, `FormAlert`, `Tag`, `DataTable`, `LoadingMessage`, `NoticeText`; form dùng `readText`, `useFormSubmit`, `useFocusFirstError`; giao diện nhìn không đổi trừ nút bo góc |
+| REF-08 | Web: dọn tên và trang | 3 | Không còn hai thứ trùng tên; mỗi `.tsx` một component; trang nào cũng có `<title>`; một trang chi tiết đơn dùng chung cho khách và quản trị; không còn code chết |
+| REF-09 | Test và seed | 3 | Mọi test có mã ở đầu tên, `pnpm trace` chặn khi thiếu; factory một tham số; seed dùng kiểu của `models/` |
+
+Tổng 54 điểm (46 điểm P0), chưa tính 30 điểm REF. Thứ tự: INF-15 → NTF-01 → REF-01 → REF-09 → NTF-02 (email cho luồng COD có sẵn), rồi PAY-01 → PAY-05, WEB-22, WEB-23, INF-16 → INF-19; các story P1 để cuối. M4 làm được 51 điểm, nên mốc này ở mức trên. Nếu vượt 150% ước lượng thì dời INF-20 sang M6; CART-03 và WEB-12 giữ lại vì Q5 đã chốt làm.
 
 **Đã chốt khi lập backlog (2026-12-23):**
 

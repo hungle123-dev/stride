@@ -216,7 +216,7 @@ export function sampleOrder(n: number, extra: Partial<OrderDetail> = {}): OrderD
 function listOrders(state: StoreState, url: URL): Response {
   const page = Number(url.searchParams.get('page') ?? 1)
   const limit = Number(url.searchParams.get('limit') ?? 24)
-  const all = [...state.orders.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const all = [...state.orders.values()].toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
   const data = all.slice((page - 1) * limit, page * limit).map((order) => ({
     code: order.code,
     status: order.status,

@@ -1,10 +1,10 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Address } from './addresses-api.ts'
 import { setSession } from '../../shared/api-client.ts'
 import { CATEGORY_TREE, SPORTS } from '../../test/mock-api.ts'
 import { renderApp } from '../../test/render.tsx'
+import type { Address } from './addresses-api.ts'
 
 const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' }
 

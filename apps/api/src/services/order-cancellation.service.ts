@@ -5,8 +5,8 @@ import {
 } from '../repositories/order.repository.ts'
 import { runInTransaction } from '../repositories/transaction.repository.ts'
 import { AppError } from '../utils/app-error.ts'
-import { getOrderDetail, type OrderDetail } from './order.service.ts'
 import { applyTransition } from './order-transition.service.ts'
+import { getOrderDetail, type OrderDetail } from './order.service.ts'
 
 export interface CancelOrderRequest {
   userId: string

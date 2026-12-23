@@ -73,8 +73,8 @@ describe('GET /api/v1/admin/products', () => {
 
     const res = await staff.get('/admin/products?q=PEGASUS')
 
-    expect(res.body.data.map((p: { id: string }) => p.id).sort()).toEqual(
-      [byName.id, bySlug.id].sort(),
+    expect(res.body.data.map((p: { id: string }) => p.id).toSorted()).toEqual(
+      [byName.id, bySlug.id].toSorted(),
     )
   })
 })

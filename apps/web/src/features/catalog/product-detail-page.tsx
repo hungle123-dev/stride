@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../shared/api-client.ts'
-import type { ProductDetail } from './products-api.ts'
-import { AddToCart } from '../cart/index.ts'
-import { ColorwayPicker } from './colorway-picker.tsx'
+import { BADGE_LABELS, labelOf } from '../../shared/labels.ts'
+import { NotFoundPage } from '../../shared/not-found-page.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Price } from '../../shared/ui/price.tsx'
+import { AddToCart } from '../cart/index.ts'
+import { productListPath } from './catalog-links.ts'
+import { ColorwayPicker } from './colorway-picker.tsx'
+import type { ProductDetail } from './products-api.ts'
 import { SizeGrid } from './size-grid.tsx'
 import { SizeGuide } from './size-guide.tsx'
 import { useProduct } from './use-product.ts'
-import { productListPath } from './catalog-links.ts'
-import { BADGE_LABELS, labelOf } from '../../shared/labels.ts'
-import { NotFoundPage } from '../../shared/not-found-page.tsx'
 
 function Breadcrumb({ path }: { path: ProductDetail['categoryPath'] }) {
   return (

@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
-import type { ProductCard as ProductCardData } from './products-api.ts'
-import { productDetailPath } from './catalog-links.ts'
 import { BADGE_LABELS, labelOf } from '../../shared/labels.ts'
 import { Price } from '../../shared/ui/price.tsx'
+import { productDetailPath } from './catalog-links.ts'
+import type { ProductCard as ProductCardData } from './products-api.ts'
 
 export function ProductCard({ card }: { card: ProductCardData }) {
   return (

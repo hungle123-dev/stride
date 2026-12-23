@@ -118,7 +118,7 @@ describe('address book', () => {
       Array.from({ length: 4 }, () => me.create({ ...body, isDefault: true })),
     )
 
-    expect(results.map((r) => r.status).sort()).toEqual([201, 201, 422, 422])
+    expect(results.map((r) => r.status).toSorted()).toEqual([201, 201, 422, 422])
     expect(await prisma.address.count({ where: { userId: me.user.id } })).toBe(10)
     expect(await defaults(me.user.id)).toHaveLength(1)
   })

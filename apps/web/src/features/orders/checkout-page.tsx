@@ -1,18 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import type { Address } from '../account/index.ts'
-import type { Cart } from '../cart/index.ts'
-import { checkoutErrorMessage } from './checkout-errors.ts'
-import { AddressChoice } from '../account/index.ts'
-import { AddressForm } from '../account/index.ts'
-import { ErrorMessage } from '../../shared/ui/error-message.tsx'
-import { OrderSummary } from '../cart/index.ts'
-import { ADDRESSES_KEY, useAddresses, useAddressMutations } from '../account/index.ts'
-import { CART_KEY, useCart } from '../cart/index.ts'
-import { usePlaceOrder } from './use-orders.ts'
-import { useSession } from '../auth/index.ts'
 import { formatVnd } from '../../shared/format-vnd.ts'
+import { ErrorMessage } from '../../shared/ui/error-message.tsx'
+import {
+  AddressChoice,
+  ADDRESSES_KEY,
+  AddressForm,
+  useAddresses,
+  useAddressMutations,
+  type Address,
+} from '../account/index.ts'
+import { useSession } from '../auth/index.ts'
+import { CART_KEY, OrderSummary, useCart, type Cart } from '../cart/index.ts'
+import { checkoutErrorMessage } from './checkout-errors.ts'
+import { usePlaceOrder } from './use-orders.ts'
 
 const NOTE_MAX = 500
 

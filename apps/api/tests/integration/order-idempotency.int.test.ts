@@ -44,7 +44,7 @@ describe('Idempotency-Key on POST /api/v1/orders', () => {
 
     const results = await Promise.all(Array.from({ length: 10 }, () => me.order(me.body(PRICE))))
 
-    expect(results.map((res) => res.status).sort()).toEqual([
+    expect(results.map((res) => res.status).toSorted()).toEqual([
       200, 200, 200, 200, 200, 200, 200, 200, 200, 201,
     ])
     expect(new Set(results.map((res) => res.body.code)).size).toBe(1)

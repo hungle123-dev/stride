@@ -1,8 +1,8 @@
 import { Link, useParams } from 'react-router'
+import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { ColorwaySection } from './colorway-section.tsx'
 import { ProductForm } from './product-form.tsx'
 import { useAdminProduct, useSaveProduct } from './use-admin-products.ts'
-import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 
 /** `/admin/san-pham/:id`: sửa, ẩn hoặc hiện (WEB-14); phối màu, ảnh, size (WEB-15). */
 export function AdminProductPage() {

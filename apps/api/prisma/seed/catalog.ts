@@ -1,14 +1,14 @@
 import type { PrismaClient } from '../../src/generated/prisma/client.ts'
+import { sizeOrder } from '../../src/models/size.ts'
 import {
   CATEGORY_TREE,
   PALETTE,
   PRODUCT_LINES,
-  SPORTS,
   sizesFor,
+  SPORTS,
   type CategoryNode,
   type ProductLine,
 } from './catalog-data.ts'
-import { sizeOrder } from '../../src/models/size.ts'
 import { createRng, randomInt, seedId } from './deterministic.ts'
 import { upsertRows, type Row, type TableSpec } from './upsert.ts'
 

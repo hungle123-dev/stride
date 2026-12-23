@@ -38,6 +38,7 @@ E2E trên trình duyệt thật: `pnpm e2e`, không cần `.env` hay `pnpm infra
 | Làm sao biết hệ thống đúng | [07. Test plan](docs/07-test-plan.md) |
 | Chạy, cấu hình, theo dõi | [08. Vận hành](docs/08-operations.md) |
 | Đang ở đâu, làm gì tiếp | [09. Lộ trình và backlog](docs/09-roadmap.md) |
+| Viết code thế nào cho nhất quán | [10. Quy ước code](docs/10-quy-uoc-code.md) |
 | Vì sao quyết định như vậy | [ADR](docs/adr/README.md) |
 | Từ này nghĩa là gì | [Thuật ngữ](docs/glossary.md) |
 

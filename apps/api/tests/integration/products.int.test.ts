@@ -25,7 +25,7 @@ async function orderedStyleCodes(query: string): Promise<string[]> {
   return (res.body.data as { styleCode: string }[]).map((card) => card.styleCode)
 }
 
-const styleCodes = async (query: string) => (await orderedStyleCodes(query)).sort()
+const styleCodes = async (query: string) => (await orderedStyleCodes(query)).toSorted()
 
 describe('GET /api/v1/products', () => {
   it('FR-CAT-03: TC-CAT-02 combines values with OR and filters with AND', async () => {
