@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AddressBookPage } from '../features/account/address-book-page.tsx'
 import { LoginPage } from '../features/auth/login-page.tsx'
@@ -13,6 +14,17 @@ import { OrderDetailPage } from '../features/orders/order-detail-page.tsx'
 import { OrderPlacedPage } from '../features/orders/order-placed-page.tsx'
 import { NotFoundPage } from '../shared/not-found-page.tsx'
 import { SiteLayout } from './site-layout.tsx'
+
+/**
+ * Trang tải riêng (WEB-13): `name` là tên component export trong module, nên đổi tên trang mà quên
+ * sửa ở đây thì `tsc` báo lỗi.
+ */
+function lazyPage<K extends string, M extends Record<K, ComponentType>>(
+  load: () => Promise<M>,
+  name: K,
+) {
+  return async () => ({ Component: (await load())[name] })
+}
 
 export const routes: RouteObject[] = [
   {
@@ -44,55 +56,53 @@ export const routes: RouteObject[] = [
       {
         // Tải riêng (WEB-13): khách không phải tải mã của trang quản trị
         path: '/admin',
-        lazy: async () => ({
-          Component: (await import('../features/admin/admin-layout.tsx')).AdminLayout,
-        }),
+        lazy: lazyPage(() => import('../features/admin/admin-layout.tsx'), 'AdminLayout'),
         children: [
           {
             index: true,
-            lazy: async () => ({
-              Component: (await import('../features/admin/admin-home-page.tsx')).AdminHomePage,
-            }),
+            lazy: lazyPage(() => import('../features/admin/admin-home-page.tsx'), 'AdminHomePage'),
           },
           {
             path: 'san-pham',
-            lazy: async () => ({
-              Component: (await import('../features/admin/admin-products-page.tsx'))
-                .AdminProductsPage,
-            }),
+            lazy: lazyPage(
+              () => import('../features/admin/admin-products-page.tsx'),
+              'AdminProductsPage',
+            ),
           },
           {
             path: 'san-pham/moi',
-            lazy: async () => ({
-              Component: (await import('../features/admin/admin-product-new-page.tsx'))
-                .AdminProductNewPage,
-            }),
+            lazy: lazyPage(
+              () => import('../features/admin/admin-product-new-page.tsx'),
+              'AdminProductNewPage',
+            ),
           },
           {
             path: 'san-pham/:id',
-            lazy: async () => ({
-              Component: (await import('../features/admin/admin-product-page.tsx'))
-                .AdminProductPage,
-            }),
+            lazy: lazyPage(
+              () => import('../features/admin/admin-product-page.tsx'),
+              'AdminProductPage',
+            ),
           },
           {
             path: 'ton-kho',
-            lazy: async () => ({
-              Component: (await import('../features/admin/admin-low-stock-page.tsx'))
-                .AdminLowStockPage,
-            }),
+            lazy: lazyPage(
+              () => import('../features/admin/admin-low-stock-page.tsx'),
+              'AdminLowStockPage',
+            ),
           },
           {
             path: 'don-hang',
-            lazy: async () => ({
-              Component: (await import('../features/admin/admin-orders-page.tsx')).AdminOrdersPage,
-            }),
+            lazy: lazyPage(
+              () => import('../features/admin/admin-orders-page.tsx'),
+              'AdminOrdersPage',
+            ),
           },
           {
             path: 'don-hang/:code',
-            lazy: async () => ({
-              Component: (await import('../features/admin/admin-order-page.tsx')).AdminOrderPage,
-            }),
+            lazy: lazyPage(
+              () => import('../features/admin/admin-order-page.tsx'),
+              'AdminOrderPage',
+            ),
           },
         ],
       },

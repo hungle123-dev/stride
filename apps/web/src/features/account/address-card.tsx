@@ -1,3 +1,4 @@
+import { formatAddress } from '../../shared/format-address.ts'
 import { Button } from '../../shared/ui/button.tsx'
 import { Tag } from '../../shared/ui/tag.tsx'
 import type { Address } from './addresses-api.ts'
@@ -11,7 +12,7 @@ interface AddressCardProps {
 }
 
 export function AddressCard({ address, busy, onEdit, onMakeDefault, onDelete }: AddressCardProps) {
-  const { recipientName, phone, street, ward, district, province, isDefault } = address
+  const { recipientName, phone, isDefault } = address
   return (
     <li className="flex flex-col gap-3 rounded border border-neutral-200 p-4 sm:flex-row sm:justify-between">
       <div className="space-y-1 text-sm">
@@ -24,7 +25,7 @@ export function AddressCard({ address, busy, onEdit, onMakeDefault, onDelete }: 
             </>
           )}
         </p>
-        <p className="text-neutral-600">{[street, ward, district, province].join(', ')}</p>
+        <p className="text-neutral-600">{formatAddress(address)}</p>
       </div>
       <div className="flex shrink-0 gap-3">
         <Button variant="link" onClick={onEdit}>

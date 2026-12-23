@@ -1,8 +1,7 @@
 import { Link } from 'react-router'
-import { AccountMenu } from '../features/auth/account-menu.tsx'
-import { CartLink } from '../features/cart/cart-link.tsx'
-import { useCategories } from '../features/catalog/use-categories.ts'
-import { useSports } from '../features/catalog/use-sports.ts'
+import { AccountMenu } from '../features/auth/index.ts'
+import { CartLink } from '../features/cart/index.ts'
+import { useCategories, useSports } from '../features/catalog/index.ts'
 import { MegaMenu } from './mega-menu.tsx'
 import { MobileMenu } from './mobile-menu.tsx'
 

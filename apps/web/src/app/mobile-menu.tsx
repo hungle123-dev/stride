@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { GENDER_MENU, productListPath } from '../features/catalog/catalog-links.ts'
-import type { CategoryNode } from '../features/catalog/categories-api.ts'
-
-type Gender = (typeof GENDER_MENU)[number]['gender']
+import {
+  GENDER_MENU,
+  productListPath,
+  type CategoryNode,
+  type MenuGender,
+} from '../features/catalog/index.ts'
 
 function GenderSection({
   gender,
@@ -11,7 +13,7 @@ function GenderSection({
   categories,
   onNavigate,
 }: {
-  gender: Gender
+  gender: MenuGender
   label: string
   categories: CategoryNode[]
   onNavigate: () => void

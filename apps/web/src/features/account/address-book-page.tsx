@@ -18,6 +18,7 @@ export function AddressBookPage() {
   const full = items.length >= MAX_ADDRESSES
   return (
     <section className="mx-auto max-w-3xl space-y-6">
+      <title>Sổ địa chỉ | Stride</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Sổ địa chỉ</h1>
         <Button

@@ -1,3 +1,4 @@
+import { formatAddress } from '../../shared/format-address.ts'
 import type { Address } from './addresses-api.ts'
 
 /** Chọn một địa chỉ giao hàng trong sổ địa chỉ (WEB-10). */
@@ -32,7 +33,7 @@ export function AddressChoice({
             </span>
             {address.isDefault && <span className="ml-2 text-neutral-600">(Mặc định)</span>}
             <br />
-            {address.street}, {address.ward}, {address.district}, {address.province}
+            {formatAddress(address)}
           </span>
         </label>
       ))}

@@ -1,4 +1,5 @@
 import { apiRequest, type Paged } from '../../shared/api-client.ts'
+import type { Gender } from '../../shared/labels.ts'
 
 // Định dạng phản hồi ở docs/05-api.md mục 4.2.
 export type Badge = 'NEW' | 'SALE' | 'SOLD_OUT'
@@ -35,25 +36,33 @@ export interface ProductFacets {
   price: { min: number; max: number } | null
 }
 
+export interface SizeOption {
+  skuId: string
+  size: string
+  stockStatus: StockStatus
+}
+
+export interface Colorway {
+  styleCode: string
+  name: string
+  colors: string[]
+  price: number
+  salePrice: number | null
+  discountPercent: number | null
+  badges: Badge[]
+  isSoldOut: boolean
+  images: { url: string; alt: string }[]
+  sizes: SizeOption[]
+}
+
 export interface ProductDetail {
   slug: string
   name: string
   description: string | null
-  gender: string
+  gender: Gender
   categoryPath: { name: string; slug: string }[]
   sports: { name: string; slug: string }[]
-  colorways: {
-    styleCode: string
-    name: string
-    colors: string[]
-    price: number
-    salePrice: number | null
-    discountPercent: number | null
-    badges: Badge[]
-    isSoldOut: boolean
-    images: { url: string; alt: string }[]
-    sizes: { skuId: string; size: string; stockStatus: StockStatus }[]
-  }[]
+  colorways: Colorway[]
 }
 
 export function fetchProducts(query: string, signal?: AbortSignal): Promise<Paged<ProductCard>> {

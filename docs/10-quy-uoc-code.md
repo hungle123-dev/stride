@@ -164,7 +164,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 ### 3.1. File và export
 
 - Vai trò của file nhận theo hậu tố, như 03 mục 3.2: `*-page.tsx`, `use-*.ts`, `*-api.ts`, `*-errors.ts`, còn lại là component.
-- Mỗi file `.tsx` export đúng một component, trùng tên file: `cart-line.tsx` → `CartLine`. Component con chỉ file đó dùng thì để trong file và không export.
+- Mỗi file `.tsx` export đúng một component, trùng tên file: `cart-line-row.tsx` → `CartLineRow`. Component con chỉ file đó dùng thì để trong file và không export.
 - Trang tên `<X>Page`, có JSDoc ghi route và story, và luôn có `<title>`:
   ```tsx
   /** "Đơn của tôi" (WEB-11): `/tai-khoan/don-hang?page=n`, mới nhất trước. */
@@ -195,7 +195,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
   if (orders.isError) return <ErrorMessage what="đơn hàng" error={orders.error} />
   if (orders.data.meta.total === 0) return <p>Bạn chưa có đơn hàng nào.</p>
   ```
-  Trang chi tiết gặp `400` hoặc `404` thì hiện `<NotFoundPage />`.
+  Trang chi tiết gặp `400` hoặc `404` thì hiện `<NotFoundPage />`; kiểm bằng `isNotFound(error)` của `shared/api-client.ts`.
 - Kết quả của một thao tác (đã lưu, lỗi) dùng kiểu `Notice = { tone, text } | null` và component `NoticeText`: lỗi có `role="alert"`, thành công có `aria-live="polite"`. Kết quả cần thêm liên kết (như "Xem giỏ hàng") vẫn dùng kiểu `Notice`, chỉ phần hiển thị viết tại chỗ.
 
 ### 3.3. Dữ liệu

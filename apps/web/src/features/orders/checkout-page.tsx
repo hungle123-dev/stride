@@ -15,7 +15,7 @@ import {
   useAddressMutations,
   type Address,
 } from '../account/index.ts'
-import { cartKeys, OrderSummary, useCart, type Cart } from '../cart/index.ts'
+import { cartKeys, OrderTotals, useCart, type Cart } from '../cart/index.ts'
 import { checkoutErrorMessage } from './checkout-errors.ts'
 import { usePlaceOrder } from './use-orders.ts'
 
@@ -96,7 +96,7 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
 
   return (
     <div className="grid gap-8 md:grid-cols-[3fr_2fr]">
-      <ShippingAddress addresses={addresses} selected={addressId} onSelect={setAddressId} />
+      <AddressStep addresses={addresses} selected={addressId} onSelect={setAddressId} />
       <aside aria-label="Đơn hàng" className="space-y-4 bg-neutral-50 p-6">
         <ul className="space-y-2 text-sm">
           {cart.items.map((line) => (
@@ -108,14 +108,15 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
             </li>
           ))}
         </ul>
-        <OrderSummary subtotal={cart.subtotal} shippingFee={cart.shippingFee} total={cart.total} />
+        <OrderTotals subtotal={cart.subtotal} shippingFee={cart.shippingFee} total={cart.total} />
         <PlaceOrderForm busy={place.isPending} error={error} onSubmit={submit} />
       </aside>
     </div>
   )
 }
 
-function ShippingAddress({
+/** Bước chọn địa chỉ giao: chọn trong sổ, hoặc thêm địa chỉ mới ngay tại trang. */
+function AddressStep({
   addresses,
   selected,
   onSelect,

@@ -4,8 +4,8 @@ import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { LoadingMessage } from '../../shared/ui/loading-message.tsx'
 import { productListPath } from '../catalog/index.ts'
 import type { Cart } from './cart-api.ts'
-import { CartLineItem } from './cart-line.tsx'
-import { OrderSummary } from './order-summary.tsx'
+import { CartLineRow } from './cart-line-row.tsx'
+import { OrderTotals } from './order-totals.tsx'
 import { useCart, useCartMutations } from './use-cart.ts'
 
 /** Trang giỏ hàng (WEB-09): `/gio-hang`. */
@@ -44,7 +44,7 @@ function CartBody({ cart }: { cart: Cart }) {
       <div>
         <ul aria-label="Sản phẩm trong giỏ">
           {cart.items.map((line) => (
-            <CartLineItem key={line.skuId} line={line} />
+            <CartLineRow key={line.skuId} line={line} />
           ))}
         </ul>
         <Button variant="link" onClick={clearAll} disabled={clear.isPending} className="mt-4">
@@ -52,7 +52,7 @@ function CartBody({ cart }: { cart: Cart }) {
         </Button>
       </div>
       <aside aria-label="Tóm tắt đơn hàng" className="space-y-4 bg-neutral-50 p-6">
-        <OrderSummary subtotal={cart.subtotal} shippingFee={cart.shippingFee} total={cart.total} />
+        <OrderTotals subtotal={cart.subtotal} shippingFee={cart.shippingFee} total={cart.total} />
         {cart.canCheckout ? (
           <ButtonLink to="/thanh-toan" size="block">
             Thanh toán

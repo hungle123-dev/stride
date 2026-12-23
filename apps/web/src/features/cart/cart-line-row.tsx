@@ -28,7 +28,7 @@ function quantityOptions(line: CartLine): number[] {
   return line.quantity > limit ? [...options, line.quantity] : options
 }
 
-export function CartLineItem({ line }: { line: CartLine }) {
+export function CartLineRow({ line }: { line: CartLine }) {
   const { setQuantity, remove } = useCartMutations()
   const [error, setError] = useState<string | null>(null)
   const label = `${line.productName} ${line.colorwayName}, size ${line.size}`

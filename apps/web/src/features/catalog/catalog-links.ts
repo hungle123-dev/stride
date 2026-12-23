@@ -7,6 +7,9 @@ export const GENDER_MENU = [
   { gender: 'KIDS', label: 'Trẻ em' },
 ] as const
 
+/** Giới tính có cột trong menu (không có UNISEX). */
+export type MenuGender = (typeof GENDER_MENU)[number]['gender']
+
 /** URL trang danh sách với bộ lọc cho trước; bỏ qua giá trị rỗng. */
 export function productListPath(params: Record<string, string | undefined> = {}): string {
   const search = new URLSearchParams()

@@ -17,6 +17,7 @@ interface AuthFormShellProps {
 export function AuthFormShell(props: AuthFormShellProps) {
   return (
     <section className="mx-auto max-w-sm space-y-6 py-8">
+      <title>{`${props.title} | Stride`}</title>
       <h1 className="text-2xl font-bold">{props.title}</h1>
       <form ref={props.formRef} noValidate onSubmit={props.onSubmit} className="space-y-4">
         <FormAlert message={props.formError} />

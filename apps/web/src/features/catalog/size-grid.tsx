@@ -1,6 +1,4 @@
-import type { ProductDetail } from './products-api.ts'
-
-type Size = ProductDetail['colorways'][number]['sizes'][number]
+import type { SizeOption } from './products-api.ts'
 
 /** Lưới size (FR-CAT-07). Size hết hàng bị vô hiệu hoá; sắp hết thì ghi chú, không lộ số tồn. */
 export function SizeGrid({
@@ -8,7 +6,7 @@ export function SizeGrid({
   selected,
   onSelect,
 }: {
-  sizes: Size[]
+  sizes: SizeOption[]
   selected: string | null
   onSelect: (skuId: string) => void
 }) {

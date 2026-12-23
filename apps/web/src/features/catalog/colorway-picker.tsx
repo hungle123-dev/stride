@@ -1,6 +1,4 @@
-import type { ProductDetail } from './products-api.ts'
-
-type Colorway = ProductDetail['colorways'][number]
+import type { Colorway } from './products-api.ts'
 
 /** Chọn phối màu bằng nhóm radio thật: phím mũi tên đổi lựa chọn, trình đọc màn hình đọc tên màu. */
 export function ColorwayPicker({
