@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { config } from '../config.ts'
+import { config, VNPAY_MERCHANT } from '../config.ts'
 import { expiredRecheckWindows } from '../models/payment.ts'
 import {
   querydrResult,
@@ -14,7 +14,6 @@ import {
 } from '../repositories/payment.repository.ts'
 import { forEachIsolated } from '../utils/for-each-isolated.ts'
 import { postVnpayApi, serverIpv4 } from '../utils/vnpay-api.ts'
-import { VNPAY_MERCHANT } from './payment-link.service.ts'
 import { settlePayment } from './payment.service.ts'
 
 export type QueryVnpay = (body: Record<string, string>) => Promise<Record<string, string>>

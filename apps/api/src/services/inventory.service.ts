@@ -19,15 +19,13 @@ export type LowStockSku = LowStockRow
  */
 export async function setStock(skuId: string, input: SetStockInput): Promise<SkuStock> {
   const written = await setStockIfVersion(skuId, input.stock, input.version)
+  if (written !== null) return written
   const current = await findSkuStock(skuId)
   if (current === null) throw notFound('SKU')
-  if (!written) {
-    throw new AppError('VERSION_CONFLICT', {
-      detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,
-      errors: [{ stock: current.stock, version: current.version }],
-    })
-  }
-  return current
+  throw new AppError('VERSION_CONFLICT', {
+    detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,
+    errors: [{ stock: current.stock, version: current.version }],
+  })
 }
 
 /** FR-ADM-04: SKU đang bán có tồn ≤ ngưỡng, ít nhất trước. */

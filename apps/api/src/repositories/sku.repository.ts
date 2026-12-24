@@ -14,19 +14,21 @@ const STOCK_SELECT = { id: true, size: true, stock: true, version: true } as con
 
 /**
  * Đặt tồn kho nếu `version` vẫn đúng (khoá lạc quan, ADR-0005). Đơn trừ kho cũng tăng `version`,
- * nên nhân viên đang xem số cũ không ghi đè được số vừa bị trừ. Trả false nếu `version` đã cũ.
+ * nên nhân viên đang xem số cũ không ghi đè được số vừa bị trừ. Trả đúng dòng vừa ghi (RETURNING,
+ * đọc lại bằng câu khác có thể thấy số của người ghi sau); null nếu `version` đã cũ.
  */
 export async function setStockIfVersion(
   id: string,
   stock: number,
   version: number,
   db: Db = prisma,
-): Promise<boolean> {
-  const { count } = await db.sku.updateMany({
+): Promise<SkuStockRow | null> {
+  const [row] = await db.sku.updateManyAndReturn({
     where: { id, version },
     data: { stock, version: { increment: 1 } },
+    select: STOCK_SELECT,
   })
-  return count === 1
+  return row ?? null
 }
 
 export async function findSkuStock(id: string, db: Db = prisma): Promise<SkuStockRow | null> {

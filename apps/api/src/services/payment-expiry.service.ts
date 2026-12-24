@@ -1,3 +1,4 @@
+import { PAYMENT_TTL_MS } from '../config.ts'
 import { canTransition } from '../models/order-status.ts'
 import { awaitsPayment } from '../models/payment.ts'
 import {
@@ -8,7 +9,6 @@ import {
 import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
 import { forEachIsolated } from '../utils/for-each-isolated.ts'
 import { applyTransition } from './order-transition.service.ts'
-import { PAYMENT_TTL_MS } from './order.service.ts'
 
 /** Số đơn huỷ tối đa mỗi lần chạy; còn nữa thì lần sau (một phút sau) làm tiếp. */
 const BATCH_SIZE = 100

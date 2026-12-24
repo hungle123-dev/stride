@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { SHIPPING_RULE } from '../config.ts'
 import { orderTotals, priceLine, toCartLineInput } from '../models/cart.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import type { Money } from '../models/money.ts'
@@ -21,7 +22,6 @@ import { UniqueViolationError, type Db } from '../repositories/transaction.repos
 import { AppError, notFound } from '../utils/app-error.ts'
 import { ordersPlaced } from '../utils/metrics.ts'
 import type { PlaceOrderInput } from '../validators/order.schema.ts'
-import { SHIPPING_RULE } from './cart.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 import { withUserLock } from './user-lock.service.ts'
 
@@ -71,7 +71,7 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
   const existing = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey, tx)
   if (existing === null) {
     const id = await createOrder(tx, request)
-    return { ...(await withPaymentUrl(id, request.clientIp, tx)), replayed: false }
+    return { ...(await withPaymentUrl(id, request, tx)), replayed: false }
   }
   if (existing.requestHash !== requestHash(request.input)) {
     throw new AppError('IDEMPOTENCY_KEY_REUSED', {
@@ -79,7 +79,7 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
     })
   }
   // Gửi lại thì trả cùng giao dịch đang chờ, không mở giao dịch thứ hai
-  return { ...(await withPaymentUrl(existing.id, request.clientIp, tx)), replayed: true }
+  return { ...(await withPaymentUrl(existing.id, request, tx)), replayed: true }
 }
 
 async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> {

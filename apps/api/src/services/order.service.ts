@@ -1,5 +1,4 @@
-import { config } from '../config.ts'
-import { durationToMs } from '../models/duration.ts'
+import { PAYMENT_TTL_MS } from '../config.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { toOrderDetail, type OrderDetail } from '../models/order-detail.ts'
 import type { OrderStatus } from '../models/order-status.ts'
@@ -15,9 +14,6 @@ import {
 import type { Db } from '../repositories/transaction.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import type { OrderListQuery } from '../validators/order.schema.ts'
-
-/** Hạn trả của đơn online, tính từ lúc đặt (BR-14). */
-export const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
 
 /** Một dòng trong "Đơn của tôi" (FR-ORD-08). */
 export interface OrderSummary {

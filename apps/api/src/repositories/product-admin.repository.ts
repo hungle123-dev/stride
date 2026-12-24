@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { Gender } from '../models/catalog.ts'
 import type { PageWindow } from '../models/page.ts'
+import { escapeLikePattern } from '../models/search.ts'
 import { prisma } from '../utils/prisma.ts'
 import {
   definedOnly,
@@ -70,19 +71,19 @@ export interface NewProduct {
 /** Trường nào có mới đổi; có `sportIds` thì thay cả danh sách môn. */
 export type ProductChanges = Changes<NewProduct>
 
-// Trang quản trị thấy cả sản phẩm ẩn (FR-ADM-01), nên không lọc theo is_active
-function searchWhere(q: string | undefined): Prisma.ProductWhereInput {
+// Trang quản trị thấy cả sản phẩm ẩn (FR-ADM-01), nên không lọc theo is_active. Bỏ dấu như tìm
+// kiếm của khách (FR-CAT-06): gõ "giay" ra "Giày"
+async function searchWhere(q: string | undefined, db: Db): Promise<Prisma.ProductWhereInput> {
   if (q === undefined || q === '') return {}
-  return {
-    OR: [
-      { name: { contains: q, mode: 'insensitive' } },
-      { slug: { contains: q, mode: 'insensitive' } },
-    ],
-  }
+  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT id FROM products
+    WHERE unaccent(lower(name)) LIKE ${pattern} OR lower(slug) LIKE ${pattern}`
+  return { id: { in: rows.map((row) => row.id) } }
 }
 
 export async function countAdminProducts(q: string | undefined, db: Db = prisma): Promise<number> {
-  return db.product.count({ where: searchWhere(q) })
+  return db.product.count({ where: await searchWhere(q, db) })
 }
 
 export async function findAdminProducts(
@@ -91,7 +92,7 @@ export async function findAdminProducts(
   db: Db = prisma,
 ): Promise<AdminProductSummaryRow[]> {
   return db.product.findMany({
-    where: searchWhere(q),
+    where: await searchWhere(q, db),
     select: SUMMARY_SELECT,
     // Hoà thì xếp theo id để phân trang không lặp hay sót dòng
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

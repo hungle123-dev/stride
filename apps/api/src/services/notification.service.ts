@@ -1,11 +1,10 @@
-import { config } from '../config.ts'
+import { config, PAYMENT_TTL_MS } from '../config.ts'
 import { toOrderDetail } from '../models/order-detail.ts'
 import { renderOrderEmail } from '../models/order-email.ts'
 import type { StoredOrderEvent } from '../models/outbox-event.ts'
 import { findOrderEmailById } from '../repositories/order.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import { sendMail, type MailMessage } from '../utils/mailer.ts'
-import { PAYMENT_TTL_MS } from './order.service.ts'
 
 export type SendMail = (message: MailMessage) => Promise<void>
 

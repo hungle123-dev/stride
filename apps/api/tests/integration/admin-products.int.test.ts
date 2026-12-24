@@ -194,3 +194,19 @@ describe('PATCH /api/v1/admin/products/:id', () => {
     expect(await prisma.product.count()).toBe(1)
   })
 })
+
+describe('admin product search', () => {
+  it('FR-ADM-01: finds a name typed without accents, like the shop search', async () => {
+    const user = await makeUser({ role: 'ADMIN' })
+    const token = await signAccessToken({ userId: user.id, role: 'ADMIN' }, new Date())
+    await makeProduct({ name: 'Giày đá bóng', slug: 'sp-a' })
+    await makeProduct({ name: 'Áo thun', slug: 'sp-b' })
+
+    const res = await request(createApp())
+      .get('/api/v1/admin/products?q=giay da')
+      .set('Authorization', `Bearer ${token}`)
+
+    expect(res.body.data.map((row: { name: string }) => row.name)).toEqual(['Giày đá bóng'])
+    expect(res.body.meta.total).toBe(1)
+  })
+})

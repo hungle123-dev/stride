@@ -5,11 +5,16 @@ import {
   findNextColorwayPosition,
   insertColorway,
   insertSku,
-  productExists,
+  lockColorway,
+  lockProduct,
   updateColorwayById,
   type ColorwayForUpdate,
 } from '../repositories/colorway-admin.repository.ts'
-import { UniqueViolationError } from '../repositories/transaction.repository.ts'
+import {
+  runInTransaction,
+  UniqueViolationError,
+  type Db,
+} from '../repositories/transaction.repository.ts'
 import { fieldError, notFound } from '../utils/app-error.ts'
 import type {
   CreateColorwayInput,
@@ -30,13 +35,14 @@ export async function createColorway({
   input: CreateColorwayInput
   now: Date
 }): Promise<AdminProductDetail> {
-  if (!(await productExists(productId))) {
-    throw notFound('sản phẩm')
-  }
   assertPrices(input)
-  const position = await findNextColorwayPosition(productId)
   await duplicateChecked(() =>
-    insertColorway(productId, position, { ...input, releasedAt: input.releasedAt ?? now }),
+    runInTransaction(async (tx) => {
+      if (!(await lockProduct(productId, tx))) throw notFound('sản phẩm')
+      const position = await findNextColorwayPosition(productId, tx)
+      const colorway = { ...input, releasedAt: input.releasedAt ?? now }
+      await insertColorway(productId, position, colorway, tx)
+    }),
   )
   return getAdminProduct(productId)
 }
@@ -46,14 +52,20 @@ export async function updateColorway(
   id: string,
   input: UpdateColorwayInput,
 ): Promise<AdminProductDetail> {
-  const current = await colorwayOrNotFound(id)
-  // Chỉ gửi một trong hai giá thì so với giá còn lại đang lưu
-  assertPrices({
-    price: input.price ?? current.price,
-    salePrice: input.salePrice === undefined ? current.salePrice : input.salePrice,
-  })
-  await duplicateChecked(() => updateColorwayById(id, input))
-  return getAdminProduct(current.productId)
+  const productId = await duplicateChecked(() =>
+    runInTransaction(async (tx) => {
+      // Khoá trước khi đọc: giá còn lại dùng để so phải là giá lúc ghi
+      await lockColorway(id, tx)
+      const current = await colorwayOrNotFound(id, tx)
+      assertPrices({
+        price: input.price ?? current.price,
+        salePrice: input.salePrice === undefined ? current.salePrice : input.salePrice,
+      })
+      await updateColorwayById(id, input, tx)
+      return current.productId
+    }),
+  )
+  return getAdminProduct(productId)
 }
 
 /** FR-ADM-02: size không trùng trong cùng phối màu; vị trí theo `sizeOrder`. */
@@ -68,8 +80,8 @@ export async function createSku(
   return getAdminProduct(current.productId)
 }
 
-async function colorwayOrNotFound(id: string): Promise<ColorwayForUpdate> {
-  const colorway = await findColorwayForUpdate(id)
+async function colorwayOrNotFound(id: string, db?: Db): Promise<ColorwayForUpdate> {
+  const colorway = await findColorwayForUpdate(id, db)
   if (colorway === null) throw notFound('phối màu')
   return colorway
 }
