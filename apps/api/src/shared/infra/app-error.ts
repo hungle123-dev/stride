@@ -10,6 +10,7 @@ export type ErrorCode =
   | 'SLUG_TAKEN'
   | 'STYLE_CODE_TAKEN'
   | 'SIZE_TAKEN'
+  | 'PROMO_CODE_TAKEN'
   | 'INSUFFICIENT_STOCK'
   | 'OUT_OF_STOCK'
   | 'PRICE_CHANGED'
@@ -44,6 +45,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   SLUG_TAKEN: 409,
   STYLE_CODE_TAKEN: 409,
   SIZE_TAKEN: 409,
+  PROMO_CODE_TAKEN: 409,
   INSUFFICIENT_STOCK: 409,
   OUT_OF_STOCK: 409,
   PRICE_CHANGED: 409,
@@ -79,6 +81,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   SLUG_TAKEN: 'Slug đã được dùng',
   STYLE_CODE_TAKEN: 'Mã style đã được dùng',
   SIZE_TAKEN: 'Size đã có trong phối màu',
+  PROMO_CODE_TAKEN: 'Mã giảm giá đã có',
   INSUFFICIENT_STOCK: 'Không đủ hàng',
   OUT_OF_STOCK: 'Một số sản phẩm không đủ hàng',
   PRICE_CHANGED: 'Giá đã thay đổi',

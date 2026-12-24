@@ -19,15 +19,16 @@ const shippingMethodSchema = z
   .enum(SHIPPING_METHODS, 'Cách giao là STANDARD hoặc EXPRESS')
   .default('STANDARD')
 
+export const promoCodeValue = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(PROMO_CODE_PATTERN, 'Mã giảm giá gồm 3–20 chữ và số')
+
 /** Khách gõ chữ thường hay thừa khoảng trắng vẫn nhận; ô để trống nghĩa là không dùng mã. */
 const promoCodeSchema = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-  z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(PROMO_CODE_PATTERN, 'Mã giảm giá gồm 3–20 chữ và số')
-    .optional(),
+  promoCodeValue.optional(),
 )
 
 export const checkoutQuoteSchema = z.strictObject({

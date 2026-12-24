@@ -70,6 +70,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `NOT_FOUND` | 404 | |
 | `EMAIL_TAKEN` | 409 | FR-AUTH-01 |
 | `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN` | 409 | FR-ADM-02 |
+| `PROMO_CODE_TAKEN` | 409 | FR-ADM-11 |
 | `INSUFFICIENT_STOCK` | 409 | FR-CART-03 |
 | `OUT_OF_STOCK` | 409 | FR-ORD-02 |
 | `PRICE_CHANGED` | 409 | FR-ORD-03 |
@@ -550,6 +551,8 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |
+| GET, POST | `/api/v1/admin/promo-codes` | 🛡️ | `?page, limit` · `{ code, percent, maxUses, expiresAt, isActive? }` | ADM-11 |
+| PATCH | `/api/v1/admin/promo-codes/{id}` | 🛡️ | `{ percent?, maxUses?, expiresAt?, isActive? }` | ADM-11 |
 | GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
 | PATCH | `/api/v1/admin/reviews/{id}` | 🛡️ | `{ isHidden }` | REV-05 |
 
@@ -617,6 +620,11 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 - `series`: mỗi ngày của kỳ, cũ trước, `{ date, revenue, orders, previousRevenue, previousOrders }`;
 - `queue`: `{ pendingOrders, needsRefund, outOfStock, lowStock, newReviews }`; `lowStock` là tồn ≤ 3, gồm cả size đã hết; `newReviews` là đánh giá viết hôm nay;
 - `bestSellers`: tối đa 4 sản phẩm bán nhiều nhất trong kỳ, `{ productId, name, slug, category, image: { url, alt } | null, quantity }`.
+
+**Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
+- `GET /admin/promo-codes?page&limit`: mọi mã, mới tạo trước.
+- `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`.
+- `PATCH /admin/promo-codes/{id}` sửa một phần; gửi `code` → 400. Hạ `maxUses` xuống dưới `usedCount` là hết lượt. Đơn đã đặt giữ số tiền giảm cũ.
 
 **Đơn hàng.**
 - `GET /admin/orders?status&from&to&q&needsRefund&sort&page&limit`:
