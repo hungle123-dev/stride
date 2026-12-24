@@ -15,7 +15,8 @@ export interface AdminReview {
 /** Bộ lọc trên URL; chuỗi rỗng là không lọc. */
 export interface AdminReviewFilters {
   /** Slug sản phẩm */
-  product: string
+  /** Một phần tên sản phẩm */
+  q: string
   /** `VISIBLE` hay `HIDDEN` */
   status: string
   page: number

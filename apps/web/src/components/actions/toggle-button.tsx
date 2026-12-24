@@ -9,6 +9,9 @@ const LOOKS = {
   /** Ảnh nhỏ đổi màu dưới thẻ sản phẩm. */
   swatch:
     'block size-11 overflow-hidden border-b-2 border-transparent bg-neutral-100 aria-pressed:border-ink',
+  /** Tab gạch chân, như "Doanh số | Số đơn" ở trang tổng quan. */
+  underline:
+    'h-10 border-b-2 border-transparent text-sm font-medium text-neutral-500 aria-pressed:border-brand aria-pressed:font-bold aria-pressed:text-ink',
 } as const
 
 interface ToggleButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

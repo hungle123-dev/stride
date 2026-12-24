@@ -80,23 +80,24 @@ describe('admin inventory', () => {
     expect(server.writes().at(-1)?.body).toEqual({ stock: 9, version: 1 })
   })
 
-  it('FR-ADM-04: lists selling sizes at or below the threshold, least first', async () => {
+  it('FR-ADM-04, FR-ADM-10: lists every size, narrows to low stock and searches', async () => {
     withSizes()
     renderApp('/admin/ton-kho')
+    const ui = userEvent.setup()
 
-    const [, first] = await screen.findAllByRole('row')
-    // Phối màu đang ẩn không có trong danh sách
-    expect(sizeColumn()).toEqual(['43'])
-    expect(within(first!).getByRole('link', { name: 'Giày chạy Stride' })).toHaveAttribute(
+    await screen.findByRole('table')
+    expect(sizeColumn()).toEqual(['44', '43', '42'])
+    expect(screen.getAllByRole('link', { name: 'Giày chạy Stride' })[0]).toHaveAttribute(
       'href',
       '/admin/san-pham/p1',
     )
 
-    const ui = userEvent.setup()
-    const threshold = screen.getByLabelText('Ngưỡng: còn ≤')
-    await ui.clear(threshold)
-    await ui.type(threshold, '5')
-    await ui.click(screen.getByRole('button', { name: 'Xem' }))
-    await vi.waitFor(() => expect(sizeColumn()).toEqual(['43', '42']))
+    // Phối màu đang ẩn không tính là sắp hết
+    await ui.selectOptions(screen.getByLabelText('Lọc theo tồn'), 'low')
+    await vi.waitFor(() => expect(sizeColumn()).toEqual(['43']))
+
+    await ui.selectOptions(screen.getByLabelText('Lọc theo tồn'), '')
+    await ui.type(screen.getByLabelText('Tìm theo tên, màu hoặc mã style'), 'xám{Enter}')
+    await vi.waitFor(() => expect(sizeColumn()).toEqual(['44']))
   })
 })

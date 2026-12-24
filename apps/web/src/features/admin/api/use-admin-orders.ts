@@ -32,6 +32,7 @@ const NO_FILTERS: AdminOrderFilters = {
   to: '',
   q: '',
   needsRefund: '',
+  sort: '',
   page: 1,
 }
 
@@ -92,6 +93,30 @@ export function useTransitionOrder(order: AdminOrderDetail) {
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(order.code) })
       void refreshList()
     },
+  })
+}
+
+/**
+ * Xác nhận nhiều đơn (FR-ADM-06): đọc từng đơn để lấy `version` rồi chuyển, đơn không được phép
+ * hay vừa đổi thì bỏ qua và báo lại mã.
+ */
+export function useConfirmOrders() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (codes: string[]) => {
+      const failed: string[] = []
+      for (const code of codes) {
+        try {
+          const order = await fetchAdminOrder(code)
+          if (!order.allowedTransitions.includes('CONFIRMED')) failed.push(code)
+          else await transitionOrder(code, { to: 'CONFIRMED', version: order.version })
+        } catch {
+          failed.push(code)
+        }
+      }
+      return { confirmed: codes.length - failed.length, failed }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.all }),
   })
 }
 

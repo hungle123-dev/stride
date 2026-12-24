@@ -23,12 +23,15 @@ describe('admin orders', () => {
 
     expect(await screen.findByRole('link', { name: confirmed.code })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: pending.code })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Trạng thái')).toHaveValue('CONFIRMED')
+    expect(screen.getByRole('link', { name: 'Đã xác nhận' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
 
-    await ui.selectOptions(screen.getByLabelText('Trạng thái'), '')
+    await ui.click(screen.getByRole('link', { name: 'Tất cả' }))
     await ui.type(screen.getByLabelText('Từ ngày'), '2026-12-01')
     await ui.type(screen.getByLabelText('Đến ngày'), '2026-12-05')
-    await ui.type(screen.getByLabelText('Mã đơn hoặc email'), 'khach1')
+    await ui.type(screen.getByLabelText('Mã đơn, tên hoặc email'), 'khach1')
     await ui.click(screen.getByRole('button', { name: 'Lọc' }))
 
     expect(await screen.findByRole('link', { name: pending.code })).toBeInTheDocument()
@@ -36,6 +39,23 @@ describe('admin orders', () => {
     expect(server.requests.at(-1)?.path).toBe(
       '/admin/orders?page=1&limit=20&from=2026-12-01&to=2026-12-05&q=khach1',
     )
+  })
+
+  it('FR-ADM-06: confirms the selected pending orders in one go', async () => {
+    const second = sampleAdminOrder(7)
+    const server = fakeAdmin({ orders: [pending, second, confirmed] })
+    renderApp('/admin/don-hang')
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('checkbox', { name: `Chọn đơn ${pending.code}` }))
+    await ui.click(screen.getByRole('checkbox', { name: `Chọn đơn ${second.code}` }))
+    await ui.click(screen.getByRole('button', { name: 'Xác nhận 2 đơn' }))
+
+    expect(await screen.findByText('Đã xác nhận 2 đơn.')).toBeInTheDocument()
+    expect(server.writes().map((w) => w.body)).toEqual([
+      { to: 'CONFIRMED', version: 0 },
+      { to: 'CONFIRMED', version: 0 },
+    ])
   })
 
   it('BR-17: shows how each order is paid and filters the cancelled ones that need a refund', async () => {
@@ -127,6 +147,19 @@ describe('admin orders', () => {
       { to: 'CONFIRMED', version: 0 },
       { to: 'SHIPPING', version: 1 },
     ])
+  })
+})
+
+describe('admin overview', () => {
+  it('FR-ADM-08: shows sales, the work queue and switches the measure', async () => {
+    fakeAdmin()
+    renderApp('/admin')
+    const ui = userEvent.setup()
+
+    expect(await screen.findByRole('link', { name: /Xác nhận đơn/ })).toHaveTextContent('2')
+    expect(screen.getByRole('list', { name: 'Doanh số đã giao theo ngày' })).toBeInTheDocument()
+    await ui.click(screen.getByRole('button', { name: 'Số đơn đã giao' }))
+    expect(screen.getByRole('list', { name: 'Số đơn đã giao theo ngày' })).toBeInTheDocument()
   })
 })
 

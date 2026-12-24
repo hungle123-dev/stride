@@ -19,6 +19,29 @@ export function setStock(
   })
 }
 
+export interface SkuRow extends AdminSku {
+  isActive: boolean
+  colorway: LowStockRow['colorway'] & { image: { url: string; alt: string } | null }
+}
+
+export interface SkuFilters {
+  q: string
+  /** `all` (để trống), `low` (tồn ≤ 3) hoặc `out` */
+  stock: string
+  page: number
+}
+
+/** Mọi SKU cho trang tồn kho (FR-ADM-10), ít nhất trước. */
+export function fetchSkus(
+  { q, stock, page }: SkuFilters,
+  signal?: AbortSignal,
+): Promise<Paged<SkuRow>> {
+  const params = new URLSearchParams({ page: String(page), limit: String(LOW_STOCK_PER_PAGE) })
+  if (q !== '') params.set('q', q)
+  if (stock !== '') params.set('stock', stock)
+  return apiRequest(`/admin/skus?${params}`, { signal })
+}
+
 export function fetchLowStock(
   { threshold, page }: { threshold: number; page: number },
   signal?: AbortSignal,

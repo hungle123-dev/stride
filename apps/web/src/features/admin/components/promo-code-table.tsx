@@ -1,0 +1,59 @@
+import { Button } from '@/components/actions/button.tsx'
+import { DataTable } from '@/components/display/data-table.tsx'
+import { Tag } from '@/components/display/tag.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
+import { usePromoMutations, type PromoCode } from '@/features/admin/api/admin-promo-api.ts'
+import { useNow } from '@/hooks/use-now.ts'
+import { formatDateTime } from '@/utils/format-date.ts'
+
+export function PromoCodeTable({ codes }: { codes: PromoCode[] }) {
+  const { setActive } = usePromoMutations()
+  const now = useNow(60_000)
+  return (
+    <div className="space-y-3">
+      <FormAlert message={setActive.isError ? 'Không đổi được, hãy thử lại.' : undefined} />
+      <DataTable
+        columns={[
+          { label: 'Mã' },
+          { label: 'Giảm' },
+          { label: 'Đã dùng' },
+          { label: 'Hết hạn' },
+          { label: 'Trạng thái' },
+          { label: 'Thao tác', srOnly: true },
+        ]}
+      >
+        {codes.map((code) => (
+          <tr key={code.id}>
+            <td className="font-medium">{code.code}</td>
+            <td>{code.percent}%</td>
+            <td>
+              {code.usedCount}/{code.maxUses}
+            </td>
+            <td>{formatDateTime(code.expiresAt)}</td>
+            <td>
+              <PromoState code={code} now={now} />
+            </td>
+            <td className="text-right">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={setActive.isPending}
+                aria-label={`${code.isActive ? 'Tắt' : 'Bật'} mã ${code.code}`}
+                onClick={() => setActive.mutate({ id: code.id, isActive: !code.isActive })}
+              >
+                {code.isActive ? 'Tắt' : 'Bật'}
+              </Button>
+            </td>
+          </tr>
+        ))}
+      </DataTable>
+    </div>
+  )
+}
+
+function PromoState({ code, now }: { code: PromoCode; now: number }) {
+  if (!code.isActive) return <Tag tone="plain">Đã tắt</Tag>
+  if (Date.parse(code.expiresAt) <= now) return <Tag tone="warning">Hết hạn</Tag>
+  if (code.usedCount >= code.maxUses) return <Tag tone="warning">Hết lượt</Tag>
+  return <Tag tone="positive">Đang dùng được</Tag>
+}

@@ -46,6 +46,39 @@ function putStock(products: Products, skuId: string, body: unknown): Response {
   return json(changeStock(products, skuId, stock))
 }
 
+function listSkus(products: Products, url: URL): Response {
+  const stock = url.searchParams.get('stock')
+  const q = (url.searchParams.get('q') ?? '').toLowerCase()
+  const rows = [...products.values()]
+    .flatMap((p) =>
+      p.colorways.flatMap((c) =>
+        c.skus.map((sku) => ({
+          ...sku,
+          isActive: p.isActive && c.isActive,
+          colorway: {
+            id: c.id,
+            styleCode: c.styleCode,
+            name: c.name,
+            image: null,
+            product: { id: p.id, name: p.name },
+          },
+        })),
+      ),
+    )
+    .filter((r) => stock !== 'low' || (r.isActive && r.stock <= 3))
+    .filter((r) => stock !== 'out' || (r.isActive && r.stock === 0))
+    .filter((r) =>
+      `${r.colorway.product.name} ${r.colorway.name} ${r.colorway.styleCode}`
+        .toLowerCase()
+        .includes(q),
+    )
+    .toSorted((a, b) => a.stock - b.stock || a.id.localeCompare(b.id))
+  return json({
+    data: rows,
+    meta: { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+  })
+}
+
 function lowStock(products: Products, url: URL): Response {
   const threshold = Number(url.searchParams.get('threshold') ?? '3')
   const page = Number(url.searchParams.get('page') ?? '1')
@@ -77,6 +110,7 @@ function lowStock(products: Products, url: URL): Response {
 
 export function inventoryRoute(products: Products, { method, path, body }: Request, url: URL) {
   if (path.startsWith('/admin/skus/low-stock')) return lowStock(products, url)
+  if (path.startsWith('/admin/skus?')) return listSkus(products, url)
   const skuId = /^\/admin\/skus\/([^/]+)\/stock$/.exec(path)?.[1]
   return skuId !== undefined && method === 'PUT' ? putStock(products, skuId, body) : undefined
 }

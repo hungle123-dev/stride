@@ -23,12 +23,12 @@ import { formatDateTime } from '@/utils/format-date.ts'
 import { messageFor } from '@/utils/message-for.ts'
 import { readPage } from '@/utils/url-params.ts'
 
-const FILTER_KEYS = ['product', 'status'] as const
+const FILTER_KEYS = ['q', 'status'] as const
 
 // Khách có thể xoá đánh giá của mình bất cứ lúc nào, kể cả lúc nhân viên đang xem
 const TOGGLE_ERRORS = { NOT_FOUND: 'Đánh giá này không còn: khách vừa xoá.' }
 
-/** `/admin/danh-gia?product&status&page` (WEB-25, FR-REV-05): mọi đánh giá, mới nhất trước. */
+/** `/admin/danh-gia?q&status&page` (WEB-25, FR-REV-05): mọi đánh giá, mới nhất trước. */
 export function AdminReviewsPage() {
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
@@ -80,7 +80,7 @@ export function AdminReviewsPage() {
 
 function readFilters(params: URLSearchParams): AdminReviewFilters {
   const value = (key: string) => params.get(key)?.trim() ?? ''
-  return { product: value('product'), status: value('status'), page: readPage(params) }
+  return { q: value('q'), status: value('status'), page: readPage(params) }
 }
 
 function FilterForm({
@@ -108,11 +108,11 @@ function FilterForm({
       }}
     >
       <TextField
-        label="Slug sản phẩm"
+        label="Tên sản phẩm"
         type="search"
-        name="product"
-        placeholder="ví dụ: stride-pace-runner-2"
-        defaultValue={filters.product}
+        name="q"
+        placeholder="ví dụ: pace runner"
+        defaultValue={filters.q}
       />
       <Select label="Trạng thái" name="status" defaultValue={filters.status}>
         <option value="">Tất cả</option>
