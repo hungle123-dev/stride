@@ -19,8 +19,21 @@ export function sampleAdminOrder(
   overrides: Partial<AdminOrderDetail> = {},
 ): AdminOrderDetail {
   const status = overrides.status ?? 'PENDING'
+  const order = sampleOrder(n, { status })
+  // Đơn huỷ mà đã thu tiền thì có một khoản chờ hoàn, như API
+  const owed = status === 'CANCELLED' && overrides.paymentStatus === 'PAID'
+  const payment = {
+    id: `pay-${n}`,
+    amount: order.total,
+    gatewayTransactionNo: `1470000${n}`,
+    createdAt: order.createdAt,
+    refundedAt: null,
+    needsRefund: true,
+  }
   return {
-    ...sampleOrder(n, { status }),
+    ...order,
+    needsRefund: owed,
+    payments: owed ? [payment] : [],
     version: 0,
     customer: { email: `khach${n}@stride.local`, fullName: `Khách ${n}` },
     allowedTransitions: NEXT[status],
@@ -75,7 +88,7 @@ function listOrders(orders: Orders, url: URL): Response {
   const page = Number(url.searchParams.get('page') ?? '1')
   const limit = Number(url.searchParams.get('limit') ?? '20')
   const matches = [...orders.values()]
-    .filter((o) => (refund ? o.status === 'CANCELLED' && o.paymentStatus === 'PAID' : true))
+    .filter((o) => !refund || o.needsRefund)
     .filter((o) => refund || status === null || o.status === status)
     .filter((o) => `${o.code} ${o.customer.email}`.toLowerCase().includes(q))
     .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -89,13 +102,30 @@ function listOrders(orders: Orders, url: URL): Response {
       itemCount: o.items.reduce((sum, item) => sum + item.quantity, 0),
       customer: o.customer,
       createdAt: o.createdAt,
+      needsRefund: o.needsRefund,
     })),
     meta: { page, limit, total: matches.length, totalPages: Math.ceil(matches.length / limit) },
   })
 }
 
+function recordRefund(orders: Orders, code: string, paymentId: string): Response {
+  const order = orders.get(code)
+  if (!order) return problem(404, 'NOT_FOUND')
+  if (!order.payments.some((p) => p.id === paymentId && p.needsRefund)) {
+    return problem(409, 'REFUND_NOT_ALLOWED')
+  }
+  const payments = order.payments.map((p) =>
+    p.id === paymentId ? { ...p, refundedAt: p.createdAt, needsRefund: false } : p,
+  )
+  const next = { ...order, payments, needsRefund: payments.some((p) => p.needsRefund) }
+  orders.set(code, next)
+  return json(next)
+}
+
 export function adminOrderRoute(orders: Orders, { method, path, body }: Request, url: URL) {
   if (path === '/admin/orders' || path.startsWith('/admin/orders?')) return listOrders(orders, url)
+  const refund = /^\/admin\/orders\/([^/]+)\/payments\/([^/]+)\/refund$/.exec(path)
+  if (refund && method === 'POST') return recordRefund(orders, refund[1] ?? '', refund[2] ?? '')
   const [, code, sub] = /^\/admin\/orders\/([^/?]+)(\/transitions)?$/.exec(path) ?? []
   if (code === undefined) return undefined
   if (sub !== undefined && method === 'POST') return transition(orders, code, body)

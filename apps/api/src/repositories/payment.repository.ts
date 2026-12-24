@@ -103,3 +103,45 @@ export async function findPaymentsToReconcile(
 export async function markPaymentChecked(id: string, at: Date, db: Db = prisma): Promise<void> {
   await db.payment.update({ where: { id }, data: { lastCheckedAt: at } })
 }
+
+export interface ChargeRow {
+  id: string
+  amount: number
+  gatewayTransactionNo: string | null
+  createdAt: Date
+  refundedAt: Date | null
+}
+
+export const CHARGE_SELECT = {
+  id: true,
+  amount: true,
+  gatewayTransactionNo: true,
+  createdAt: true,
+  refundedAt: true,
+} as const
+
+/** Giao dịch đã thu được tiền của đơn, cũ trước. */
+export async function findCharges(orderId: string, db: Db = prisma): Promise<ChargeRow[]> {
+  return db.payment.findMany({
+    where: { orderId, status: 'SUCCEEDED' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: CHARGE_SELECT,
+  })
+}
+
+export async function markPaymentRefunded(
+  { id, at, byUserId }: { id: string; at: Date; byUserId: string },
+  db: Db = prisma,
+): Promise<void> {
+  await db.payment.update({ where: { id }, data: { refundedAt: at, refundedById: byUserId } })
+}
+
+/** Đơn đang giữ từ hai khoản thu trở lên: khách bị trừ tiền hai lần. */
+export async function findDoubleChargedOrderIds(db: Db = prisma): Promise<string[]> {
+  const rows = await db.payment.groupBy({
+    by: ['orderId'],
+    where: { status: 'SUCCEEDED', refundedAt: null },
+    having: { orderId: { _count: { gt: 1 } } },
+  })
+  return rows.map((row) => row.orderId)
+}

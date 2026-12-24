@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ORDER_STATUSES } from '../models/order-status.ts'
+import { orderCodeParamsSchema } from './order.schema.ts'
 import { pagingShape } from './query.schema.ts'
 
 const day = z.iso.date('Ngày phải có dạng YYYY-MM-DD')
@@ -34,3 +35,7 @@ export const transitionSchema = z.strictObject({
 })
 
 export type TransitionInput = z.output<typeof transitionSchema>
+
+export const refundParamsSchema = orderCodeParamsSchema.extend({
+  paymentId: z.uuid('Mã giao dịch không hợp lệ'),
+})

@@ -4,7 +4,7 @@ import { createApp } from '../../src/app.ts'
 import { prisma } from '../../src/utils/prisma.ts'
 import { signAccessToken } from '../../src/utils/tokens.ts'
 import { resetDatabase } from '../support/database.ts'
-import { makeOrder, makeUser } from '../support/factories.ts'
+import { makeOrder, makePayment, makeUser } from '../support/factories.ts'
 
 const app = createApp()
 
@@ -45,6 +45,7 @@ describe('GET /api/v1/admin/orders', () => {
       itemCount: 1,
       customer: { email: 'an@example.com', fullName: 'Nguyễn An' },
       createdAt: '2026-12-01T08:00:00.000Z',
+      needsRefund: false,
     })
   })
 
@@ -62,6 +63,7 @@ describe('GET /api/v1/admin/orders', () => {
     const user = await makeUser()
     const cancelled = { userId: user.id, status: 'CANCELLED', cancelledAt: new Date() } as const
     const refund = await makeOrder({ ...cancelled, paymentMethod: 'ONLINE', paymentStatus: 'PAID' })
+    await makePayment({ orderId: refund.id, status: 'SUCCEEDED' })
     await makeOrder({ ...cancelled, paymentMethod: 'ONLINE' })
     await makeOrder({ userId: user.id, paymentMethod: 'ONLINE', paymentStatus: 'PAID' })
 

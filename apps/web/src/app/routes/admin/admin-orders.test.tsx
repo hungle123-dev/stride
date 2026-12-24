@@ -141,3 +141,40 @@ describe('admin overview when a list fails', () => {
     expect(await screen.findByText(/Không tải được đơn mới nhất/)).toBeInTheDocument()
   })
 })
+
+describe('admin refunds', () => {
+  const owed = () => sampleAdminOrder(6, { status: 'CANCELLED', paymentStatus: 'PAID' })
+
+  it('BR-27: records a refund after confirming, showing the gateway transaction', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const order = owed()
+    const server = fakeAdmin({ orders: [order] })
+    renderApp(`/admin/don-hang/${order.code}`)
+    const ui = userEvent.setup()
+
+    expect(await screen.findByText(/14700006/)).toBeInTheDocument()
+    await ui.click(screen.getByRole('button', { name: 'Ghi nhận đã hoàn' }))
+
+    expect(await screen.findByText(/Đã hoàn lúc/)).toBeInTheDocument()
+    expect(screen.getByText('Đã hoàn tiền')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ghi nhận đã hoàn' })).not.toBeInTheDocument()
+    expect(server.writes().map((r) => r.path)).toEqual([
+      `/admin/orders/${order.code}/payments/pay-6/refund`,
+    ])
+  })
+
+  it('BR-27: says so when the refund cannot be recorded', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const order = owed()
+    fakeAdmin({
+      orders: [order],
+      override: ({ path }) =>
+        path.endsWith('/refund') ? problem(409, 'REFUND_NOT_ALLOWED') : undefined,
+    })
+    renderApp(`/admin/don-hang/${order.code}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ghi nhận đã hoàn' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('đã được ghi nhận')
+  })
+})

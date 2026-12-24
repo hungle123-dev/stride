@@ -4,6 +4,7 @@ import {
   getAdminOrder,
   getAdminOrders,
   postAdminTransition,
+  postRefund,
 } from '../controllers/order-admin.controller.ts'
 import {
   getAdminProduct,
@@ -36,5 +37,6 @@ adminRouter.get('/admin/skus/low-stock', getLowStock)
 adminRouter.get('/admin/orders', getAdminOrders)
 adminRouter.get('/admin/orders/:code', getAdminOrder)
 adminRouter.post('/admin/orders/:code/transitions', postAdminTransition)
+adminRouter.post('/admin/orders/:code/payments/:paymentId/refund', postRefund)
 adminRouter.get('/admin/reviews', getAdminReviews)
 adminRouter.patch('/admin/reviews/:id', patchAdminReview)

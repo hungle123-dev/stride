@@ -7,25 +7,27 @@ import {
   TRANSITION_SELECT,
   type OrderForTransition,
 } from './order.repository.ts'
+import { CHARGE_SELECT } from './payment.repository.ts'
 import type { Db } from './transaction.repository.ts'
 
 export interface AdminOrderFilter {
   status?: OrderStatus
   createdAt: { gte?: Date; lt?: Date }
   q?: string
-  needsRefund?: true
+  /** Chỉ đơn cần hoàn tiền; kèm id các đơn bị thu hai lần */
+  refundQueue?: { doubleChargedOrderIds: string[] }
 }
 
 function filterWhere({
   status,
   createdAt,
   q,
-  needsRefund,
+  refundQueue,
 }: AdminOrderFilter): Prisma.OrderWhereInput {
   return {
-    ...(status !== undefined && { status }),
-    // BR-17: cần hoàn tiền là đơn đã huỷ mà đã thu tiền; đè lên bộ lọc trạng thái
-    ...(needsRefund === true && { status: 'CANCELLED', paymentStatus: 'PAID' }),
+    // Danh sách cần hoàn tiền đè lên bộ lọc trạng thái
+    ...(refundQueue === undefined && status !== undefined && { status }),
+    ...(refundQueue !== undefined && { AND: [refundWhere(refundQueue.doubleChargedOrderIds)] }),
     createdAt,
     ...(q !== undefined &&
       q !== '' && {
@@ -37,6 +39,20 @@ function filterWhere({
   }
 }
 
+/** BR-17, BR-27: đơn huỷ còn giữ tiền, hoặc đơn bị thu hai lần (cùng luật `refundableIds`). */
+function refundWhere(doubleChargedOrderIds: string[]): Prisma.OrderWhereInput {
+  const held = { status: 'SUCCEEDED', refundedAt: null } as const
+  return {
+    OR: [{ status: 'CANCELLED', payments: { some: held } }, { id: { in: doubleChargedOrderIds } }],
+  }
+}
+
+const CHARGES = {
+  where: { status: 'SUCCEEDED' },
+  orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  select: CHARGE_SELECT,
+} satisfies Prisma.PaymentFindManyArgs
+
 const SUMMARY_SELECT = {
   code: true,
   status: true,
@@ -46,6 +62,7 @@ const SUMMARY_SELECT = {
   createdAt: true,
   user: { select: { email: true, fullName: true } },
   items: { select: { quantity: true } },
+  payments: CHARGES,
 } satisfies Prisma.OrderSelect
 
 export type AdminOrderSummaryRow = Prisma.OrderGetPayload<{ select: typeof SUMMARY_SELECT }>
@@ -71,6 +88,7 @@ export async function findAdminOrders(
 const ADMIN_DETAIL_SELECT = {
   ...ORDER_DETAIL_SELECT,
   version: true,
+  payments: CHARGES,
   user: { select: { email: true, fullName: true } },
 } satisfies Prisma.OrderSelect
 

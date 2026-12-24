@@ -8,9 +8,10 @@ import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import {
   adminPaymentLabel,
-  needsRefund,
   OrderActions,
+  RefundList,
   useAdminOrder,
+  type AdminOrderDetail,
 } from '@/features/admin/index.ts'
 import { OrderTotals } from '@/features/cart/index.ts'
 import {
@@ -77,7 +78,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Payment({ order }: { order: OrderDetail }) {
+function Payment({ order }: { order: AdminOrderDetail }) {
   return (
     <Card title="Thanh toán">
       <p>
@@ -86,10 +87,11 @@ function Payment({ order }: { order: OrderDetail }) {
       </p>
       <p>
         <span className="text-neutral-500">Trạng thái: </span>
-        <span className={`font-medium ${needsRefund(order) ? 'text-accent' : ''}`}>
+        <span className={`font-medium ${order.needsRefund ? 'text-accent' : ''}`}>
           {adminPaymentLabel(order)}
         </span>
       </p>
+      <RefundList order={order} />
     </Card>
   )
 }

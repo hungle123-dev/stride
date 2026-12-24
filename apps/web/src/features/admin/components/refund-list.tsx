@@ -1,0 +1,45 @@
+import { Button } from '@/components/ui/button.tsx'
+import { FormAlert } from '@/components/ui/form-alert.tsx'
+import type { AdminOrderDetail, AdminPayment } from '@/features/admin/api/admin-orders-api.ts'
+import { useRecordRefund } from '@/features/admin/api/use-admin-orders.ts'
+import { formatDateTime } from '@/utils/format-date.ts'
+import { formatVnd } from '@/utils/format-vnd.ts'
+import { messageFor } from '@/utils/message-for.ts'
+
+/** Các khoản đã thu qua VNPay và nút ghi nhận đã hoàn tay (BR-27). */
+export function RefundList({ order }: { order: AdminOrderDetail }) {
+  const record = useRecordRefund(order.code)
+  if (order.payments.length === 0) return null
+  const confirm = (payment: AdminPayment) => {
+    const amount = formatVnd(payment.amount)
+    if (window.confirm(`Bạn đã hoàn ${amount} cho khách ở cổng VNPay?`)) record.mutate(payment.id)
+  }
+  const failed = record.isError
+    ? messageFor(
+        record.error,
+        { REFUND_NOT_ALLOWED: 'Khoản này đã được ghi nhận hoàn hoặc không còn cần hoàn.' },
+        'Không ghi nhận được. Hãy thử lại.',
+      )
+    : undefined
+  return (
+    <div className="mt-3 space-y-3">
+      <ul className="space-y-3">
+        {order.payments.map((payment) => (
+          <li key={payment.id} className="space-y-2 border-t border-neutral-200 pt-3">
+            <p className="font-medium">{formatVnd(payment.amount)}</p>
+            <p className="text-neutral-500">
+              Mã giao dịch VNPay: {payment.gatewayTransactionNo ?? 'không có'}
+            </p>
+            {payment.refundedAt !== null && <p>Đã hoàn lúc {formatDateTime(payment.refundedAt)}</p>}
+            {payment.needsRefund && (
+              <Button size="sm" disabled={record.isPending} onClick={() => confirm(payment)}>
+                Ghi nhận đã hoàn
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <FormAlert message={failed} />
+    </div>
+  )
+}

@@ -8,7 +8,6 @@ import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import {
   adminPaymentLabel,
   DEFAULT_THRESHOLD,
-  needsRefund,
   PAYMENT_METHOD_SHORT,
   useAdminReviews,
   useLatestOrders,
@@ -68,7 +67,7 @@ function Counters({ today }: { today: string }) {
         label="Cần hoàn tiền"
         value={refund}
         to="/admin/don-hang?needsRefund=true"
-        action="Đơn đã huỷ nhưng đã thu tiền"
+        action="Tiền đã thu cần trả lại"
         alert={refund !== undefined && refund > 0}
       />
       <Counter
@@ -172,7 +171,7 @@ function LatestOrders() {
               <td>
                 <OrderStatusBadge status={order.status} />
                 <span
-                  className={`block pt-1 text-xs ${needsRefund(order) ? 'text-accent' : 'text-neutral-500'}`}
+                  className={`block pt-1 text-xs ${order.needsRefund ? 'text-accent' : 'text-neutral-500'}`}
                 >
                   {PAYMENT_METHOD_SHORT[order.paymentMethod]} · {adminPaymentLabel(order)}
                 </span>
