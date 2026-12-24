@@ -307,6 +307,14 @@ Docker, CI/CD, deploy lên VPS. Thứ tự mốc đổi lần hai ngày 2026-12-
 | INF-30 | Backup hằng ngày lên Cloudflare R2 | 3 | `pg_dump` mỗi ngày, giữ 7 bản trên VPS và 30 bản trên R2; token R2 chỉ ghi được vào một bucket; thử khôi phục một bản vào database trống và đếm số dòng các bảng chính; một lệnh cho biết lần backup thành công gần nhất; runbook "Khôi phục từ backup" trong 08 |
 | INF-31 | E2E trên bản đã deploy | 3 | Sau mỗi lần deploy, Playwright chạy các hành trình chỉ đọc trên tên miền thật: danh sách, lọc, chi tiết, thêm vào giỏ tạm, đăng nhập bằng tài khoản smoke (mật khẩu là secret); không tạo đơn trên dữ liệu thật; hỏng thì job deploy đỏ; **điều kiện đóng mốc** |
 
+Thêm ngày 2026-12-25, làm cùng INF-30:
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| INF-33 | Khôi phục thử | 2 | runbook khôi phục vào database tạm, đếm khớp số đơn; đã chạy thử |
+| INF-34 | Dọn dữ liệu đăng nhập cũ | 2 | job mỗi giờ xoá refresh token hết hạn và bộ đếm đăng nhập đã qua cửa sổ; token đã thu hồi mà còn hạn thì giữ |
+| INF-35 | Hai worker không đối soát trùng | 2 | hai lần chạy cùng lúc chỉ hỏi VNPay một lần mỗi giao dịch |
+
 Tổng 30 điểm. Thứ tự: INF-24 → INF-25 → INF-26 (cần VPS) → INF-27 → NTF-03 → WEB-26 → PAY-06 → INF-30 → INF-29 → INF-28 → INF-31. M5 làm được 54 điểm, nhưng mốc này phụ thuộc vào việc chủ dự án chuẩn bị VPS, DNS và tài khoản dịch vụ ngoài, nên ước lượng thời gian theo những việc đó.
 
 **Đã chốt khi lập backlog (2026-12-23):**

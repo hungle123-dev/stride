@@ -11,8 +11,8 @@ import {
 } from '../../payment/index.ts'
 import { expiredRecheckWindows } from '../models/payment.ts'
 import {
+  claimPaymentCheck,
   findPaymentsToReconcile,
-  markPaymentChecked,
   type PaymentToReconcile,
 } from '../repositories/payment.repository.ts'
 import { settlePayment } from './payment.service.ts'
@@ -22,6 +22,8 @@ export type QueryVnpay = (body: Record<string, string>) => Promise<Record<string
 /** FR-PAY-06: IPN thường tới trong vài giây; quá chừng này mà còn chờ thì tự hỏi VNPay. */
 const STALE_AFTER_MS = 5 * 60_000
 const BATCH_SIZE = 50
+/** Ngắn hơn chu kỳ 1 phút của job: lượt sau vẫn hỏi được, worker chạy cùng lúc thì không. */
+const CLAIM_MS = 30_000
 
 export interface ReconcileReport {
   checked: number
@@ -48,10 +50,12 @@ export async function reconcilePendingPayments(
     },
     BATCH_SIZE,
   )
-  const report = { checked: due.length, settled: 0, rejected: 0, unreachable: 0 }
+  const report = { checked: 0, settled: 0, rejected: 0, unreachable: 0 }
+  const notSince = new Date(now.getTime() - CLAIM_MS)
   await forEachIsolated(due, async (payment) => {
     // Ghi lượt trước khi hỏi: giao dịch lỗi cũng phải nhường chỗ cho giao dịch khác
-    await markPaymentChecked(payment.id, now)
+    if (!(await claimPaymentCheck({ id: payment.id, at: now, notSince }))) return
+    report.checked++
     const outcome = await reconcileOne(payment, now, query)
     if (outcome !== 'unchanged') report[outcome]++
   })

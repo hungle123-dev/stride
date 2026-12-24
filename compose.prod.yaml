@@ -55,6 +55,39 @@ services:
       retries: 20
     mem_limit: 192m
 
+  # INF-30: mỗi ngày một bản pg_dump, giữ 7 bản; chỉ xoá bản cũ sau khi bản mới ghi xong.
+  # Khôi phục: 08-operations, "Khôi phục từ backup". Trễ quá 26 giờ thì Grafana báo.
+  backup:
+    <<: *service
+    image: postgres:17-alpine
+    init: true
+    environment:
+      PGHOST: postgres
+      PGUSER: stride
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: stride
+    volumes:
+      - backups:/backups
+    command:
+      - sh
+      - -c
+      - |
+        cd /backups
+        while true; do
+          file=stride-$$(date -u +%F).dump
+          if pg_dump -Fc -f "$$file.tmp" && mv "$$file.tmp" "$$file"; then
+            ls -1r stride-*.dump | tail -n +8 | xargs -r rm
+            sleep 86400
+          else
+            rm -f "$$file.tmp"
+            echo 'sao lưu lỗi, thử lại sau 1 giờ' >&2
+            sleep 3600
+          fi
+        done
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 128m
+
   # Chạy migration rồi thoát; API và worker chỉ khởi động khi nó thoát mã 0. Mỗi lần `up` chạy lại,
   # không sao vì `migrate deploy` bỏ qua migration đã áp dụng.
   migrate:
@@ -93,6 +126,9 @@ services:
       REDIS_URL: redis://redis:6379
       HEALTHCHECK_URL: http://127.0.0.1:9465/metrics
       METRICS_HOST: 0.0.0.0
+      BACKUP_DIR: /backups
+    volumes:
+      - backups:/backups:ro
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -159,3 +195,4 @@ volumes:
   redisdata:
   promdata:
   grafanadata:
+  backups:

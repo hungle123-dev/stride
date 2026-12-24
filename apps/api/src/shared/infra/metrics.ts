@@ -37,6 +37,8 @@ export interface WorkerMetricsSources {
   queueJobs: () => Promise<Record<string, number>>
   /** Tuổi của sự kiện outbox chưa chuyển cũ nhất, giây; 0 khi không còn sự kiện nào. */
   outboxLagSeconds: () => Promise<number>
+  /** Chỉ có ở nơi có sao lưu (production); `undefined` khi chưa có bản nào. */
+  backupAgeSeconds?: (() => Promise<number | undefined>) | undefined
 }
 
 /**
@@ -69,6 +71,23 @@ export function registerWorkerMetrics(sources: WorkerMetricsSources): void {
         this.reset()
         const lag = await sources.outboxLagSeconds().catch(warnAndSkip('outbox_lag_seconds'))
         if (lag !== undefined) this.set(lag)
+      },
+    }),
+  )
+  if (sources.backupAgeSeconds !== undefined) registerBackupAge(sources.backupAgeSeconds)
+}
+
+function registerBackupAge(read: () => Promise<number | undefined>): void {
+  registry.registerMetric(
+    new Gauge({
+      name: 'backup_age_seconds',
+      help: 'Tuổi của bản sao lưu database mới nhất',
+      registers: [],
+      async collect() {
+        // Gauge không nhãn mặc định là 0, tức "vừa sao lưu": phải xoá hẳn khi không biết
+        this.remove()
+        const age = await read().catch(warnAndSkip('backup_age_seconds'))
+        if (age !== undefined) this.set(age)
       },
     }),
   )

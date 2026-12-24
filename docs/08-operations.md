@@ -70,7 +70,7 @@ API và worker chạy bằng `node --watch --import tsx`, không dùng `tsx watc
 | Redis | `56379` | Hàng đợi của worker (ADR-0011). API không kết nối Redis |
 | Mailpit | `1025` (SMTP), `8025` (giao diện web) | Hộp thư giả: mọi email worker gửi đều nằm ở http://localhost:8025, không ra ngoài |
 
-Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút hay mới hết hạn (FR-PAY-06), mỗi giờ dọn outbox. Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
+Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút hay mới hết hạn (FR-PAY-06), mỗi giờ dọn outbox, refresh token hết hạn và bộ đếm đăng nhập cũ (INF-34). Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
 
 Email thông báo (FR-NTF-02, 03):
 
@@ -107,6 +107,7 @@ Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/d
 | `app_errors_total` | API | Phản hồi lỗi theo `code` (mục 3 của [05](05-api.md)), trong đó có `OUT_OF_STOCK` |
 | `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
 | `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
+| `backup_age_seconds` | Worker | Tuổi của bản sao lưu mới nhất; chỉ có khi đặt `BACKUP_DIR`, chưa có bản nào thì không có số |
 | `process_*`, `nodejs_*` | Cả hai | CPU, bộ nhớ, event loop lag của tiến trình (mặc định của `prom-client`) |
 
 ### SLO sơ bộ
@@ -159,6 +160,7 @@ Grafana trên VPS (INF-32) gửi email qua SMTP của Resend tới `GRAFANA_ALER
 | SLO `GET /products` dưới 99% trong 1 giờ | Công thức như [SLO sơ bộ](#slo-sơ-bộ), cửa sổ 1 giờ, kéo dài 5 phút | [SLO sơ bộ](#slo-sơ-bộ) |
 | API hay worker không trả `/metrics` | `up` = 0 quá 5 phút | [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback) |
 | Có job email thất bại mới | `queue_jobs{state="failed"}` tăng trong 15 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
+| Database quá một ngày chưa được sao lưu | `backup_age_seconds` trên 26 giờ, hoặc không có số, kéo dài 30 phút | [Khôi phục từ backup](#khôi-phục-từ-backup) |
 
 Job `deploy` đỏ thì GitHub đã gửi email cho người kích hoạt workflow (cài đặt Notifications của tài khoản GitHub), không cần quy tắc riêng. Thử cảnh báo: `docker compose stop worker`, chờ khoảng 6 phút tới khi có email, rồi `docker compose start worker`; email "đã hết" tới sau vài phút. Trong lúc dừng, email đơn hàng chờ trong outbox và gửi bù khi worker chạy lại.
 
@@ -221,11 +223,39 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 
 ## 8. Sao lưu
 
-Ở `local` không cần. Ở `production` (M6) chạy `pg_dump` hằng ngày, giữ vài bản trên VPS và bản sao trên Cloudflare R2, và **thử khôi phục một lần** để chắc chắn backup dùng được.
+Ở `local` không cần. Ở `production`, service `backup` của `compose.prod.yaml` chạy `pg_dump` mỗi ngày (và mỗi khi container khởi động lại, ghi đè bản cùng ngày), giữ 7 bản trong volume `backups`. Quá 26 giờ không có bản mới thì Grafana gửi cảnh báo. **Bản sao ngoài máy (Cloudflare R2) chưa làm**: mất VPS là mất cả bản sao lưu.
 
 ## 9. Runbook
 
 Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, xử lý. Dấu hiệu dựa vào dashboard "Stride" ([mục 3](#metrics-nfr-13)) và log. Câu SQL chạy bằng `docker exec -it stride-local-postgres-1 psql -U stride -d stride` ở máy dev, `docker compose exec postgres psql -U stride -d stride` trên VPS. Lệnh Redis chạy bằng `docker exec stride-local-redis-1 redis-cli` ở máy dev, `docker compose exec redis redis-cli` trên VPS. Xử lý xong thì ghi lại chuyện đã xảy ra để rút kinh nghiệm (mẫu postmortem ở M9).
+
+### Khôi phục từ backup
+
+**Dấu hiệu:** dữ liệu mất hoặc hỏng tới mức không sửa tay được; hoặc cảnh báo "quá một ngày chưa được sao lưu" (khi đó xem `docker compose logs backup`).
+
+Trên VPS, trong `/opt/stride`:
+
+1. Xem các bản đang có: `docker compose exec backup ls -l /backups`
+2. **Thử vào database tạm trước**, không đụng dữ liệu thật:
+
+   ```sh
+   docker compose exec backup sh -c 'createdb restore_check && pg_restore --exit-on-error -d restore_check /backups/stride-YYYY-MM-DD.dump'
+   docker compose exec backup sh -c 'psql -d restore_check -c "select count(*) as don, max(created_at) as don_moi_nhat from orders"'
+   docker compose exec backup dropdb restore_check
+   ```
+
+3. Chỉ khi thật sự phải thay dữ liệu thật: khôi phục vào database mới rồi đổi tên, nên database hỏng vẫn còn để đối chiếu. Đơn đặt sau bản lưu không có trong bản mới, phải đối chiếu với `stride_cu`, email đã gửi và giao dịch VNPay.
+
+   ```sh
+   docker compose stop api worker
+   docker compose exec backup sh -c 'createdb stride_moi && pg_restore --exit-on-error -d stride_moi /backups/stride-YYYY-MM-DD.dump'
+   docker compose exec backup psql -d postgres -c 'alter database stride rename to stride_cu' -c 'alter database stride_moi rename to stride'
+   docker compose up -d --wait
+   ```
+
+   Đối chiếu xong thì `docker compose exec backup dropdb stride_cu`.
+
+Mỗi tháng làm bước 1 và 2 một lần: bản sao lưu chưa khôi phục thử thì chưa chắc dùng được.
 
 ### Dựng VPS từ đầu
 

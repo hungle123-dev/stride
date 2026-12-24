@@ -95,7 +95,8 @@ describe('reconcilePendingPayments', () => {
       ...vnpayReply(body, payment.amount, '00'),
       vnp_SecureHash: 'f'.repeat(128),
     }))
-    const other = await reconcilePendingPayments(NOW, async (body) =>
+    const nextRun = new Date(NOW.getTime() + 60_000)
+    const other = await reconcilePendingPayments(nextRun, async (body) =>
       vnpayReply({ ...body, vnp_TxnRef: 'khac' }, payment.amount, '00'),
     )
 
@@ -113,6 +114,25 @@ describe('reconcilePendingPayments', () => {
 
     expect(report).toEqual({ checked: 1, settled: 0, rejected: 0, unreachable: 1 })
     expect(await prisma.payment.count({ where: { status: 'PENDING' } })).toBe(2)
+  })
+})
+
+describe('two workers reconciling at once', () => {
+  it('FR-PAY-06: ask VNPay once per payment', async () => {
+    await stalePayment()
+    let asked = 0
+    const ask = () => {
+      asked++
+      return Promise.reject(new Error('timeout'))
+    }
+
+    const reports = await Promise.all([
+      reconcilePendingPayments(NOW, ask),
+      reconcilePendingPayments(NOW, ask),
+    ])
+
+    expect(asked).toBe(1)
+    expect(reports.map((report) => report.checked).toSorted()).toEqual([0, 1])
   })
 })
 

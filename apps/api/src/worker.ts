@@ -1,5 +1,6 @@
 import type { Worker } from 'bullmq'
 import { config } from './config.ts'
+import { purgeAuthDataJob } from './modules/account/index.ts'
 import {
   closeMailer,
   closeNotificationQueue,
@@ -11,6 +12,7 @@ import {
   sendOrderEmailJob,
 } from './modules/notification/index.ts'
 import { expireOverdueOrdersJob, reconcilePaymentsJob } from './modules/order/index.ts'
+import { newestBackupAgeSeconds } from './shared/infra/backup-age.ts'
 import { logger } from './shared/infra/logger.ts'
 import { registerWorkerMetrics, startMetricsServer } from './shared/infra/metrics.ts'
 import { prisma } from './shared/infra/prisma.ts'
@@ -54,6 +56,9 @@ const loops = [
   repeatEvery(PURGE_INTERVAL_MS, purgeOutboxJob, (error) => {
     logger.error({ err: error }, 'outbox purge failed')
   }),
+  repeatEvery(PURGE_INTERVAL_MS, purgeAuthDataJob, (error) => {
+    logger.error({ err: error }, 'auth data purge failed')
+  }),
   repeatEvery(EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {
     logger.error({ err: error }, 'overdue order expiry failed')
   }),
@@ -62,7 +67,12 @@ const loops = [
     logger.error({ err: error }, 'payment reconciliation failed')
   }),
 ]
-registerWorkerMetrics({ queueJobs: notificationQueueJobs, outboxLagSeconds: outboxLagJob })
+const { BACKUP_DIR } = config
+registerWorkerMetrics({
+  queueJobs: notificationQueueJobs,
+  outboxLagSeconds: outboxLagJob,
+  backupAgeSeconds: BACKUP_DIR ? () => newestBackupAgeSeconds(BACKUP_DIR, new Date()) : undefined,
+})
 const metricsServer = startMetricsServer(config.WORKER_METRICS_PORT, config.METRICS_HOST)
 logger.info({ workers: workers.length, loops: loops.length }, 'worker ready')
 

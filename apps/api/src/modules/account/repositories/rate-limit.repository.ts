@@ -33,3 +33,11 @@ export async function incrementHits(
 export async function deleteHits(key: string, db: Db = prisma): Promise<void> {
   await db.rateLimit.deleteMany({ where: { key } })
 }
+
+export async function deleteRateLimitsStartedBefore(
+  before: Date,
+  db: Db = prisma,
+): Promise<number> {
+  const { count } = await db.rateLimit.deleteMany({ where: { windowStart: { lt: before } } })
+  return count
+}
