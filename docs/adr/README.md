@@ -13,12 +13,14 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0007](0007-xac-thuc-jwt-refresh-token.md) | JWT ngắn hạn + refresh token xoay vòng | Chấp nhận |
 | [0008](0008-tang-repository.md) | Tách tầng Repository khỏi Service | Chấp nhận |
 | [0009](0009-frontend-chia-theo-tinh-nang.md) | Frontend chia theo tính năng | Thay thế bởi 0016 |
-| [0010](0010-khong-dung-thu-vien-hieu-ung.md) | Không dùng thư viện hiệu ứng ở trang khách | Chấp nhận |
+| [0010](0010-khong-dung-thu-vien-hieu-ung.md) | Không dùng thư viện hiệu ứng ở trang khách | Thay thế bởi 0018 |
 | [0011](0011-outbox-va-hang-doi-bullmq.md) | Outbox trong PostgreSQL, hàng đợi BullMQ trên Redis | Chấp nhận |
 | [0012](0012-cong-thanh-toan-gia-lap.md) | Cổng thanh toán giả lập, URL và webhook ký HMAC | Thay thế bởi 0013 |
 | [0013](0013-vnpay-sandbox.md) | Thanh toán online qua VNPay (sandbox) | Chấp nhận |
 | [0014](0014-deploy-vps-docker-compose.md) | Deploy lên một VPS bằng Docker Compose, sau Cloudflare và Nginx | Chấp nhận |
-| [0015](0015-giao-dien-stride-mono.md) | Token giao diện Stride Mono, font tự host qua Fontsource | Chấp nhận |
-| [0016](0016-frontend-theo-bulletproof-react.md) | Cấu trúc frontend theo Bulletproof React | Chấp nhận |
+| [0015](0015-giao-dien-stride-mono.md) | Token giao diện Stride Mono, font tự host qua Fontsource | Thay thế bởi 0017 |
+| [0016](0016-frontend-theo-bulletproof-react.md) | Cấu trúc frontend theo Bulletproof React | Chấp nhận (phần `components/ui/` thay bởi 0017) |
+| [0017](0017-he-component-studio.md) | Một hệ component theo bản mock Studio | Chấp nhận |
+| [0018](0018-chuyen-dong-css.md) | Chuyển động bằng CSS cho hộp thoại, ngăn kéo, phản hồi thao tác | Chấp nhận |
 
 **Dự kiến:** chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).

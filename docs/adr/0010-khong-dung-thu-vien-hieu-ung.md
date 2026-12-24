@@ -1,6 +1,6 @@
 # ADR-0010: Không dùng thư viện hiệu ứng ở trang khách
 
-- **Trạng thái:** Chấp nhận
+- **Trạng thái:** Thay thế bởi [ADR-0018](0018-chuyen-dong-css.md)
 - **Ngày:** 2026-12-23
 - **Story:** Backlog M4.5
 
