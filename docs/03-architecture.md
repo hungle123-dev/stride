@@ -189,6 +189,8 @@ Luật phụ thuộc (`.dependency-cruiser.cjs`):
 
 **Giỏ hàng trên web** (WEB-08). Giỏ nằm ở server và được cache dưới `['me', 'cart']`. Giá và tổng luôn lấy từ phản hồi của API, giao diện không tự tính (BR-06). `PUT /cart/items/{skuId}` trả lại cả giỏ nên ghi thẳng vào cache; xoá dòng trả 204 nên tải lại giỏ. API đặt số lượng chứ không cộng dồn, nên nút "Thêm vào giỏ" gửi số đang có cộng 1.
 
+**Tải trước trang chi tiết** (PERF-07). `index.html` nạp `public/early-product.js` (`async`, file riêng vì CSP chặn script inline). Ở `/san-pham/{slug}`, script này gọi `GET /api/v1/products/{slug}` ngay khi HTML về, song song với lúc tải JS chính, rồi chèn `<link rel="preload" as="image">` cho ảnh đầu của phối màu đang chọn (cùng cách chọn với trang: `mau` lạ hoặc thiếu thì lấy phối màu đầu). `api-client.ts` lấy lại response đó đúng một lần qua `window.strideEarly`, nên API không bị gọi hai lần; script hỏng hay chưa chạy kịp thì client tự gọi API như thường. Đổi cách trang chọn ảnh chính thì sửa cả script.
+
 **Đặt hàng trên web** (WEB-10). Trang thanh toán sinh một `Idempotency-Key` (`crypto.randomUUID()`) khi mở và dùng nó cho mọi lần bấm "Đặt hàng" trên trang đó. Nhờ vậy, lỗi mạng rồi bấm lại vẫn chỉ ra một đơn. Gặp `PRICE_CHANGED`, `OUT_OF_STOCK` hay địa chỉ không còn, trang tải lại giỏ và sổ địa chỉ để khách thấy số mới rồi bấm lại. Các lỗi này không giữ key ở server, nên gửi lại cùng key vẫn được xử lý từ đầu.
 
 Cách đặt tên hàm, kiểu, lỗi và component trong từng thư mục: [10. Quy ước code](10-quy-uoc-code.md).

@@ -452,9 +452,9 @@ Khoá đã lộ thật thì không đặt `JWT_SECRET_PREVIOUS`: đổi thẳng 
 
 Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo dừng khoảng một giờ; bộ đo (`compose.perf.yaml`) có database, API, Nginx riêng dùng đúng image của commit cần đo, nên dữ liệu thật không bị đụng.
 
-**Trước một ngày.** Ghi giờ đo (buổi tối) vào issue của story. Chủ dự án tạo một máy ảo Azure tạm cùng vùng Southeast Asia để chạy k6, cài Docker; IP của máy đó không ghi vào issue, PR hay chat.
+**Trước một ngày.** Ghi giờ đo (buổi tối) vào issue của story. k6 chạy bằng Docker trên máy của chủ dự án; IP của máy đó không ghi vào issue, PR hay chat.
 
-**Mở đường cho máy k6.** Trong Network Security Group của VPS, thêm luật cho cổng `8443` chỉ từ IP máy k6. Nginx của bộ đo nghe ở cổng này; cổng 80, 443 vẫn chỉ phục vụ Cloudflare.
+**Mở đường cho máy k6.** Trong Network Security Group của VPS, thêm luật TCP cổng `8443`, nguồn "My IP address" của máy k6; IP mạng nhà có thể đổi, nên thêm gần giờ đo. Nginx của bộ đo nghe ở cổng này; cổng 80, 443 vẫn chỉ phục vụ Cloudflare. `ufw` không cần mở thêm: Docker tự ghi luật iptables cho cổng của container, đứng trước luật của `ufw`, nên Network Security Group là lớp chặn duy nhất cho cổng này.
 
 **Đo.**
 
@@ -501,4 +501,4 @@ docker compose up -d --wait                # bật lại bản demo
 curl -fsS -o /dev/null https://stride.huzgle.me/api/v1/categories && echo ok
 ```
 
-Xoá luật cổng `8443` trong Network Security Group, xoá máy k6. Ghi số vào [11](11-nhat-ky-hieu-nang.md): commit, credit trước và sau, bảng của `breakpoint-k6.js`, CPU từng container ở bậc gãy, các câu đứng đầu `pg_stat_statements`.
+Xoá luật cổng `8443` trong Network Security Group. Ghi số vào [11](11-nhat-ky-hieu-nang.md): commit, credit trước và sau, bảng của `breakpoint-k6.js`, CPU từng container ở bậc gãy, các câu đứng đầu `pg_stat_statements`.

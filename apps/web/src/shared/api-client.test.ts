@@ -91,4 +91,30 @@ describe('api client', () => {
       errors: [],
     })
   })
+
+  it('NFR-07: reuses the product response fetched early by the page, only once', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({ from: 'late' }))
+    window.strideEarly = {
+      path: '/api/v1/products/giay-a',
+      response: Promise.resolve(Response.json({ from: 'early' })),
+    }
+
+    await expect(apiRequest('/products/giay-b')).resolves.toEqual({ from: 'late' })
+    await expect(apiRequest('/products/giay-a')).resolves.toEqual({ from: 'early' })
+    await expect(apiRequest('/products/giay-a')).resolves.toEqual({ from: 'late' })
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    expect(window.strideEarly).toBeUndefined()
+  })
+
+  it('NFR-07: an early error response surfaces like a normal one', async () => {
+    window.strideEarly = {
+      path: '/api/v1/products/khong-co',
+      response: Promise.resolve(problem(404, 'NOT_FOUND')),
+    }
+
+    await expect(apiRequest('/products/khong-co')).rejects.toMatchObject({ status: 404 })
+  })
 })
