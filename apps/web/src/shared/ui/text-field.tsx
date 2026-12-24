@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes, type Ref } from 'react'
+import { FIELD_CLASS, FIELD_ERROR_CLASS, LABEL_CLASS } from './field-class.ts'
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   name: string
@@ -14,8 +15,8 @@ export function TextField({ name, label, error, hint, ...input }: TextFieldProps
   const id = useId()
   const describedBy = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ')
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
+    <div className="space-y-2">
+      <label htmlFor={id} className={LABEL_CLASS}>
         {label}
       </label>
       <input
@@ -23,16 +24,16 @@ export function TextField({ name, label, error, hint, ...input }: TextFieldProps
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className="block w-full rounded border border-neutral-300 px-3 py-2 aria-invalid:border-red-600"
+        className={FIELD_CLASS}
         {...input}
       />
       {hint && (
-        <p id={`${id}-hint`} className="text-xs text-neutral-500">
+        <p id={`${id}-hint`} className="text-xs text-neutral-600">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-sm text-red-700">
+        <p id={`${id}-error`} className={FIELD_ERROR_CLASS}>
           {error}
         </p>
       )}

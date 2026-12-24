@@ -149,8 +149,8 @@ apps/web/src/                    chia theo tính năng (ADR-0009)
 │   ├── catalog/                 trang chủ, danh sách, chi tiết sản phẩm; bộ lọc, thẻ sản phẩm, size
 │   ├── auth/                    phiên (use-session), đăng nhập, đăng ký, menu tài khoản
 │   ├── account/                 sổ địa chỉ (tải riêng)
-│   ├── cart/                    giỏ hàng, nút thêm vào giỏ, liên kết giỏ trên header, giỏ tạm khi chưa đăng nhập (localStorage, gộp khi tải giỏ lần đầu sau đăng nhập)
-│   ├── orders/                  thanh toán, đặt hàng thành công, đơn của tôi, huỷ đơn
+│   ├── cart/                    giỏ hàng (tải riêng), nút thêm vào giỏ, liên kết giỏ trên header, giỏ tạm khi chưa đăng nhập (localStorage, gộp khi tải giỏ lần đầu sau đăng nhập)
+│   ├── orders/                  thanh toán, đặt hàng thành công, đơn của tôi, huỷ đơn (các trang tải riêng)
 │   ├── favorites/               nút tim trên thẻ và trang chi tiết; trang "Yêu thích" (tải riêng). Phần nút tim không import catalog/, vì thẻ của catalog/ dùng nó
 │   ├── reviews/                 phần đánh giá cuối trang chi tiết (tải riêng): điểm, số theo mức sao, danh sách nạp thêm từng trang; form viết, sửa, xoá đánh giá của mình (chỉ hiện khi đã nhận hàng)
 │   └── admin/                   trang quản trị /admin, tải riêng (lazy); khung kiểm quyền, menu; sản phẩm, tồn kho, đơn hàng, đánh giá
@@ -180,7 +180,7 @@ Trong mỗi tính năng để phẳng, tên file nói vai trò:
 Test nằm cạnh file nó test.
 
 Luật phụ thuộc (`.dependency-cruiser.cjs`):
-- Tính năng khác, và `app/`, chỉ dùng một tính năng qua `index.ts` của nó. Riêng `app/router.tsx` import thẳng các trang để tách chunk bằng `lazy`.
+- Tính năng khác, và `app/`, chỉ dùng một tính năng qua `index.ts` của nó. Riêng `app/router.tsx` import thẳng các trang để tách chunk: trang khách sau đăng nhập dùng `React.lazy` (header, footer hiện ngay, `Suspense` ở `SiteLayout`), trang quản trị dùng `lazy` của route.
 - `shared/` không import `features/` hay `app/`.
 - Không tính năng nào import `app/`.
 - Trong một tính năng, giữ chiều trang → component → hook → api: component không import trang; `*-api.ts`, hook và `*-errors.ts` không import component; `*-api.ts` không import hook.

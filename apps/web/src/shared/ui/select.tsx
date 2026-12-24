@@ -1,4 +1,5 @@
 import { useId, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { FIELD_CLASS, FIELD_ERROR_CLASS, LABEL_CLASS } from './field-class.ts'
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   name: string
@@ -11,8 +12,8 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 export function Select({ name, label, error, children, ...select }: SelectProps) {
   const id = useId()
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
+    <div className="space-y-2">
+      <label htmlFor={id} className={LABEL_CLASS}>
         {label}
       </label>
       <select
@@ -20,13 +21,13 @@ export function Select({ name, label, error, children, ...select }: SelectProps)
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="block w-full rounded border border-neutral-300 px-3 py-2 aria-invalid:border-red-600"
+        className={FIELD_CLASS}
         {...select}
       >
         {children}
       </select>
       {error && (
-        <p id={`${id}-error`} className="text-sm text-red-700">
+        <p id={`${id}-error`} className={FIELD_ERROR_CLASS}>
           {error}
         </p>
       )}

@@ -51,7 +51,7 @@ describe('ProductCard', () => {
     expect(screen.getByText('Sale')).toBeInTheDocument()
     expect(screen.getByText(/2\.632\.000/)).toBeInTheDocument()
     expect(screen.getByText(/3\.290\.000/).closest('s')).not.toBeNull()
-    expect(screen.getByText('-20%')).toBeInTheDocument()
+    expect(screen.getByText('Giảm 20%')).toBeInTheDocument()
     expect(screen.getByText(/3 màu/)).toBeInTheDocument()
   })
 

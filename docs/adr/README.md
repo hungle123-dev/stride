@@ -18,5 +18,6 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0012](0012-cong-thanh-toan-gia-lap.md) | Cổng thanh toán giả lập, URL và webhook ký HMAC | Thay thế bởi 0013 |
 | [0013](0013-vnpay-sandbox.md) | Thanh toán online qua VNPay (sandbox) | Chấp nhận |
 | [0014](0014-deploy-vps-docker-compose.md) | Deploy lên một VPS bằng Docker Compose, sau Cloudflare và Nginx | Chấp nhận |
+| [0015](0015-giao-dien-stride-mono.md) | Token giao diện Stride Mono, font tự host qua Fontsource | Chấp nhận |
 
 **Dự kiến:** chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).

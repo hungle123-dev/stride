@@ -2,18 +2,24 @@ import type { ReactNode } from 'react'
 
 export type TagTone = 'neutral' | 'dark' | 'warning' | 'info' | 'success'
 
-const TONES: Record<TagTone, string> = {
-  neutral: 'bg-neutral-200 text-neutral-700',
-  dark: 'bg-neutral-900 text-white',
-  warning: 'bg-amber-100 text-amber-900',
-  info: 'bg-blue-100 text-blue-900',
-  success: 'bg-green-100 text-green-900',
+// Màu chỉ nằm ở chấm cạnh chữ, nền luôn xám: người mù màu vẫn đọc được nhờ chữ
+const DOTS: Record<Exclude<TagTone, 'dark'>, string> = {
+  neutral: 'bg-neutral-400',
+  warning: 'bg-accent',
+  info: 'bg-focus',
+  success: 'bg-success',
 }
 
 /** Nhãn ngắn cạnh tên hay trong bảng: trạng thái đơn, "Đang ẩn". */
 export function Tag({ tone = 'neutral', children }: { tone?: TagTone; children: ReactNode }) {
+  const colors = tone === 'dark' ? 'bg-ink text-white' : 'bg-neutral-100 text-ink'
   return (
-    <span className={`rounded px-2 py-0.5 align-middle text-xs font-medium ${TONES[tone]}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 align-middle text-xs font-medium whitespace-nowrap ${colors}`}
+    >
+      {tone !== 'dark' && (
+        <span aria-hidden="true" className={`size-1.5 rounded-full ${DOTS[tone]}`} />
+      )}
       {children}
     </span>
   )

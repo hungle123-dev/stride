@@ -72,7 +72,7 @@ describe('ProductDetailPage', () => {
     expect(await main().findByRole('heading', { name: 'Stride Pace' })).toBeInTheDocument()
     expect(main().getByText('Đỏ', { selector: 'p' })).toBeInTheDocument()
     expect(main().getByRole('img', { name: 'Stride Pace màu đỏ' })).toBeInTheDocument()
-    expect(main().getByText('-20%')).toBeInTheDocument()
+    expect(main().getByText('Giảm 20%')).toBeInTheDocument()
     expect(main().getByRole('link', { name: 'Chạy bộ' })).toHaveAttribute(
       'href',
       '/san-pham?category=giay-chay-bo',

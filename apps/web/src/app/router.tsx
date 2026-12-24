@@ -1,28 +1,35 @@
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { LoginPage } from '../features/auth/login-page.tsx'
 import { RegisterPage } from '../features/auth/register-page.tsx'
 import { RequireLogin } from '../features/auth/require-login.tsx'
-import { CartPage } from '../features/cart/cart-page.tsx'
 import { HomePage } from '../features/catalog/home-page.tsx'
 import { ProductDetailPage } from '../features/catalog/product-detail-page.tsx'
 import { ProductListPage } from '../features/catalog/product-list-page.tsx'
-import { CheckoutPage } from '../features/orders/checkout-page.tsx'
-import { MyOrdersPage } from '../features/orders/my-orders-page.tsx'
-import { OrderDetailPage } from '../features/orders/order-detail-page.tsx'
-import { OrderPlacedPage } from '../features/orders/order-placed-page.tsx'
 import { NotFoundPage } from '../shared/not-found-page.tsx'
 import { SiteLayout } from './site-layout.tsx'
 
 /**
  * Trang tải riêng (WEB-13): `name` là tên component export trong module, nên đổi tên trang mà quên
- * sửa ở đây thì `tsc` báo lỗi.
+ * sửa ở đây thì `tsc` báo lỗi. Dùng cho trang quản trị, nơi cả khung trang cũng tải riêng.
+ */
+function lazyRoute<K extends string, M extends Record<K, ComponentType>>(
+  load: () => Promise<M>,
+  name: K,
+) {
+  return async () => ({ Component: (await load())[name] })
+}
+
+/**
+ * Trang khách tải riêng: khác `lazyRoute`, header và footer hiện ngay, chỉ phần nội dung chờ
+ * (`Suspense` ở `SiteLayout`).
  */
 function lazyPage<K extends string, M extends Record<K, ComponentType>>(
   load: () => Promise<M>,
   name: K,
 ) {
-  return async () => ({ Component: (await load())[name] })
+  const Page = lazy<ComponentType>(async () => ({ default: (await load())[name] }))
+  return <Page />
 }
 
 export const routes: RouteObject[] = [
@@ -35,29 +42,53 @@ export const routes: RouteObject[] = [
       { path: '/dang-nhap', element: <LoginPage /> },
       { path: '/dang-ky', element: <RegisterPage /> },
       {
+        // Trang sau đăng nhập đều tải riêng (WEB-13, UI-01): ba trang đo LCP (chủ, danh sách, chi
+        // tiết) không cần chúng, nên JS tải ngay còn chỗ cho giao diện mới
         element: <RequireLogin />,
         children: [
           {
-            // Tải riêng như trang Yêu thích: khách ít khi mở, nhường chỗ trong ngân sách cho WEB-25
             path: '/tai-khoan/dia-chi',
-            lazy: lazyPage(
+            element: lazyPage(
               () => import('../features/account/address-book-page.tsx'),
               'AddressBookPage',
             ),
           },
-          { path: '/tai-khoan/don-hang', element: <MyOrdersPage /> },
-          { path: '/tai-khoan/don-hang/:code', element: <OrderDetailPage /> },
           {
-            // Tải riêng: chỉ khách đã đăng nhập mở, giữ JS tải ngay dưới ngân sách (WEB-13)
+            path: '/tai-khoan/don-hang',
+            element: lazyPage(
+              () => import('../features/orders/my-orders-page.tsx'),
+              'MyOrdersPage',
+            ),
+          },
+          {
+            path: '/tai-khoan/don-hang/:code',
+            element: lazyPage(
+              () => import('../features/orders/order-detail-page.tsx'),
+              'OrderDetailPage',
+            ),
+          },
+          {
             path: '/tai-khoan/yeu-thich',
-            lazy: lazyPage(
+            element: lazyPage(
               () => import('../features/favorites/favorites-page.tsx'),
               'FavoritesPage',
             ),
           },
-          { path: '/gio-hang', element: <CartPage /> },
-          { path: '/thanh-toan', element: <CheckoutPage /> },
-          { path: '/dat-hang-thanh-cong/:code', element: <OrderPlacedPage /> },
+          {
+            path: '/gio-hang',
+            element: lazyPage(() => import('../features/cart/cart-page.tsx'), 'CartPage'),
+          },
+          {
+            path: '/thanh-toan',
+            element: lazyPage(() => import('../features/orders/checkout-page.tsx'), 'CheckoutPage'),
+          },
+          {
+            path: '/dat-hang-thanh-cong/:code',
+            element: lazyPage(
+              () => import('../features/orders/order-placed-page.tsx'),
+              'OrderPlacedPage',
+            ),
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
@@ -70,57 +101,57 @@ export const routes: RouteObject[] = [
       {
         // Tải riêng (WEB-13): khách không phải tải mã của trang quản trị
         path: '/admin',
-        lazy: lazyPage(() => import('../features/admin/admin-layout.tsx'), 'AdminLayout'),
+        lazy: lazyRoute(() => import('../features/admin/admin-layout.tsx'), 'AdminLayout'),
         children: [
           {
             index: true,
-            lazy: lazyPage(() => import('../features/admin/admin-home-page.tsx'), 'AdminHomePage'),
+            lazy: lazyRoute(() => import('../features/admin/admin-home-page.tsx'), 'AdminHomePage'),
           },
           {
             path: 'san-pham',
-            lazy: lazyPage(
+            lazy: lazyRoute(
               () => import('../features/admin/admin-products-page.tsx'),
               'AdminProductsPage',
             ),
           },
           {
             path: 'san-pham/moi',
-            lazy: lazyPage(
+            lazy: lazyRoute(
               () => import('../features/admin/admin-product-new-page.tsx'),
               'AdminProductNewPage',
             ),
           },
           {
             path: 'san-pham/:id',
-            lazy: lazyPage(
+            lazy: lazyRoute(
               () => import('../features/admin/admin-product-page.tsx'),
               'AdminProductPage',
             ),
           },
           {
             path: 'ton-kho',
-            lazy: lazyPage(
+            lazy: lazyRoute(
               () => import('../features/admin/admin-low-stock-page.tsx'),
               'AdminLowStockPage',
             ),
           },
           {
             path: 'don-hang',
-            lazy: lazyPage(
+            lazy: lazyRoute(
               () => import('../features/admin/admin-orders-page.tsx'),
               'AdminOrdersPage',
             ),
           },
           {
             path: 'don-hang/:code',
-            lazy: lazyPage(
+            lazy: lazyRoute(
               () => import('../features/admin/admin-order-page.tsx'),
               'AdminOrderPage',
             ),
           },
           {
             path: 'danh-gia',
-            lazy: lazyPage(
+            lazy: lazyRoute(
               () => import('../features/admin/admin-reviews-page.tsx'),
               'AdminReviewsPage',
             ),

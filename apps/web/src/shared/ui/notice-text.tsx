@@ -8,13 +8,13 @@ export type Notice = { tone: 'success' | 'error'; text: string } | null
 export function NoticeText({ notice, id }: { notice: Notice; id?: string }) {
   if (notice?.tone === 'error') {
     return (
-      <p id={id} role="alert" className="text-sm text-red-700">
+      <p id={id} role="alert" className="text-sm text-danger">
         {notice.text}
       </p>
     )
   }
   return (
-    <p id={id} aria-live="polite" className="text-sm text-green-800">
+    <p id={id} aria-live="polite" className="text-sm text-success">
       {notice?.text}
     </p>
   )

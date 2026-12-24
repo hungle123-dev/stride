@@ -8,24 +8,29 @@ export interface ButtonLook {
   className?: string | undefined
 }
 
+// Nút dạng viên thuốc; `not-disabled:hover` để nút bị khoá không đổi màu khi rê chuột
+const PILL = 'items-center justify-center rounded-full font-medium motion-safe:transition-colors'
+
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'rounded bg-neutral-900 font-medium text-white',
-  secondary: 'rounded border border-neutral-300 bg-white',
-  danger: 'rounded bg-red-700 font-medium text-white',
-  link: 'text-sm underline',
-  'danger-link': 'text-sm text-red-700 underline',
+  primary: `${PILL} bg-ink text-white not-disabled:hover:bg-neutral-500 disabled:bg-neutral-200 disabled:text-neutral-500`,
+  secondary: `${PILL} border-[1.5px] border-neutral-300 bg-white not-disabled:hover:border-ink disabled:text-neutral-400`,
+  danger: `${PILL} bg-danger text-white not-disabled:hover:bg-danger/80 disabled:bg-neutral-200 disabled:text-neutral-500`,
+  link: 'text-sm font-medium underline underline-offset-4 hover:text-neutral-500',
+  'danger-link':
+    'text-sm font-medium text-danger underline underline-offset-4 hover:text-danger/80',
 }
 
+// Cao 34 / 46 / 58 px; `md` theo `--button-height` nên trang quản trị tự thấp hơn (index.css)
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1 text-sm',
-  md: 'px-4 py-2 text-sm',
-  block: 'block w-full px-4 py-3 text-center',
+  sm: 'inline-flex h-8.5 px-4 text-sm',
+  md: 'inline-flex h-(--button-height) px-6 text-(length:--control-text)',
+  block: 'flex h-14.5 w-full px-6 text-base',
 }
 
 /** Class của nút; `Button` và `ButtonLink` dùng chung để nút và liên kết dạng nút trông như nhau. */
 export function buttonClass({ variant = 'primary', size = 'md', className }: ButtonLook): string {
   const link = variant === 'link' || variant === 'danger-link'
-  return [VARIANTS[variant], link ? '' : SIZES[size], 'disabled:opacity-50', className]
+  return [VARIANTS[variant], link ? '' : SIZES[size], 'disabled:cursor-not-allowed', className]
     .filter(Boolean)
     .join(' ')
 }

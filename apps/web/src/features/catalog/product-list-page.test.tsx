@@ -75,7 +75,7 @@ describe('ProductListPage', () => {
     )
     expect(productCalls(fetch)).toContain('/api/v1/products?gender=MEN&color=BLACK')
     expect(products().getByText('30 kết quả')).toBeInTheDocument()
-    expect(products().getByText('-20%')).toBeInTheDocument()
+    expect(products().getByText('Giảm 20%')).toBeInTheDocument()
     expect(products().getByText('Sale')).toBeInTheDocument()
     expect(products().getByRole('checkbox', { name: /Đen/ })).toBeChecked()
   })
