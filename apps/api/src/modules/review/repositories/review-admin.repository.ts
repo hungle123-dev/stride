@@ -1,11 +1,13 @@
-import type { Prisma } from '../../../generated/prisma/client.ts'
+import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
+import { escapeLikePattern } from '../../../shared/models/search.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 export interface AdminReviewFilters {
   product?: string | undefined
   status?: 'VISIBLE' | 'HIDDEN' | undefined
+  q?: string | undefined
 }
 
 const SELECT = {
@@ -22,8 +24,20 @@ const SELECT = {
 
 export type AdminReviewRow = Prisma.ReviewGetPayload<{ select: typeof SELECT }>
 
-function where({ product, status }: AdminReviewFilters): Prisma.ReviewWhereInput {
+// Bỏ dấu như tìm kiếm của khách (FR-CAT-06)
+async function productIdsNamed(q: string, db: Db): Promise<string[]> {
+  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT id FROM products WHERE unaccent(lower(name)) LIKE ${pattern}`
+  return rows.map((row) => row.id)
+}
+
+async function where(
+  { product, status, q }: AdminReviewFilters,
+  db: Db,
+): Promise<Prisma.ReviewWhereInput> {
   return {
+    ...(q !== undefined && q !== '' && { productId: { in: await productIdsNamed(q, db) } }),
     ...(product !== undefined && { product: { slug: product } }),
     ...(status !== undefined && { isHidden: status === 'HIDDEN' }),
   }
@@ -36,7 +50,7 @@ export async function findAdminReviews(
   db: Db = prisma,
 ): Promise<AdminReviewRow[]> {
   return db.review.findMany({
-    where: where(filters),
+    where: await where(filters, db),
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     skip,
     take,
@@ -48,7 +62,7 @@ export async function countAdminReviews(
   filters: AdminReviewFilters,
   db: Db = prisma,
 ): Promise<number> {
-  return db.review.count({ where: where(filters) })
+  return db.review.count({ where: await where(filters, db) })
 }
 
 /**

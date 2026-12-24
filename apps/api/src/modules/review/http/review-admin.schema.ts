@@ -8,6 +8,8 @@ export const adminReviewListQuerySchema = z.strictObject({
     .regex(/^[a-z0-9-]{1,100}$/, 'Slug không hợp lệ')
     .optional(),
   status: z.enum(['VISIBLE', 'HIDDEN']).optional(),
+  /** Một phần tên sản phẩm, không phân biệt dấu (FR-REV-05) */
+  q: z.string().trim().max(100).optional(),
   ...pagingShape,
 })
 

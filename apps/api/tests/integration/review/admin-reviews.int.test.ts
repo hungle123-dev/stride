@@ -107,6 +107,19 @@ describe('admin reviews', () => {
     expect(await ratingOf(product.id)).toEqual({ ratingCount: 0, ratingSum: 0 })
   })
 
+  it('FR-REV-05: finds reviews by product name without accents', async () => {
+    const jacket = await makeProduct({ name: 'Áo khoác gió' })
+    const other = await shoe()
+    const wanted = await review(jacket.id, 5, '2026-12-01')
+    await review(other.id, 4, '2026-12-02')
+
+    const res = await request(app)
+      .get('/api/v1/admin/reviews?q=ao+khoac')
+      .set(await bearer('ADMIN'))
+
+    expect(res.body.data.map((r: { id: string }) => r.id)).toEqual([wanted.id])
+  })
+
   it('FR-REV-05: an unknown review is 404; staff cannot edit the text', async () => {
     const product = await shoe()
     const target = await review(product.id, 4, '2026-12-01')
