@@ -10,6 +10,12 @@ const GENDER_LABELS: Record<Gender, string> = {
   UNISEX: 'Unisex',
 }
 
+/** Một phối màu đang bán của sản phẩm, cho dãy ảnh nhỏ dưới thẻ. */
+export interface CardColorway {
+  styleCode: string
+  image: { url: string; alt: string } | null
+}
+
 /** Một dòng đọc từ database cho thẻ sản phẩm (mỗi thẻ là một Colorway). */
 export interface ProductCardRow {
   productSlug: string
@@ -24,6 +30,7 @@ export interface ProductCardRow {
   imageUrl: string | null
   imageAlt: string | null
   colorwayCount: number
+  colorways: CardColorway[]
   isSoldOut: boolean
   ratingCount: number
   ratingSum: number
@@ -40,6 +47,7 @@ export interface ProductCard {
   salePrice: number | null
   discountPercent: number | null
   colorwayCount: number
+  colorways: CardColorway[]
   badges: Badge[]
   isSoldOut: boolean
   /** FR-REV-03: điểm giữ sẵn trên sản phẩm, không tính lại mỗi lần mở trang. */
@@ -62,6 +70,7 @@ export function toProductCard(row: ProductCardRow, now: Date): ProductCard {
     salePrice: row.salePrice,
     discountPercent: discountPercent(row),
     colorwayCount: row.colorwayCount,
+    colorways: row.colorways,
     badges: colorwayBadges({ ...row, soldOut: row.isSoldOut }, now),
     isSoldOut: row.isSoldOut,
     rating: productRating(row.ratingSum, row.ratingCount),

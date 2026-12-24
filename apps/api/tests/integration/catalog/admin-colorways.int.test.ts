@@ -56,6 +56,36 @@ describe('POST /api/v1/admin/products/:id/colorways', () => {
     })
   })
 
+  it('FR-ADM-01: accepts images served by the shop under /catalog/', async () => {
+    const staff = await admin()
+    const product = await makeProduct()
+    const images = [{ url: '/catalog/SPR3-001-2.webp', alt: 'Nhìn nghiêng' }]
+
+    const res = await staff.post(`/admin/products/${product.id}/colorways`, {
+      ...colorwayBody,
+      images,
+    })
+
+    expect(res.status).toBe(201)
+    expect(res.body.colorways[0].images).toEqual(images)
+  })
+
+  it.each(['/catalog/../secret.png', '/other/a.webp', '//evil.test/a.png', 'ftp://x/a.png'])(
+    'FR-ADM-02: rejects the image URL %s',
+    async (url) => {
+      const staff = await admin()
+      const product = await makeProduct()
+
+      const res = await staff.post(`/admin/products/${product.id}/colorways`, {
+        ...colorwayBody,
+        images: [{ url, alt: 'Ảnh' }],
+      })
+
+      expect(res.status).toBe(400)
+      expect(res.body.errors[0].path).toBe('images.0.url')
+    },
+  )
+
   it('FR-ADM-02: rejects a style code already used → 409 STYLE_CODE_TAKEN', async () => {
     const staff = await admin()
     const product = await makeProduct()

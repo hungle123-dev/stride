@@ -56,10 +56,14 @@ const styleCode = z
 // Giá là số nguyên VND (ADR-0004); BR-02 giữa giá gốc và giá sale do service kiểm tra
 const vnd = z.number().int('Giá phải là số nguyên VND').positive('Giá phải lớn hơn 0').max(1e9)
 
+/** Ảnh trên CDN ngoài, hay ảnh shop tự phục vụ: một file ngay trong /catalog/. */
+const imageUrl = z.union(
+  [z.url({ protocol: /^https?$/ }), z.string().regex(/^\/catalog\/[\w-]+(\.[\w-]+)+$/)],
+  'URL ảnh phải bắt đầu bằng http://, https:// hoặc /catalog/',
+)
+
 const image = z.strictObject({
-  url: z
-    .url({ protocol: /^https?$/, error: 'URL ảnh phải bắt đầu bằng http:// hoặc https://' })
-    .max(500),
+  url: imageUrl.pipe(z.string().max(500)),
   alt: z.string().trim().min(1, 'Nhập mô tả ảnh (alt)').max(200),
 })
 

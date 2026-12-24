@@ -178,6 +178,11 @@ export const CARD_COLUMNS = Prisma.sql`
   img.url AS "imageUrl", img.alt AS "imageAlt",
   (SELECT count(*)::int FROM colorways c2
     WHERE c2.product_id = p.id AND c2.is_active) AS "colorwayCount",
+  (SELECT json_agg(json_build_object('styleCode', c3.style_code, 'image', (
+      SELECT json_build_object('url', i3.url, 'alt', i3.alt) FROM product_images i3
+      WHERE i3.colorway_id = c3.id ORDER BY i3.position LIMIT 1
+    )) ORDER BY c3.position, c3.style_code)
+    FROM colorways c3 WHERE c3.product_id = p.id AND c3.is_active) AS colorways,
   NOT EXISTS (SELECT 1 FROM skus k
     WHERE k.colorway_id = c.id AND k.stock > 0) AS "isSoldOut",
   p.rating_count AS "ratingCount", p.rating_sum AS "ratingSum"`

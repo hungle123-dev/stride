@@ -227,11 +227,17 @@ Ví dụ một thẻ trong `GET /products`:
   "salePrice": 2632000,
   "discountPercent": 20,
   "colorwayCount": 4,
+  "colorways": [
+    { "styleCode": "SR2-001", "image": { "url": "/catalog/SR2-001.webp", "alt": "…" } },
+    { "styleCode": "SR2-002", "image": null }
+  ],
   "badges": ["SALE"],
   "isSoldOut": false,
   "rating": { "average": 4.3, "count": 12 }
 }
 ```
+
+`colorways`: mọi phối màu đang bán của sản phẩm theo `position`, mỗi phối màu kèm ảnh đầu (chưa có ảnh thì `null`), để hiện ảnh nhỏ các màu dưới thẻ.
 
 `rating` *(M7, FR-REV-03)*: điểm trung bình (một chữ số thập phân) và số đánh giá đang hiện, đọc từ số giữ sẵn trên sản phẩm; chưa có đánh giá thì `null`. Thẻ ở danh sách yêu thích cũng có trường này.
 
@@ -574,7 +580,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 - `PATCH /admin/colorways/{id}` nhận một phần các trường đó:
   - chỉ gửi một trong hai giá thì BR-02 được kiểm với giá còn lại đang lưu;
   - đổi giá không đổi đơn cũ (BR-11).
-- `images` là `[{ url, alt }]` (tối đa 10, `alt` bắt buộc):
+- `images` là `[{ url, alt }]` (tối đa 10, `alt` bắt buộc); `url` là `http(s)://…` hoặc file shop tự phục vụ `/catalog/<tên>.<đuôi>`:
   - thứ tự ảnh là thứ tự trong mảng;
   - gửi lên là thay cả danh sách;
   - bản 1 nhập URL, chưa có upload.
