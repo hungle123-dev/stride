@@ -43,7 +43,9 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
           submitLabel="Thêm phối màu"
           onSave={async (input) => {
             const { colorways } = await save.create.mutateAsync(input)
-            setSelected(colorways.find((c) => c.styleCode === input.styleCode)?.id ?? null)
+            setSelected(
+              colorways.find((c) => c.styleCode === input.styleCode?.toUpperCase())?.id ?? null,
+            )
             setAdding(false)
           }}
         />

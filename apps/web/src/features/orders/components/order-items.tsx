@@ -1,8 +1,16 @@
+import { Link } from 'react-router'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 
 /** Các dòng của đơn, đọc từ bản chụp lúc đặt (BR-11). */
-export function OrderItems({ items }: { items: OrderDetail['items'] }) {
+export function OrderItems({
+  items,
+  reviewable = false,
+}: {
+  items: OrderDetail['items']
+  /** Đơn đã giao: mỗi dòng có lối viết đánh giá (BR-19). */
+  reviewable?: boolean
+}) {
   return (
     <ul
       aria-label="Sản phẩm đã đặt"
@@ -24,6 +32,14 @@ export function OrderItems({ items }: { items: OrderDetail['items'] }) {
             <p className="text-sm text-neutral-500">
               {item.colorwayName} · Size {item.size} · Mã {item.styleCode} · SL {item.quantity}
             </p>
+            {reviewable && (
+              <Link
+                to={`/san-pham/${item.productSlug}?mau=${item.styleCode}#danh-gia`}
+                className="text-sm font-medium underline underline-offset-4"
+              >
+                Viết đánh giá <span className="sr-only">{item.productName}</span>
+              </Link>
+            )}
           </div>
           <p className="font-medium whitespace-nowrap">{formatVnd(item.lineTotal)}</p>
         </li>

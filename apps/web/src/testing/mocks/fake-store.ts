@@ -256,6 +256,7 @@ export function sampleOrder(n: number, overrides: Partial<OrderDetail> = {}): Or
     items: [
       {
         skuId: `k${n}`,
+        productSlug: `giay-${n}`,
         productName: `Giày ${n}`,
         colorwayName: 'Đen',
         styleCode: `ST-${n}`,

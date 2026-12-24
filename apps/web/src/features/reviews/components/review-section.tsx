@@ -8,12 +8,17 @@ import { formatDateTime } from '@/utils/format-date.ts'
 import { formatAverage } from '@/utils/format-rating.ts'
 import { MyReview } from './my-review.tsx'
 
+/** Liên kết "Viết đánh giá" từ đơn đã giao: phần này tải sau, trình duyệt không tự cuộn tới. */
+function showIfLinked(section: HTMLElement | null) {
+  if (window.location.hash === '#danh-gia') section?.scrollIntoView?.()
+}
+
 /** Đánh giá trên trang chi tiết (WEB-25, FR-REV-02 → 04): điểm, số theo mức sao, danh sách. */
 export function ReviewSection({ slug }: { slug: string }) {
   const reviews = useReviews(slug)
   const count = reviews.data?.pages[0]?.summary.rating?.count
   return (
-    <section aria-label="Đánh giá" className="pt-6">
+    <section id="danh-gia" ref={showIfLinked} aria-label="Đánh giá" className="pt-6">
       <Disclosure
         title={
           <h2 className="inline font-medium">Đánh giá{count !== undefined && ` (${count})`}</h2>

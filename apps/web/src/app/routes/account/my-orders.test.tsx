@@ -95,6 +95,16 @@ describe('OrderDetailPage', () => {
   const pending = sampleOrder(5, { note: 'Gọi trước khi giao' })
   const detailUrl = `/tai-khoan/don-hang/${pending.code}`
 
+  it('FR-REV-01: a delivered order links each item to its review form', async () => {
+    const delivered = sampleOrder(8, { status: 'DELIVERED' })
+    setup(`/tai-khoan/don-hang/${delivered.code}`, { orders: [delivered] })
+
+    expect(await main().findByRole('link', { name: 'Viết đánh giá Giày 8' })).toHaveAttribute(
+      'href',
+      '/san-pham/giay-8?mau=ST-8#danh-gia',
+    )
+  })
+
   it('FR-ORD-11: shows the order with its status history', async () => {
     setup(detailUrl, { orders: [pending] })
 

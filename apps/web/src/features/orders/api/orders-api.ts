@@ -5,6 +5,7 @@ export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | '
 
 export interface OrderItem {
   skuId: string
+  productSlug: string
   productName: string
   colorwayName: string
   styleCode: string

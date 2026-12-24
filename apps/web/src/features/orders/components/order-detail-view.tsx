@@ -44,7 +44,7 @@ export function OrderDetailView({
       )}
       <div>
         <h2 className={SECTION_TITLE}>Sản phẩm</h2>
-        <OrderItems items={order.items} />
+        <OrderItems items={order.items} reviewable={order.status === 'DELIVERED'} />
       </div>
       <div className="grid gap-9 md:grid-cols-2">
         <div className="space-y-4">
