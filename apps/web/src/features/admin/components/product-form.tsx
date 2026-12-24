@@ -1,6 +1,6 @@
-import { useRef, type FormEvent } from 'react'
+import { useRef, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button.tsx'
-import { TEXTAREA_CLASS } from '@/components/ui/field-class.ts'
+import { PILL_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-class.ts'
 import { FormAlert } from '@/components/ui/form-alert.tsx'
 import { NoticeText } from '@/components/ui/notice-text.tsx'
 import { Select } from '@/components/ui/select.tsx'
@@ -11,6 +11,12 @@ import { useCategories, useSports, type CategoryNode } from '@/features/catalog/
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { readText } from '@/utils/form-data.ts'
 import { GENDER_LABELS, GENDERS, type Gender } from '@/utils/labels.ts'
+
+const CARD = 'rounded-xl border border-neutral-200 bg-white p-6'
+
+// Ô tích thật, chỉ vẽ lại thành công tắc: bàn phím và trình đọc màn hình dùng như ô tích
+const SWITCH =
+  'relative h-6 w-11 cursor-pointer appearance-none rounded-full bg-neutral-400 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white checked:bg-success checked:before:translate-x-5 motion-safe:before:transition-transform'
 
 const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
 
@@ -39,19 +45,25 @@ function readInput(form: HTMLFormElement): ProductInput {
 
 /** Form tạo và sửa sản phẩm (WEB-14); lỗi của API hiện đúng ô (05-api mục 3). */
 export function ProductForm({
+  heading,
+  actions,
+  aside,
   initial,
   submitLabel,
   onSave,
 }: {
+  /** Tiêu đề trang: nút lưu nằm cùng hàng nên form vẽ cả hàng đó. */
+  heading: ReactNode
+  /** Nút phụ cạnh nút lưu. */
+  actions?: ReactNode
+  /** Thẻ thêm ở cột phải (tóm tắt tồn kho). */
+  aside?: ReactNode
   initial?: AdminProduct
   submitLabel: string
   onSave: (input: ProductInput) => Promise<unknown>
 }) {
-  const categories = categoryOptions(useCategories().data ?? [])
-  const sports = useSports().data ?? []
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
   const slugRef = useRef<HTMLInputElement>(null)
-  const chosenSports = new Set(initial?.sports.map((sport) => sport.slug))
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -65,90 +77,132 @@ export function ProductForm({
   }
 
   return (
-    <form
-      ref={formRef}
-      noValidate
-      onSubmit={onSubmit}
-      className="space-y-6 rounded-xl border border-neutral-200 bg-white p-6"
-    >
-      <FormAlert message={errors.form} />
-      <TextField
-        name="name"
-        label="Tên sản phẩm"
-        defaultValue={initial?.name}
-        error={errors.fields['name']}
-        onChange={(event) => suggestSlug(event.currentTarget.value)}
-      />
-      <TextField
-        ref={slugRef}
-        name="slug"
-        label="Slug"
-        hint="Phần cuối của đường dẫn: chữ thường không dấu, số, gạch ngang"
-        defaultValue={initial?.slug}
-        error={errors.fields['slug']}
-        onChange={(event) => (event.currentTarget.dataset['edited'] = 'true')}
-      />
-      <label className="block space-y-1 text-sm font-medium">
-        Mô tả
-        <textarea
-          name="description"
-          rows={4}
-          defaultValue={initial?.description ?? ''}
-          className={TEXTAREA_CLASS}
-        />
-      </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Select name="gender" label="Giới tính" defaultValue={initial?.gender ?? 'MEN'}>
-          {GENDERS.map((gender) => (
-            <option key={gender} value={gender}>
-              {GENDER_LABELS[gender]}
-            </option>
-          ))}
-        </Select>
-        <Select
-          // Danh mục tải xong mới vẽ lại để giá trị ban đầu được chọn đúng
-          key={categories.length}
-          name="category"
-          label="Danh mục"
-          defaultValue={initial?.category.slug ?? ''}
-          error={errors.fields['category']}
-        >
-          <option value="" disabled>
-            Chọn danh mục
-          </option>
-          {categories.map((category) => (
-            <option key={category.slug} value={category.slug}>
-              {category.label}
-            </option>
-          ))}
-        </Select>
+    <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        {heading}
+        <div className="flex flex-wrap items-center gap-2">
+          <NoticeText notice={saved ? SAVED : null} />
+          {actions}
+          <Button type="submit" disabled={saving}>
+            {saving ? 'Đang lưu…' : submitLabel}
+          </Button>
+        </div>
       </div>
-      <fieldset key={sports.length}>
-        <legend className="mb-2 text-sm font-medium">Môn thể thao</legend>
-        <div className="flex flex-wrap gap-4 text-sm">
-          {sports.map((sport) => (
-            <label key={sport.slug} className="flex items-center gap-2">
+      <FormAlert message={errors.form} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+        <section className={`${CARD} space-y-4`}>
+          <h2 className="font-medium">Thông tin sản phẩm</h2>
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <TextField
+              name="name"
+              label="Tên sản phẩm"
+              defaultValue={initial?.name}
+              error={errors.fields['name']}
+              onChange={(event) => suggestSlug(event.currentTarget.value)}
+            />
+            <TextField
+              ref={slugRef}
+              name="slug"
+              label="Slug"
+              hint="Phần cuối của đường dẫn: chữ thường không dấu, số, gạch ngang"
+              defaultValue={initial?.slug}
+              error={errors.fields['slug']}
+              onChange={(event) => (event.currentTarget.dataset['edited'] = 'true')}
+            />
+            <CategorySelect initial={initial} error={errors.fields['category']} />
+            <Select name="gender" label="Giới tính" defaultValue={initial?.gender ?? 'MEN'}>
+              {GENDERS.map((gender) => (
+                <option key={gender} value={gender}>
+                  {GENDER_LABELS[gender]}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <SportPills initial={initial} />
+          <label className="block space-y-1 text-sm font-medium">
+            Mô tả
+            <textarea
+              name="description"
+              rows={4}
+              defaultValue={initial?.description ?? ''}
+              className={TEXTAREA_CLASS}
+            />
+          </label>
+        </section>
+        <div className="space-y-4">
+          <section className={`${CARD} space-y-3 text-sm`}>
+            <h2 className="text-base font-medium">Hiển thị</h2>
+            <label className="flex w-fit cursor-pointer items-center gap-3 font-medium">
               <input
                 type="checkbox"
-                name="sports"
-                value={sport.slug}
-                defaultChecked={chosenSports.has(sport.slug)}
+                name="isActive"
+                defaultChecked={initial?.isActive ?? true}
+                aria-describedby="is-active-hint"
+                className={SWITCH}
               />
-              {sport.name}
+              Đang bán
             </label>
-          ))}
+            <p id="is-active-hint" className="text-neutral-500">
+              Sản phẩm ẩn không hiện với khách, nhưng đơn cũ vẫn xem được.
+            </p>
+          </section>
+          {aside}
         </div>
-      </fieldset>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="isActive" defaultChecked={initial?.isActive ?? true} />
-        Đang bán (bỏ chọn để ẩn với khách)
-      </label>
-      <div className="flex items-center gap-4">
-        <Button type="submit" disabled={saving}>
-          {saving ? 'Đang lưu…' : submitLabel}
-        </Button>
-        <NoticeText notice={saved ? SAVED : null} />
       </div>
     </form>
+  )
+}
+
+function CategorySelect({
+  initial,
+  error,
+}: {
+  initial: AdminProduct | undefined
+  error: string | undefined
+}) {
+  const categories = categoryOptions(useCategories().data ?? [])
+  return (
+    <Select
+      // Danh mục tải xong mới vẽ lại để giá trị ban đầu được chọn đúng
+      key={categories.length}
+      name="category"
+      label="Danh mục"
+      defaultValue={initial?.category.slug ?? ''}
+      error={error}
+    >
+      <option value="" disabled>
+        Chọn danh mục
+      </option>
+      {categories.map((category) => (
+        <option key={category.slug} value={category.slug}>
+          {category.label}
+        </option>
+      ))}
+    </Select>
+  )
+}
+
+function SportPills({ initial }: { initial: AdminProduct | undefined }) {
+  const sports = useSports().data ?? []
+  const chosen = new Set(initial?.sports.map((sport) => sport.slug))
+  return (
+    // key: môn tải xong mới vẽ lại để ô đã chọn được tích đúng
+    <fieldset key={sports.length}>
+      <legend className="mb-2 text-sm font-medium">Môn thể thao</legend>
+      <div className="flex flex-wrap gap-2 text-sm">
+        {sports.map((sport) => (
+          <label key={sport.slug} className={PILL_CLASS}>
+            <input
+              type="checkbox"
+              name="sports"
+              value={sport.slug}
+              defaultChecked={chosen.has(sport.slug)}
+              className="size-4 accent-ink"
+            />
+            {sport.name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }

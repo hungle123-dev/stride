@@ -3,11 +3,17 @@ export { ColorwaySection } from './components/colorway-section.tsx'
 export { OrderActions } from './components/order-actions.tsx'
 export { ProductForm } from './components/product-form.tsx'
 export { StockEditor } from './components/stock-editor.tsx'
-export { useAdminOrder, useAdminOrders } from './api/use-admin-orders.ts'
+export {
+  useAdminOrder,
+  useAdminOrders,
+  useLatestOrders,
+  useOrderCounts,
+} from './api/use-admin-orders.ts'
 export { useAdminProduct, useAdminProducts, useProductMutations } from './api/use-admin-products.ts'
 export { useAdminReviews, useSetReviewHidden } from './api/use-admin-reviews.ts'
 export { useLowStock } from './api/use-inventory.ts'
 export { DEFAULT_THRESHOLD } from './api/admin-inventory-api.ts'
+export type { AdminProduct } from './api/admin-products-api.ts'
 export type { AdminOrderFilters } from './api/admin-orders-api.ts'
 export type { AdminReview, AdminReviewFilters } from './api/admin-reviews-api.ts'
-export { adminPaymentLabel, PAYMENT_METHOD_SHORT } from './utils/admin-payment.ts'
+export { adminPaymentLabel, needsRefund, PAYMENT_METHOD_SHORT } from './utils/admin-payment.ts'

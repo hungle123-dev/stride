@@ -78,9 +78,7 @@ describe('admin product form', () => {
     renderApp('/admin/san-pham/p1')
     const ui = userEvent.setup()
 
-    await ui.click(
-      await screen.findByRole('checkbox', { name: 'Đang bán (bỏ chọn để ẩn với khách)' }),
-    )
+    await ui.click(await screen.findByRole('checkbox', { name: 'Đang bán' }))
     await ui.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
 
     expect(await screen.findByText('Đã lưu.')).toBeInTheDocument()

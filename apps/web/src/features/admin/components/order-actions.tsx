@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
-import { FIELD_CLASS } from '@/components/ui/field-class.ts'
+import { TEXTAREA_CLASS } from '@/components/ui/field-class.ts'
 import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
 import type { AdminOrderDetail } from '@/features/admin/api/admin-orders-api.ts'
 import { isStaleOrder, useTransitionOrder } from '@/features/admin/api/use-admin-orders.ts'
@@ -43,12 +43,13 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
   return (
     <div className="space-y-3">
       {final && <p className="text-sm">Đơn đã ở trạng thái cuối, không còn thao tác nào.</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2">
         {order.allowedTransitions.map((to) =>
           to === 'CANCELLED' ? (
             <Button
               key={to}
               variant="secondary"
+              className="text-danger"
               aria-expanded={cancelling}
               onClick={() => setCancelling((open) => !open)}
             >
@@ -113,7 +114,7 @@ function CancelForm({
         maxLength={500}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={FIELD_CLASS}
+        className={TEXTAREA_CLASS}
       />
       {error && (
         <p id={`${id}-error`} className="text-sm text-danger">

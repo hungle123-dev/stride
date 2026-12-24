@@ -51,8 +51,8 @@ export function StockEditor({
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-wrap items-center gap-2">
-      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-sm'}>
+    <form noValidate onSubmit={submit} className="flex flex-wrap items-center gap-x-2">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'w-28 text-sm'}>
         {label}
       </label>
       <input

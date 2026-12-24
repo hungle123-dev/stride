@@ -50,8 +50,7 @@ describe('admin orders', () => {
 
     expect(await screen.findByText('Khách chưa trả online')).toBeInTheDocument()
     expect(screen.getByText('Đã thu tiền, cần hoàn tiền')).toBeInTheDocument()
-    await ui.click(screen.getByLabelText('Cần hoàn tiền'))
-    await ui.click(screen.getByRole('button', { name: 'Lọc' }))
+    await ui.click(screen.getByRole('link', { name: 'Cần hoàn tiền · 1' }))
 
     await vi.waitFor(() =>
       expect(screen.queryByRole('link', { name: waiting.code })).not.toBeInTheDocument(),
@@ -68,9 +67,8 @@ describe('admin orders', () => {
     fakeAdmin({ orders: [unpaid] })
     renderApp(`/admin/don-hang/${unpaid.code}`)
 
-    expect(
-      await screen.findByText(/Thanh toán online qua VNPay · Khách chưa trả online/),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Khách chưa trả online')).toBeInTheDocument()
+    expect(screen.getByText(/Thanh toán online qua VNPay/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Xác nhận đơn' })).not.toBeInTheDocument()
   })
 

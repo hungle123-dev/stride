@@ -25,6 +25,37 @@ export function useAdminOrders(filters: AdminOrderFilters) {
   })
 }
 
+const NO_FILTERS: AdminOrderFilters = {
+  status: '',
+  from: '',
+  to: '',
+  q: '',
+  needsRefund: '',
+  page: 1,
+}
+
+/** Số đơn khớp bộ lọc. Chỉ cần `meta.total` nên xin đúng một dòng. */
+function useOrderCount(filters: Partial<AdminOrderFilters>) {
+  const query = { ...NO_FILTERS, ...filters }
+  return useQuery({
+    queryKey: [...adminOrderKeys.lists(), 'count', filters] as const,
+    queryFn: ({ signal }) => fetchAdminOrders(query, signal, 1),
+    select: (page) => page.meta.total,
+  }).data
+}
+
+/** Việc đang chờ nhân viên: số cạnh menu, ở trang tổng quan và trên trang đơn hàng. */
+export function useOrderCounts() {
+  return {
+    pending: useOrderCount({ status: 'PENDING' }),
+    refund: useOrderCount({ needsRefund: 'true' }),
+  }
+}
+
+export function useLatestOrders() {
+  return useAdminOrders(NO_FILTERS)
+}
+
 export function useAdminOrder(code: string) {
   return useQuery({
     queryKey: adminOrderKeys.detail(code),

@@ -30,7 +30,7 @@ describe('admin shell', () => {
       'href',
       '/admin/don-hang',
     )
-    expect(screen.getByRole('heading', { name: 'Quản trị' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument()
   })
 
   it('FR-AUTH-07: tells a customer the page is for staff only', async () => {
@@ -49,7 +49,7 @@ describe('admin shell', () => {
 
     const { router } = renderApp('/admin')
 
-    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /^Đăng nhập/ })).toBeInTheDocument()
     expect(router.state.location.search).toBe(`?tiep=${encodeURIComponent('/admin')}`)
   })
 })
@@ -73,6 +73,6 @@ describe('account menu', () => {
     await ui.click(await screen.findByText('Nguyễn An'))
 
     expect(screen.queryByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Đơn của tôi' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Đơn hàng' })).toBeInTheDocument()
   })
 })

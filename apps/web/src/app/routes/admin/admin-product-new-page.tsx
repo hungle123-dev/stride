@@ -6,13 +6,20 @@ export function AdminProductNewPage() {
   const { create } = useProductMutations()
   const navigate = useNavigate()
   return (
-    <section className="max-w-3xl space-y-6">
+    <section className="space-y-6">
       <title>Thêm sản phẩm | Quản trị Stride</title>
-      <Link to="/admin/san-pham" className="text-sm font-medium hover:text-neutral-500">
-        ← Sản phẩm
-      </Link>
-      <h1 className="text-3xl font-medium">Thêm sản phẩm</h1>
       <ProductForm
+        heading={
+          <div>
+            <Link
+              to="/admin/san-pham"
+              className="text-sm font-medium text-neutral-500 hover:text-ink"
+            >
+              ← Sản phẩm
+            </Link>
+            <h1 className="text-3xl font-medium">Thêm sản phẩm</h1>
+          </div>
+        }
         submitLabel="Tạo sản phẩm"
         onSave={async (input) => {
           const product = await create.mutateAsync(input)

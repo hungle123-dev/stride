@@ -2,6 +2,9 @@ import { Button } from '@/components/ui/button.tsx'
 import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
 import type { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
 
+const ROUND =
+  'grid size-9 place-items-center rounded-full border border-neutral-300 hover:border-ink disabled:opacity-30'
+
 export function ImageListField({
   images,
   errors,
@@ -39,7 +42,7 @@ export function ImageListField({
                   disabled={index === 0}
                   onClick={() => move(index, -1)}
                   aria-label={`Đưa ảnh ${n} lên`}
-                  className="px-2 disabled:opacity-30"
+                  className={ROUND}
                 >
                   ↑
                 </button>
@@ -48,7 +51,7 @@ export function ImageListField({
                   disabled={index === rows.length - 1}
                   onClick={() => move(index, 1)}
                   aria-label={`Đưa ảnh ${n} xuống`}
-                  className="px-2 disabled:opacity-30"
+                  className={ROUND}
                 >
                   ↓
                 </button>
@@ -56,7 +59,7 @@ export function ImageListField({
                   type="button"
                   onClick={() => remove(index)}
                   aria-label={`Xoá ảnh ${n}`}
-                  className="px-2 text-danger"
+                  className={`${ROUND} text-danger`}
                 >
                   ✕
                 </button>
@@ -66,7 +69,7 @@ export function ImageListField({
           )
         })}
       </ol>
-      <Button variant="link" onClick={add}>
+      <Button variant="secondary" size="sm" onClick={add}>
         Thêm ảnh
       </Button>
     </fieldset>

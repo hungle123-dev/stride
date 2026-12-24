@@ -4,11 +4,14 @@ import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { PageHeading } from '@/components/ui/page-heading.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
 import {
   adminPaymentLabel,
+  needsRefund,
   PAYMENT_METHOD_SHORT,
   useAdminOrders,
+  useOrderCounts,
   type AdminOrderFilters,
 } from '@/features/admin/index.ts'
 import { OrderStatusBadge } from '@/features/orders/index.ts'
@@ -37,18 +40,27 @@ export function AdminOrdersPage() {
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
   const orders = useAdminOrders(filters)
+  const counts = useOrderCounts()
   const filtered = FILTER_KEYS.some((key) => filters[key] !== '')
 
   return (
     <section className="space-y-6">
       <title>Đơn hàng | Quản trị Stride</title>
-      <h1 className="text-3xl font-medium">Đơn hàng</h1>
+      <PageHeading
+        title="Đơn hàng"
+        subtitle={
+          counts.pending !== undefined &&
+          counts.refund !== undefined &&
+          `${counts.pending} đơn chờ xác nhận · ${counts.refund} đơn cần hoàn tiền`
+        }
+      />
       <FilterForm
         // Đổi URL (Back, liên kết) thì form hiện đúng bộ lọc đang áp dụng
         key={params.toString()}
         filters={filters}
         onApply={(next) => setParams(next)}
       />
+      <QuickFilters current={params.toString()} counts={counts} />
       {orders.isPending ? (
         <LoadingMessage />
       ) : orders.isError ? (
@@ -61,15 +73,15 @@ export function AdminOrdersPage() {
             columns={[
               { label: 'Mã đơn' },
               { label: 'Khách' },
-              { label: 'Trạng thái' },
-              { label: 'Thanh toán' },
+              { label: 'Đặt lúc', wideOnly: true },
               { label: 'Số món', wideOnly: true },
               { label: 'Tổng' },
-              { label: 'Đặt lúc', wideOnly: true },
+              { label: 'Thanh toán' },
+              { label: 'Trạng thái' },
             ]}
           >
             {orders.data.data.map((order) => (
-              <tr key={order.code}>
+              <tr key={order.code} className={needsRefund(order) ? 'bg-accent/5' : ''}>
                 <td>
                   <Link
                     to={`/admin/don-hang/${order.code}`}
@@ -82,16 +94,16 @@ export function AdminOrdersPage() {
                   {order.customer.fullName}
                   <span className="block text-xs text-neutral-500">{order.customer.email}</span>
                 </td>
+                <td className="hidden sm:table-cell">{formatDateTime(order.createdAt)}</td>
+                <td className="hidden sm:table-cell">{order.itemCount}</td>
+                <td className="font-medium">{formatVnd(order.total)}</td>
+                <td className={needsRefund(order) ? 'text-accent' : ''}>
+                  {PAYMENT_METHOD_SHORT[order.paymentMethod]} ·{' '}
+                  <span>{adminPaymentLabel(order)}</span>
+                </td>
                 <td>
                   <OrderStatusBadge status={order.status} />
                 </td>
-                <td className="text-sm">
-                  {PAYMENT_METHOD_SHORT[order.paymentMethod]}
-                  <span className="block text-xs text-neutral-500">{adminPaymentLabel(order)}</span>
-                </td>
-                <td className="hidden sm:table-cell">{order.itemCount}</td>
-                <td>{formatVnd(order.total)}</td>
-                <td className="hidden sm:table-cell">{formatDateTime(order.createdAt)}</td>
               </tr>
             ))}
           </DataTable>
@@ -103,6 +115,40 @@ export function AdminOrdersPage() {
         </>
       )}
     </section>
+  )
+}
+
+const CHIP =
+  'inline-flex h-9 items-center rounded-full border border-neutral-300 bg-white px-4 text-sm font-medium hover:border-ink aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-white'
+
+/** Ba danh sách nhân viên mở nhiều nhất, kèm số đơn đang chờ. */
+function QuickFilters({
+  current,
+  counts,
+}: {
+  current: string
+  counts: ReturnType<typeof useOrderCounts>
+}) {
+  const chips = [
+    { label: 'Tất cả', query: '', count: undefined },
+    { label: 'Chờ xác nhận', query: 'status=PENDING', count: counts.pending },
+    { label: 'Cần hoàn tiền', query: 'needsRefund=true', count: counts.refund },
+  ]
+  return (
+    <ul aria-label="Lọc nhanh" className="flex flex-wrap gap-2">
+      {chips.map(({ label, query, count }) => (
+        <li key={label}>
+          <Link
+            to={`/admin/don-hang${query && `?${query}`}`}
+            aria-current={current === query ? 'true' : undefined}
+            className={CHIP}
+          >
+            {label}
+            {count !== undefined && ` · ${count}`}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -118,7 +164,7 @@ function FilterForm({
     <form
       role="search"
       aria-label="Lọc đơn hàng"
-      className="grid gap-3 sm:grid-cols-6 sm:items-end"
+      className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,1fr)_10rem_10rem_10rem_auto]"
       onSubmit={(event) => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
@@ -131,6 +177,16 @@ function FilterForm({
         onApply(next)
       }}
     >
+      <label className="space-y-1 text-sm">
+        <span className="block font-medium">Mã đơn hoặc email</span>
+        <input
+          type="search"
+          name="q"
+          defaultValue={filters.q}
+          placeholder="STR-… hoặc email khách"
+          className={field}
+        />
+      </label>
       <label className="space-y-1 text-sm">
         <span className="block font-medium">Trạng thái</span>
         <select name="status" defaultValue={filters.status} className={field}>
@@ -150,19 +206,8 @@ function FilterForm({
         <span className="block font-medium">Đến ngày</span>
         <input type="date" name="to" defaultValue={filters.to} className={field} />
       </label>
-      <label className="space-y-1 text-sm">
-        <span className="block font-medium">Mã đơn hoặc email</span>
-        <input type="search" name="q" defaultValue={filters.q} className={field} />
-      </label>
-      <label className="flex items-center gap-2 text-sm sm:pb-2">
-        <input
-          type="checkbox"
-          name="needsRefund"
-          value="true"
-          defaultChecked={filters.needsRefund === 'true'}
-        />
-        Cần hoàn tiền
-      </label>
+      {/* Đang xem đơn cần hoàn tiền thì lọc thêm vẫn ở trong nhóm đó */}
+      <input type="hidden" name="needsRefund" value={filters.needsRefund} />
       <Button type="submit" variant="secondary">
         Lọc
       </Button>

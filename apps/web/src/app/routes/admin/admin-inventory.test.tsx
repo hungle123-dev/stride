@@ -93,7 +93,7 @@ describe('admin inventory', () => {
     )
 
     const ui = userEvent.setup()
-    const threshold = screen.getByLabelText('Tồn từ bao nhiêu trở xuống')
+    const threshold = screen.getByLabelText('Ngưỡng: còn ≤')
     await ui.clear(threshold)
     await ui.type(threshold, '5')
     await ui.click(screen.getByRole('button', { name: 'Xem' }))

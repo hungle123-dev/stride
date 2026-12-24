@@ -1,11 +1,13 @@
 import type { FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
+import { PILL_CLASS } from '@/components/ui/field-class.ts'
 import { FormAlert } from '@/components/ui/form-alert.tsx'
 import { NoticeText } from '@/components/ui/notice-text.tsx'
 import { TextField } from '@/components/ui/text-field.tsx'
 import type { AdminColorway, ColorwayInput } from '@/features/admin/api/admin-products-api.ts'
 import { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
+import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 import { readText } from '@/utils/form-data.ts'
 import { COLOR_LABELS } from '@/utils/labels.ts'
 import { ImageListField } from './image-list-field.tsx'
@@ -82,15 +84,21 @@ export function ColorwayForm({
         />
       </div>
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Nhóm màu (1–3)</legend>
-        <div className="flex flex-wrap gap-3 text-sm">
+        <legend className="mb-2 text-sm font-medium">Nhóm màu (1–3), dùng cho bộ lọc Màu</legend>
+        <div className="flex flex-wrap gap-2 text-sm">
           {Object.entries(COLOR_LABELS).map(([value, label]) => (
-            <label key={value} className="flex items-center gap-1">
+            <label key={value} className={PILL_CLASS}>
               <input
                 type="checkbox"
                 name="colors"
                 value={value}
                 defaultChecked={chosen.has(value)}
+                className="size-4 accent-ink"
+              />
+              <span
+                aria-hidden="true"
+                className="size-3.5 rounded-full border border-neutral-300"
+                style={{ background: COLOR_SWATCHES[value] }}
               />
               {label}
             </label>
@@ -100,7 +108,12 @@ export function ColorwayForm({
       </fieldset>
       <ImageListField images={images} errors={errors.fields} />
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="isActive" defaultChecked={initial?.isActive ?? true} />
+        <input
+          type="checkbox"
+          name="isActive"
+          defaultChecked={initial?.isActive ?? true}
+          className="size-4 accent-ink"
+        />
         Đang bán (bỏ chọn để ẩn phối màu này)
       </label>
       <div className="flex items-center gap-4">

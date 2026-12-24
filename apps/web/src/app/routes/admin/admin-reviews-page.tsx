@@ -6,8 +6,10 @@ import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
+import { PageHeading } from '@/components/ui/page-heading.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
 import { Stars } from '@/components/ui/rating.tsx'
+import { Tag } from '@/components/ui/tag.tsx'
 import {
   useAdminReviews,
   useSetReviewHidden,
@@ -41,7 +43,10 @@ export function AdminReviewsPage() {
   return (
     <section className="space-y-6">
       <title>Đánh giá | Quản trị Stride</title>
-      <h1 className="text-3xl font-medium">Đánh giá</h1>
+      <PageHeading
+        title="Đánh giá"
+        subtitle="Khách chỉ đánh giá được sản phẩm đã nhận. Ẩn những đánh giá vi phạm."
+      />
       <FilterForm key={params.toString()} filters={filters} onApply={(next) => setParams(next)} />
       <NoticeText notice={notice} />
       {reviews.isPending ? (
@@ -54,11 +59,12 @@ export function AdminReviewsPage() {
         <>
           <DataTable
             columns={[
-              { label: 'Sản phẩm' },
-              { label: 'Khách' },
-              { label: 'Đánh giá' },
               { label: 'Ngày', wideOnly: true },
+              { label: 'Khách' },
+              { label: 'Sản phẩm' },
+              { label: 'Đánh giá' },
               { label: 'Trạng thái' },
+              { label: 'Thao tác', srOnly: true },
             ]}
           >
             {reviews.data.data.map((review) => (
@@ -94,23 +100,25 @@ function ReviewRow({ review, onNotice }: { review: AdminReview; onNotice: (n: No
   }
   return (
     <tr>
+      <td className="hidden text-neutral-500 sm:table-cell">{formatDateTime(review.createdAt)}</td>
+      <td>
+        {author.fullName}
+        <span className="block text-xs text-neutral-500">{author.email}</span>
+      </td>
       <td>
         <Link to={productDetailPath(product.slug)} className="font-medium hover:text-neutral-500">
           {product.name}
         </Link>
       </td>
-      <td>
-        {author.fullName}
-        <span className="block text-xs text-neutral-500">{author.email}</span>
-      </td>
-      <td className="max-w-md">
+      <td className={`max-w-md ${review.isHidden ? 'text-neutral-500' : ''}`}>
         <Stars value={review.rating} />
         {/* Dạng chữ, không render HTML của khách */}
-        {review.comment && <p className="whitespace-pre-line text-sm">{review.comment}</p>}
+        {review.comment && <p className="whitespace-pre-line">{review.comment}</p>}
       </td>
-      <td className="hidden sm:table-cell">{formatDateTime(review.createdAt)}</td>
-      <td className="space-y-1 text-sm">
-        <span className="block">{review.isHidden ? 'Đã ẩn' : 'Đang hiện'}</span>
+      <td>
+        {review.isHidden ? <Tag tone="plain">Đã ẩn</Tag> : <Tag tone="positive">Đang hiện</Tag>}
+      </td>
+      <td className="text-right">
         <Button
           variant="secondary"
           size="sm"
@@ -137,7 +145,7 @@ function FilterForm({
     <form
       role="search"
       aria-label="Lọc đánh giá"
-      className="grid gap-3 sm:grid-cols-3 sm:items-end"
+      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"
       onSubmit={(event) => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
@@ -152,7 +160,13 @@ function FilterForm({
     >
       <label className="space-y-1 text-sm">
         <span className="block font-medium">Slug sản phẩm</span>
-        <input type="search" name="product" defaultValue={filters.product} className={field} />
+        <input
+          type="search"
+          name="product"
+          placeholder="ví dụ: stride-pace-runner-2"
+          defaultValue={filters.product}
+          className={field}
+        />
       </label>
       <label className="space-y-1 text-sm">
         <span className="block font-medium">Trạng thái</span>

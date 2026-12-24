@@ -31,7 +31,7 @@ describe('admin colorways', () => {
     renderApp('/admin/san-pham/p1')
     const ui = userEvent.setup()
 
-    await ui.click(await screen.findByText('Thêm phối màu', { selector: 'summary' }))
+    await ui.click(await screen.findByRole('button', { name: 'Thêm phối màu' }))
     await fill(ui, screen.getByLabelText('Mã style'), 'SPR-010')
     await fill(ui, screen.getByLabelText('Tên phối màu'), 'Xanh lá')
     await fill(ui, screen.getByLabelText('Giá gốc (VND)'), '2500000')
@@ -67,7 +67,6 @@ describe('admin colorways', () => {
     const ui = userEvent.setup()
     const card = await screen.findByRole('article', { name: 'TST-001 · Đen/Trắng' })
 
-    await ui.click(within(card).getByText('Sửa phối màu'))
     await ui.type(within(card).getByLabelText('Giá sale (VND)'), '3290000')
     await ui.click(within(card).getByRole('button', { name: 'Lưu phối màu' }))
 

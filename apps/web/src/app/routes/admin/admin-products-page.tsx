@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button.tsx'
 import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { FIELD_CLASS } from '@/components/ui/field-class.ts'
+import { Icon } from '@/components/ui/icon.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { PageHeading } from '@/components/ui/page-heading.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
 import { Tag } from '@/components/ui/tag.tsx'
 import { useAdminProducts } from '@/features/admin/index.ts'
@@ -22,10 +24,18 @@ export function AdminProductsPage() {
   return (
     <section className="space-y-6">
       <title>Sản phẩm | Quản trị Stride</title>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-medium">Sản phẩm</h1>
-        <ButtonLink to="/admin/san-pham/moi">Thêm sản phẩm</ButtonLink>
-      </div>
+      <PageHeading
+        title="Sản phẩm"
+        subtitle={
+          products.data &&
+          `${products.data.meta.total} sản phẩm${q && ` khớp "${q}"`}, kể cả đang ẩn`
+        }
+      >
+        <ButtonLink to="/admin/san-pham/moi" className="gap-2">
+          <Icon name="plus" className="size-4" />
+          Thêm sản phẩm
+        </ButtonLink>
+      </PageHeading>
       <SearchForm key={q} q={q} params={params} setParams={setParams} />
       {products.isPending ? (
         <LoadingMessage />
@@ -42,6 +52,7 @@ export function AdminProductsPage() {
               { label: 'Giới tính', wideOnly: true },
               { label: 'Phối màu' },
               { label: 'Trạng thái' },
+              { label: 'Thao tác', srOnly: true },
             ]}
           >
             {products.data.data.map((product) => (
@@ -58,7 +69,22 @@ export function AdminProductsPage() {
                 <td className="hidden sm:table-cell">{product.category.name}</td>
                 <td className="hidden sm:table-cell">{GENDER_LABELS[product.gender]}</td>
                 <td>{product.colorwayCount}</td>
-                <td>{product.isActive ? 'Đang bán' : <Tag>Đang ẩn</Tag>}</td>
+                <td>
+                  {product.isActive ? (
+                    <Tag tone="positive">Đang bán</Tag>
+                  ) : (
+                    <Tag tone="plain">Đang ẩn</Tag>
+                  )}
+                </td>
+                <td className="text-right">
+                  <Link
+                    to={`/admin/san-pham/${product.id}`}
+                    aria-label={`Sửa ${product.name}`}
+                    className="font-medium hover:text-neutral-500"
+                  >
+                    Sửa
+                  </Link>
+                </td>
               </tr>
             ))}
           </DataTable>
@@ -81,7 +107,7 @@ function SearchForm({
   return (
     <form
       role="search"
-      className="flex gap-2"
+      className="flex items-center gap-2"
       onSubmit={(event) => {
         event.preventDefault()
         const value = readText(new FormData(event.currentTarget), 'q')
@@ -98,7 +124,7 @@ function SearchForm({
         type="search"
         defaultValue={q}
         placeholder="Tìm theo tên hoặc slug"
-        className={`${FIELD_CLASS} max-w-sm`}
+        className={`${FIELD_CLASS}`}
       />
       <Button type="submit" variant="secondary">
         Tìm

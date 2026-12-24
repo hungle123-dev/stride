@@ -1,6 +1,8 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { Icon } from '@/components/ui/icon.tsx'
+import { Logo } from '@/components/ui/logo.tsx'
 import { SkipLink } from '@/components/ui/skip-link.tsx'
+import { DEFAULT_THRESHOLD, useLowStock, useOrderCounts } from '@/features/admin/index.ts'
 import { useLogout, useSession } from '@/features/auth/index.ts'
 import { ADMIN_SECTIONS } from './admin-sections.ts'
 
@@ -22,21 +24,10 @@ export function AdminLayout() {
       <SkipLink />
       <aside className="flex flex-col gap-6 border-b border-neutral-200 bg-white p-4 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:border-r md:border-b-0 md:py-6">
         <Link to="/admin" className="flex items-baseline gap-2 px-3">
-          <span className="font-display-caps text-3xl">Stride</span>
+          <Logo />
           <span className="text-xs font-medium text-neutral-500">Quản trị</span>
         </Link>
-        <nav aria-label="Quản trị">
-          <ul className="flex gap-1 overflow-x-auto md:flex-col">
-            {ADMIN_SECTIONS.map(({ to, label, icon }) => (
-              <li key={to}>
-                <NavLink to={to} className={`${NAV_ITEM} aria-[current=page]:bg-neutral-100`}>
-                  <Icon name={icon} className="size-5" />
-                  {label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <AdminNav />
         <StaffFooter name={user.fullName} />
       </aside>
       <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-12 md:py-9">
@@ -46,14 +37,53 @@ export function AdminLayout() {
   )
 }
 
-/** Cuối cột trái: về cửa hàng, nhân viên đang đăng nhập và nút đăng xuất. */
+/** Menu kèm số việc đang chờ: đơn chưa xác nhận (đen), size sắp hết (đỏ). Bằng 0 thì không hiện. */
+function AdminNav() {
+  const { pending } = useOrderCounts()
+  const lowStock = useLowStock(DEFAULT_THRESHOLD, 1).data?.meta.total
+  const badges = {
+    pending: { count: pending, unit: 'đơn chờ xác nhận', color: 'bg-ink' },
+    lowStock: { count: lowStock, unit: 'size sắp hết', color: 'bg-accent' },
+  }
+  return (
+    <nav aria-label="Quản trị">
+      <ul className="flex gap-1 overflow-x-auto md:flex-col">
+        {ADMIN_SECTIONS.map(({ to, label, icon, badge }) => {
+          const { count = 0, unit, color } = badge ? badges[badge] : {}
+          return (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={to === '/admin'}
+                className={`${NAV_ITEM} aria-[current=page]:bg-neutral-100`}
+              >
+                <Icon name={icon} className="size-5" />
+                {label}
+                {count > 0 && (
+                  <span
+                    className={`ml-auto rounded-full px-1.5 py-0.5 text-xs text-white ${color}`}
+                  >
+                    {count}
+                    <span className="sr-only"> {unit}</span>
+                  </span>
+                )}
+              </NavLink>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+/** Dưới menu: về cửa hàng, nhân viên đang đăng nhập và nút đăng xuất. */
 function StaffFooter({ name }: { name: string }) {
   const logout = useLogout()
   return (
-    <div className="space-y-3 md:mt-auto">
+    <div className="space-y-3">
       <Link to="/" className={NAV_ITEM}>
-        <Icon name="chevron-left" className="size-5" />
-        Về cửa hàng
+        <Icon name="external" className="size-5" />
+        Xem cửa hàng
       </Link>
       <div className="flex items-center gap-3 border-t border-neutral-200 px-3 pt-4 text-sm">
         <span

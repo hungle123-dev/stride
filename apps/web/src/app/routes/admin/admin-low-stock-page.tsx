@@ -4,6 +4,7 @@ import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { PageHeading } from '@/components/ui/page-heading.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
 import { DEFAULT_THRESHOLD, StockEditor, useLowStock } from '@/features/admin/index.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -25,8 +26,20 @@ export function AdminLowStockPage() {
   return (
     <section className="space-y-6">
       <title>Sắp hết hàng | Quản trị Stride</title>
-      <h1 className="text-3xl font-medium">Sắp hết hàng</h1>
-      <ThresholdForm key={threshold} threshold={threshold} params={params} setParams={setParams} />
+      <PageHeading
+        title="Sắp hết hàng"
+        subtitle={
+          rows.data &&
+          `${rows.data.meta.total} size còn từ ${threshold} trở xuống · tồn ít nhất trước`
+        }
+      >
+        <ThresholdForm
+          key={threshold}
+          threshold={threshold}
+          params={params}
+          setParams={setParams}
+        />
+      </PageHeading>
       {rows.isPending ? (
         <LoadingMessage />
       ) : rows.isError ? (
@@ -40,11 +53,12 @@ export function AdminLowStockPage() {
               { label: 'Sản phẩm' },
               { label: 'Phối màu' },
               { label: 'Size' },
-              { label: 'Tồn' },
+              { label: 'Tồn hiện tại' },
+              { label: 'Cập nhật tồn' },
             ]}
           >
             {rows.data.data.map((sku) => (
-              <tr key={sku.id} className="align-top">
+              <tr key={sku.id}>
                 <td>
                   <Link
                     to={`/admin/san-pham/${sku.colorway.product.id}`}
@@ -57,6 +71,13 @@ export function AdminLowStockPage() {
                   {sku.colorway.styleCode} · {sku.colorway.name}
                 </td>
                 <td>{sku.size}</td>
+                <td className="font-medium whitespace-nowrap">
+                  <span
+                    aria-hidden="true"
+                    className={`mr-2 inline-block size-1.5 rounded-full align-middle ${sku.stock === 0 ? 'bg-danger' : 'bg-accent'}`}
+                  />
+                  {sku.stock === 0 ? <span className="text-danger">Hết hàng</span> : sku.stock}
+                </td>
                 <td>
                   <StockEditor
                     sku={sku}
@@ -85,16 +106,16 @@ function ThresholdForm({
 }) {
   return (
     <form
-      className="flex items-end gap-2"
+      className="flex items-center gap-2"
       onSubmit={(event) => {
         event.preventDefault()
         const value = readText(new FormData(event.currentTarget), 'threshold')
         setParams(withParam(params, 'threshold', value))
       }}
     >
-      <div className="space-y-1">
-        <label htmlFor="low-stock-threshold" className="block text-sm font-medium">
-          Tồn từ bao nhiêu trở xuống
+      <div className="flex items-center gap-2">
+        <label htmlFor="low-stock-threshold" className="text-sm font-medium">
+          Ngưỡng: còn ≤
         </label>
         <input
           id="low-stock-threshold"
@@ -103,10 +124,10 @@ function ThresholdForm({
           min={0}
           max={1000}
           defaultValue={threshold}
-          className={`${INLINE_FIELD_CLASS} w-32`}
+          className={`${INLINE_FIELD_CLASS} w-20`}
         />
       </div>
-      <Button type="submit" variant="secondary">
+      <Button type="submit" variant="secondary" size="sm">
         Xem
       </Button>
     </form>

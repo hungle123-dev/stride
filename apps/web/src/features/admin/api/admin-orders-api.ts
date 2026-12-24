@@ -42,8 +42,9 @@ export const ADMIN_ORDERS_PER_PAGE = 20
 export function fetchAdminOrders(
   { page, ...filters }: AdminOrderFilters,
   signal?: AbortSignal,
+  limit = ADMIN_ORDERS_PER_PAGE,
 ): Promise<Paged<AdminOrderSummary>> {
-  const params = new URLSearchParams({ page: String(page), limit: String(ADMIN_ORDERS_PER_PAGE) })
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) })
   for (const [key, value] of Object.entries(filters)) if (value !== '') params.set(key, value)
   return apiRequest(`/admin/orders?${params}`, { signal })
 }
