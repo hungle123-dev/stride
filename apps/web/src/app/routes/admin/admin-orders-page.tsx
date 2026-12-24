@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button.tsx'
 import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
 import {
@@ -41,7 +42,7 @@ export function AdminOrdersPage() {
   return (
     <section className="space-y-6">
       <title>Đơn hàng | Quản trị Stride</title>
-      <h1 className="text-2xl font-bold">Đơn hàng</h1>
+      <h1 className="text-3xl font-medium">Đơn hàng</h1>
       <FilterForm
         // Đổi URL (Back, liên kết) thì form hiện đúng bộ lọc đang áp dụng
         key={params.toString()}
@@ -70,7 +71,10 @@ export function AdminOrdersPage() {
             {orders.data.data.map((order) => (
               <tr key={order.code}>
                 <td>
-                  <Link to={`/admin/don-hang/${order.code}`} className="font-medium underline">
+                  <Link
+                    to={`/admin/don-hang/${order.code}`}
+                    className="font-medium hover:text-neutral-500"
+                  >
                     {order.code}
                   </Link>
                 </td>
@@ -109,7 +113,7 @@ function FilterForm({
   filters: AdminOrderFilters
   onApply: (params: URLSearchParams) => void
 }) {
-  const field = 'block w-full rounded border border-neutral-300 px-3 py-2 text-sm'
+  const field = FIELD_CLASS
   return (
     <form
       role="search"

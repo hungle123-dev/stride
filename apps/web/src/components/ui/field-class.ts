@@ -5,6 +5,9 @@ const BOX =
 /** Cao 56 px ở trang khách, 48 px ở trang quản trị (`--field-height`, index.css). */
 export const FIELD_CLASS = `${BOX} h-(--field-height) px-4`
 
+/** Ô nhập nhỏ nằm trong bảng, cạnh nút (số tồn kho, giá): thấp hơn, chiều rộng do chỗ dùng đặt. */
+export const INLINE_FIELD_CLASS = `${BOX} h-9 px-3`
+
 /** Ô nhiều dòng (ghi chú, lý do huỷ, mô tả): cùng viền với ô nhập, cao theo `rows`. */
 export const TEXTAREA_CLASS = `${BOX} p-4`
 

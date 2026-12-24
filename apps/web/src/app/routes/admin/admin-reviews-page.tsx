@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button.tsx'
 import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
@@ -40,7 +41,7 @@ export function AdminReviewsPage() {
   return (
     <section className="space-y-6">
       <title>Đánh giá | Quản trị Stride</title>
-      <h1 className="text-2xl font-bold">Đánh giá</h1>
+      <h1 className="text-3xl font-medium">Đánh giá</h1>
       <FilterForm key={params.toString()} filters={filters} onApply={(next) => setParams(next)} />
       <NoticeText notice={notice} />
       {reviews.isPending ? (
@@ -94,7 +95,7 @@ function ReviewRow({ review, onNotice }: { review: AdminReview; onNotice: (n: No
   return (
     <tr>
       <td>
-        <Link to={productDetailPath(product.slug)} className="underline">
+        <Link to={productDetailPath(product.slug)} className="font-medium hover:text-neutral-500">
           {product.name}
         </Link>
       </td>
@@ -131,7 +132,7 @@ function FilterForm({
   filters: AdminReviewFilters
   onApply: (params: URLSearchParams) => void
 }) {
-  const field = 'block w-full rounded border border-neutral-300 px-3 py-2 text-sm'
+  const field = FIELD_CLASS
   return (
     <form
       role="search"

@@ -2,6 +2,7 @@ import { Link, useSearchParams, type SetURLSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button.tsx'
 import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
 import { DEFAULT_THRESHOLD, StockEditor, useLowStock } from '@/features/admin/index.ts'
@@ -24,7 +25,7 @@ export function AdminLowStockPage() {
   return (
     <section className="space-y-6">
       <title>Sắp hết hàng | Quản trị Stride</title>
-      <h1 className="text-2xl font-bold">Sắp hết hàng</h1>
+      <h1 className="text-3xl font-medium">Sắp hết hàng</h1>
       <ThresholdForm key={threshold} threshold={threshold} params={params} setParams={setParams} />
       {rows.isPending ? (
         <LoadingMessage />
@@ -47,7 +48,7 @@ export function AdminLowStockPage() {
                 <td>
                   <Link
                     to={`/admin/san-pham/${sku.colorway.product.id}`}
-                    className="font-medium underline"
+                    className="font-medium hover:text-neutral-500"
                   >
                     {sku.colorway.product.name}
                   </Link>
@@ -102,7 +103,7 @@ function ThresholdForm({
           min={0}
           max={1000}
           defaultValue={threshold}
-          className="w-32 rounded border border-neutral-300 px-3 py-2 text-sm"
+          className={`${INLINE_FIELD_CLASS} w-32`}
         />
       </div>
       <Button type="submit" variant="secondary">

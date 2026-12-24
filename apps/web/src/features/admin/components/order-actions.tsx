@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
+import { FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
 import type { AdminOrderDetail } from '@/features/admin/api/admin-orders-api.ts'
 import { isStaleOrder, useTransitionOrder } from '@/features/admin/api/use-admin-orders.ts'
@@ -97,7 +98,11 @@ function CancelForm({
     void onSubmit(reason === '' ? undefined : reason)
   }
   return (
-    <form noValidate onSubmit={submit} className="space-y-2 rounded border border-red-200 p-4">
+    <form
+      noValidate
+      onSubmit={submit}
+      className="space-y-3 rounded-xl border border-danger/40 bg-white p-6"
+    >
       <label htmlFor={id} className="block text-sm font-medium">
         Lý do huỷ{required ? ' (bắt buộc)' : ' (không bắt buộc)'}
       </label>
@@ -108,10 +113,10 @@ function CancelForm({
         maxLength={500}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="block w-full rounded border border-neutral-300 px-3 py-2 text-sm aria-invalid:border-red-600"
+        className={FIELD_CLASS}
       />
       {error && (
-        <p id={`${id}-error`} className="text-sm text-red-700">
+        <p id={`${id}-error`} className="text-sm text-danger">
           {error}
         </p>
       )}

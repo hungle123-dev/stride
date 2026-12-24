@@ -3,6 +3,7 @@ import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
 import { Tag } from '@/components/ui/tag.tsx'
@@ -22,7 +23,7 @@ export function AdminProductsPage() {
     <section className="space-y-6">
       <title>Sản phẩm | Quản trị Stride</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Sản phẩm</h1>
+        <h1 className="text-3xl font-medium">Sản phẩm</h1>
         <ButtonLink to="/admin/san-pham/moi">Thêm sản phẩm</ButtonLink>
       </div>
       <SearchForm key={q} q={q} params={params} setParams={setParams} />
@@ -46,7 +47,10 @@ export function AdminProductsPage() {
             {products.data.data.map((product) => (
               <tr key={product.id}>
                 <td>
-                  <Link to={`/admin/san-pham/${product.id}`} className="font-medium underline">
+                  <Link
+                    to={`/admin/san-pham/${product.id}`}
+                    className="font-medium hover:text-neutral-500"
+                  >
                     {product.name}
                   </Link>
                   <span className="block text-xs text-neutral-500">{product.slug}</span>
@@ -94,7 +98,7 @@ function SearchForm({
         type="search"
         defaultValue={q}
         placeholder="Tìm theo tên hoặc slug"
-        className="w-full max-w-sm rounded border border-neutral-300 px-3 py-2 text-sm"
+        className={`${FIELD_CLASS} max-w-sm`}
       />
       <Button type="submit" variant="secondary">
         Tìm

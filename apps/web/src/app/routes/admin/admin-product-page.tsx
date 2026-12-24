@@ -25,10 +25,10 @@ export function AdminProductPage() {
   return (
     <section className="max-w-3xl space-y-6">
       <title>{`${product.data.name} | Quản trị Stride`}</title>
-      <Link to="/admin/san-pham" className="text-sm underline">
+      <Link to="/admin/san-pham" className="text-sm font-medium hover:text-neutral-500">
         ← Sản phẩm
       </Link>
-      <h1 className="text-2xl font-bold">
+      <h1 className="text-3xl font-medium">
         {product.data.name}
         {!product.data.isActive && (
           <>

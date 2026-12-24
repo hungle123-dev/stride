@@ -69,7 +69,7 @@ export function ProductForm({
       ref={formRef}
       noValidate
       onSubmit={onSubmit}
-      className="space-y-4 rounded border border-neutral-200 bg-white p-6"
+      className="space-y-6 rounded-xl border border-neutral-200 bg-white p-6"
     >
       <FormAlert message={errors.form} />
       <TextField

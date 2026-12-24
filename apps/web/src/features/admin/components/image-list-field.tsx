@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button.tsx'
+import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
 import type { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
 
 export function ImageListField({
@@ -24,14 +25,14 @@ export function ImageListField({
                   value={row.url}
                   onChange={(event) => update(index, { url: event.currentTarget.value })}
                   placeholder="https://…"
-                  className="min-w-0 flex-1 rounded border border-neutral-300 px-2 py-1 text-sm"
+                  className={`${INLINE_FIELD_CLASS} min-w-0 flex-1`}
                 />
                 <input
                   aria-label={`Mô tả ảnh ${n} (alt)`}
                   value={row.alt}
                   onChange={(event) => update(index, { alt: event.currentTarget.value })}
                   placeholder="Mô tả ảnh"
-                  className="min-w-0 flex-1 rounded border border-neutral-300 px-2 py-1 text-sm"
+                  className={`${INLINE_FIELD_CLASS} min-w-0 flex-1`}
                 />
                 <button
                   type="button"
@@ -55,12 +56,12 @@ export function ImageListField({
                   type="button"
                   onClick={() => remove(index)}
                   aria-label={`Xoá ảnh ${n}`}
-                  className="px-2 text-red-700"
+                  className="px-2 text-danger"
                 >
                   ✕
                 </button>
               </div>
-              {error && <p className="text-sm text-red-700">{error}</p>}
+              {error && <p className="text-sm text-danger">{error}</p>}
             </li>
           )
         })}

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
+import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { Tag } from '@/components/ui/tag.tsx'
 import type { AdminColorway, AdminProduct } from '@/features/admin/api/admin-products-api.ts'
 import { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'
@@ -15,14 +16,14 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
   const [created, setCreated] = useState(0)
   return (
     <section aria-labelledby="colorways-title" className="space-y-4">
-      <h2 id="colorways-title" className="text-xl font-bold">
+      <h2 id="colorways-title" className="text-xl font-medium">
         Phối màu
       </h2>
       {product.colorways.length === 0 && <p className="text-sm">Chưa có phối màu nào.</p>}
       {product.colorways.map((colorway) => (
         <ColorwayCard key={colorway.id} colorway={colorway} save={save} />
       ))}
-      <details className="rounded border border-dashed border-neutral-300 bg-white p-4">
+      <details className="rounded-xl border border-dashed border-neutral-300 bg-white p-6">
         <summary className="cursor-pointer font-medium">Thêm phối màu</summary>
         <div className="mt-4">
           <ColorwayForm
@@ -46,9 +47,9 @@ function ColorwayCard({ colorway, save }: { colorway: AdminColorway; save: Save 
   return (
     <article
       aria-label={title}
-      className="space-y-3 rounded border border-neutral-200 bg-white p-4"
+      className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6"
     >
-      <h3 className="font-semibold">
+      <h3 className="font-medium">
         {title}
         {!colorway.isActive && (
           <>
@@ -57,14 +58,16 @@ function ColorwayCard({ colorway, save }: { colorway: AdminColorway; save: Save 
           </>
         )}
       </h3>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-neutral-500">
         {formatVnd(colorway.salePrice ?? colorway.price)}
         {colorway.salePrice !== null && <s className="ml-2">{formatVnd(colorway.price)}</s>} ·{' '}
         {colorway.images.length} ảnh
       </p>
       <SizeList colorway={colorway} save={save} />
       <details>
-        <summary className="cursor-pointer text-sm underline">Sửa phối màu</summary>
+        <summary className="cursor-pointer text-sm font-medium underline underline-offset-4">
+          Sửa phối màu
+        </summary>
         <div className="mt-4">
           <ColorwayForm
             initial={colorway}
@@ -96,7 +99,7 @@ function SizeList({ colorway, save }: { colorway: AdminColorway; save: Save }) {
     <div className="space-y-2">
       <ul aria-label={`Size của ${colorway.styleCode}`} className="grid gap-2 sm:grid-cols-2">
         {colorway.skus.map((sku) => (
-          <li key={sku.id} className="rounded border border-neutral-200 px-3 py-2">
+          <li key={sku.id} className="rounded-lg border border-neutral-200 px-3 py-2">
             <StockEditor sku={sku} label={`Tồn size ${sku.size}`} />
           </li>
         ))}
@@ -113,14 +116,14 @@ function SizeList({ colorway, save }: { colorway: AdminColorway; save: Save }) {
           placeholder="42, 42.5, M, ONE_SIZE"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className="w-44 rounded border border-neutral-300 px-2 py-1 text-sm"
+          className={`${INLINE_FIELD_CLASS} w-44`}
         />
         <Button type="submit" variant="secondary" size="sm" disabled={save.createSku.isPending}>
           Thêm
         </Button>
       </form>
       {error && (
-        <p id={`${inputId}-error`} className="text-sm text-red-700">
+        <p id={`${inputId}-error`} className="text-sm text-danger">
           {error}
         </p>
       )}

@@ -6,6 +6,8 @@ import { adminPaymentLabel, OrderActions, useAdminOrder } from '@/features/admin
 import { OrderDetailView } from '@/features/orders/index.ts'
 import { isNotFound } from '@/lib/api-client.ts'
 
+const CARD = 'rounded-xl border border-neutral-200 bg-white p-6'
+
 /** `/admin/don-hang/{code}` (WEB-16): chi tiết đơn của mọi khách, kèm nút chuyển trạng thái. */
 export function AdminOrderPage() {
   const { code = '' } = useParams()
@@ -24,15 +26,16 @@ export function AdminOrderPage() {
       back={{ to: '/admin/don-hang', label: 'Danh sách đơn' }}
       paymentNote={adminPaymentLabel(data)}
     >
-      <div className="space-y-2">
-        <h2 className="font-semibold">Thao tác</h2>
-        <OrderActions order={data} />
-      </div>
-      <div className="text-sm">
-        <h2 className="font-semibold">Khách hàng</h2>
-        <p>
-          {data.customer.fullName} · {data.customer.email}
-        </p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={CARD}>
+          <h2 className="mb-3 text-lg font-medium">Thao tác</h2>
+          <OrderActions order={data} />
+        </div>
+        <div className={CARD}>
+          <h2 className="mb-3 text-lg font-medium">Khách hàng</h2>
+          <p className="font-medium">{data.customer.fullName}</p>
+          <p className="text-neutral-500">{data.customer.email}</p>
+        </div>
       </div>
     </OrderDetailView>
   )

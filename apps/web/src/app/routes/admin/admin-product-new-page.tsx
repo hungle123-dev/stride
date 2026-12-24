@@ -8,10 +8,10 @@ export function AdminProductNewPage() {
   return (
     <section className="max-w-3xl space-y-6">
       <title>Thêm sản phẩm | Quản trị Stride</title>
-      <Link to="/admin/san-pham" className="text-sm underline">
+      <Link to="/admin/san-pham" className="text-sm font-medium hover:text-neutral-500">
         ← Sản phẩm
       </Link>
-      <h1 className="text-2xl font-bold">Thêm sản phẩm</h1>
+      <h1 className="text-3xl font-medium">Thêm sản phẩm</h1>
       <ProductForm
         submitLabel="Tạo sản phẩm"
         onSave={async (input) => {

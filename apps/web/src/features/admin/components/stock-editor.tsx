@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
+import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
 import type { AdminSku } from '@/features/admin/api/admin-products-api.ts'
 import { stockConflict, useSetStock } from '@/features/admin/api/use-inventory.ts'
@@ -63,7 +64,7 @@ export function StockEditor({
         onChange={(event) => setValue(event.target.value)}
         aria-invalid={notice?.tone === 'error' ? true : undefined}
         aria-describedby={notice ? `${id}-notice` : undefined}
-        className="w-24 rounded border border-neutral-300 px-2 py-1 text-sm aria-invalid:border-red-600"
+        className={`${INLINE_FIELD_CLASS} w-24`}
       />
       <Button
         type="submit"

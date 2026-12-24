@@ -96,7 +96,7 @@ export function ColorwayForm({
             </label>
           ))}
         </div>
-        {field('colors') && <p className="mt-1 text-sm text-red-700">{field('colors')}</p>}
+        {field('colors') && <p className="mt-1 text-sm text-danger">{field('colors')}</p>}
       </fieldset>
       <ImageListField images={images} errors={errors.fields} />
       <label className="flex items-center gap-2 text-sm">
