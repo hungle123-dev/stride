@@ -128,3 +128,20 @@ function sendSuccessIpn(payment: { id: string; amount: number }) {
   const hash = createHmac('sha512', HASH_SECRET).update(query).digest('hex')
   return request(app).get(`/api/v1/payments/vnpay/ipn?${query}&vnp_SecureHash=${hash}`)
 }
+
+describe('expiry batch with a failing order', () => {
+  it('FR-PAY-07: one order that cannot be cancelled does not stop the others', async () => {
+    const broken = await onlineOrder(30)
+    const fine = await onlineOrder(16)
+    // Trả kho làm tràn số nguyên nên đơn này huỷ lỗi
+    await prisma.sku.updateMany({
+      where: { orderItems: { some: { orderId: broken.order.id } } },
+      data: { stock: 2_147_483_647 },
+    })
+
+    await expect(expireOverdueOrders(NOW)).rejects.toThrow()
+
+    expect((await snapshot(fine.order.id)).status).toBe('CANCELLED')
+    expect((await snapshot(broken.order.id)).status).toBe('PENDING')
+  })
+})

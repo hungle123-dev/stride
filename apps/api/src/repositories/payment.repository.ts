@@ -1,4 +1,4 @@
-import type { GatewayOutcome, PaymentTransactionStatus } from '../models/payment.ts'
+import type { GatewayOutcome, PaymentTransactionStatus, RecheckWindow } from '../models/payment.ts'
 import { prisma } from '../utils/prisma.ts'
 import type { Db } from './transaction.repository.ts'
 
@@ -67,22 +67,39 @@ export async function expirePendingPayments(orderId: string, db: Db = prisma): P
   })
 }
 
-export interface StalePayment {
+export interface PaymentToReconcile {
   id: string
   createdAt: Date
   order: { code: string }
 }
 
-/** Giao dịch còn chờ, tạo trước `createdBefore`: IPN có thể đã mất (FR-PAY-06). */
-export async function findStalePendingPayments(
-  createdBefore: Date,
+/**
+ * Giao dịch cần hỏi VNPay (FR-PAY-06), tạo trước `createdBefore`: đang chờ, hoặc đã hết hạn và
+ * tới lượt theo `expired`. Lâu chưa hỏi nhất đi trước, để giao dịch không bao giờ có kết quả
+ * không chiếm hết lượt.
+ */
+export async function findPaymentsToReconcile(
+  { createdBefore, expired }: { createdBefore: Date; expired: RecheckWindow[] },
   limit: number,
   db: Db = prisma,
-): Promise<StalePayment[]> {
+): Promise<PaymentToReconcile[]> {
+  const dueExpired = expired.map(({ createdAfter, createdUpTo, checkedBefore }) => ({
+    status: 'EXPIRED' as const,
+    createdAt: { gt: createdAfter, lte: createdUpTo },
+    OR: [{ lastCheckedAt: null }, { lastCheckedAt: { lte: checkedBefore } }],
+  }))
   return db.payment.findMany({
-    where: { status: 'PENDING', createdAt: { lt: createdBefore } },
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    where: { createdAt: { lt: createdBefore }, OR: [{ status: 'PENDING' }, ...dueExpired] },
+    orderBy: [
+      { lastCheckedAt: { sort: 'asc', nulls: 'first' } },
+      { createdAt: 'asc' },
+      { id: 'asc' },
+    ],
     take: limit,
     select: { id: true, createdAt: true, order: { select: { code: true } } },
   })
+}
+
+export async function markPaymentChecked(id: string, at: Date, db: Db = prisma): Promise<void> {
+  await db.payment.update({ where: { id }, data: { lastCheckedAt: at } })
 }

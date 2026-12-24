@@ -1,12 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { config } from '../config.ts'
+import { expiredRecheckWindows } from '../models/payment.ts'
 import {
   querydrResult,
   vnpayQuerydrRequest,
   vnpayQuerydrResponseValid,
   vnpayTxnRef,
 } from '../models/vnpay.ts'
-import { findStalePendingPayments, type StalePayment } from '../repositories/payment.repository.ts'
+import {
+  findPaymentsToReconcile,
+  markPaymentChecked,
+  type PaymentToReconcile,
+} from '../repositories/payment.repository.ts'
+import { forEachIsolated } from '../utils/for-each-isolated.ts'
 import { postVnpayApi, serverIpv4 } from '../utils/vnpay-api.ts'
 import { VNPAY_MERCHANT } from './payment-link.service.ts'
 import { settlePayment } from './payment.service.ts'
@@ -27,24 +33,33 @@ export interface ReconcileReport {
 }
 
 /**
- * Đối soát (FR-PAY-06, ADR-0013): tra cứu các giao dịch còn chờ quá 5 phút bằng `querydr`, áp
- * dụng kết quả như một IPN. `query` truyền vào được để test không gọi VNPay.
+ * Đối soát (FR-PAY-06, ADR-0013): tra cứu bằng `querydr` các giao dịch còn chờ quá 5 phút và các
+ * giao dịch đã hết hạn trong 24 giờ, áp dụng kết quả như một IPN. `query` truyền vào được để
+ * test không gọi VNPay.
  */
 export async function reconcilePendingPayments(
   now: Date,
   query: QueryVnpay = (body) => postVnpayApi(config.VNPAY_API_URL, body),
 ): Promise<ReconcileReport> {
-  const stale = await findStalePendingPayments(new Date(now.getTime() - STALE_AFTER_MS), BATCH_SIZE)
-  const report = { checked: stale.length, settled: 0, rejected: 0, unreachable: 0 }
-  for (const payment of stale) {
+  const due = await findPaymentsToReconcile(
+    {
+      createdBefore: new Date(now.getTime() - STALE_AFTER_MS),
+      expired: expiredRecheckWindows(now),
+    },
+    BATCH_SIZE,
+  )
+  const report = { checked: due.length, settled: 0, rejected: 0, unreachable: 0 }
+  await forEachIsolated(due, async (payment) => {
+    // Ghi lượt trước khi hỏi: giao dịch lỗi cũng phải nhường chỗ cho giao dịch khác
+    await markPaymentChecked(payment.id, now)
     const outcome = await reconcileOne(payment, now, query)
     if (outcome !== 'unchanged') report[outcome]++
-  }
+  })
   return report
 }
 
 async function reconcileOne(
-  payment: StalePayment,
+  payment: PaymentToReconcile,
   now: Date,
   query: QueryVnpay,
 ): Promise<'settled' | 'rejected' | 'unreachable' | 'unchanged'> {

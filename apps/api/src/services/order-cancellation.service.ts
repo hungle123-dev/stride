@@ -1,7 +1,9 @@
 import type { OrderDetail } from '../models/order-detail.ts'
 import { canTransition } from '../models/order-status.ts'
 import {
+  findOrderForTransition,
   findOwnedOrderForTransition,
+  lockOrder,
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
 import { runInTransaction } from '../repositories/transaction.repository.ts'
@@ -19,16 +21,18 @@ export interface CancelOrderRequest {
 /**
  * Khách huỷ đơn của mình khi còn PENDING (BR-08, FR-ORD-10). Đổi trạng thái, trả kho và ghi
  * lịch sử nằm trong một transaction (BR-09), qua `applyTransition` dùng chung với nhân viên.
- * Không khoá theo khách mà dựa vào điều kiện `status` và `version` trong câu UPDATE: hai lần huỷ
+ * Khoá dòng đơn rồi mới đọc, cộng điều kiện `status` và `version` trong câu UPDATE: hai lần huỷ
  * cùng lúc (hay khách huỷ đúng lúc nhân viên xác nhận) thì chỉ một bên đổi được, nên kho chỉ
  * được trả một lần.
  */
 export function cancelOrder(request: CancelOrderRequest): Promise<OrderDetail> {
   return runInTransaction(async (tx) => {
-    const order = await findOwnedOrderForTransition(request.userId, request.code, tx)
-    if (order === null) {
-      throw notFound('đơn hàng')
-    }
+    const found = await findOwnedOrderForTransition(request.userId, request.code, tx)
+    if (found === null) throw notFound('đơn hàng')
+    // Khoá rồi đọc lại: IPN đang ghi nhận tiền (làm tăng `version`) thì đợi nó xong
+    await lockOrder(found.id, tx)
+    const order = await findOrderForTransition(found.id, tx)
+    if (order === null) throw notFound('đơn hàng')
     if (!canTransition(order.status, 'CANCELLED', 'CUSTOMER')) throw notCancellable(order)
     const { userId, reason, now } = request
     const changed = await applyTransition({ order, to: 'CANCELLED', userId, reason, now }, tx)
