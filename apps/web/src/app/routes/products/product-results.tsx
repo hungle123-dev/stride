@@ -19,9 +19,10 @@ export function ProductResults({ products, params, onClearFilters }: ProductResu
   return (
     <>
       <ul className="grid grid-cols-2 gap-x-3.5 gap-y-8 lg:grid-cols-3">
-        {cards.map((card) => (
+        {cards.map((card, index) => (
           <li key={card.styleCode}>
-            <ProductCard card={card} />
+            {/* Hai thẻ đầu nằm ngay màn hình điện thoại */}
+            <ProductCard card={card} priority={index < 2} />
           </li>
         ))}
       </ul>

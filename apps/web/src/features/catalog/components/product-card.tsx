@@ -12,7 +12,7 @@ import { BADGE_LABELS, labelOf } from '@/utils/labels.ts'
  * Thẻ sản phẩm (FR-CAT-09): ảnh vuông trên nền xám, chữ dưới ảnh. Hết hàng thì ghi trên ảnh, nên
  * nhãn chữ chỉ còn "Mới", "Sale". Chữ 14 px ở màn hẹp, 16 px từ `lg`.
  */
-export function ProductCard({ card }: { card: ProductCardData }) {
+export function ProductCard({ card, priority }: { card: ProductCardData; priority?: boolean }) {
   // Phối màu đang xem trên thẻ: đổi ảnh nhỏ thì ảnh lớn và liên kết đổi theo
   const [styleCode, setStyleCode] = useState(card.styleCode)
   const other = card.colorways.find(
@@ -21,7 +21,7 @@ export function ProductCard({ card }: { card: ProductCardData }) {
   const badges = card.badges.filter((badge) => badge !== 'SOLD_OUT')
   return (
     <article className="relative text-sm lg:text-base">
-      <CardImage card={card} image={other ? other.image : card.image} />
+      <CardImage card={card} image={other ? other.image : card.image} priority={priority} />
       <div className="pt-3">
         {badges.length > 0 && (
           <ul className="flex gap-2 font-medium text-accent">
@@ -95,14 +95,22 @@ function Swatches({ card, selected, onSelect }: SwatchesProps) {
   )
 }
 
-function CardImage({ card, image }: { card: ProductCardData; image: ProductCardData['image'] }) {
+interface CardImageProps {
+  card: ProductCardData
+  image: ProductCardData['image']
+  priority: boolean | undefined
+}
+
+function CardImage({ card, image, priority }: CardImageProps) {
   return (
     <div className="relative aspect-square overflow-hidden bg-neutral-100">
       {image && (
         <img
           src={image.url}
           alt={image.alt}
-          loading="lazy"
+          // Thẻ đầu trang danh sách là phần tử LCP: không được tải trễ
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           className={`size-full object-cover ${card.isSoldOut ? 'opacity-50' : ''}`}
         />
       )}

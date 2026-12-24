@@ -123,7 +123,7 @@ export interface RequestOptions {
 
 declare global {
   interface Window {
-    /** Request trang chi tiết gọi sẵn từ public/early-product.js (PERF-07). */
+    /** Request trang danh sách, chi tiết gọi sẵn từ public/early-product.js (PERF-07). */
     strideEarly?: { path: string; response: Promise<Response> }
   }
 }
