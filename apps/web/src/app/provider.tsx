@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
+import { SessionSync } from '@/features/auth/index.ts'
+import { retryTransient } from '@/lib/api-client.ts'
 
 /** Mọi provider dùng chung của ứng dụng; router nằm ở `main.tsx` vì test dùng router riêng. */
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -7,11 +9,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: {
-          // Lỗi 4xx là lỗi thật, thử lại không giúp gì; chỉ thử lại một lần cho lỗi mạng, 5xx
-          queries: { retry: 1, refetchOnWindowFocus: false },
-        },
+        defaultOptions: { queries: { retry: retryTransient, refetchOnWindowFocus: false } },
       }),
   )
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionSync />
+      {children}
+    </QueryClientProvider>
+  )
 }
