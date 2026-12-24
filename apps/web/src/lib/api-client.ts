@@ -50,6 +50,14 @@ interface ProblemBody {
 }
 
 /**
+ * Luật thử lại của mọi query: 4xx là câu trả lời thật, gọi lại cũng vậy; lỗi mạng và 5xx thì
+ * thử thêm một lần.
+ */
+export function retryTransient(failureCount: number, error: Error): boolean {
+  return failureCount < 1 && !(error instanceof ApiError && error.status < 500)
+}
+
+/**
  * Tài nguyên không có: 404, hoặc 400 khi định danh trên URL sai định dạng (gõ tay, link hỏng).
  * Trang chi tiết hiện trang "Không tìm thấy" cho cả hai.
  */

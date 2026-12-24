@@ -1,7 +1,6 @@
 import { lazy, type ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { RequireLogin } from '@/features/auth/index.ts'
-import { AccountLayout } from './layouts/account-layout.tsx'
 import { SiteLayout } from './layouts/site-layout.tsx'
 import { HomePage } from './routes/home-page.tsx'
 import { ProductDetailPage } from './routes/products/product-detail-page.tsx'
@@ -51,7 +50,7 @@ export const routes: RouteObject[] = [
         element: <RequireLogin />,
         children: [
           {
-            element: <AccountLayout />,
+            element: lazyPage(() => import('./layouts/account-layout.tsx'), 'AccountLayout'),
             children: [
               {
                 path: '/tai-khoan/dia-chi',

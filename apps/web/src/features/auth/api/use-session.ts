@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { onSessionChange, refreshSession, type SessionUser } from '@/lib/api-client.ts'
+import {
+  onSessionChange,
+  refreshSession,
+  retryTransient,
+  type SessionUser,
+} from '@/lib/api-client.ts'
 import { logout } from './auth-api.ts'
 
 export const sessionKeys = {
@@ -9,31 +14,41 @@ export const sessionKeys = {
 
 /**
  * Người dùng đang đăng nhập, hoặc null. Lần đầu lấy bằng cookie refresh (tải lại trang vẫn
- * đăng nhập); sau đó cập nhật theo mọi lần đăng nhập, đăng xuất hay refresh thất bại.
+ * đăng nhập); sau đó `useSessionSync` cập nhật theo mọi lần đăng nhập, đăng xuất hay refresh.
+ * `error` khác null là chưa biết có phiên hay không (server lỗi), không phải chưa đăng nhập.
  */
-export function useSession(): { user: SessionUser | null; isPending: boolean } {
-  const queryClient = useQueryClient()
+export function useSession() {
   const query = useQuery({
     queryKey: sessionKeys.all,
     queryFn: refreshSession,
     staleTime: Infinity,
-    retry: false,
+    retry: retryTransient,
   })
-  useEffect(
-    () => onSessionChange((user) => queryClient.setQueryData(sessionKeys.all, user)),
-    [queryClient],
-  )
-  return { user: query.data ?? null, isPending: query.isPending }
+  return {
+    user: query.data ?? null,
+    isPending: query.isPending,
+    error: query.data === undefined ? query.error : null,
+    refetch: query.refetch,
+  }
 }
 
-/** Dữ liệu riêng của người dùng nằm dưới khoá ['me', …] và bị xoá khi đăng xuất. */
-export function useLogout() {
+/**
+ * Nối phiên của `api-client` vào cache, gắn một lần ở `AppProvider`. Dữ liệu riêng nằm dưới khoá
+ * ['me', …]: người đang đăng nhập đổi hay hết phiên thì xoá, để người sau không thấy.
+ */
+export function useSessionSync(): void {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: logout,
-    onSettled: () => {
-      queryClient.setQueryData(sessionKeys.all, null)
-      queryClient.removeQueries({ queryKey: ['me'] })
-    },
-  })
+  useEffect(
+    () =>
+      onSessionChange((user) => {
+        const before = queryClient.getQueryData<SessionUser | null>(sessionKeys.all)
+        queryClient.setQueryData(sessionKeys.all, user)
+        if (before && before.id !== user?.id) queryClient.removeQueries({ queryKey: ['me'] })
+      }),
+    [queryClient],
+  )
+}
+
+export function useLogout() {
+  return useMutation({ mutationFn: logout })
 }
