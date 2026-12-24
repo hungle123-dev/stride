@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { isNotFound } from '../../shared/api-client.ts'
 import { BADGE_LABELS, labelOf } from '../../shared/labels.ts'
 import { NotFoundPage } from '../../shared/not-found-page.tsx'
+import { Disclosure } from '../../shared/ui/disclosure.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
 import { Price } from '../../shared/ui/price.tsx'
 import { AddToCart } from '../cart/index.ts'
@@ -10,19 +11,24 @@ import { FavoriteButton } from '../favorites/index.ts'
 import { ReviewSection } from '../reviews/index.ts'
 import { productListPath } from './catalog-links.ts'
 import { ColorwayPicker } from './colorway-picker.tsx'
-import type { Colorway, ProductDetail } from './products-api.ts'
+import { ProductGallery } from './product-gallery.tsx'
+import type { ProductDetail } from './products-api.ts'
 import { SizeGrid } from './size-grid.tsx'
 import { SizeGuide } from './size-guide.tsx'
 import { useProduct } from './use-products.ts'
 
+// Ảnh bên trái, cột mua 456 px bên phải; cùng lưới cho khung chờ để tải xong không nhảy
+const LAYOUT =
+  'mx-auto grid max-w-[1240px] items-start gap-9 lg:grid-cols-[minmax(0,1fr)_28.5rem] lg:gap-15'
+
 function Breadcrumb({ path }: { path: ProductDetail['categoryPath'] }) {
   return (
-    <nav aria-label="Đường dẫn" className="text-sm text-neutral-600">
+    <nav aria-label="Đường dẫn" className="mb-3 text-sm text-neutral-500">
       <ol className="flex flex-wrap gap-2">
         {path.map((category, index) => (
           <li key={category.slug} className="flex gap-2">
             {index > 0 && <span aria-hidden="true">/</span>}
-            <Link to={productListPath({ category: category.slug })} className="hover:underline">
+            <Link to={productListPath({ category: category.slug })} className="hover:text-ink">
               {category.name}
             </Link>
           </li>
@@ -32,33 +38,11 @@ function Breadcrumb({ path }: { path: ProductDetail['categoryPath'] }) {
   )
 }
 
-// Ảnh đầu là ảnh chính (LCP): to hơn ở màn hẹp và tải trước; ảnh sau tải lười để không giành băng thông
-function Gallery({ colorway }: { colorway: Colorway }) {
-  return (
-    <ul className="grid grid-cols-2 gap-2" aria-label={`Ảnh ${colorway.name}`}>
-      {colorway.images.map((image, index) => (
-        <li key={image.url} className={index === 0 ? 'col-span-2 md:col-span-1' : undefined}>
-          <img
-            src={image.url}
-            alt={image.alt}
-            className="aspect-square w-full bg-neutral-100 object-cover"
-            {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
-          />
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-// Khung giữ chỗ cùng bố cục với trang thật, để nội dung tải xong không đẩy gì đi chỗ khác
 function DetailSkeleton() {
   return (
-    <div aria-busy="true" className="grid gap-8 md:grid-cols-[3fr_2fr]">
+    <div aria-busy="true" className={LAYOUT}>
       <p className="sr-only">Đang tải sản phẩm…</p>
-      <div aria-hidden="true" className="grid grid-cols-2 gap-2">
-        <div className="col-span-2 aspect-square bg-neutral-100 md:col-span-1" />
-        <div className="aspect-square bg-neutral-100" />
-      </div>
+      <div aria-hidden="true" className="aspect-square rounded-lg bg-neutral-100" />
       <div aria-hidden="true" className="space-y-4">
         <div className="h-4 w-1/3 bg-neutral-100" />
         <div className="h-8 w-3/4 bg-neutral-100" />
@@ -85,42 +69,55 @@ function ProductView({ product }: { product: ProductDetail }) {
 
   return (
     <>
-      <article className="grid gap-8 md:grid-cols-[3fr_2fr]">
+      <article className={LAYOUT}>
         <title>{`${product.name} | Stride`}</title>
-        <Gallery colorway={colorway} />
-        <div className="space-y-6">
-          <Breadcrumb path={product.categoryPath} />
-          <div className="flex items-start justify-between gap-4">
-            <h1 className="text-2xl font-bold">{product.name}</h1>
-            <FavoriteButton slug={product.slug} productName={product.name} />
-          </div>
+        <ProductGallery key={colorway.styleCode} colorway={colorway} />
+        <div className="space-y-9">
           <div>
-            <p className="text-neutral-600">{colorway.name}</p>
+            <Breadcrumb path={product.categoryPath} />
             {colorway.badges.length > 0 && (
-              <p className="mt-2 flex gap-2 text-xs font-semibold">
+              <p className="flex gap-2 font-medium text-accent">
                 {colorway.badges.map((badge) => (
-                  <span key={badge} className="bg-neutral-100 px-2 py-1">
-                    {labelOf(BADGE_LABELS, badge)}
-                  </span>
+                  <span key={badge}>{labelOf(BADGE_LABELS, badge)}</span>
                 ))}
               </p>
             )}
+            <h1 className="text-2xl font-medium">{product.name}</h1>
+            <p className="font-medium text-neutral-500">{colorway.name}</p>
+            <div className="mt-4">
+              <Price
+                price={colorway.price}
+                salePrice={colorway.salePrice}
+                discountPercent={colorway.discountPercent}
+              />
+            </div>
           </div>
-          <Price
-            price={colorway.price}
-            salePrice={colorway.salePrice}
-            discountPercent={colorway.discountPercent}
-          />
           <ColorwayPicker
             colorways={product.colorways}
             selected={colorway.styleCode}
             onSelect={selectColorway}
           />
           <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
-          <SizeGuide sizes={colorway.sizes.map((size) => size.size)} />
-          {/* key: đổi size thì bỏ thông báo của size trước */}
-          <AddToCart key={skuId ?? 'none'} skuId={skuId} />
-          {product.description && <p className="text-neutral-700">{product.description}</p>}
+          <div className="space-y-3">
+            {/* key: đổi size thì bỏ thông báo của size trước */}
+            <AddToCart key={skuId ?? 'none'} skuId={skuId} />
+            <FavoriteButton slug={product.slug} productName={product.name} wide />
+          </div>
+          <div className="border-t border-neutral-200 pt-6">
+            {product.description && (
+              <Disclosure title="Mô tả sản phẩm">
+                <p className="text-neutral-700">{product.description}</p>
+                <p className="mt-3 text-sm text-neutral-500">Mã: {colorway.styleCode}</p>
+              </Disclosure>
+            )}
+            <SizeGuide sizes={colorway.sizes.map((size) => size.size)} />
+            <Disclosure title="Giao hàng và huỷ đơn" open={false}>
+              <p className="text-neutral-700">
+                Thanh toán khi nhận hàng hoặc trả online qua VNPay. Phí giao hàng tính ở giỏ hàng
+                theo tổng tiền. Đơn còn chờ xác nhận thì huỷ miễn phí trong mục Đơn của tôi.
+              </p>
+            </Disclosure>
+          </div>
         </div>
       </article>
       {/* fallback rỗng: chunk nhỏ, tải gần như ngay; khung chờ chỉ làm trang giật thêm một lần */}

@@ -12,8 +12,11 @@ export function ReviewSection({ slug }: { slug: string }) {
   const reviews = useReviews(slug)
 
   return (
-    <section aria-labelledby="danh-gia" className="mt-12 space-y-6 border-t pt-8">
-      <h2 id="danh-gia" className="text-xl font-bold">
+    <section
+      aria-labelledby="danh-gia"
+      className="mx-auto mt-21 max-w-[1240px] space-y-6 border-t border-neutral-200 pt-9"
+    >
+      <h2 id="danh-gia" className="text-2xl font-medium">
         Đánh giá
       </h2>
       {reviews.isPending ? null : reviews.isError ? (
@@ -22,7 +25,7 @@ export function ReviewSection({ slug }: { slug: string }) {
         <>
           <Summary summary={reviews.data.pages[0]!.summary} />
           <MyReview slug={slug} />
-          <ul aria-label="Đánh giá của khách" className="divide-y">
+          <ul aria-label="Đánh giá của khách" className="divide-y divide-neutral-200">
             {reviews.data.pages
               .flatMap((page) => page.data)
               .map((review) => (
@@ -50,15 +53,15 @@ function Summary({ summary }: { summary: ReviewPage['summary'] }) {
   return (
     <div className="flex flex-wrap items-start gap-8">
       <p>
-        <span className="text-4xl font-bold">{formatAverage(average)}</span>
-        <span className="text-neutral-600"> / 5 · {count} đánh giá</span>
+        <span className="font-display-caps text-6xl">{formatAverage(average)}</span>
+        <span className="text-neutral-500"> / 5 · {count} đánh giá</span>
       </p>
       <dl className="grid grid-cols-[auto_8rem_auto] items-center gap-x-3 gap-y-1 text-sm">
         {summary.byStars.map(({ stars, count: n }) => (
           <div key={stars} className="contents">
             <dt>{stars} sao</dt>
-            <dd aria-hidden="true" className="h-2 bg-neutral-200">
-              <div className="h-full bg-neutral-900" style={{ width: `${(n / count) * 100}%` }} />
+            <dd aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-neutral-200">
+              <div className="h-full bg-ink" style={{ width: `${(n / count) * 100}%` }} />
             </dd>
             <dd>{n}</dd>
           </div>
@@ -70,11 +73,11 @@ function Summary({ summary }: { summary: ReviewPage['summary'] }) {
 
 function ReviewItem({ review }: { review: ProductReview }) {
   return (
-    <li className="space-y-1 py-4">
+    <li className="space-y-2 py-6">
       <p className="flex flex-wrap gap-x-3">
         <Stars value={review.rating} />
         <span className="font-medium">{review.author}</span>
-        <span className="text-sm text-neutral-600">{formatDateTime(review.createdAt)}</span>
+        <span className="text-sm text-neutral-500">{formatDateTime(review.createdAt)}</span>
       </p>
       {/* Hiện dạng chữ, giữ xuống dòng của khách; không render HTML (docs/05 mục 4.2) */}
       {review.comment && <p className="whitespace-pre-line">{review.comment}</p>}

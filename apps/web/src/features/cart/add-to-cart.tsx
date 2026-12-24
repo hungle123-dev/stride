@@ -65,7 +65,7 @@ export function AddToCart({ skuId }: { skuId: string | null }) {
       <p
         id="add-to-cart-notice"
         aria-live="polite"
-        className={`mt-2 min-h-5 text-sm ${notice?.tone === 'error' ? 'text-red-700' : 'text-green-800'}`}
+        className={`mt-2 min-h-5 text-sm ${notice?.tone === 'error' ? 'text-danger' : 'text-success'}`}
       >
         {notice?.text}
         {notice?.tone === 'success' && (

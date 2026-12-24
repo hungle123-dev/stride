@@ -1,9 +1,14 @@
 import { useLocation, useNavigate } from 'react-router'
 import { messageFor } from '../../shared/message-for.ts'
+import { buttonClass } from '../../shared/ui/button-class.ts'
 import { Icon } from '../../shared/ui/icon.tsx'
 import { NoticeText } from '../../shared/ui/notice-text.tsx'
 import { loginPath, useSession } from '../auth/index.ts'
 import { useFavoriteSlugs, useToggleFavorite } from './use-favorites.ts'
+
+const ROUND =
+  'grid size-11 place-items-center rounded-full bg-white hover:bg-neutral-200 disabled:opacity-50 motion-safe:transition-colors'
+const WIDE = `${buttonClass({ variant: 'secondary', size: 'block' })} gap-2`
 
 const ERRORS = {
   FAVORITES_FULL: 'Danh sách yêu thích đã đủ 100 sản phẩm. Hãy bỏ bớt trước khi thêm.',
@@ -15,7 +20,16 @@ const ERRORS = {
  * hình đọc "Yêu thích Stride Pace, nút bật, đã nhấn". Chưa đăng nhập thì sang trang đăng nhập
  * rồi quay lại đúng trang này.
  */
-export function FavoriteButton({ slug, productName }: { slug: string; productName: string }) {
+export function FavoriteButton({
+  slug,
+  productName,
+  wide = false,
+}: {
+  slug: string
+  productName: string
+  /** Nút viên thuốc kín bề ngang có chữ (trang chi tiết); mặc định là nút tròn trên ảnh. */
+  wide?: boolean
+}) {
   const { user, isPending } = useSession()
   const slugs = useFavoriteSlugs()
   const toggle = useToggleFavorite()
@@ -32,15 +46,16 @@ export function FavoriteButton({ slug, productName }: { slug: string; productNam
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className={`flex flex-col gap-1 ${wide ? 'items-stretch' : 'items-end'}`}>
       <button
         type="button"
         aria-pressed={pressed}
         aria-label={`Yêu thích ${productName}`}
         disabled={isPending}
         onClick={onClick}
-        className="grid size-11 place-items-center rounded-full bg-white hover:bg-neutral-200 disabled:opacity-50 motion-safe:transition-colors"
+        className={wide ? WIDE : ROUND}
       >
+        {wide && (pressed ? 'Đã lưu' : 'Yêu thích')}
         <Icon name="heart" filled={pressed} className="size-5.5" />
       </button>
       {toggle.isError && (

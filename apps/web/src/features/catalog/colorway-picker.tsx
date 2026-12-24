@@ -12,12 +12,12 @@ export function ColorwayPicker({
 }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">Phối màu</legend>
+      <legend className="mb-3 font-medium">Phối màu</legend>
       <div className="flex flex-wrap gap-2">
         {colorways.map((colorway) => (
           <label
             key={colorway.styleCode}
-            className="cursor-pointer border-2 border-transparent has-checked:border-neutral-900 has-focus-visible:outline-2"
+            className="cursor-pointer overflow-hidden rounded border-[1.5px] border-transparent hover:border-neutral-300 has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-focus"
           >
             <input
               type="radio"
@@ -28,9 +28,13 @@ export function ColorwayPicker({
               className="sr-only"
             />
             {colorway.images[0] ? (
-              <img src={colorway.images[0].url} alt="" className="size-16 object-cover" />
+              <img
+                src={colorway.images[0].url}
+                alt=""
+                className="size-17.5 bg-neutral-100 object-cover"
+              />
             ) : (
-              <span className="block size-16 bg-neutral-100" aria-hidden="true" />
+              <span className="block size-17.5 bg-neutral-100" aria-hidden="true" />
             )}
             <span className="sr-only">{colorway.name}</span>
           </label>

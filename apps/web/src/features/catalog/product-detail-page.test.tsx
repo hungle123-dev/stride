@@ -124,7 +124,8 @@ describe('ProductDetailPage', () => {
     const mainImage = await main().findByRole('img', { name: 'Ảnh 1' })
     expect(mainImage).toHaveAttribute('fetchpriority', 'high')
     expect(mainImage).not.toHaveAttribute('loading')
-    expect(main().getByRole('img', { name: 'Ảnh 2' })).toHaveAttribute('loading', 'lazy')
+    const thumbnail = main().getByRole('button', { name: 'Xem ảnh 2' }).querySelector('img')
+    expect(thumbnail).toHaveAttribute('loading', 'lazy')
   })
 
   it('WEB-03: shows a size guide and an add-to-cart button', async () => {

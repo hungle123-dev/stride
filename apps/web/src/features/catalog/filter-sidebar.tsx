@@ -2,9 +2,9 @@ import { useId, type FormEvent } from 'react'
 import { readText } from '../../shared/form-data.ts'
 import { COLOR_LABELS, GENDER_LABELS, labelOf } from '../../shared/labels.ts'
 import { Button } from '../../shared/ui/button.tsx'
+import { Disclosure } from '../../shared/ui/disclosure.tsx'
 import { FIELD_CLASS } from '../../shared/ui/field-class.ts'
 import { FilterGroup, type FilterLook, type FilterOption } from './filter-group.tsx'
-import { FilterSection } from './filter-section.tsx'
 import { selectedValues, type MultiKey } from './listing-params.ts'
 import type { ProductFacets } from './products-api.ts'
 
@@ -38,7 +38,7 @@ export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps)
           onToggle={onToggle}
         />
       ))}
-      <FilterSection title="Ưu đãi" chosen={onSale ? 1 : 0}>
+      <Disclosure title="Ưu đãi" count={onSale ? 1 : 0}>
         <label className="flex cursor-pointer items-center gap-3">
           <input
             type="checkbox"
@@ -48,7 +48,7 @@ export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps)
           />
           Đang giảm giá <span className="text-neutral-500">({facets?.onSale ?? 0})</span>
         </label>
-      </FilterSection>
+      </Disclosure>
       <PriceForm key={params.toString()} params={params} onSet={onSet} />
     </aside>
   )
@@ -119,7 +119,7 @@ function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
     </div>
   )
   return (
-    <FilterSection title="Khoảng giá (VND)">
+    <Disclosure title="Khoảng giá (VND)">
       <form onSubmit={submit} className="space-y-3">
         <div className="grid grid-cols-2 gap-2">
           {field('minPrice', 'Giá từ', 'Từ')}
@@ -129,6 +129,6 @@ function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
           Áp dụng
         </Button>
       </form>
-    </FilterSection>
+    </Disclosure>
   )
 }

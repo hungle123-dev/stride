@@ -1,4 +1,4 @@
-import { FilterSection } from './filter-section.tsx'
+import { Disclosure } from '../../shared/ui/disclosure.tsx'
 import type { MultiKey } from './listing-params.ts'
 
 export interface FilterOption {
@@ -53,7 +53,7 @@ export function FilterGroup({ title, name, options, selected, look, onToggle }: 
   const all = withSelected(options, selected)
   if (all.length === 0) return null
   return (
-    <FilterSection title={title} chosen={selected.length}>
+    <Disclosure title={title} count={selected.length}>
       <fieldset>
         <legend className="sr-only">{title}</legend>
         <ul className={LAYOUTS[look]}>
@@ -73,7 +73,7 @@ export function FilterGroup({ title, name, options, selected, look, onToggle }: 
           ))}
         </ul>
       </fieldset>
-    </FilterSection>
+    </Disclosure>
   )
 }
 
