@@ -24,6 +24,7 @@ const card = (slug: string, name: string): ProductCardData => ({
   salePrice: null,
   discountPercent: null,
   colorwayCount: 1,
+  colorways: [],
   badges: [],
   isSoldOut: false,
   rating: null,

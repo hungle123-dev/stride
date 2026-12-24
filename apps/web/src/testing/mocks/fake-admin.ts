@@ -46,6 +46,7 @@ const toSummary = ({
 }: AdminProduct) => ({
   ...p,
   colorwayCount: colorways.length,
+  colorways: [],
 })
 
 function listProducts(products: AdminProduct[], url: URL): Response {

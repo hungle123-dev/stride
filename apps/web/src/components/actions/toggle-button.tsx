@@ -6,6 +6,9 @@ const LOOKS = {
   /** Ảnh nhỏ chọn ảnh lớn. */
   thumb:
     'block size-19 overflow-hidden border-b-2 border-transparent bg-neutral-100 aria-pressed:border-ink',
+  /** Ảnh nhỏ đổi màu dưới thẻ sản phẩm. */
+  swatch:
+    'block size-11 overflow-hidden border-b-2 border-transparent bg-neutral-100 aria-pressed:border-ink',
 } as const
 
 interface ToggleButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

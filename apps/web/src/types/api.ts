@@ -15,6 +15,8 @@ export interface ProductCardData {
   salePrice: number | null
   discountPercent: number | null
   colorwayCount: number
+  /** Mọi phối màu đang bán, để hiện ảnh nhỏ dưới thẻ. */
+  colorways: { styleCode: string; image: { url: string; alt: string } | null }[]
   badges: Badge[]
   isSoldOut: boolean
   /** Chưa có đánh giá → null (FR-REV-03) */

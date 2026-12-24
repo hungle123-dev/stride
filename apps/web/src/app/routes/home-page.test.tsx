@@ -16,6 +16,7 @@ const NEWEST = {
       salePrice: null,
       discountPercent: null,
       colorwayCount: 1,
+      colorways: [],
       badges: ['NEW'],
       isSoldOut: false,
     },

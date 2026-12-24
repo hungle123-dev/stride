@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { ToggleButton } from '@/components/actions/toggle-button.tsx'
 import { Price } from '@/components/display/price.tsx'
 import { RatingSummary } from '@/components/display/rating-summary.tsx'
 import { productDetailPath } from '@/features/catalog/utils/catalog-links.ts'
@@ -11,10 +13,15 @@ import { BADGE_LABELS, labelOf } from '@/utils/labels.ts'
  * nhãn chữ chỉ còn "Mới", "Sale". Chữ 14 px ở màn hẹp, 16 px từ `lg`.
  */
 export function ProductCard({ card }: { card: ProductCardData }) {
+  // Phối màu đang xem trên thẻ: đổi ảnh nhỏ thì ảnh lớn và liên kết đổi theo
+  const [styleCode, setStyleCode] = useState(card.styleCode)
+  const other = card.colorways.find(
+    (c) => c.styleCode === styleCode && c.styleCode !== card.styleCode,
+  )
   const badges = card.badges.filter((badge) => badge !== 'SOLD_OUT')
   return (
     <article className="relative text-sm lg:text-base">
-      <CardImage card={card} />
+      <CardImage card={card} image={other ? other.image : card.image} />
       <div className="pt-3">
         {badges.length > 0 && (
           <ul className="flex gap-2 font-medium text-accent">
@@ -26,16 +33,14 @@ export function ProductCard({ card }: { card: ProductCardData }) {
         <h3 className="font-medium">
           {/* Liên kết phủ cả thẻ để bấm đâu cũng mở được, nhưng chỉ một điểm dừng khi Tab */}
           <Link
-            to={productDetailPath(card.productSlug, card.styleCode)}
+            to={productDetailPath(card.productSlug, styleCode)}
             className="after:absolute after:inset-0"
           >
             {card.name}
           </Link>
         </h3>
-        <p className="text-neutral-500">{card.subtitle}</p>
-        <p className="text-neutral-500">
-          {card.colorwayName}
-          {card.colorwayCount > 1 && <> · {card.colorwayCount} màu</>}
+        <p className="text-sm text-neutral-500">
+          {card.subtitle} · {card.colorwayName}
         </p>
         <div className="pt-2">
           <Price
@@ -49,18 +54,54 @@ export function ProductCard({ card }: { card: ProductCardData }) {
             <RatingSummary average={card.rating.average} count={card.rating.count} />
           </p>
         )}
+        {card.colorways.length > 1 && (
+          <Swatches card={card} selected={styleCode} onSelect={setStyleCode} />
+        )}
       </div>
     </article>
   )
 }
 
-function CardImage({ card }: { card: ProductCardData }) {
+interface SwatchesProps {
+  card: ProductCardData
+  selected: string
+  onSelect: (styleCode: string) => void
+}
+
+function Swatches({ card, selected, onSelect }: SwatchesProps) {
+  return (
+    // Nổi trên liên kết phủ thẻ, để bấm ảnh nhỏ không mở trang chi tiết
+    <ul aria-label={`Màu của ${card.name}`} className="relative z-10 mt-2.5 flex gap-1.5">
+      {card.colorways.slice(0, 5).map((colorway, index) => (
+        <li key={colorway.styleCode}>
+          <ToggleButton
+            look="swatch"
+            aria-label={`Xem màu ${index + 1}`}
+            pressed={colorway.styleCode === selected}
+            onClick={() => onSelect(colorway.styleCode)}
+          >
+            {colorway.image && (
+              <img
+                src={colorway.image.url}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover"
+              />
+            )}
+          </ToggleButton>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function CardImage({ card, image }: { card: ProductCardData; image: ProductCardData['image'] }) {
   return (
     <div className="relative aspect-square overflow-hidden bg-neutral-100">
-      {card.image && (
+      {image && (
         <img
-          src={card.image.url}
-          alt={card.image.alt}
+          src={image.url}
+          alt={image.alt}
           loading="lazy"
           className={`size-full object-cover ${card.isSoldOut ? 'opacity-50' : ''}`}
         />
