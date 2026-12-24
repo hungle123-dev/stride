@@ -121,6 +121,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-07 | Hệ thống phải có hai vai trò `CUSTOMER` và `ADMIN`. Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
 | FR-AUTH-08 | Hệ thống phải cho người đã đăng nhập sửa họ tên của mình (1–100 ký tự); email và vai trò không sửa được. | US-05 |
 | FR-AUTH-09 | Hệ thống phải cho người đã đăng nhập đổi mật khẩu khi nhập đúng mật khẩu hiện tại; mật khẩu mới theo luật của FR-AUTH-01. Đổi xong, mọi phiên khác bị thu hồi. Thử sai quá 5 lần trong 15 phút thì bị chặn. | US-05 |
+| FR-AUTH-10 | Hệ thống phải cho người đã đăng nhập xem các thiết bị đang đăng nhập (trình duyệt, IP, lần dùng gần nhất), đăng xuất từng thiết bị hoặc mọi thiết bị khác. Chỉ tác động lên phiên của chính mình. | US-05 |
 
 ### 4.3. Giỏ hàng (CART)
 

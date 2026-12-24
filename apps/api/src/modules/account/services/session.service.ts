@@ -48,7 +48,10 @@ async function issueSession(
     },
     db,
   )
-  const accessToken = await signAccessToken({ userId: user.id, role: user.role }, now)
+  const accessToken = await signAccessToken(
+    { userId: user.id, role: user.role, sessionId: familyId },
+    now,
+  )
   return {
     accessToken,
     refreshToken,

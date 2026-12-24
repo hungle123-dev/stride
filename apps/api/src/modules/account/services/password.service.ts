@@ -28,7 +28,7 @@ export async function changePassword({
   // Cùng khoá với lần xoay token (session.service), để token đang xoay dở không lọt qua
   await withUserLock(userId, async (tx) => {
     await updateUserPassword(userId, passwordHash, tx)
-    await revokeUserTokens(userId, now, tx)
+    await revokeUserTokens({ userId }, now, tx)
   })
   await deleteHits(attemptKey)
   return startSession({ user: { ...user, passwordHash }, client, now })

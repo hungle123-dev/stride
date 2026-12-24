@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { authenticate } from '../../../shared/http/authenticate.ts'
 import { postPassword } from './auth.controller.ts'
+import { deleteOtherSessions, deleteSession, getSessions } from './device.controller.ts'
 import { getMe, patchMe } from './me.controller.ts'
 
 export const meRouter: Router = Router()
@@ -8,3 +9,6 @@ export const meRouter: Router = Router()
 meRouter.get('/me', authenticate, getMe)
 meRouter.patch('/me', authenticate, patchMe)
 meRouter.post('/me/password', authenticate, postPassword)
+meRouter.get('/me/sessions', authenticate, getSessions)
+meRouter.delete('/me/sessions', authenticate, deleteOtherSessions)
+meRouter.delete('/me/sessions/:id', authenticate, deleteSession)
