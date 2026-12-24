@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { StickyBar } from '@/components/ui/sticky-bar.tsx'
@@ -7,8 +7,6 @@ import {
   ColorwayPicker,
   IMAGE_BOX,
   ProductGallery,
-  productListPath,
-  ProductRail,
   SizeGrid,
   useProduct,
   type ProductDetail,
@@ -21,6 +19,11 @@ import { ProductInfo } from './product-info.tsx'
 // Slug sai là chuyện hiếm: tải riêng, không tính vào JS tải ngay (WEB-13)
 const NotFoundPage = lazy(async () => ({
   default: (await import('@/app/routes/not-found-page.tsx')).NotFoundPage,
+}))
+
+// Nằm cuối trang, không cần cho lần vẽ đầu
+const RelatedProducts = lazy(async () => ({
+  default: (await import('./related-products.tsx')).RelatedProducts,
 }))
 
 // Màn rộng: ảnh bên trái, cột mua 456 px bên phải. Màn hẹp: tên và giá, ảnh, rồi phần mua.
@@ -63,15 +66,20 @@ function DetailSkeleton() {
 function ProductView({ product }: { product: ProductDetail }) {
   const [params, setParams] = useSearchParams()
   const [skuId, setSkuId] = useState<string | null>(null)
+  const [sizeMissing, setSizeMissing] = useState(false)
   // `mau` lạ hoặc thiếu thì lấy phối màu đầu tiên; API bảo đảm luôn có ít nhất một
   const colorway =
     product.colorways.find((c) => c.styleCode === params.get('mau')) ?? product.colorways[0]
   if (colorway === undefined) return null
 
+  const selectSize = (id: string | null) => {
+    setSkuId(id)
+    setSizeMissing(false)
+  }
   const selectColorway = (styleCode: string) => {
-    setSkuId(null)
+    selectSize(null)
     // replace: đổi phối màu không thêm mục lịch sử, Back vẫn về trang danh sách
-    setParams({ mau: styleCode }, { replace: true })
+    setParams({ mau: styleCode }, { replace: true, preventScrollReset: true })
   }
 
   return (
@@ -90,35 +98,28 @@ function ProductView({ product }: { product: ProductDetail }) {
             selected={colorway.styleCode}
             onSelect={selectColorway}
           />
-          <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
+          <SizeGrid
+            sizes={colorway.sizes}
+            selected={skuId}
+            onSelect={selectSize}
+            missing={sizeMissing}
+          />
           <StickyBar className="flex gap-2 lg:flex-col">
             <div className="flex-1">
-              {/* key: đổi size thì bỏ thông báo của size trước */}
-              <AddToCart key={skuId ?? 'none'} skuId={skuId} />
+              <AddToCart
+                product={{ name: product.name, colorway }}
+                skuId={skuId}
+                onSizeMissing={() => setSizeMissing(true)}
+              />
             </div>
             <FavoriteButton slug={product.slug} productName={product.name} look="wide" />
           </StickyBar>
           <ProductInfo product={product} colorway={colorway} />
         </div>
       </article>
-      <Related product={product} />
+      <Suspense fallback={null}>
+        <RelatedProducts product={product} />
+      </Suspense>
     </>
-  )
-}
-
-/** Sản phẩm cùng danh mục, trừ sản phẩm đang xem. */
-function Related({ product }: { product: ProductDetail }) {
-  const category = product.categoryPath.at(-1)?.slug
-  if (category === undefined) return null
-  return (
-    <div className="mt-21">
-      <ProductRail
-        id="related-title"
-        title="Có thể bạn cũng thích"
-        query={new URLSearchParams({ category, limit: '12' }).toString()}
-        moreHref={productListPath({ category })}
-        excludeSlug={product.slug}
-      />
-    </div>
   )
 }

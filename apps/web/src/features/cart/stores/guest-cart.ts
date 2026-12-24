@@ -44,12 +44,14 @@ export function addToGuestCart(skuId: string): GuestAddResult {
   return 'ADDED'
 }
 
-/** Đổi số lượng một dòng của giỏ tạm; 0 là bỏ dòng. */
+/** Đặt số lượng một dòng của giỏ tạm; 0 là bỏ dòng, dòng vừa bỏ thì thêm lại (hoàn tác). */
 export function setGuestQuantity(skuId: string, quantity: number): void {
+  const lines = readGuestCart()
+  if (quantity === 0) return write(lines.filter((line) => line.skuId !== skuId))
   write(
-    quantity === 0
-      ? readGuestCart().filter((line) => line.skuId !== skuId)
-      : readGuestCart().map((line) => (line.skuId === skuId ? { skuId, quantity } : line)),
+    lines.some((line) => line.skuId === skuId)
+      ? lines.map((line) => (line.skuId === skuId ? { skuId, quantity } : line))
+      : [...lines, { skuId, quantity }],
   )
 }
 

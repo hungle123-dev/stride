@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { onSessionChange, refreshSession, type SessionUser } from '@/lib/api-client.ts'
+import { toast } from '@/lib/toast.ts'
 import { logout } from './auth-api.ts'
 
 export const sessionKeys = {
@@ -26,8 +28,27 @@ export function useSession(): { user: SessionUser | null; isPending: boolean } {
   return { user: query.data ?? null, isPending: query.isPending }
 }
 
+const PRIVATE_PAGE = /^\/(?:tai-khoan|admin|thanh-toan|dat-hang-thanh-cong)/
+
+/**
+ * Đăng xuất theo ý khách. Đang ở trang riêng thì về trang chủ trước khi xoá phiên, nếu không
+ * `RequireLogin` đẩy khách sang trang đăng nhập như thể phiên bị hết hạn.
+ */
+export function useSignOut() {
+  const { mutate, isPending } = useLogout()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const signOut = async () => {
+    // flushSync: trang cũ phải rời hẳn trước khi xoá phiên, không chờ React chuyển trang dần
+    if (PRIVATE_PAGE.test(pathname)) await navigate('/', { flushSync: true })
+    mutate()
+    toast('Đã đăng xuất')
+  }
+  return { signOut: () => void signOut(), isPending }
+}
+
 /** Dữ liệu riêng của người dùng nằm dưới khoá ['me', …] và bị xoá khi đăng xuất. */
-export function useLogout() {
+function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: logout,

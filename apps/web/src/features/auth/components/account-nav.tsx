@@ -1,15 +1,14 @@
 import { NavLink } from 'react-router'
 import { Icon } from '@/components/ui/icon.tsx'
-import { useLogout, useSession } from '@/features/auth/api/use-session.ts'
+import { useSession, useSignOut } from '@/features/auth/api/use-session.ts'
 import { ACCOUNT_LINKS } from '@/features/auth/utils/account-links.ts'
 
 /**
- * Cột trái các trang tài khoản: lời chào, liên kết tới từng trang, đăng xuất. Đăng xuất xong thì
- * `RequireLogin` tự đưa khách sang trang đăng nhập.
+ * Cột trái các trang tài khoản: lời chào, liên kết tới từng trang, đăng xuất.
  */
 export function AccountNav() {
   const { user } = useSession()
-  const logout = useLogout()
+  const { signOut, isPending: signingOut } = useSignOut()
   return (
     <nav aria-label="Mục tài khoản" className="space-y-6">
       {user && (
@@ -33,8 +32,8 @@ export function AccountNav() {
       </ul>
       <button
         type="button"
-        disabled={logout.isPending}
-        onClick={() => logout.mutate()}
+        disabled={signingOut}
+        onClick={signOut}
         className="h-11 px-4 font-medium text-neutral-500 hover:text-ink"
       >
         Đăng xuất

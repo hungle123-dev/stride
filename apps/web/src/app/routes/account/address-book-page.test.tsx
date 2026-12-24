@@ -144,17 +144,17 @@ describe('address book page', () => {
 
   it('WEB-07: deletes only after confirmation', async () => {
     const writes = fakeServer([sampleAddress(1, { isDefault: true }), sampleAddress(2)])
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     renderApp('/tai-khoan/dia-chi')
     const ui = userEvent.setup()
     const remove = async () => ui.click(await buttonIn('Người nhận 2', /^Xoá/))
 
     await remove()
+    await ui.click(screen.getByRole('button', { name: 'Giữ lại' }))
     expect(writes).toEqual([])
     await remove()
+    await ui.click(screen.getByRole('button', { name: 'Xoá địa chỉ' }))
 
     await vi.waitFor(() => expect(screen.queryByText(/Người nhận 2/)).toBeNull())
-    expect(confirm).toHaveBeenCalledTimes(2)
     expect(writes).toEqual([{ method: 'DELETE', path: '/me/addresses/a2', body: undefined }])
   })
 

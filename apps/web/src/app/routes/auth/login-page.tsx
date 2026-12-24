@@ -13,7 +13,7 @@ import { readText } from '@/utils/form-data.ts'
 export function LoginPage() {
   const { user } = useSession()
   const form = useAuthForm(login, readLogin)
-  if (user !== null) return <Navigate to={form.next} replace />
+  if (user !== null) return <Navigate to={form.nextFor(user)} replace />
 
   return (
     <AuthFormShell
@@ -28,7 +28,7 @@ export function LoginPage() {
       footer={
         <>
           Chưa có tài khoản?{' '}
-          <Link to={registerPath(form.next)} className="font-medium text-ink underline">
+          <Link to={registerPath(form.asked)} className="font-medium text-ink underline">
             Tham gia Stride
           </Link>
         </>

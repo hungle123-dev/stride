@@ -113,7 +113,7 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
           <h2 className="mb-6 text-xl font-medium">1. Giao tới</h2>
           <AddressPicker addresses={addresses} selected={addressId} onSelect={setAddressId} />
         </section>
-        <PlaceOrderForm busy={place.isPending} error={error} onSubmit={submit} />
+        <PlaceOrderForm busy={place.isPending} total={cart.total} error={error} onSubmit={submit} />
       </div>
       <CartSummary cart={cart} className="lg:sticky lg:top-6" />
     </div>

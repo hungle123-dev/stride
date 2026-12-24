@@ -186,7 +186,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - **Giao diện dùng chung nằm ở `components/ui/`.** Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
   - `Button`, và `ButtonLink` cho liên kết trông như nút. Biến thể: `primary`, `secondary`, `danger`, `link`, `danger-link`. Cỡ: `sm` (34 px), `md` (mặc định, 46 px; 40 px ở trang quản trị), `block` (58 px, nút chính kín bề ngang). Mọi nút dạng viên thuốc (`rounded-full`), ở cả trang khách lẫn trang quản trị; mỗi màn hình chỉ một nút `primary`. `Button` mặc định `type="button"`; nút gửi form ghi rõ `type="submit"`.
   - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `components/ui/field-class.ts`; ô nhiều dòng dùng `TEXTAREA_CLASS`; ô nhỏ trong bảng (số tồn, mã vận đơn) dùng `INLINE_FIELD_CLASS`.
-  - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
+  - `FormAlert` cho lỗi chung của form; `toast`, `ConfirmDialog`, `NoticeText` cho kết quả của một thao tác (mục dưới).
   - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `CARD_CLASS` (thẻ ở trang quản trị).
 
   Nút chỉ có biểu tượng hay nằm trong menu (mũi tên băng chuyền, mục menu tài khoản) không phải nút theo biến thể, nên viết tại chỗ. Class chỉ dùng ở một chỗ thì viết tại chỗ; chuỗi class dùng nhiều lần trong một file thì đặt thành hằng `UPPER_SNAKE_CASE` ở đầu file.
@@ -197,7 +197,10 @@ export const deleteAddress: RequestHandler = async (req, res) => {
   if (orders.data.meta.total === 0) return <p>Bạn chưa có đơn hàng nào.</p>
   ```
   Trang chi tiết gặp `400` hoặc `404` thì hiện `<NotFoundPage />`; kiểm bằng `isNotFound(error)` của `lib/api-client.ts`.
-- Kết quả của một thao tác (đã lưu, lỗi) dùng kiểu `Notice = { tone, text } | null` và component `NoticeText`: lỗi có `role="alert"`, thành công có `aria-live="polite"`. Kết quả cần thêm liên kết (như "Xem giỏ hàng") vẫn dùng kiểu `Notice`, chỉ phần hiển thị viết tại chỗ.
+- Kết quả của một thao tác báo theo chỗ khách cần nhìn:
+  - Trang khách: `toast(text, { tone, detail, actions })` của `lib/toast.ts`. Mỗi lúc một câu, không dấu chấm cuối. Thao tác lấy lại được (bỏ dòng, bỏ tim) thì làm ngay và cho "Hoàn tác"; không lấy lại được thì hỏi trước bằng `ConfirmDialog`, không dùng `window.confirm`.
+  - Lỗi của một ô nhập, một form hay một dòng: hiện ngay cạnh nó, để khách biết phải sửa đâu.
+  - Trang quản trị: kiểu `Notice = { tone, text } | null` và component `NoticeText` cạnh chỗ vừa sửa, vì một trang có nhiều ô lưu riêng. Lỗi có `role="alert"`, thành công có `aria-live="polite"`.
 
 ### 3.3. Dữ liệu
 

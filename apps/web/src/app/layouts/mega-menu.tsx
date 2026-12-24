@@ -1,4 +1,12 @@
-import { useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import {
   GENDER_MENU,
@@ -7,7 +15,11 @@ import {
   type MenuGender,
   type Sport,
 } from '@/features/catalog/index.ts'
-import { GenderPanel } from './gender-panel.tsx'
+
+// Bảng chỉ hiện khi rê chuột hay bấm; tải ngay sau lần vẽ đầu nên lúc cần đã có
+const GenderPanel = lazy(async () => ({
+  default: (await import('./gender-panel.tsx')).GenderPanel,
+}))
 
 // Gạch chân 2 px khi mở, rê chuột hay đang xem mục đó: không đổi cỡ chữ nên thanh không nhảy
 const TAB =
@@ -20,9 +32,7 @@ const TAB =
  */
 export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; sports: Sport[] }) {
   const { open, setOpen, close, navProps, buttonProps } = useMenu()
-  const { pathname } = useLocation()
-  const [params] = useSearchParams()
-  const browsing = pathname === productListPath() ? params : new URLSearchParams()
+  const browsing = useBrowsingParams()
 
   /** Mục không có bảng: "Mới & Nổi bật", "Sale". */
   const plainTab = (label: string, filter: Record<string, string>) => (
@@ -57,13 +67,15 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
               hidden={open !== gender}
               className="absolute inset-x-0 top-full z-20 -mt-px bg-white"
             >
-              <GenderPanel
-                gender={gender}
-                label={label}
-                categories={categories}
-                sports={sports}
-                onNavigate={close}
-              />
+              <Suspense fallback={null}>
+                <GenderPanel
+                  gender={gender}
+                  label={label}
+                  categories={categories}
+                  sports={sports}
+                  onNavigate={close}
+                />
+              </Suspense>
             </div>
           </li>
         ))}
@@ -77,6 +89,13 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
       )}
     </nav>
   )
+}
+
+/** Bộ lọc của trang danh sách đang xem; ở trang khác thì rỗng, không mục nào được gạch chân. */
+function useBrowsingParams(): URLSearchParams {
+  const { pathname } = useLocation()
+  const [params] = useSearchParams()
+  return pathname === productListPath() ? params : new URLSearchParams()
 }
 
 /** Bảng nào đang mở, và mọi cách mở, đóng nó bằng chuột hay bàn phím. */

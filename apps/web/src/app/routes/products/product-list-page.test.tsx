@@ -78,7 +78,7 @@ describe('ProductListPage', () => {
     expect(products().getByText('30 kết quả')).toBeInTheDocument()
     expect(products().getByText('Giảm 20%')).toBeInTheDocument()
     expect(products().getByText('Sale')).toBeInTheDocument()
-    expect(products().getByRole('checkbox', { name: /Đen/ })).toBeChecked()
+    expect(await products().findByRole('checkbox', { name: /Đen/ })).toBeChecked()
   })
 
   it('NFR-06: folds the filters behind a button on narrow screens', async () => {
@@ -170,5 +170,29 @@ describe('ProductListPage', () => {
 
     await user.click(products().getByRole('button', { name: 'Xoá bộ lọc' }))
     expect(router.state.location.search).toBe('?q=ao')
+  })
+
+  it('NFR-06 (UX-02): explains a network failure in Vietnamese and loads again on retry', async () => {
+    let online = false
+    const empty = { data: [], meta: { page: 1, limit: 24, total: 0, totalPages: 0 } }
+    fakeApi({
+      '/categories': { data: CATEGORY_TREE },
+      '/sports': { data: SPORTS },
+      '/products/facets': FACETS,
+      '/products': () => {
+        if (!online) throw new TypeError('Failed to fetch')
+        return empty
+      },
+    })
+    renderApp('/san-pham?q=khong-co')
+    expect(await products().findByText('Không tải được sản phẩm.')).toBeInTheDocument()
+    expect(products().queryByText(/Failed to fetch/)).not.toBeInTheDocument()
+
+    online = true
+    await userEvent.click(products().getByRole('button', { name: 'Thử lại' }))
+
+    // Tìm không ra thì nói theo từ khoá, không đổ cho bộ lọc khách chưa hề chọn
+    expect(await products().findByText(/Không tìm thấy sản phẩm nào cho/)).toBeInTheDocument()
+    expect(products().queryByRole('button', { name: 'Xoá bộ lọc' })).not.toBeInTheDocument()
   })
 })

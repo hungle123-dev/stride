@@ -1,52 +1,38 @@
-import { useState } from 'react'
-import type { Notice } from '@/components/ui/notice-text.tsx'
 import { useSession } from '@/features/auth/index.ts'
 import { MAX_LINE_QUANTITY } from '@/features/cart/api/cart-api.ts'
 import { useCart, useCartMutations } from '@/features/cart/api/use-cart.ts'
 import { addToGuestCart } from '@/features/cart/stores/guest-cart.ts'
 import { cartErrorMessage, cartFullMessage } from '@/features/cart/utils/cart-errors.ts'
+import { toast } from '@/lib/toast.ts'
 
-const failure = (text: string): Notice => ({ tone: 'error', text })
-
-const ADDED: Notice = { tone: 'success', text: 'Đã thêm vào giỏ.' }
-const LINE_LIMIT = failure(
-  `Giỏ đã có ${MAX_LINE_QUANTITY} sản phẩm size này, mức tối đa cho mỗi size.`,
-)
-
-const GUEST_NOTICES: Record<ReturnType<typeof addToGuestCart>, Notice> = {
-  ADDED,
-  LINE_LIMIT,
-  CART_FULL: failure(cartFullMessage),
-}
+const LINE_LIMIT = `Giỏ đã có ${MAX_LINE_QUANTITY} sản phẩm size này, mức tối đa cho mỗi size.`
+const fail = (text: string) => toast(text, { tone: 'error' })
 
 /**
  * Thêm một sản phẩm vào giỏ (WEB-08). API đặt số lượng chứ không cộng dồn, nên cộng thêm 1 vào số
  * đang có trong giỏ; vì thế phải đợi giỏ tải xong mới cho bấm. Chưa đăng nhập thì thêm vào giỏ
- * tạm của trình duyệt, gộp vào giỏ server khi đăng nhập (WEB-12).
+ * tạm của trình duyệt, gộp vào giỏ server khi đăng nhập (WEB-12). Không thêm được thì toast lý do.
  */
-export function useAddToCart(skuId: string | null) {
+export function useAddToCart() {
   const { user, isPending: sessionPending } = useSession()
   const cart = useCart()
   const { setQuantity } = useCartMutations()
-  const [notice, setNotice] = useState<Notice>(null)
 
-  const add = () => {
-    if (skuId === null) return setNotice(failure('Hãy chọn size trước khi thêm vào giỏ.'))
-    if (user === null) return setNotice(GUEST_NOTICES[addToGuestCart(skuId)])
-
+  const add = (skuId: string, onAdded: () => void) => {
+    if (user === null) {
+      const result = addToGuestCart(skuId)
+      if (result === 'ADDED') return onAdded()
+      return fail(result === 'CART_FULL' ? cartFullMessage : LINE_LIMIT)
+    }
     const current = cart.data?.items.find((line) => line.skuId === skuId)?.quantity ?? 0
-    if (current >= MAX_LINE_QUANTITY) return setNotice(LINE_LIMIT)
-    setNotice(null)
+    if (current >= MAX_LINE_QUANTITY) return fail(LINE_LIMIT)
     setQuantity.mutate(
       { skuId, quantity: current + 1 },
-      {
-        onSuccess: () => setNotice(ADDED),
-        onError: (error) => setNotice(failure(cartErrorMessage(error))),
-      },
+      { onSuccess: onAdded, onError: (error) => fail(cartErrorMessage(error)) },
     )
   }
 
   const adding = setQuantity.isPending
   const waiting = sessionPending || (user !== null && cart.isPending) || adding
-  return { add, adding, waiting, notice }
+  return { add, adding, waiting }
 }

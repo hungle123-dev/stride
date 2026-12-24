@@ -5,6 +5,7 @@ import { NoticeText } from '@/components/ui/notice-text.tsx'
 import type { PlaceOrderInput } from '@/features/orders/api/orders-api.ts'
 import { PAYMENT_METHOD_LABELS } from '@/features/orders/utils/payment-labels.ts'
 import { readText } from '@/utils/form-data.ts'
+import { formatVnd } from '@/utils/format-vnd.ts'
 
 type PaymentMethod = PlaceOrderInput['paymentMethod']
 
@@ -19,12 +20,13 @@ const STEP_TITLE = 'mb-6 text-xl font-medium'
 
 interface PlaceOrderFormProps {
   busy: boolean
+  total: number
   error: string | null
   onSubmit: (choice: { note: string; paymentMethod: PaymentMethod }) => void
 }
 
 /** Bước 2 và 3 của thanh toán (WEB-10, WEB-22): chọn cách trả tiền, ghi chú, rồi đặt hàng. */
-export function PlaceOrderForm({ busy, error, onSubmit }: PlaceOrderFormProps) {
+export function PlaceOrderForm({ busy, total, error, onSubmit }: PlaceOrderFormProps) {
   const handle = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -49,6 +51,11 @@ export function PlaceOrderForm({ busy, error, onSubmit }: PlaceOrderFormProps) {
           <textarea name="note" maxLength={NOTE_MAX} rows={3} className={TEXTAREA_CLASS} />
         </label>
         <NoticeText notice={error === null ? null : { tone: 'error', text: error }} />
+        {/* Màn hẹp: tóm tắt đơn nằm dưới nút, nên nhắc tổng tiền ngay trước khi bấm */}
+        <p className="flex justify-between text-lg font-medium lg:hidden">
+          <span>Tổng cần trả</span>
+          <span>{formatVnd(total)}</span>
+        </p>
         <Button type="submit" size="block" disabled={busy} className="lg:max-w-100">
           {busy ? 'Đang đặt hàng…' : 'Đặt hàng'}
         </Button>

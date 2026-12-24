@@ -42,7 +42,7 @@ test('SMOKE-1 (FR-CAT-03, FR-CAT-07): khách lọc giày chạy nam, xem chi ti�
   await page.getByRole('button', { name: 'Thêm vào giỏ' }).click()
 
   // Chưa đăng nhập nên chỉ vào giỏ tạm trong trình duyệt (WEB-12), không ghi gì lên server
-  await expect(page.getByText('Đã thêm vào giỏ.')).toBeVisible()
+  await expect(page.getByText('Đã thêm vào giỏ')).toBeVisible()
   await expect(page.getByRole('link', { name: /^Giỏ hàng ?: 1 món$/ })).toBeVisible()
 })
 

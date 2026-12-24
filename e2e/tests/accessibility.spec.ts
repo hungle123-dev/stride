@@ -39,7 +39,8 @@ test('NFR-06: mua hàng từ trang chủ tới đặt hàng chỉ bằng bàn ph
   await tabTo(page, page.getByRole('button', { name: 'Thêm vào giỏ' }))
   await page.keyboard.press('Enter')
   // Chưa đăng nhập: vào giỏ tạm (WEB-12); tới bước thanh toán mới đăng nhập (FR-CART-07)
-  await tabTo(page, page.getByRole('link', { name: 'Xem giỏ hàng' }))
+  // Bấm bằng bàn phím thì focus sang thẳng thông báo, không phải Tab ngược về góc màn hình (UX-02)
+  await expect(page.getByRole('link', { name: 'Xem giỏ hàng' })).toBeFocused()
   await page.keyboard.press('Enter')
 
   await expect(page).toHaveURL(/\/gio-hang/)

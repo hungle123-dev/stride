@@ -81,7 +81,7 @@ describe('MyReview', () => {
     await user.type(write.getByLabelText(/Nhận xét/), '  Êm chân  ')
     await user.click(write.getByRole('button', { name: 'Gửi đánh giá' }))
 
-    expect(await screen.findByText('Đã lưu đánh giá.')).toBeInTheDocument()
+    expect(await screen.findByText('Đã lưu đánh giá')).toBeInTheDocument()
     expect(requests.find(({ method }) => method === 'PUT')?.body).toEqual({
       rating: 4,
       comment: 'Êm chân',
@@ -111,8 +111,10 @@ describe('MyReview', () => {
     expect(mine.getByLabelText(/Nhận xét/)).toHaveValue('Hơi chật')
     expect(mine.getByText(/đang bị ẩn/)).toBeInTheDocument()
     await user.click(mine.getByRole('button', { name: 'Xoá đánh giá' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Xoá đánh giá của bạn?' }))
+    await user.click(dialog.getByRole('button', { name: 'Xoá đánh giá' }))
 
-    expect(await screen.findByText('Đã xoá đánh giá.')).toBeInTheDocument()
+    expect(await screen.findByText('Đã xoá đánh giá')).toBeInTheDocument()
     expect(requests.some(({ method }) => method === 'DELETE')).toBe(true)
     const empty = await form('Viết đánh giá')
     expect(empty.getByLabelText(/Nhận xét/)).toHaveValue('')

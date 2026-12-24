@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { sessionKeys } from '@/features/auth/api/use-session.ts'
 import { useFocusFirstError } from '@/hooks/use-focus-first-error.ts'
 import type { SessionUser } from '@/lib/api-client.ts'
+import { toast } from '@/lib/toast.ts'
 import { formErrorsFrom, NO_ERRORS, type FormErrors } from '@/utils/form-errors.ts'
 import { safeNextPath } from '@/utils/safe-redirect.ts'
 
@@ -17,7 +18,9 @@ export function useAuthForm<T>(
 ) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const next = safeNextPath(params.get('tiep'))
+  const asked = safeNextPath(params.get('tiep'))
+  // Nhân viên vào thẳng trang đăng nhập thì đích đến là trang quản trị
+  const nextFor = (user: SessionUser) => (user.role === 'ADMIN' && asked === '/' ? '/admin' : asked)
   const queryClient = useQueryClient()
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
   const formRef = useFocusFirstError(errors)
@@ -26,7 +29,8 @@ export function useAuthForm<T>(
     mutationFn: action,
     onSuccess: (user) => {
       queryClient.setQueryData(sessionKeys.all, user)
-      void navigate(next, { replace: true })
+      toast(`Xin chào, ${user.fullName}`)
+      void navigate(nextFor(user), { replace: true })
     },
     onError: (error) => setErrors(formErrorsFrom(error)),
   })
@@ -39,5 +43,5 @@ export function useAuthForm<T>(
     mutation.mutate(input)
   }
 
-  return { formRef, errors, onSubmit, isPending: mutation.isPending, next }
+  return { formRef, errors, onSubmit, isPending: mutation.isPending, asked, nextFor }
 }

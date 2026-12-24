@@ -413,6 +413,7 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
 | UX-01 | Giỏ hàng cho khách chưa đăng nhập | 3 | `/gio-hang` không cần đăng nhập; `POST /cart/preview` tính giá, tồn kho, phí giao hàng cho giỏ tạm (FR-CART-07); đổi số lượng, xoá dòng, xoá giỏ được; đăng nhập chỉ hỏi ở bước thanh toán rồi quay lại đúng bước đó |
+| UX-02 | Phản hồi thao tác và chuyển trang | 5 | Mọi thao tác có kết quả thấy được: toast cho thêm giỏ (kèm sản phẩm, lối sang giỏ), bỏ dòng và bỏ tim (hoàn tác được), địa chỉ, đánh giá, huỷ đơn, đăng nhập, đăng xuất; hộp xác nhận riêng thay hộp thoại của trình duyệt; thiếu size thì đưa tới lưới size; sang trang mới về đầu trang, Back về chỗ cũ; lỗi tải có nút "Thử lại"; trang lỗi thay màn hình lỗi thô; bấm tim khi chưa đăng nhập thì đăng nhập xong được lưu |
 
 **Cần chốt trong M7:**
 

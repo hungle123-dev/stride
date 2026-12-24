@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog.tsx'
+import { FIELD_ERROR_CLASS, LABEL_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-class.ts'
 import { FormAlert } from '@/components/ui/form-alert.tsx'
-import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
 import { useSession } from '@/features/auth/index.ts'
 import type { MyReview as MyReviewData, ReviewInput } from '@/features/reviews/api/reviews-api.ts'
 import { useMyReview, useReviewMutations } from '@/features/reviews/api/use-my-review.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
+import { toast } from '@/lib/toast.ts'
 import { readText } from '@/utils/form-data.ts'
 import { messageFor } from '@/utils/message-for.ts'
 
@@ -15,38 +17,26 @@ const MAX_COMMENT = 2000
 export function MyReview({ slug }: { slug: string }) {
   const { user } = useSession()
   const mine = useMyReview(slug, user !== null)
-  // Ở ngoài form: form dựng lại khi vừa tạo hay vừa xoá, câu báo vẫn còn
-  const [notice, setNotice] = useState<Notice>(null)
   if (user === null || mine.data === undefined) return null
   const { canReview, review } = mine.data
   if (!canReview && review === null) return null
   return (
-    <div className="space-y-2">
-      {/* key: xoá xong thì form về trống, như chưa từng viết */}
-      <ReviewForm
-        key={review === null ? 'new' : 'edit'}
-        slug={slug}
-        review={review}
-        onNotice={setNotice}
-      />
-      <NoticeText notice={notice} />
-    </div>
+    // key: xoá xong thì form về trống, như chưa từng viết
+    <ReviewForm key={review === null ? 'new' : 'edit'} slug={slug} review={review} />
   )
 }
 
 interface ReviewFormProps {
   slug: string
   review: MyReviewData | null
-  onNotice: (notice: Notice) => void
 }
 
-function ReviewForm({ slug, review, onNotice }: ReviewFormProps) {
+function ReviewForm({ slug, review }: ReviewFormProps) {
   const { save, remove } = useReviewMutations(slug)
   const { formRef, errors, setErrors, saving, submit } = useFormSubmit(
     async (input: ReviewInput) => {
-      onNotice(null)
       await save.mutateAsync(input)
-      onNotice({ tone: 'success', text: 'Đã lưu đánh giá.' })
+      toast('Đã lưu đánh giá')
     },
   )
 
@@ -59,25 +49,15 @@ function ReviewForm({ slug, review, onNotice }: ReviewFormProps) {
     void submit({ rating, comment: comment === '' ? null : comment })
   }
 
-  const onDelete = async () => {
-    onNotice(null)
-    try {
-      await remove.mutateAsync()
-      onNotice({ tone: 'success', text: 'Đã xoá đánh giá.' })
-    } catch (error) {
-      onNotice({ tone: 'error', text: messageFor(error, {}, 'Không xoá được, hãy thử lại.') })
-    }
-  }
-
   return (
     <form
       ref={formRef}
       noValidate
       onSubmit={onSubmit}
       aria-labelledby="viet-danh-gia"
-      className="max-w-xl space-y-4 rounded border border-neutral-300 p-4"
+      className="max-w-xl space-y-6 rounded-xl border border-neutral-200 p-6"
     >
-      <h3 id="viet-danh-gia" className="font-bold">
+      <h3 id="viet-danh-gia" className="text-xl font-medium">
         {review ? 'Đánh giá của bạn' : 'Viết đánh giá'}
       </h3>
       {review?.isHidden && (
@@ -90,13 +70,39 @@ function ReviewForm({ slug, review, onNotice }: ReviewFormProps) {
         <Button type="submit" disabled={saving}>
           {saving ? 'Đang lưu…' : review ? 'Lưu đánh giá' : 'Gửi đánh giá'}
         </Button>
-        {review && (
-          <Button variant="danger-link" disabled={remove.isPending} onClick={() => void onDelete()}>
-            Xoá đánh giá
-          </Button>
-        )}
+        {review && <DeleteReview remove={remove} />}
       </div>
     </form>
+  )
+}
+
+/** Nhận xét đã viết không lấy lại được, nên hỏi lại trước khi xoá. */
+function DeleteReview({ remove }: { remove: ReturnType<typeof useReviewMutations>['remove'] }) {
+  const [confirming, setConfirming] = useState(false)
+  const onDelete = async () => {
+    try {
+      await remove.mutateAsync()
+      toast('Đã xoá đánh giá')
+    } catch (error) {
+      toast(messageFor(error, {}, 'Không xoá được, hãy thử lại.'), { tone: 'error' })
+    }
+  }
+
+  return (
+    <>
+      <Button variant="danger-link" disabled={remove.isPending} onClick={() => setConfirming(true)}>
+        Xoá đánh giá
+      </Button>
+      {confirming && (
+        <ConfirmDialog
+          title="Xoá đánh giá của bạn?"
+          text="Số sao và nhận xét sẽ mất. Bạn vẫn viết lại được đánh giá mới."
+          confirmLabel="Xoá đánh giá"
+          onConfirm={() => void onDelete()}
+          onClose={() => setConfirming(false)}
+        />
+      )}
+    </>
   )
 }
 
@@ -113,12 +119,13 @@ function RatingField({
       <legend className="text-sm font-medium">Số sao</legend>
       <div className="mt-1 flex flex-wrap gap-4">
         {[1, 2, 3, 4, 5].map((stars) => (
-          <label key={stars} className="flex items-center gap-1">
+          <label key={stars} className="flex cursor-pointer items-center gap-2">
             <input
               type="radio"
               name="rating"
               value={stars}
               defaultChecked={initial === stars}
+              className="size-4 accent-ink"
               aria-invalid={error ? true : undefined}
             />
             {stars} sao
@@ -126,7 +133,7 @@ function RatingField({
         ))}
       </div>
       {error && (
-        <p id="rating-error" className="text-sm text-red-700">
+        <p id="rating-error" className={FIELD_ERROR_CLASS}>
           {error}
         </p>
       )}
@@ -137,7 +144,7 @@ function RatingField({
 function CommentField({ initial, error }: { initial: string; error?: string | undefined }) {
   return (
     <div className="space-y-1">
-      <label htmlFor="review-comment" className="block text-sm font-medium">
+      <label htmlFor="review-comment" className={LABEL_CLASS}>
         Nhận xét (không bắt buộc)
       </label>
       <textarea
@@ -148,10 +155,10 @@ function CommentField({ initial, error }: { initial: string; error?: string | un
         defaultValue={initial}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? 'comment-error' : undefined}
-        className="block w-full rounded border border-neutral-300 px-3 py-2 aria-invalid:border-red-600"
+        className={TEXTAREA_CLASS}
       />
       {error && (
-        <p id="comment-error" className="text-sm text-red-700">
+        <p id="comment-error" className={FIELD_ERROR_CLASS}>
           {error}
         </p>
       )}

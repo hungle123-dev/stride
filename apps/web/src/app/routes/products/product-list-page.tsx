@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   activeFilterCount,
@@ -60,12 +60,14 @@ export function ProductListPage() {
           hiddenOnWide={filtersHidden}
           sort={<SortRadios {...sort} />}
         >
-          <FilterSidebar
-            params={params}
-            facets={facets}
-            onToggle={(key, value) => setParams(toggleValue(params, key, value))}
-            onSet={set}
-          />
+          <Suspense fallback={null}>
+            <FilterSidebar
+              params={params}
+              facets={facets}
+              onToggle={(key, value) => setParams(toggleValue(params, key, value))}
+              onSet={set}
+            />
+          </Suspense>
         </FilterPanel>
         <div aria-busy={products.isFetching} className="min-w-0">
           <ActiveFilters params={params} facets={facets} onChange={setParams} />
@@ -80,7 +82,9 @@ export function ProductListPage() {
 
 /** Bộ lọc và cách sắp xếp trên URL, cùng các cách đổi chúng. */
 function useListingParams() {
-  const [params, setParams] = useSearchParams()
+  const [params, navigate] = useSearchParams()
+  // Đang tích bộ lọc ở giữa cột mà trang nhảy về đầu thì khách mất chỗ
+  const setParams = (next: URLSearchParams) => navigate(next, { preventScrollReset: true })
   const set: SetParams = (changes) =>
     setParams(
       Object.entries(changes).reduce((next, [key, value]) => withParam(next, key, value), params),

@@ -25,6 +25,7 @@
   --color-success: #007d48;
   --color-focus: #1151ff;
 
+  --shadow-toast: 0 8px 24px rgb(17 17 17 / 0.16), 0 0 0 1px rgb(17 17 17 / 0.06);
   --shadow-float: 0 4px 8px rgb(17 17 17 / 0.06), 0 0 24px 4px rgb(17 17 17 / 0.03);
 }
 

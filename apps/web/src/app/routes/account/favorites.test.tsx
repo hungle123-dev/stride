@@ -32,6 +32,14 @@ const card = (slug: string, name: string): ProductCardData => ({
 const PACE = card('stride-pace', 'Stride Pace')
 const VOLT = card('stride-volt', 'Stride Volt')
 
+const EMPTY_CART = {
+  items: [],
+  itemCount: 0,
+  subtotal: 0,
+  shippingFee: 0,
+  total: 0,
+  canCheckout: false,
+}
 const NO_FILTERS = { gender: [], category: [], sport: [], size: [], color: [] }
 const FACETS = { ...NO_FILTERS, total: 1, onSale: 0, price: null }
 
@@ -49,6 +57,8 @@ function fakeServer(initial: ProductCardData[], { signedIn = true, putFails = ''
         ? json({ accessToken: 't', user: SIGNED_IN_USER })
         : problem(401, 'UNAUTHENTICATED')
     }
+    if (path === '/auth/login') return json({ accessToken: 't', user: SIGNED_IN_USER })
+    if (path === '/me/cart' || path === '/cart') return json(EMPTY_CART)
     // Trang danh sách sản phẩm: một thẻ chưa thích, để thử thêm từ đó
     if (path.startsWith('/products/facets')) return json(FACETS)
     if (path.startsWith('/products')) {
@@ -140,5 +150,33 @@ describe('favorites page and heart button', () => {
     expect(router.state.location.pathname).toBe('/dang-nhap')
     expect(router.state.location.search).toBe(`?tiep=${encodeURIComponent('/san-pham?gender=MEN')}`)
     expect(server.writes).toEqual([])
+  })
+
+  it('FR-FAV-01 (UX-02): the heart a guest pressed is saved right after signing in', async () => {
+    const server = fakeServer([], { signedIn: false })
+    renderApp('/san-pham')
+    const user = userEvent.setup()
+    await user.click(await heart('Stride Volt'))
+
+    await user.type(await screen.findByLabelText('Email'), 'an@example.com')
+    await user.type(screen.getByLabelText('Mật khẩu'), 'Chay-bo-moi-sang-7')
+    await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    await vi.waitFor(async () =>
+      expect(await heart('Stride Volt')).toHaveAttribute('aria-pressed', 'true'),
+    )
+    expect(server.writes.map((w) => `${w.method} ${w.path}`)).toEqual([
+      'PUT /me/favorites/stride-volt',
+    ])
+  })
+
+  it('FR-FAV-01 (UX-02): a removed product comes back on undo', async () => {
+    const server = fakeServer([VOLT])
+    renderApp('/tai-khoan/yeu-thich')
+    await userEvent.click(await screen.findByRole('button', { name: /Volt/, pressed: true }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }))
+
+    await vi.waitFor(() => expect(server.writes.at(-1)?.method).toBe('PUT'))
   })
 })

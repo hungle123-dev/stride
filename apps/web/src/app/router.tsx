@@ -2,7 +2,9 @@ import { lazy, type ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { RequireLogin } from '@/features/auth/index.ts'
 import { AccountLayout } from './layouts/account-layout.tsx'
+import { RootLayout } from './layouts/root-layout.tsx'
 import { SiteLayout } from './layouts/site-layout.tsx'
+import { ErrorPage } from './routes/error-page.tsx'
 import { HomePage } from './routes/home-page.tsx'
 import { ProductDetailPage } from './routes/products/product-detail-page.tsx'
 import { ProductListPage } from './routes/products/product-list-page.tsx'
@@ -30,7 +32,7 @@ function lazyPage<K extends string, M extends Record<K, ComponentType>>(
   return <Page />
 }
 
-export const routes: RouteObject[] = [
+const pages: RouteObject[] = [
   {
     element: <SiteLayout />,
     children: [
@@ -167,6 +169,10 @@ export const routes: RouteObject[] = [
       },
     ],
   },
+]
+
+export const routes: RouteObject[] = [
+  { element: <RootLayout />, errorElement: <ErrorPage />, children: pages },
 ]
 
 export const router = createBrowserRouter(routes)

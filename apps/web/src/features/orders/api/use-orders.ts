@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cartKeys } from '@/features/cart/index.ts'
+import { toast } from '@/lib/toast.ts'
 import {
   cancelOrder,
   fetchOrder,
@@ -66,6 +67,7 @@ export function useCancelOrder(code: string) {
     mutationFn: (reason: string) => cancelOrder(code, reason),
     onSuccess: (order: OrderDetail) => {
       queryClient.setQueryData(orderKeys.detail(code), order)
+      toast(`Đã huỷ đơn ${code}`)
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
     },
     onError: () => queryClient.invalidateQueries({ queryKey: orderKeys.detail(code) }),

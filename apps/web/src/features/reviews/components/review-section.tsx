@@ -63,7 +63,16 @@ function Reviews({ slug, reviews, pages }: ReviewsProps) {
 }
 
 function Summary({ summary }: { summary: ReviewPage['summary'] }) {
-  if (summary.rating === null) return <p>Chưa có đánh giá nào.</p>
+  if (summary.rating === null) {
+    return (
+      <div className="space-y-1">
+        <p>Chưa có đánh giá nào.</p>
+        <p className="text-sm text-neutral-500">
+          Khách đã nhận hàng viết được đánh giá ngay tại đây.
+        </p>
+      </div>
+    )
+  }
   const { average, count } = summary.rating
   return (
     <div className="flex flex-wrap items-start gap-6">

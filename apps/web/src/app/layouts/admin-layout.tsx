@@ -3,7 +3,7 @@ import { Icon } from '@/components/ui/icon.tsx'
 import { Logo } from '@/components/ui/logo.tsx'
 import { SkipLink } from '@/components/ui/skip-link.tsx'
 import { DEFAULT_THRESHOLD, useLowStock, useOrderCounts } from '@/features/admin/index.ts'
-import { useLogout, useSession } from '@/features/auth/index.ts'
+import { useSession, useSignOut } from '@/features/auth/index.ts'
 import { ADMIN_SECTIONS } from './admin-sections.ts'
 
 const NAV_ITEM =
@@ -78,7 +78,7 @@ function AdminNav() {
 
 /** Dưới menu: về cửa hàng, nhân viên đang đăng nhập và nút đăng xuất. */
 function StaffFooter({ name }: { name: string }) {
-  const logout = useLogout()
+  const { signOut, isPending: signingOut } = useSignOut()
   return (
     <div className="space-y-3">
       <Link to="/" className={NAV_ITEM}>
@@ -96,8 +96,8 @@ function StaffFooter({ name }: { name: string }) {
           <span className="block truncate font-medium">{name}</span>
           <button
             type="button"
-            disabled={logout.isPending}
-            onClick={() => logout.mutate()}
+            disabled={signingOut}
+            onClick={signOut}
             className="text-xs text-neutral-500 hover:text-ink"
           >
             Đăng xuất

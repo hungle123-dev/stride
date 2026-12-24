@@ -59,11 +59,14 @@ function setup(options: Parameters<typeof fakeStore>[0] = {}, url = '/san-pham/s
 }
 
 const main = () => within(screen.getByRole('main'))
+const toasts = () => within(screen.getByRole('region', { name: 'Thông báo' }))
 const puts = (store: ReturnType<typeof fakeStore>) =>
   store.writes().filter((request) => request.method === 'PUT')
 
 async function addSize(user: ReturnType<typeof userEvent.setup>, size: string) {
   await main().findByRole('heading', { name: 'Stride Pace' })
+  // Vùng thông báo tải riêng
+  await screen.findByRole('region', { name: 'Thông báo' })
   await user.click(main().getByRole('radio', { name: size }))
   const button = main().getByRole('button', { name: 'Thêm vào giỏ' })
   await vi.waitFor(() => expect(button).toBeEnabled())
@@ -76,7 +79,7 @@ describe('Add to cart', () => {
 
     await addSize(user, '42')
 
-    expect(await main().findByText('Đã thêm vào giỏ.')).toBeInTheDocument()
+    expect(await toasts().findByText('Đã thêm vào giỏ')).toBeInTheDocument()
     expect(puts(store)).toEqual([{ method: 'PUT', path: '/cart/items/k42', body: { quantity: 1 } }])
     expect(screen.getByRole('link', { name: 'Giỏ hàng: 1 món' })).toHaveAttribute(
       'href',
@@ -90,8 +93,18 @@ describe('Add to cart', () => {
 
     await addSize(user, '42')
 
-    expect(await main().findByText('Đã thêm vào giỏ.')).toBeInTheDocument()
+    expect(await toasts().findByText('Đã thêm vào giỏ')).toBeInTheDocument()
     expect(puts(store)[0]?.body).toEqual({ quantity: 3 })
+  })
+
+  it('FR-CART-02 (UX-02): the toast names the item and leads to the cart', async () => {
+    const { user, router } = setup({ signedIn: false })
+
+    await addSize(user, '42')
+
+    expect(toasts().getByText('Đen · Size 42')).toBeInTheDocument()
+    await user.click(toasts().getByRole('link', { name: 'Xem giỏ hàng' }))
+    expect(router.state.location.pathname).toBe('/gio-hang')
   })
 
   it('BR-10: stops at five of one size without calling the API', async () => {
@@ -99,7 +112,7 @@ describe('Add to cart', () => {
 
     await addSize(user, '42')
 
-    expect(main().getByText(/mức tối đa cho mỗi size/)).toBeInTheDocument()
+    expect(toasts().getByText(/mức tối đa cho mỗi size/)).toBeInTheDocument()
     expect(puts(store)).toEqual([])
   })
 
@@ -112,7 +125,11 @@ describe('Add to cart', () => {
     await user.click(button)
 
     expect(main().getByText('Hãy chọn size trước khi thêm vào giỏ.')).toBeInTheDocument()
+    expect(main().getByRole('radio', { name: '42' })).toHaveFocus()
     expect(puts(store)).toEqual([])
+
+    await user.click(main().getByRole('radio', { name: '42' }))
+    expect(main().queryByText(/Hãy chọn size/)).not.toBeInTheDocument()
   })
 
   it('FR-CART-03: explains when stock is short or the cart is full', async () => {
@@ -126,10 +143,10 @@ describe('Add to cart', () => {
     })
 
     await addSize(user, '42')
-    expect(await main().findByText('Size này chỉ còn đặt được 1 sản phẩm.')).toBeInTheDocument()
+    expect(await toasts().findByText('Size này chỉ còn đặt được 1 sản phẩm.')).toBeInTheDocument()
 
     await addSize(user, '43')
-    expect(await main().findByText(/Giỏ đã đủ 20 sản phẩm/)).toBeInTheDocument()
+    expect(await toasts().findByText(/Giỏ đã đủ 20 sản phẩm/)).toBeInTheDocument()
   })
 
   it('WEB-12 (US-12): a signed-out shopper adds to the guest cart without signing in', async () => {
@@ -138,7 +155,7 @@ describe('Add to cart', () => {
     await addSize(user, '42')
     await addSize(user, '42')
 
-    expect(await main().findByText('Đã thêm vào giỏ.')).toBeInTheDocument()
+    expect(await toasts().findByText('Đã thêm vào giỏ')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/san-pham/stride-pace-men')
     expect(screen.getByRole('link', { name: 'Giỏ hàng: 2 món' })).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('stride.guest-cart.v1') ?? '[]')).toEqual([
@@ -153,6 +170,6 @@ describe('Add to cart', () => {
 
     await addSize(user, '42')
 
-    expect(main().getByText(/mức tối đa cho mỗi size/)).toBeInTheDocument()
+    expect(toasts().getByText(/mức tối đa cho mỗi size/)).toBeInTheDocument()
   })
 })

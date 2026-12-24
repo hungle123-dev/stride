@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link, useLocation } from 'react-router'
-import { useLogout, useSession } from '@/features/auth/api/use-session.ts'
+import { useSession, useSignOut } from '@/features/auth/api/use-session.ts'
 import { ACCOUNT_LINKS } from '@/features/auth/utils/account-links.ts'
 import { loginPath, registerPath } from '@/features/auth/utils/auth-links.ts'
 
@@ -12,7 +12,7 @@ const ITEM = 'block px-4 py-2 text-sm hover:bg-neutral-100'
  */
 export function AccountMenu() {
   const { user, isPending } = useSession()
-  const logout = useLogout()
+  const { signOut, isPending: signingOut } = useSignOut()
   const details = useRef<HTMLDetailsElement>(null)
   const location = useLocation()
   const close = () => details.current?.removeAttribute('open')
@@ -52,9 +52,9 @@ export function AccountMenu() {
         <button
           type="button"
           className={`${ITEM} w-full text-left`}
-          disabled={logout.isPending}
+          disabled={signingOut}
           onClick={() => {
-            logout.mutate()
+            signOut()
             close()
           }}
         >

@@ -5,6 +5,7 @@ import { useShoppingCartMutations } from '@/features/cart/api/use-shopping-cart.
 import { cartErrorMessage } from '@/features/cart/utils/cart-errors.ts'
 import { productDetailPath } from '@/features/catalog/index.ts'
 import { FavoriteButton } from '@/features/favorites/index.ts'
+import { toast } from '@/lib/toast.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { QuantityStepper } from './quantity-stepper.tsx'
 
@@ -15,6 +16,21 @@ export function CartLineRow({ line }: { line: CartLine }) {
   const busy = setQuantity.isPending || remove.isPending
   const onError = (caught: unknown) => setError(cartErrorMessage(caught))
   const warning = issueText(line)
+  const undoRemove = () =>
+    setQuantity
+      .mutateAsync({ skuId: line.skuId, quantity: line.quantity })
+      .catch((caught: unknown) => toast(cartErrorMessage(caught), { tone: 'error' }))
+  // mutateAsync chứ không phải onSuccess của mutate: bỏ xong thì dòng này không còn trên trang nữa
+  const removeLine = async () => {
+    try {
+      await remove.mutateAsync(line.skuId)
+    } catch (caught) {
+      return onError(caught)
+    }
+    toast(`Đã bỏ ${line.productName} khỏi giỏ`, {
+      actions: [{ label: 'Hoàn tác', onClick: () => void undoRemove() }],
+    })
+  }
 
   return (
     <li className="flex gap-4 border-b border-neutral-200 py-6 md:gap-6">
@@ -38,7 +54,7 @@ export function CartLineRow({ line }: { line: CartLine }) {
             }}
             onRemove={() => {
               setError(null)
-              remove.mutate(line.skuId, { onError })
+              void removeLine()
             }}
           />
           <FavoriteButton slug={line.productSlug} productName={line.productName} look="outline" />

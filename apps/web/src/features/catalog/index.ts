@@ -1,7 +1,9 @@
 // API công khai của tính năng (ADR-0016): trang ở app/ và tính năng khác chỉ import qua file này.
+import { lazy } from 'react'
+
 export { ActiveFilters } from './components/active-filters.tsx'
 export { ColorwayPicker } from './components/colorway-picker.tsx'
-export { FilterSidebar, type SetParams } from './components/filter-sidebar.tsx'
+export type { SetParams } from './components/filter-sidebar.tsx'
 export { ProductCard } from './components/product-card.tsx'
 export { IMAGE_BOX, ProductGallery } from './components/product-gallery.tsx'
 export { ProductRail } from './components/product-rail.tsx'
@@ -31,3 +33,11 @@ export {
   toggleValue,
   type MultiKey,
 } from './utils/listing-params.ts'
+
+/**
+ * Tải riêng: cột bộ lọc rộng cố định và vốn phải chờ số đếm từ API, nên hiện sau một nhịp không làm
+ * lưới sản phẩm nhảy.
+ */
+export const FilterSidebar = lazy(async () => ({
+  default: (await import('./components/filter-sidebar.tsx')).FilterSidebar,
+}))

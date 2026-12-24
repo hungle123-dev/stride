@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { StickyBar } from '@/components/ui/sticky-bar.tsx'
@@ -13,6 +15,7 @@ import {
   type Cart,
 } from '@/features/cart/index.ts'
 import { productListPath } from '@/features/catalog/index.ts'
+import { toast } from '@/lib/toast.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 
 const NOTE = 'rounded-lg bg-neutral-100 px-6 py-4 text-sm font-medium'
@@ -44,9 +47,8 @@ function EmptyCart() {
 
 function CartBody({ cart }: { cart: Cart }) {
   const { clear } = useShoppingCartMutations()
-  const clearAll = () => {
-    if (window.confirm('Xoá tất cả sản phẩm khỏi giỏ?')) clear.mutate()
-  }
+  const [confirming, setConfirming] = useState(false)
+  const showError = () => toast('Chưa xoá được giỏ hàng. Hãy thử lại.', { tone: 'error' })
   return (
     <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-15">
       <div className="space-y-6">
@@ -68,9 +70,18 @@ function CartBody({ cart }: { cart: Cart }) {
             <CartLineRow key={line.skuId} line={line} />
           ))}
         </ul>
-        <Button variant="link" onClick={clearAll} disabled={clear.isPending}>
+        <Button variant="link" onClick={() => setConfirming(true)} disabled={clear.isPending}>
           Xoá cả giỏ
         </Button>
+        {confirming && (
+          <ConfirmDialog
+            title="Xoá cả giỏ hàng?"
+            text={`Cả ${cart.itemCount} sản phẩm sẽ bị bỏ khỏi giỏ.`}
+            confirmLabel="Xoá hết"
+            onConfirm={() => clear.mutate(undefined, { onError: showError })}
+            onClose={() => setConfirming(false)}
+          />
+        )}
       </div>
       <PaySummary cart={cart} />
     </div>
