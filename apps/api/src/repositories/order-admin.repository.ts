@@ -2,11 +2,7 @@ import type { Prisma } from '../generated/prisma/client.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import type { PageWindow } from '../models/page.ts'
 import { prisma } from '../utils/prisma.ts'
-import {
-  ORDER_DETAIL_SELECT,
-  TRANSITION_SELECT,
-  type OrderForTransition,
-} from './order.repository.ts'
+import { ORDER_DETAIL_SELECT } from './order-read.repository.ts'
 import { CHARGE_SELECT } from './payment.repository.ts'
 import type { Db } from './transaction.repository.ts'
 
@@ -99,12 +95,4 @@ export async function findAdminOrderByCode(
   db: Db = prisma,
 ): Promise<AdminOrderDetailRow | null> {
   return db.order.findUnique({ where: { code }, select: ADMIN_DETAIL_SELECT })
-}
-
-/** Đơn của bất kỳ khách nào theo mã, đủ để nhân viên đổi trạng thái. */
-export async function findOrderForTransition(
-  code: string,
-  db: Db = prisma,
-): Promise<OrderForTransition | null> {
-  return db.order.findUnique({ where: { code }, select: TRANSITION_SELECT })
 }

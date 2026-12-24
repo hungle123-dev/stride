@@ -10,7 +10,7 @@ import {
   findOwnedOrderDetail,
   findOwnedOrderSummaries,
   type OrderSummaryRow,
-} from '../repositories/order.repository.ts'
+} from '../repositories/order-read.repository.ts'
 import type { Db } from '../repositories/transaction.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import type { OrderListQuery } from '../validators/order.schema.ts'

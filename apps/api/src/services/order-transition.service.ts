@@ -1,6 +1,7 @@
 import { bySkuId } from '../models/lock-order.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import {
+  insertStatusHistory,
   updateOrderStatusIfVersion,
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
@@ -27,20 +28,19 @@ export interface Transition {
  */
 export async function applyTransition(transition: Transition, tx: Db): Promise<boolean> {
   const { order, to } = transition
-  const changed = await updateOrderStatusIfVersion(
-    {
-      orderId: order.id,
-      from: order.status,
-      to,
-      version: order.version,
-      changedByUserId: transition.userId,
-      reason: transition.reason,
-      cancelledAt: to === 'CANCELLED' ? transition.now : null,
-      paid: to === 'DELIVERED',
-    },
-    tx,
-  )
+  const change = {
+    orderId: order.id,
+    from: order.status,
+    to,
+    version: order.version,
+    changedByUserId: transition.userId,
+    reason: transition.reason,
+    cancelledAt: to === 'CANCELLED' ? transition.now : null,
+    paid: to === 'DELIVERED',
+  }
+  const changed = await updateOrderStatusIfVersion(change, tx)
   if (!changed) return false
+  await insertStatusHistory(change, tx)
   if (to === 'CANCELLED') {
     await returnStock(order, tx)
     // SRS mục 3.2: đơn huỷ thì giao dịch đang chờ hết hạn theo
