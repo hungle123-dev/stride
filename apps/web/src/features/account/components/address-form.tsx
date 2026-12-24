@@ -81,7 +81,7 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
       ref={formRef}
       noValidate
       onSubmit={onSubmit}
-      className="space-y-4 rounded border border-neutral-200 p-4"
+      className="space-y-6 rounded-xl border border-neutral-200 p-6"
     >
       <FormAlert message={errors.form} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -97,8 +97,9 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
         ))}
       </div>
       {allowDefault && (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="isDefault" /> Đặt làm địa chỉ mặc định
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" name="isDefault" className="size-4 accent-ink" /> Đặt làm địa chỉ
+          mặc định
         </label>
       )}
       <div className="flex gap-3">

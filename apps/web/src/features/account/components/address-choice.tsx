@@ -1,3 +1,4 @@
+import { Tag } from '@/components/ui/tag.tsx'
 import type { Address } from '@/features/account/api/addresses-api.ts'
 import { formatAddress } from '@/utils/format-address.ts'
 
@@ -12,12 +13,12 @@ export function AddressChoice({
   onSelect: (id: string) => void
 }) {
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="space-y-3">
       <legend className="sr-only">Địa chỉ giao hàng</legend>
       {addresses.map((address) => (
         <label
           key={address.id}
-          className="flex cursor-pointer gap-3 rounded border border-neutral-300 p-3 has-checked:border-neutral-900"
+          className="flex cursor-pointer gap-4 rounded-lg border border-neutral-300 p-6 hover:border-ink has-checked:border-[1.5px] has-checked:border-ink"
         >
           <input
             type="radio"
@@ -26,14 +27,14 @@ export function AddressChoice({
             checked={address.id === selected}
             onChange={() => onSelect(address.id)}
             aria-label={`${address.recipientName}, ${address.street}`}
+            className="mt-1 size-4 accent-ink"
           />
-          <span className="text-sm">
-            <span className="font-medium">
+          <span className="space-y-1">
+            <span className="flex flex-wrap items-center gap-2 font-medium">
               {address.recipientName} · {address.phone}
+              {address.isDefault && <Tag>Mặc định</Tag>}
             </span>
-            {address.isDefault && <span className="ml-2 text-neutral-600">(Mặc định)</span>}
-            <br />
-            {formatAddress(address)}
+            <span className="block text-neutral-500">{formatAddress(address)}</span>
           </span>
         </label>
       ))}

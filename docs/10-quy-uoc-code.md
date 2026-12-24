@@ -185,7 +185,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - Kiểu con của phản hồi API dùng tên đã export trong `*-api.ts` (`Colorway`, `SizeOption`). Không dẫn xuất lại `ProductDetail['colorways'][number]` ở từng file.
 - **Giao diện dùng chung nằm ở `components/ui/`.** Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
   - `Button`, và `ButtonLink` cho liên kết trông như nút. Biến thể: `primary`, `secondary`, `danger`, `link`, `danger-link`. Cỡ: `sm` (34 px), `md` (mặc định, 46 px; 40 px ở trang quản trị), `block` (58 px, nút chính kín bề ngang). Mọi nút dạng viên thuốc (`rounded-full`), ở cả trang khách lẫn trang quản trị; mỗi màn hình chỉ một nút `primary`. `Button` mặc định `type="button"`; nút gửi form ghi rõ `type="submit"`.
-  - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `components/ui/field-class.ts`.
+  - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `components/ui/field-class.ts`; ô nhiều dòng dùng `TEXTAREA_CLASS`.
   - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
   - `Tag` (tông `neutral`, `dark`, `warning`, `info`, `success`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập).
 

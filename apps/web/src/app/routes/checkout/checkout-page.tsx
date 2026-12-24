@@ -1,30 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
-import { Button } from '@/components/ui/button.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { NoticeText } from '@/components/ui/notice-text.tsx'
-import {
-  AddressChoice,
-  AddressForm,
-  addressKeys,
-  useAddresses,
-  useAddressMutations,
-  type Address,
-} from '@/features/account/index.ts'
-import { cartKeys, OrderTotals, useCart, type Cart } from '@/features/cart/index.ts'
+import { addressKeys, AddressPicker, useAddresses, type Address } from '@/features/account/index.ts'
+import { cartKeys, CartSummary, useCart, type Cart } from '@/features/cart/index.ts'
 import {
   checkoutErrorMessage,
-  PAYMENT_METHOD_LABELS,
+  PlaceOrderForm,
   usePlaceOrder,
   type PlaceOrderInput,
 } from '@/features/orders/index.ts'
 import { browser } from '@/lib/browser.ts'
-import { readText } from '@/utils/form-data.ts'
-import { formatVnd } from '@/utils/format-vnd.ts'
-
-const NOTE_MAX = 500
 
 /** Trang thanh toán (WEB-10): `/thanh-toan`. */
 export function CheckoutPage() {
@@ -43,9 +30,9 @@ export function CheckoutPage() {
   if (cart.isPending || addresses.isPending) return <LoadingMessage />
   if (cart.data.items.length === 0) return <Navigate to="/gio-hang" replace />
   return (
-    <section className="mx-auto max-w-5xl space-y-6">
+    <section className="mx-auto max-w-[1100px]">
       <title>Thanh toán | Stride</title>
-      <h1 className="text-2xl font-bold">Thanh toán</h1>
+      <h1 className="mb-9 font-display-caps text-5xl">Thanh toán</h1>
       {cart.data.canCheckout ? (
         <CheckoutBody
           cart={cart.data}
@@ -57,7 +44,7 @@ export function CheckoutPage() {
       ) : (
         <p>
           {error ?? 'Giỏ có sản phẩm chưa đặt được.'}{' '}
-          <Link to="/gio-hang" className="underline">
+          <Link to="/gio-hang" className="font-medium underline underline-offset-4">
             Quay lại giỏ hàng
           </Link>
         </p>
@@ -113,112 +100,21 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
   }
 
   return (
-    <div className="grid gap-8 md:grid-cols-[3fr_2fr]">
-      <AddressStep addresses={addresses} selected={addressId} onSelect={setAddressId} />
-      <aside aria-label="Đơn hàng" className="space-y-4 bg-neutral-50 p-6">
-        <ul className="space-y-2 text-sm">
-          {cart.items.map((line) => (
-            <li key={line.skuId} className="flex justify-between gap-4">
-              <span>
-                {line.productName} · {line.colorwayName} · Size {line.size} × {line.quantity}
-              </span>
-              <span>{formatVnd(line.lineTotal)}</span>
-            </li>
-          ))}
-        </ul>
-        <OrderTotals subtotal={cart.subtotal} shippingFee={cart.shippingFee} total={cart.total} />
+    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-21">
+      <div>
+        <section className="border-b border-neutral-200 pb-9">
+          <h2 className="mb-6 text-xl font-medium">1. Giao tới</h2>
+          <AddressPicker addresses={addresses} selected={addressId} onSelect={setAddressId} />
+        </section>
         <PlaceOrderForm busy={place.isPending} error={error} onSubmit={submit} />
-      </aside>
+      </div>
+      <CartSummary cart={cart} className="lg:sticky lg:top-6" />
     </div>
-  )
-}
-
-/** Bước chọn địa chỉ giao: chọn trong sổ, hoặc thêm địa chỉ mới ngay tại trang. */
-function AddressStep({
-  addresses,
-  selected,
-  onSelect,
-}: {
-  addresses: Address[]
-  selected: string | null
-  onSelect: (id: string) => void
-}) {
-  const [adding, setAdding] = useState(addresses.length === 0)
-  const { create } = useAddressMutations()
-  return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold">Địa chỉ giao hàng</h2>
-      <AddressChoice addresses={addresses} selected={selected} onSelect={onSelect} />
-      {adding ? (
-        <AddressForm
-          allowDefault
-          onSave={(input) =>
-            create.mutateAsync(input).then((address) => {
-              onSelect(address.id)
-              setAdding(false)
-            })
-          }
-          onCancel={() => setAdding(false)}
-        />
-      ) : (
-        <Button variant="link" onClick={() => setAdding(true)}>
-          Thêm địa chỉ mới
-        </Button>
-      )}
-    </div>
-  )
-}
-
-function PlaceOrderForm({
-  busy,
-  error,
-  onSubmit,
-}: {
-  busy: boolean
-  error: string | null
-  onSubmit: (choice: { note: string; paymentMethod: PlaceOrderInput['paymentMethod'] }) => void
-}) {
-  const handle = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const paymentMethod = readText(data, 'paymentMethod') === 'ONLINE' ? 'ONLINE' : 'COD'
-    onSubmit({ note: readText(data, 'note'), paymentMethod })
-  }
-  return (
-    <form onSubmit={handle} className="space-y-4">
-      <label className="block text-sm">
-        Ghi chú cho đơn hàng (không bắt buộc)
-        <textarea
-          name="note"
-          maxLength={NOTE_MAX}
-          rows={3}
-          className="mt-1 block w-full rounded border border-neutral-300 p-2"
-        />
-      </label>
-      <fieldset className="space-y-2 text-sm">
-        <legend className="font-medium">Phương thức thanh toán</legend>
-        {(['COD', 'ONLINE'] as const).map((method) => (
-          <label key={method} className="flex cursor-pointer items-center gap-2">
-            <input
-              type="radio"
-              name="paymentMethod"
-              value={method}
-              defaultChecked={method === 'COD'}
-            />
-            {PAYMENT_METHOD_LABELS[method]}
-          </label>
-        ))}
-      </fieldset>
-      <NoticeText notice={error === null ? null : { tone: 'error', text: error }} />
-      <Button type="submit" size="block" disabled={busy}>
-        {busy ? 'Đang đặt hàng…' : 'Đặt hàng'}
-      </Button>
-    </form>
   )
 }
 
 /** Rời Stride sang trang VNPay; câu chữ hiện trong lúc trình duyệt tải trang mới. */
 function GoToVnpay({ url }: { url: string }) {
   useEffect(() => browser.assign(url), [url])
-  return <p className="mx-auto max-w-5xl">Đang chuyển sang VNPay để thanh toán…</p>
+  return <p className="mx-auto max-w-[1100px]">Đang chuyển sang VNPay để thanh toán…</p>
 }

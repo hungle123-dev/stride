@@ -1,5 +1,6 @@
 import { useRef, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
+import { TEXTAREA_CLASS } from '@/components/ui/field-class.ts'
 import { FormAlert } from '@/components/ui/form-alert.tsx'
 import { NoticeText } from '@/components/ui/notice-text.tsx'
 import { Select } from '@/components/ui/select.tsx'
@@ -93,7 +94,7 @@ export function ProductForm({
           name="description"
           rows={4}
           defaultValue={initial?.description ?? ''}
-          className="block w-full rounded border border-neutral-300 px-3 py-2 font-normal"
+          className={TEXTAREA_CLASS}
         />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
+import { TEXTAREA_CLASS } from '@/components/ui/field-class.ts'
 import { NoticeText } from '@/components/ui/notice-text.tsx'
 import { useCancelOrder } from '@/features/orders/api/use-orders.ts'
 import { cancelErrorMessage } from '@/features/orders/utils/order-errors.ts'
@@ -35,7 +36,7 @@ export function CancelOrder({ code }: { code: string }) {
           name="reason"
           maxLength={REASON_MAX}
           rows={2}
-          className="mt-1 block w-full rounded border border-neutral-300 p-2"
+          className={`mt-2 ${TEXTAREA_CLASS}`}
         />
       </label>
       <NoticeText
