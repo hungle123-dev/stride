@@ -1,6 +1,7 @@
 import { formatVnd } from '../../../shared/models/money.ts'
 import { DELIVERY_DAYS } from '../../../shared/models/shipping.ts'
 import type { OrderDetail, OrderEvent, OrderStatus } from '../../order/index.ts'
+import { escapeHtml } from './escape-html.ts'
 
 /** Email gửi khách. Luôn có bản text, cho trình đọc mail không hiện HTML. */
 export interface OrderEmail {
@@ -176,16 +177,4 @@ function renderHtml(content: Content): string {
     `<p><a href="${e(content.orderUrl)}">Xem đơn</a></p>`,
     '<p>Stride</p></body></html>',
   ].join('\n')
-}
-
-const HTML_ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char)
 }

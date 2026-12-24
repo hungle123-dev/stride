@@ -184,25 +184,43 @@ model Sku {
 
 /// docs/04-database.md mục 3.2. Email kiểu citext: so sánh không phân biệt hoa thường (FR-AUTH-01).
 model User {
-  id            String               @id @default(uuid(7)) @db.Uuid
-  email         String               @unique @db.Citext
+  id             String               @id @default(uuid(7)) @db.Uuid
+  email          String               @unique @db.Citext
   /// argon2id (NFR-04); không bao giờ lưu mật khẩu gốc.
-  passwordHash  String               @map("password_hash")
-  fullName      String               @map("full_name")
-  phone         String?
-  role          Role                 @default(CUSTOMER)
-  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  refreshTokens RefreshToken[]
-  addresses     Address[]
-  cart          Cart?
-  orders        Order[]
-  statusChanges OrderStatusHistory[]
-  refunds       Payment[]
-  favorites     Favorite[]
-  reviews       Review[]
+  passwordHash   String               @map("password_hash")
+  fullName       String               @map("full_name")
+  phone          String?
+  role           Role                 @default(CUSTOMER)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordReset[]
+  addresses      Address[]
+  cart           Cart?
+  orders         Order[]
+  statusChanges  OrderStatusHistory[]
+  refunds        Payment[]
+  favorites      Favorite[]
+  reviews        Review[]
 
   @@map("users")
+}
+
+/// FR-AUTH-11. Vừa là yêu cầu vừa là hàng đợi: worker sinh token lúc gửi, nên token gốc không
+/// nằm ở đâu trong database.
+model PasswordReset {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  /// SHA-256 (hex); NULL tới khi worker gửi email
+  tokenHash String?   @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
 }
 
 /// ADR-0007. Mỗi lần refresh tạo dòng mới cùng familyId; token cũ bị thu hồi.
@@ -291,14 +309,14 @@ model RateLimit {
 
 /// Giỏ hàng lưu ở server, mỗi khách một giỏ (FR-CART-01). Tạo khi thêm món đầu tiên.
 model Cart {
-  id        String     @id @default(uuid(7)) @db.Uuid
-  userId    String     @unique @map("user_id") @db.Uuid
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  id          String     @id @default(uuid(7)) @db.Uuid
+  userId      String     @unique @map("user_id") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   /// Lần gộp giỏ tạm gần nhất (FR-CART-06)
-  lastMergeId String?  @map("last_merge_id") @db.Uuid
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items     CartItem[]
+  lastMergeId String?    @map("last_merge_id") @db.Uuid
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       CartItem[]
 
   @@map("carts")
 }
