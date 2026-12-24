@@ -309,7 +309,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | PUT | `/api/v1/cart/items/{skuId}` | 🔑 | `{ quantity }`: tạo hoặc thay số lượng (idempotent) | CART-02, 03 |
 | DELETE | `/api/v1/cart/items/{skuId}` | 🔑 | → 204 | CART-05 |
 | DELETE | `/api/v1/cart` | 🔑 | Xoá cả giỏ → 204 | CART-05 |
-| POST | `/api/v1/cart/merge` | 🔑 | *(P1)* Gộp giỏ tạm: `{ items: [{ skuId, quantity }] }`, trả giỏ và `adjustments` | CART-06 |
+| POST | `/api/v1/cart/merge` | 🔑 | *(P1)* Gộp giỏ tạm: `{ mergeId?, items: [{ skuId, quantity }] }`, trả giỏ và `adjustments` | CART-06 |
 
 `GET /cart` (chưa có giỏ thì trả giỏ rỗng):
 
@@ -355,7 +355,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 `DELETE /cart/items/{skuId}` và `DELETE /cart` trả 204, kể cả khi dòng hoặc giỏ đã rỗng.
 
-`POST /cart/merge` gộp giỏ tạm của trình duyệt vào giỏ của khách lúc đăng nhập (FR-CART-06). Body là `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. Trả 200 với cả giỏ như `GET /cart`, cộng thêm `adjustments`:
+`POST /cart/merge` gộp giỏ tạm của trình duyệt vào giỏ của khách lúc đăng nhập (FR-CART-06). Body là `{ mergeId?, items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. `mergeId` là UUID do web sinh cho một lần gộp: gửi lại cùng `mergeId` (mất phản hồi) thì chỉ trả giỏ, không cộng, `adjustments` rỗng. Trả 200 với cả giỏ như `GET /cart`, cộng thêm `adjustments`:
 
 ```json
 {
@@ -370,7 +370,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 - Cùng SKU thì cộng dồn với dòng đang có, nhưng không vượt 5, không vượt tồn kho và không quá 20 dòng (BR-10). Dòng đang có mà đã quá tồn kho thì giữ nguyên, không bị bớt (BR-04).
 - `adjustments` chỉ có các dòng vào một phần (`added` < `requested`) hoặc không vào được (`added` = 0). `reason`: `QUANTITY_LIMIT` (chạm 5 một dòng), `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `UNAVAILABLE` (ngừng bán hoặc SKU không tồn tại), `CART_FULL` (giỏ đã đủ 20 dòng). Gộp trọn vẹn thì `adjustments` rỗng.
-- Gửi lại cùng body thì cộng thêm lần nữa, nên web gọi một lần rồi xoá giỏ tạm. Dòng nào có `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY` cho cả request, không ghi gì. SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`.
+- Không có `mergeId` thì gửi lại cùng body sẽ cộng thêm lần nữa. Web xoá giỏ tạm sau khi gộp xong, hoặc khi server từ chối hẳn (400, 422). Dòng nào có `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY` cho cả request, không ghi gì. SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`.
 
 ### 4.5. Đơn hàng
 

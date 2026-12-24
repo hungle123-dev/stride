@@ -4,7 +4,7 @@ import { Link, Navigate } from 'react-router'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { addressKeys, AddressPicker, useAddresses, type Address } from '@/features/account/index.ts'
-import { cartKeys, CartSummary, useCart, type Cart } from '@/features/cart/index.ts'
+import { cartKeys, CartSummary, MergeNotice, useCart, type Cart } from '@/features/cart/index.ts'
 import {
   checkoutErrorMessage,
   PlaceOrderForm,
@@ -33,6 +33,7 @@ export function CheckoutPage() {
     <section className="mx-auto max-w-[1100px]">
       <title>Thanh toán | Stride</title>
       <h1 className="mb-9 font-display-caps text-5xl">Thanh toán</h1>
+      <MergeNotice />
       {cart.data.canCheckout ? (
         <CheckoutBody
           cart={cart.data}

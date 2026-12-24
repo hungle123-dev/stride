@@ -5,6 +5,7 @@ import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { StickyBar } from '@/components/ui/sticky-bar.tsx'
 import {
   CartLineRow,
+  MergeNotice,
   OrderTotals,
   useCart,
   useCartMutations,
@@ -21,16 +22,11 @@ export function CartPage() {
 
   if (cart.isPending) return <LoadingMessage what="giỏ hàng" />
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
-  const { items, adjustments = [] } = cart.data
+  const { items } = cart.data
   return (
     <section className="mx-auto max-w-[1100px] space-y-6 lg:pt-3">
       <title>Giỏ hàng | Stride</title>
-      {adjustments.length > 0 && (
-        <p role="status" className={NOTE}>
-          Đã gộp giỏ tạm vào giỏ của bạn. Một số sản phẩm không thêm được đủ số lượng vì hết hàng,
-          ngừng bán hoặc vượt giới hạn của giỏ.
-        </p>
-      )}
+      <MergeNotice />
       {items.length === 0 ? <EmptyCart /> : <CartBody cart={cart.data} />}
     </section>
   )

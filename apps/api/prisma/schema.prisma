@@ -294,6 +294,8 @@ model Cart {
   userId    String     @unique @map("user_id") @db.Uuid
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  /// Lần gộp giỏ tạm gần nhất (FR-CART-06)
+  lastMergeId String?  @map("last_merge_id") @db.Uuid
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   items     CartItem[]
 

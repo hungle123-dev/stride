@@ -110,6 +110,22 @@ export async function upsertCart(userId: string, db: Db = prisma): Promise<strin
   return cart.id
 }
 
+/**
+ * Ghi nhận một lần gộp giỏ tạm; false nếu `mergeId` chính là lần gộp gần nhất. Gọi trong
+ * transaction của lần gộp, nên gộp hỏng thì lần sau vẫn làm lại được.
+ */
+export async function claimCartMerge(
+  cartId: string,
+  mergeId: string,
+  db: Db = prisma,
+): Promise<boolean> {
+  const { count } = await db.cart.updateMany({
+    where: { id: cartId, OR: [{ lastMergeId: null }, { lastMergeId: { not: mergeId } }] },
+    data: { lastMergeId: mergeId },
+  })
+  return count === 1
+}
+
 /** Số dòng của giỏ, và giỏ đã có dòng `skuId` chưa (đổi số lượng thì không tính là dòng mới). */
 export async function findCartLineState(
   cartId: string,

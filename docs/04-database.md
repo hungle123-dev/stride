@@ -182,7 +182,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 ### 3.3. Giỏ hàng
 
-**`carts`**: `user_id` UNIQUE, tạo khi khách thêm món đầu tiên. **`cart_items`**: khoá chính `(cart_id, sku_id)`, `quantity` có CHECK `cart_items_quantity_range` (1–5, BR-10), index `sku_id` (FK). Không lưu giá: giá luôn tính lại (FR-CART-04).
+**`carts`**: `user_id` UNIQUE, tạo khi khách thêm món đầu tiên; `last_merge_id` là lần gộp giỏ tạm gần nhất, để yêu cầu gửi lại không cộng hai lần (FR-CART-06). **`cart_items`**: khoá chính `(cart_id, sku_id)`, `quantity` có CHECK `cart_items_quantity_range` (1–5, BR-10), index `sku_id` (FK). Không lưu giá: giá luôn tính lại (FR-CART-04).
 
 ### 3.4. Đơn hàng
 

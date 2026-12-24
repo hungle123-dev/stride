@@ -132,6 +132,18 @@ describe('Add to cart', () => {
     expect(await main().findByText(/Giỏ đã đủ 20 sản phẩm/)).toBeInTheDocument()
   })
 
+  it('FR-CART-02: does not write a quantity while the cart cannot be loaded', async () => {
+    const { user, store } = setup({
+      override: ({ path, method }) =>
+        path === '/cart' && method === 'GET' ? problem(500, 'INTERNAL_ERROR') : undefined,
+    })
+
+    await addSize(user, '42')
+
+    expect(await main().findByText(/Không cập nhật được giỏ hàng/)).toBeInTheDocument()
+    expect(puts(store)).toEqual([])
+  })
+
   it('WEB-12 (US-12): a signed-out shopper adds to the guest cart without signing in', async () => {
     const { user, router, store } = setup({ signedIn: false })
 
