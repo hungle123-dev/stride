@@ -139,3 +139,22 @@ describe('renderOrderEmail', () => {
     expect(() => render({ event: changed('PENDING') })).toThrow('PENDING')
   })
 })
+
+describe('renderOrderEmail and online payment', () => {
+  const online = { ...ORDER, paymentMethod: 'ONLINE' as const }
+
+  it('FR-NTF-02: the confirmation of an unpaid online order asks to pay in time', () => {
+    expect(render({ order: online }).text).toContain('trả tiền qua VNPay')
+    expect(render({ order: { ...online, paymentStatus: 'PAID' } }).text).not.toContain('tự huỷ')
+    expect(render().text).not.toContain('VNPay')
+  })
+
+  it('BR-17: cancelling a paid order says the money will be refunded', () => {
+    const event = changed('CANCELLED', 'Hết hàng')
+
+    expect(render({ event, order: { ...online, paymentStatus: 'PAID' } }).text).toContain(
+      'hoàn lại',
+    )
+    expect(render({ event, order: online }).text).not.toContain('hoàn lại')
+  })
+})

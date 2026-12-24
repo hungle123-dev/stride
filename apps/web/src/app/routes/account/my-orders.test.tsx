@@ -245,3 +245,34 @@ describe('OrderDetailPage, back from VNPay', () => {
     expect(main().queryByRole('button', { name: 'Thanh toán lại' })).not.toBeInTheDocument()
   })
 })
+
+describe('OrderDetailPage, cancelled orders and coming back', () => {
+  const cancelled = () => sampleOrder(9, { paymentMethod: 'ONLINE', status: 'CANCELLED' })
+
+  it('WEB-22: does not wait for VNPay on a cancelled order, nor draw an empty box', async () => {
+    const order = cancelled()
+    const { container } = setup(`/tai-khoan/don-hang/${order.code}?vnp_TxnRef=abc`, {
+      orders: [order],
+    })
+
+    await main().findByRole('heading', { name: `Đơn ${order.code}` })
+
+    expect(main().queryByText(/Đang chờ VNPay/)).not.toBeInTheDocument()
+    expect(container.querySelector('main div.border:empty')).toBeNull()
+  })
+
+  it('FR-PAY-05: the pay button works again after going back from VNPay', async () => {
+    const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined)
+    const order = sampleOrder(7, {
+      paymentMethod: 'ONLINE',
+      paymentDueAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+    })
+    const { user } = setup(`/tai-khoan/don-hang/${order.code}`, { orders: [order] })
+    await user.click(await main().findByRole('button', { name: 'Thanh toán lại' }))
+    await vi.waitFor(() => expect(assign).toHaveBeenCalled())
+
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+
+    expect(await main().findByRole('button', { name: 'Thanh toán lại' })).toBeEnabled()
+  })
+})
