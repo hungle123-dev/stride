@@ -178,8 +178,28 @@ export interface RequestOptions {
   headers?: Record<string, string>
 }
 
+declare global {
+  interface Window {
+    /** Request trang chi tiết gọi sẵn từ public/early-product.js (PERF-07). */
+    strideEarly?: { path: string; response: Promise<Response> }
+  }
+}
+
+/**
+ * Lấy response đã gọi sẵn khi HTML về, nếu đúng URL này (PERF-07). Chỉ dùng một lần: lần gọi sau
+ * (tải lại, đổi trang) đi đường thường. Endpoint gọi sẵn là công khai, nên không cần token.
+ */
+function takeEarly(url: string): Promise<Response> | undefined {
+  const early = window.strideEarly
+  if (early?.path !== url) return undefined
+  delete window.strideEarly
+  return early.response
+}
+
 function send(path: string, options: RequestOptions): Promise<Response> {
   const { method = 'GET', body, signal } = options
+  const early = method === 'GET' ? takeEarly(`/api/v1${path}`) : undefined
+  if (early !== undefined) return early
   const headers: Record<string, string> = { ...options.headers, Accept: 'application/json' }
   if (accessToken !== null) headers['Authorization'] = `Bearer ${accessToken}`
   if (body !== undefined) headers['Content-Type'] = 'application/json'

@@ -388,8 +388,8 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 
 **Đã chốt cách đo (2026-12-24, chủ dự án giao cho đề xuất):**
 
-- k6 chạy trên **một máy ảo Azure tạm cùng vùng Southeast Asia** với VPS: máy tạo tải ở gần thì số đo là của máy chủ, không phải của đường mạng. Chỉ bật lúc đo rồi xoá. Chủ dự án tạo máy, không gửi IP qua chat, issue.
-- Đo **thẳng vào VPS**, không qua Cloudflare: lúc đo mở cổng 443 cho đúng IP của máy k6 (tường lửa Azure và Nginx), xong thì đóng. Đường qua Cloudflare đã có E2E chỉ đọc của INF-31 kiểm.
+- k6 chạy trên **máy của chủ dự án** (Docker), không thuê thêm máy ảo (đổi ngày 2026-12-24; trước đó định dùng máy ảo Azure tạm cùng vùng). Kịch bản có thời gian nghỉ giữa các bước nên tải nhẹ với máy đo; trong lúc đo theo dõi CPU của máy đo, máy đo quá tải thì ghi rõ chỗ nghẽn là máy đo. IP không ghi vào chat, issue.
+- Đo **thẳng vào VPS**, không qua Cloudflare: lúc đo mở cổng 8443 cho đúng IP của máy đo (Network Security Group), xong thì đóng. Đường qua Cloudflare đã có E2E chỉ đọc của INF-31 kiểm.
 - **Khung bảo trì buổi tối**, báo trước một ngày trong issue của story; bản demo trả trang "đang bảo trì" trong lúc đo.
 - Mốc gốc đo trên image theo SHA của commit trước FAV-01, nên làm tính năng trước khi có máy đo không làm mất mốc gốc.
 
