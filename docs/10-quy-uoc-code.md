@@ -189,7 +189,9 @@ export const deleteAddress: RequestHandler = async (req, res) => {
   - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
   - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `CARD_CLASS` (thẻ ở trang quản trị).
 
-  Nút chỉ có biểu tượng hay nằm trong menu (mũi tên băng chuyền, mục menu tài khoản) không phải nút theo biến thể, nên viết tại chỗ. Class chỉ dùng ở một chỗ thì viết tại chỗ; chuỗi class dùng nhiều lần trong một file thì đặt thành hằng `UPPER_SNAKE_CASE` ở đầu file.
+  Ngoài `components/` không viết tay nút, ô nhập, ô chọn, bảng, hộp thoại, mã màu hex hay import hằng class: `pnpm ui:guard` chặn trên CI ([ADR-0017](adr/0017-he-component-studio.md)). Chỗ viết từ trước nằm trong `scripts/ui-guard/exceptions.json`; sửa bớt thì chạy `pnpm ui:guard --update`, danh sách chỉ được ngắn đi.
+
+  Class chỉ dùng ở một chỗ thì viết tại chỗ; chuỗi class dùng nhiều lần trong một file thì đặt thành hằng `UPPER_SNAKE_CASE` ở đầu file.
 - Nhánh hiển thị của một query đi theo thứ tự `isPending` → `isError` → rỗng → có dữ liệu:
   ```tsx
   if (orders.isPending) return <LoadingMessage what="đơn hàng" />

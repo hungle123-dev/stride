@@ -22,6 +22,7 @@
     "e2e": "pnpm build && pnpm --filter e2e test",
     "perf": "pnpm build && pnpm --filter e2e perf",
     "trace": "tsx scripts/trace.ts",
+    "ui:guard": "tsx scripts/ui-guard.ts",
     "size": "tsx scripts/size.ts",
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",
