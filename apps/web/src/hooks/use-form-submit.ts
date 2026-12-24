@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formErrorsFrom, NO_ERRORS, type FormErrors } from '@/utils/form-errors.ts'
 import { useFocusFirstError } from './use-focus-first-error.ts'
 
@@ -11,6 +11,14 @@ export function useFormSubmit<T>(onSave: (input: T) => Promise<unknown>) {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const formRef = useFocusFirstError(errors)
+
+  // API báo lỗi ở ô mà form không vẽ lỗi thì đưa lên đầu form, nếu không bấm Lưu sẽ im lặng
+  useEffect(() => {
+    const messages = Object.values(errors.fields)
+    if (errors.form !== undefined || messages.length === 0) return
+    if (formRef.current?.querySelector('[aria-invalid="true"]')) return
+    setErrors({ ...errors, form: messages.join('. ') })
+  }, [errors, formRef])
 
   const submit = async (input: T) => {
     setSaving(true)

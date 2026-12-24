@@ -202,6 +202,8 @@ function colorwayRoute(products: Products, { method, path, body }: Request) {
 export function fakeAdmin({
   products = [] as AdminProduct[],
   orders = [] as AdminOrderDetail[],
+  /** Trả Response để giả lỗi cho một request; undefined thì server giả xử lý như thường. */
+  override = (_request: Request): Response | undefined => undefined,
 } = {}) {
   const state = {
     products: new Map(products.map((p) => [p.id, p])),
@@ -211,6 +213,8 @@ export function fakeAdmin({
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const request = readRequest(input, init)
     requests.push(request)
+    const overridden = override(request)
+    if (overridden) return overridden
     const url = new URL(String(input), 'http://localhost')
     if (request.path === '/auth/refresh') return json({ accessToken: 't', user: ADMIN_USER })
     if (request.path === '/categories') return json({ data: CATEGORY_TREE })

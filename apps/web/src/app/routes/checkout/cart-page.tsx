@@ -1,6 +1,7 @@
 import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { FormAlert } from '@/components/ui/form-alert.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { StickyBar } from '@/components/ui/sticky-bar.tsx'
 import {
@@ -71,6 +72,7 @@ function CartBody({ cart }: { cart: Cart }) {
         <Button variant="link" onClick={clearAll} disabled={clear.isPending}>
           Xoá cả giỏ
         </Button>
+        <FormAlert message={clear.isError ? 'Không xoá được giỏ hàng. Hãy thử lại.' : undefined} />
       </div>
       <PaySummary cart={cart} />
     </div>

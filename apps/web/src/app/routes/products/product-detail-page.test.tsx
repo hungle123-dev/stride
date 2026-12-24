@@ -161,3 +161,34 @@ describe('ProductDetailPage', () => {
     expect(router.state.location.search).toBe('?gender=MEN')
   })
 })
+
+describe('ProductDetailPage, moving between products', () => {
+  it('FR-CART-02: does not keep the size picked on another product', async () => {
+    const other = {
+      ...PRODUCT,
+      slug: 'khac',
+      name: 'Stride Khác',
+      colorways: [
+        { ...PRODUCT.colorways[1], sizes: [{ skuId: 'x44', size: '44', stockStatus: 'IN_STOCK' }] },
+      ],
+    }
+    fakeApi({
+      '/categories': { data: CATEGORY_TREE },
+      '/sports': { data: SPORTS },
+      '/products/stride-pace-men': PRODUCT,
+      '/products/khac': other,
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp('/san-pham/stride-pace-men')
+    await main().findByRole('heading', { name: 'Stride Pace' })
+    await router.navigate('/san-pham/khac')
+    await user.click(await main().findByRole('radio', { name: '44' }))
+
+    await router.navigate(-1)
+    await main().findByRole('heading', { name: 'Stride Pace' })
+    await user.click(main().getByRole('button', { name: 'Thêm vào giỏ' }))
+
+    expect(main().getByText(/Hãy chọn size/)).toBeInTheDocument()
+    expect(localStorage.getItem('stride.guest-cart.v1')).toBeNull()
+  })
+})

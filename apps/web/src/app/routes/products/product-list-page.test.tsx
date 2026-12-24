@@ -172,3 +172,34 @@ describe('ProductListPage', () => {
     expect(router.state.location.search).toBe('?q=ao')
   })
 })
+
+describe('ProductListPage with a bad price filter', () => {
+  it('FR-CAT-03: rejects a minimum above the maximum in the form, keeping the list', async () => {
+    const { user, router } = setup('/san-pham')
+    await screen.findByRole('complementary', { name: 'Bộ lọc' })
+
+    await user.type(screen.getByLabelText('Giá từ'), '500000')
+    await user.type(screen.getByLabelText('Giá đến'), '100000')
+    await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Giá từ phải nhỏ hơn')
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('FR-CAT-03: offers to clear the filters when the URL holds ones the API rejects', async () => {
+    fakeApi({
+      '/categories': { data: CATEGORY_TREE },
+      '/sports': { data: SPORTS },
+      '/products': () =>
+        new Response(JSON.stringify({ status: 400, code: 'VALIDATION_ERROR', title: 'Sai' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/problem+json' },
+        }),
+    })
+    const { router } = renderApp('/san-pham?minPrice=5&maxPrice=1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Xoá bộ lọc' }))
+
+    expect(router.state.location.search).toBe('')
+  })
+})
