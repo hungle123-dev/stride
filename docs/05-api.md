@@ -345,7 +345,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `unitPrice` là giá bán **hiện tại** (BR-02). `originalPrice` là giá gốc khi đang sale, không sale thì `null`.
 - `issue` là `UNAVAILABLE` (sản phẩm hoặc phối màu ngừng bán), `OUT_OF_STOCK`, `INSUFFICIENT_STOCK` hoặc `null`.
 - `maxQuantity` là số lượng tối đa đặt được lúc này (≤ 5); không có số tồn chính xác (FR-CAT-08).
-- `subtotal` bỏ các dòng `UNAVAILABLE` và `OUT_OF_STOCK`. `shippingFee` theo BR-07; giỏ rỗng thì 0. `canCheckout` chỉ `true` khi giỏ không rỗng và không dòng nào có `issue`.
+- `subtotal` bỏ các dòng `UNAVAILABLE` và `OUT_OF_STOCK`. `shippingFee` là phí giao tiêu chuẩn (BR-07), vì giỏ chưa chọn cách giao; giỏ rỗng thì 0. `canCheckout` chỉ `true` khi giỏ không rỗng và không dòng nào có `issue`.
 
 `PUT /cart/items/{skuId}` nhận `{ quantity }` (số nguyên) và trả lại cả giỏ như `GET /cart`. Gửi lại cùng số lượng cho cùng kết quả. Thêm vào giỏ **không giữ hàng** (BR-04): tồn kho chỉ được kiểm tra.
 
@@ -377,11 +377,29 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 | Method | Path | | Mô tả | FR |
 |---|---|---|---|---|
-| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, paymentMethod? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
+| POST | `/api/v1/checkout/quote` | 🔑 | Báo giá giỏ hiện tại: `{ shippingMethod? }` | ORD-12 |
+| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, paymentMethod?, shippingMethod? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
 | GET | `/api/v1/orders` | 🔑 | Đơn của tôi | ORD-08 |
 | GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
 | POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
 | POST | `/api/v1/orders/{code}/payments` | 🔑 | Thanh toán lại đơn online, không có body → 201 | PAY-05 |
+
+`POST /checkout/quote` tính tổng của đơn nếu đặt bây giờ, không ghi gì và không giữ hàng (FR-ORD-12). Body `{ shippingMethod? }` (`STANDARD` mặc định, hoặc `EXPRESS`); body trống cũng được. 200:
+
+```json
+{
+  "shippingMethod": "EXPRESS",
+  "subtotal": 5264000,
+  "shippingFee": 40000,
+  "total": 5304000,
+  "shippingOptions": [
+    { "method": "STANDARD", "fee": 0, "minDays": 2, "maxDays": 4 },
+    { "method": "EXPRESS", "fee": 40000, "minDays": 1, "maxDays": 2 }
+  ]
+}
+```
+
+Lỗi: `CART_EMPTY`, `ITEM_UNAVAILABLE` như khi đặt hàng. Thiếu hàng chỉ báo lúc đặt (`OUT_OF_STOCK`).
 
 `POST /orders` đặt **toàn bộ** giỏ thành một đơn, mặc định COD:
 
@@ -402,6 +420,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "paymentMethod": "COD",
   "paymentStatus": "UNPAID",
   "paymentDueAt": null,
+  "shippingMethod": "STANDARD",
   "subtotal": 5264000,
   "shippingFee": 0,
   "total": 5264000,

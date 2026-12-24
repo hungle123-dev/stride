@@ -1,0 +1,46 @@
+import { SHIPPING_FEES } from '../../../config.ts'
+import { AppError } from '../../../shared/infra/app-error.ts'
+import { shippingOptions, type ShippingOption } from '../../../shared/models/shipping.ts'
+import type { Db } from '../../../shared/repositories/transaction.repository.ts'
+import { findCartLines, orderTotals, toCartLineInput, type CartLineRow } from '../../cart/index.ts'
+import type { CheckoutQuoteInput } from '../http/order.schema.ts'
+import { toOrderLine } from './order-lines.service.ts'
+
+/** Tổng tiền của đơn nếu đặt bây giờ. Báo giá và đặt hàng dùng chung để không lệch nhau (BR-06). */
+export async function priceCheckout(userId: string, input: CheckoutQuoteInput, db?: Db) {
+  const rows = await findCartLines(userId, db)
+  assertOrderable(rows)
+  const lines = rows.map(toOrderLine)
+  const totals = orderTotals(lines, { fees: SHIPPING_FEES, method: input.shippingMethod })
+  return { lines, totals }
+}
+
+export type CheckoutQuote = Awaited<ReturnType<typeof priceCheckout>>['totals'] & {
+  shippingMethod: CheckoutQuoteInput['shippingMethod']
+  shippingOptions: ShippingOption[]
+}
+
+/** FR-ORD-12: báo giá cho giỏ hiện tại. Không ghi gì và không giữ hàng. */
+export async function quoteCheckout(
+  userId: string,
+  input: CheckoutQuoteInput,
+): Promise<CheckoutQuote> {
+  const { totals } = await priceCheckout(userId, input)
+  return {
+    ...totals,
+    shippingMethod: input.shippingMethod,
+    shippingOptions: shippingOptions(SHIPPING_FEES),
+  }
+}
+
+/** FR-ORD-07: giỏ rỗng hoặc có dòng ngừng bán thì không đặt được. */
+function assertOrderable(rows: CartLineRow[]): void {
+  if (rows.length === 0) throw new AppError('CART_EMPTY', { detail: 'Giỏ hàng đang trống.' })
+  const unavailable = rows.filter((row) => !toCartLineInput(row).isActive)
+  if (unavailable.length > 0) {
+    throw new AppError('ITEM_UNAVAILABLE', {
+      detail: 'Giỏ có sản phẩm đã ngừng bán. Hãy bỏ ra trước khi đặt.',
+      errors: unavailable.map((row) => ({ skuId: row.sku.id })),
+    })
+  }
+}

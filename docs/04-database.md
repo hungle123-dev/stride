@@ -71,6 +71,7 @@ erDiagram
         order_status status
         int subtotal
         int shipping_fee
+        shipping_method shipping_method
         int total
         text idempotency_key
     }
@@ -195,6 +196,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `status` | order_status | default `PENDING` |
 | `payment_method`, `payment_status` | enum | |
 | `subtotal`, `shipping_fee`, `total` | int | `CHECK (total = subtotal + shipping_fee)` |
+| `shipping_method` | enum `shipping_method` | `STANDARD` (mặc định) hoặc `EXPRESS` (BR-23) |
 | `ship_recipient_name`, `ship_phone`, `ship_province`, `ship_district`, `ship_ward`, `ship_street` | text | **Bản chụp** địa chỉ (BR-11) |
 | `note` | text | ≤ 500 ký tự |
 | `idempotency_key` | text | UNIQUE `(user_id, idempotency_key)` (FR-ORD-04) |

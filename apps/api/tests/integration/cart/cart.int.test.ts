@@ -126,15 +126,15 @@ describe('GET /api/v1/cart', () => {
     expect(res.body.canCheckout).toBe(false)
   })
 
-  it('BR-07: charges shipping below the free-shipping threshold', async () => {
+  it('BR-07: shows standard shipping as free at any subtotal', async () => {
     const me = await customer()
-    const sku = await makeSku({ colorwayId: (await makeColorway({ price: 1_999_999 })).id })
+    const sku = await makeSku({ colorwayId: (await makeColorway({ price: 100_000 })).id })
     await makeCartItem({ userId: me.user.id, skuId: sku.id })
 
     expect((await me.getCart()).body).toMatchObject({
-      subtotal: 1_999_999,
-      shippingFee: 30_000,
-      total: 2_029_999,
+      subtotal: 100_000,
+      shippingFee: 0,
+      total: 100_000,
     })
   })
 

@@ -1,5 +1,4 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { SHIPPING_RULE } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { ordersPlaced } from '../../../shared/infra/metrics.ts'
 import {
@@ -8,19 +7,14 @@ import {
 } from '../../../shared/repositories/transaction.repository.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { findOwnedAddress } from '../../account/index.ts'
-import {
-  deleteOrderedLines,
-  findCartLines,
-  orderTotals,
-  toCartLineInput,
-  type CartLineRow,
-} from '../../cart/index.ts'
+import { deleteOrderedLines } from '../../cart/index.ts'
 import type { PlaceOrderInput } from '../http/order.schema.ts'
 import { orderCode } from '../models/order-code.ts'
 import { findOrderByIdempotencyKey, insertOrder } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import { insertPayment } from '../repositories/payment.repository.ts'
-import { shippingSnapshot, takeStock, toOrderLine } from './order-lines.service.ts'
+import { priceCheckout } from './checkout.service.ts'
+import { shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 
 /** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
@@ -82,13 +76,10 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
 
 async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> {
   const { userId, input } = request
-  const rows = await findCartLines(userId, tx)
-  assertOrderable(rows)
+  const { lines, totals } = await priceCheckout(userId, input, tx)
   const address = await findOwnedAddress(userId, input.addressId, tx)
   if (address === null) throw notFound('địa chỉ')
 
-  const lines = rows.map(toOrderLine)
-  const totals = orderTotals(lines, SHIPPING_RULE)
   assertExpectedTotal(input.expectedTotal, totals.total)
 
   await takeStock(lines, tx)
@@ -97,6 +88,7 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
       code: orderCode(request.now, randomBytes(6)),
       userId,
       paymentMethod: input.paymentMethod,
+      shippingMethod: input.shippingMethod,
       ...totals,
       ...shippingSnapshot(address),
       note: input.note ?? null,
@@ -117,18 +109,6 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
   if (input.paymentMethod === 'ONLINE')
     await insertPayment({ orderId: id, amount: totals.total }, tx)
   return id
-}
-
-/** FR-ORD-07: giỏ rỗng hoặc có dòng ngừng bán thì không đặt được. */
-function assertOrderable(rows: CartLineRow[]): void {
-  if (rows.length === 0) throw new AppError('CART_EMPTY', { detail: 'Giỏ hàng đang trống.' })
-  const unavailable = rows.filter((row) => !toCartLineInput(row).isActive)
-  if (unavailable.length > 0) {
-    throw new AppError('ITEM_UNAVAILABLE', {
-      detail: 'Giỏ có sản phẩm đã ngừng bán. Hãy bỏ ra trước khi đặt.',
-      errors: unavailable.map((row) => ({ skuId: row.sku.id })),
-    })
-  }
 }
 
 /** FR-ORD-03: khách phải thấy đúng tổng tiền sẽ trả trước khi đơn được tạo (BR-06). */
@@ -152,6 +132,8 @@ export function requestHash(input: PlaceOrderInput): string {
   ]
   // Đơn COD giữ đúng chuỗi cũ, để key của đơn đặt trước PAY-01 vẫn khớp khi gửi lại
   if (input.paymentMethod === 'ONLINE') fields.push('ONLINE')
+  // Giao tiêu chuẩn cũng vậy, để key của đơn đặt trước ORD-12 vẫn khớp
+  if (input.shippingMethod !== 'STANDARD') fields.push(input.shippingMethod)
   const canonical = JSON.stringify(fields)
   return createHash('sha256').update(canonical).digest('hex')
 }

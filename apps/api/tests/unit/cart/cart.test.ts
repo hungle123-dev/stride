@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { cartTotals, priceLine, type CartLineInput } from '../../../src/modules/cart/models/cart.ts'
 import { toMoney } from '../../../src/shared/models/money.ts'
-import { shippingFee } from '../../../src/shared/models/shipping.ts'
+import { shippingFee, shippingFees } from '../../../src/shared/models/shipping.ts'
 
-const rule = { fee: toMoney(30_000), freeFrom: toMoney(2_000_000) }
+const fees = shippingFees(30_000, 40_000)
+const defaultFees = shippingFees(0, 40_000)
 const line = (extra: Partial<CartLineInput> = {}): CartLineInput => ({
   quantity: 2,
   stock: 10,
@@ -34,18 +35,19 @@ describe('priceLine', () => {
 
 describe('shippingFee', () => {
   it.each([
-    [1_999_999, 30_000],
-    [2_000_000, 0],
-    [2_500_000, 0],
-    [0, 0],
-  ])('BR-07: TC-ORD-09 subtotal %i → fee %i', (subtotal, fee) => {
-    expect(shippingFee(toMoney(subtotal), rule)).toBe(fee)
+    [0, 'STANDARD', 0],
+    [0, 'EXPRESS', 0],
+    [1_000_000, 'STANDARD', 0],
+    [1_000_000, 'EXPRESS', 40_000],
+    [5_000_000, 'EXPRESS', 40_000],
+  ] as const)('BR-07: subtotal %i with %s shipping costs %i', (subtotal, method, fee) => {
+    expect(shippingFee(toMoney(subtotal), method, defaultFees)).toBe(fee)
   })
 })
 
 describe('cartTotals', () => {
-  it('BR-07: adds shipping below the threshold', () => {
-    const totals = cartTotals([priceLine(line({ quantity: 1, price: 1_999_999 }))], rule)
+  it('BR-07: adds the standard fee to the subtotal', () => {
+    const totals = cartTotals([priceLine(line({ quantity: 1, price: 1_999_999 }))], fees)
 
     expect(totals).toEqual({
       subtotal: 1_999_999,
@@ -63,7 +65,7 @@ describe('cartTotals', () => {
       priceLine(line({ quantity: 3, stock: 2, price: 100_000 })),
     ]
 
-    expect(cartTotals(lines, rule)).toEqual({
+    expect(cartTotals(lines, fees)).toEqual({
       subtotal: 800_000,
       shippingFee: 30_000,
       total: 830_000,
@@ -72,7 +74,7 @@ describe('cartTotals', () => {
   })
 
   it('FR-CART-04: treats an empty cart as nothing to pay and nothing to check out', () => {
-    expect(cartTotals([], rule)).toEqual({
+    expect(cartTotals([], fees)).toEqual({
       subtotal: 0,
       shippingFee: 0,
       total: 0,

@@ -1,6 +1,10 @@
 import { toMoney, type Money } from '../../../shared/models/money.ts'
 import { effectivePrice } from '../../../shared/models/pricing.ts'
-import { shippingFee, type ShippingRule } from '../../../shared/models/shipping.ts'
+import {
+  shippingFee,
+  type ShippingFees,
+  type ShippingMethod,
+} from '../../../shared/models/shipping.ts'
 
 /** BR-10: mỗi dòng 1–5, mỗi giỏ tối đa 20 dòng. */
 export const MAX_LINE_QUANTITY = 5
@@ -85,10 +89,10 @@ export function priceLine(line: CartLineInput): PricedLine {
  */
 export function orderTotals(
   lines: readonly Pick<PricedLine, 'lineTotal'>[],
-  rule: ShippingRule,
+  { fees, method }: { fees: ShippingFees; method: ShippingMethod },
 ): Omit<CartTotals, 'canCheckout'> {
   const subtotal = toMoney(lines.reduce((sum, line) => sum + line.lineTotal, 0))
-  const fee = shippingFee(subtotal, rule)
+  const fee = shippingFee(subtotal, method, fees)
   return { subtotal, shippingFee: fee, total: toMoney(subtotal + fee) }
 }
 
@@ -96,10 +100,11 @@ export function orderTotals(
  * Tạm tính gồm các dòng còn bán và còn hàng; dòng ngừng bán hay hết hàng không mua được
  * nên không cộng vào. Dòng không đủ hàng vẫn tính theo số khách chọn, kèm cảnh báo.
  */
-export function cartTotals(lines: readonly PricedLine[], rule: ShippingRule): CartTotals {
+export function cartTotals(lines: readonly PricedLine[], fees: ShippingFees): CartTotals {
   const counted = lines.filter((line) => line.issue === null || line.issue === 'INSUFFICIENT_STOCK')
   const subtotal = toMoney(counted.reduce((sum, line) => sum + line.lineTotal, 0))
-  const fee = shippingFee(subtotal, rule)
+  // Giỏ chưa chọn cách giao nên tính theo giao tiêu chuẩn
+  const fee = shippingFee(subtotal, 'STANDARD', fees)
   return {
     subtotal,
     shippingFee: fee,

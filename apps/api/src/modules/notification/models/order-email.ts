@@ -1,4 +1,5 @@
 import { formatVnd } from '../../../shared/models/money.ts'
+import { DELIVERY_DAYS } from '../../../shared/models/shipping.ts'
 import type { OrderDetail, OrderEvent, OrderStatus } from '../../order/index.ts'
 
 /** Email gửi khách. Luôn có bản text, cho trình đọc mail không hiện HTML. */
@@ -89,6 +90,7 @@ function toContent(
     ),
     totals: [
       ['Tạm tính', formatVnd(order.subtotal)],
+      ['Cách giao', shippingLabel(order)],
       ['Phí giao hàng', order.shippingFee === 0 ? 'Miễn phí' : formatVnd(order.shippingFee)],
       ['Tổng cộng', formatVnd(order.total)],
       ['Thanh toán', paymentLabel(order)],
@@ -118,6 +120,12 @@ function extraParagraphs(event: OrderEvent, order: OrderDetail): string[] {
     ...(reason !== null ? [`Lý do: ${reason}`] : []),
     ...(to === 'CANCELLED' && paid ? [refund] : []),
   ]
+}
+
+function shippingLabel({ shippingMethod }: OrderDetail): string {
+  const { minDays, maxDays } = DELIVERY_DAYS[shippingMethod]
+  const name = shippingMethod === 'EXPRESS' ? 'Giao nhanh' : 'Giao tiêu chuẩn'
+  return `${name} (${minDays}–${maxDays} ngày)`
 }
 
 function paymentLabel(order: OrderDetail): string {

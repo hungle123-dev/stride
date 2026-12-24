@@ -43,7 +43,7 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 | TC-ORD-06 | Cùng `Idempotency-Key` gửi 10 lần song song / đúng 1 đơn; mọi phản hồi trả cùng `code` | **NFR-03**, FR-ORD-04 |
 | TC-ORD-07 | Cùng key, body khác / 409 `IDEMPOTENCY_KEY_REUSED` | FR-ORD-04 |
 | TC-ORD-08 | Thiếu header `Idempotency-Key` / 400 | FR-ORD-04 |
-| TC-ORD-09 | Tạm tính 1.999.999₫ → phí ship 30.000₫; tạm tính 2.000.000₫ → 0₫ | BR-07 |
+| TC-ORD-09 | Cùng giỏ / báo giá và đặt với giao tiêu chuẩn → phí 0₫; giao nhanh → 40.000₫; `expectedTotal` của cách khác → `PRICE_CHANGED` | BR-07, BR-23 |
 | TC-ORD-10 | Sửa giá sản phẩm sau khi đặt / xem đơn cũ / vẫn hiện giá lúc đặt | BR-11 |
 
 ### 4.2. Trạng thái đơn
@@ -154,7 +154,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | FR-ADM-07 | TC-ST-04 | Đã viết (`admin-transitions.int.test.ts`; web: `admin-orders.test.tsx`) |
 | BR-12 | TC-ST-06 | Đã viết (`admin-transitions.int.test.ts`) |
 | BR-05 | TC-ORD-02 | Đã viết |
-| BR-07 | TC-ORD-09 | Đã viết (`models/cart.test.ts`, `cart.int.test.ts`) |
+| BR-07 | TC-ORD-09 | Đã viết (`cart/cart.test.ts`, `cart.int.test.ts`, `checkout-quote.int.test.ts`) |
 | BR-08, BR-09 | TC-ST-02, 03 | Đã viết |
 | NFR-02 | TC-ORD-04, 05 | Đã viết |
 | NFR-03 | TC-ORD-06 | Đã viết |

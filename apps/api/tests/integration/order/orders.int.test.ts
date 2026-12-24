@@ -42,7 +42,7 @@ async function customer() {
   }
 }
 
-/** SKU 1.000.000 đ, đủ để thử cả phí giao hàng (dưới 2 triệu) lẫn miễn phí. */
+/** SKU giá 1.000.000 đ. */
 async function sku(stock: number, data: { price?: number; size?: string } = {}) {
   const product = await makeProduct({ name: 'Pegasus 41' })
   const colorway = await makeColorway({
@@ -93,17 +93,6 @@ describe('POST /api/v1/orders', () => {
     expect(await prisma.orderStatusHistory.count()).toBe(1)
   })
 
-  it('BR-07: charges the shipping fee below the free-shipping threshold', async () => {
-    const me = await customer()
-    const a = await sku(5)
-    await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 1 })
-
-    const res = await me.order({ addressId: me.address.id, expectedTotal: 1_030_000 })
-
-    expect(res.status).toBe(201)
-    expect(res.body).toMatchObject({ subtotal: 1_000_000, shippingFee: 30_000, total: 1_030_000 })
-  })
-
   it('FR-ORD-02, BR-05: rolls back every line when one SKU is short', async () => {
     const me = await customer()
     const a = await sku(5)
@@ -128,11 +117,11 @@ describe('POST /api/v1/orders', () => {
     await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 1 })
     await prisma.colorway.updateMany({ data: { price: 1_200_000 } })
 
-    const res = await me.order({ addressId: me.address.id, expectedTotal: 1_030_000 })
+    const res = await me.order({ addressId: me.address.id, expectedTotal: 1_000_000 })
 
     expect(res.status).toBe(409)
     expect(res.body.code).toBe('PRICE_CHANGED')
-    expect(res.body.errors).toEqual([{ expectedTotal: 1_030_000, total: 1_230_000 }])
+    expect(res.body.errors).toEqual([{ expectedTotal: 1_000_000, total: 1_200_000 }])
     expect(await stockOf(a.id)).toBe(5)
     expect(await prisma.order.count()).toBe(0)
   })
@@ -220,7 +209,7 @@ describe('POST /api/v1/orders', () => {
     await makeCartItem({ userId: me.user.id, skuId: b.id, quantity: 1 })
     await prisma.colorway.update({ where: { id: b.colorwayId }, data: { isActive: false } })
 
-    const res = await me.order({ addressId: me.address.id, expectedTotal: 1_030_000 })
+    const res = await me.order({ addressId: me.address.id, expectedTotal: 1_000_000 })
 
     expect(res.status).toBe(422)
     expect(res.body.code).toBe('ITEM_UNAVAILABLE')
@@ -234,7 +223,7 @@ describe('POST /api/v1/orders', () => {
     const a = await sku(5)
     await makeCartItem({ userId: me.user.id, skuId: a.id, quantity: 1 })
 
-    const res = await me.order({ addressId: other.address.id, expectedTotal: 1_030_000 })
+    const res = await me.order({ addressId: other.address.id, expectedTotal: 1_000_000 })
 
     expect(res.status).toBe(404)
     expect(await stockOf(a.id)).toBe(5)

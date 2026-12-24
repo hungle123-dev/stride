@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
+import { SHIPPING_METHODS } from '../../../shared/models/shipping.ts'
 
 /**
  * Client tự sinh, thường là UUID (FR-ORD-04). Giới hạn ký tự để key an toàn khi ghi log và
@@ -11,6 +12,15 @@ const idempotencyKeySchema = z
 
 /** Express đưa tên header về chữ thường; các header khác bị bỏ qua. */
 export const orderHeadersSchema = z.object({ 'idempotency-key': idempotencyKeySchema })
+
+/** Không gửi thì giao tiêu chuẩn, như trước ORD-12. */
+const shippingMethodSchema = z
+  .enum(SHIPPING_METHODS, 'Cách giao là STANDARD hoặc EXPRESS')
+  .default('STANDARD')
+
+export const checkoutQuoteSchema = z.strictObject({ shippingMethod: shippingMethodSchema })
+
+export type CheckoutQuoteInput = z.output<typeof checkoutQuoteSchema>
 
 export const placeOrderSchema = z.strictObject({
   addressId: z.uuid('Mã địa chỉ không hợp lệ'),
@@ -24,6 +34,7 @@ export const placeOrderSchema = z.strictObject({
   paymentMethod: z
     .enum(['COD', 'ONLINE'], 'Phương thức thanh toán là COD hoặc ONLINE')
     .default('COD'),
+  shippingMethod: shippingMethodSchema,
   /** Tổng khách đã thấy; khác tổng server tính → PRICE_CHANGED (BR-06). */
   expectedTotal: z.number('Thiếu tổng tiền').int().nonnegative(),
 })

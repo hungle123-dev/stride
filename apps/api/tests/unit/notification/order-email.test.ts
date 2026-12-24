@@ -14,6 +14,7 @@ const ORDER: OrderDetail = {
   paymentMethod: 'COD',
   paymentStatus: 'UNPAID',
   paymentDueAt: null,
+  shippingMethod: 'STANDARD',
   subtotal: toMoney(6_580_000),
   shippingFee: toMoney(0),
   total: toMoney(6_580_000),
@@ -67,6 +68,19 @@ function render(overrides: Partial<OrderEmailInput> = {}) {
 }
 
 describe('renderOrderEmail', () => {
+  it('FR-ORD-12: names the shipping method and its delivery time', () => {
+    const order = { ...ORDER, shippingMethod: 'EXPRESS' as const, shippingFee: toMoney(40_000) }
+
+    const email = renderOrderEmail({
+      event: { type: 'ORDER_PLACED', orderId: 'order-1', payload: {} },
+      order,
+      customerName: 'An',
+      orderUrl: 'https://stride.example/don',
+    })
+
+    expect(email.text).toContain('Cách giao: Giao nhanh (1–2 ngày)')
+  })
+
   it.each([
     ['placed', PLACED, 'Stride đã nhận đơn DH-20261223-0001'],
     ['confirmed', changed('CONFIRMED'), 'Đơn DH-20261223-0001 đã được xác nhận'],

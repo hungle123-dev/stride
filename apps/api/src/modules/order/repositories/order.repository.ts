@@ -1,5 +1,6 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
+import type { ShippingMethod } from '../../../shared/models/shipping.ts'
 import {
   rethrowUniqueViolation,
   type Db,
@@ -23,6 +24,7 @@ export interface NewOrder {
   code: string
   userId: string
   paymentMethod: PaymentMethod
+  shippingMethod: ShippingMethod
   subtotal: number
   shippingFee: number
   total: number

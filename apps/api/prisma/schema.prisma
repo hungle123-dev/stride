@@ -343,6 +343,13 @@ enum PaymentStatus {
   @@map("payment_status")
 }
 
+enum ShippingMethod {
+  STANDARD
+  EXPRESS
+
+  @@map("shipping_method")
+}
+
 /// Đơn hàng. Giá, sản phẩm và địa chỉ là bản chụp lúc đặt (BR-11).
 model Order {
   id                String               @id @default(uuid(7)) @db.Uuid
@@ -355,6 +362,8 @@ model Order {
   /// VND (ADR-0004). CHECK total = subtotal + shipping_fee
   subtotal          Int
   shippingFee       Int                  @map("shipping_fee")
+  /// Cách giao khách chọn (BR-23)
+  shippingMethod    ShippingMethod       @default(STANDARD) @map("shipping_method")
   total             Int
   shipRecipientName String               @map("ship_recipient_name")
   shipPhone         String               @map("ship_phone")

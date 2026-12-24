@@ -13,8 +13,8 @@ describe('loadConfig', () => {
     expect(config).toMatchObject({
       NODE_ENV: 'development',
       PORT: 3000,
-      SHIPPING_FEE: 30_000,
-      FREE_SHIPPING_THRESHOLD: 2_000_000,
+      SHIPPING_FEE_STANDARD: 0,
+      SHIPPING_FEE_EXPRESS: 40_000,
       ACCESS_TOKEN_TTL: '15m',
     })
   })
@@ -69,9 +69,9 @@ describe('loadConfig', () => {
   })
 
   it('NFR-10: reads numbers from strings', () => {
-    expect(loadConfig({ ...VALID_ENV, PORT: '8080', SHIPPING_FEE: '0' })).toMatchObject({
+    expect(loadConfig({ ...VALID_ENV, PORT: '8080', SHIPPING_FEE_EXPRESS: '0' })).toMatchObject({
       PORT: 8080,
-      SHIPPING_FEE: 0,
+      SHIPPING_FEE_EXPRESS: 0,
     })
   })
 

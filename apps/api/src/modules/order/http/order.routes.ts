@@ -4,12 +4,14 @@ import {
   getOrder,
   getOrders,
   postCancellation,
+  postCheckoutQuote,
   postOrder,
   postPayment,
 } from './order.controller.ts'
 
 export const orderRouter: Router = Router()
 
+orderRouter.post('/checkout/quote', authenticate, postCheckoutQuote)
 orderRouter.post('/orders', authenticate, postOrder)
 orderRouter.get('/orders', authenticate, getOrders)
 orderRouter.get('/orders/:code', authenticate, getOrder)

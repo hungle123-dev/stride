@@ -13,6 +13,7 @@ export const ORDER_DETAIL_SELECT = {
   paymentStatus: true,
   subtotal: true,
   shippingFee: true,
+  shippingMethod: true,
   total: true,
   note: true,
   shipRecipientName: true,

@@ -1,4 +1,5 @@
 import { toMoney, type Money } from '../../../shared/models/money.ts'
+import type { ShippingMethod } from '../../../shared/models/shipping.ts'
 import type { OrderStatus } from './order-status.ts'
 import { paymentDueAt, type PaymentMethod, type PaymentStatus } from './payment.ts'
 
@@ -19,6 +20,7 @@ export interface OrderDetail {
   paymentStatus: PaymentStatus
   /** Đơn online còn chờ trả: hạn trả (BR-14); đơn khác null */
   paymentDueAt: Date | null
+  shippingMethod: ShippingMethod
   subtotal: Money
   shippingFee: Money
   total: Money
@@ -54,6 +56,7 @@ export interface OrderDetailSource {
   status: OrderStatus
   paymentMethod: OrderDetail['paymentMethod']
   paymentStatus: OrderDetail['paymentStatus']
+  shippingMethod: ShippingMethod
   subtotal: number
   shippingFee: number
   total: number
@@ -82,6 +85,7 @@ export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): Ord
     paymentMethod: row.paymentMethod,
     paymentStatus: row.paymentStatus,
     paymentDueAt: paymentDueAt(row, paymentTtlMs),
+    shippingMethod: row.shippingMethod,
     subtotal: toMoney(row.subtotal),
     shippingFee: toMoney(row.shippingFee),
     total: toMoney(row.total),

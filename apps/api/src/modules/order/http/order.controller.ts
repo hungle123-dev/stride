@@ -1,12 +1,14 @@
 import type { RequestHandler } from 'express'
 import { authOf } from '../../../shared/http/authenticate.ts'
 import { parseInput } from '../../../shared/http/validate.ts'
+import * as checkoutService from '../services/checkout.service.ts'
 import * as orderCancellationService from '../services/order-cancellation.service.ts'
 import * as orderPlacementService from '../services/order-placement.service.ts'
 import * as orderService from '../services/order.service.ts'
 import * as paymentRetryService from '../services/payment-retry.service.ts'
 import {
   cancelOrderSchema,
+  checkoutQuoteSchema,
   orderCodeParamsSchema,
   orderHeadersSchema,
   orderListQuerySchema,
@@ -25,6 +27,12 @@ export const postOrder: RequestHandler = async (req, res) => {
     clientIp: req.ip ?? null,
   })
   res.status(replayed ? 200 : 201).json({ ...order, paymentUrl })
+}
+
+export const postCheckoutQuote: RequestHandler = async (req, res) => {
+  // Body trống nghĩa là báo giá với các lựa chọn mặc định
+  const input = parseInput(checkoutQuoteSchema, req.body ?? {})
+  res.json(await checkoutService.quoteCheckout(authOf(req).userId, input))
 }
 
 export const postPayment: RequestHandler = async (req, res) => {

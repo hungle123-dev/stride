@@ -77,7 +77,7 @@ async function customerWithCart(stock: number) {
       .post('/api/v1/orders')
       .set('Authorization', `Bearer ${token}`)
       .set('Idempotency-Key', key)
-      .send({ addressId: address.id, expectedTotal: 1_030_000 })
+      .send({ addressId: address.id, expectedTotal: 1_000_000 })
 }
 
 describe('metrics (NFR-13)', () => {

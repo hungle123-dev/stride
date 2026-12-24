@@ -35,7 +35,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ l�
 | BR-04 | Tồn kho bị trừ **khi đơn được tạo**. Thêm vào giỏ **không** giữ hàng. |
 | BR-05 | Một đơn được tạo khi **mọi** dòng đều đủ hàng, nếu không thì không tạo gì (all-or-nothing). |
 | BR-06 | Giá trong đơn là giá **tại thời điểm đặt**, do server tính. Nếu tổng server tính khác tổng khách đã thấy (`expectedTotal`) thì không tạo đơn. |
-| BR-07 | Phí giao hàng = 30.000₫; miễn phí khi tạm tính ≥ 2.000.000₫. Hai con số này là cấu hình, không viết cứng trong code. |
+| BR-07 | Phí giao hàng theo cách giao khách chọn: giao tiêu chuẩn **miễn phí**, giao nhanh **40.000₫**. Hai con số là cấu hình, không viết cứng trong code. Giỏ rỗng thì không có phí. |
 | BR-08 | Khách chỉ được huỷ đơn của chính mình, khi đơn ở trạng thái `PENDING`. |
 | BR-09 | Khi một đơn chuyển sang `CANCELLED`, toàn bộ số lượng trong đơn được cộng trả về đúng SKU, trong **cùng một transaction** với việc đổi trạng thái. |
 | BR-10 | Mỗi dòng (SKU) trong giỏ và trong đơn có số lượng từ 1 tới 5. Mỗi giỏ có tối đa 20 dòng. |
@@ -51,6 +51,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ l�
 | BR-20 | Mỗi khách có tối đa **một** đánh giá cho một sản phẩm; gửi lại thì sửa đánh giá cũ. Số sao là số nguyên 1 → 5; nhận xét không bắt buộc, tối đa 2.000 ký tự, chỉ là văn bản (không HTML). |
 | BR-21 | Điểm trung bình và số đánh giá của sản phẩm chỉ tính các đánh giá **đang hiện**. Nhân viên ẩn được đánh giá vi phạm; đánh giá bị ẩn không hiện với khách nào khác, kể cả trong điểm trung bình. |
 | BR-22 | Danh sách yêu thích của một khách có tối đa 100 sản phẩm. Sản phẩm ngừng bán (BR-13) vẫn nằm trong danh sách nhưng không hiện với khách, và hiện lại khi bán tiếp. |
+| BR-23 | Có hai cách giao: tiêu chuẩn (`STANDARD`, 2–4 ngày, mặc định) và nhanh (`EXPRESS`, 1–2 ngày). Đơn lưu cách giao đã chọn. |
 | BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
 
 ### 3.1. Máy trạng thái đơn hàng
@@ -142,6 +143,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-ORD-09 | Nếu khách xem hoặc thao tác trên đơn không phải của mình, thì hệ thống phải trả `404 NOT_FOUND`, không trả `403`, để không lộ việc đơn đó tồn tại. | US-08 |
 | FR-ORD-10 | Khi khách huỷ đơn hợp lệ (BR-08), hệ thống phải chuyển sang `CANCELLED` và trả hàng về kho (BR-09). | US-08 |
 | FR-ORD-11 | Mỗi lần đổi trạng thái, hệ thống phải ghi một dòng lịch sử: trạng thái cũ, trạng thái mới, ai đổi, lý do, thời điểm. | US-08, 10 |
+| FR-ORD-12 | Khách phải chọn được cách giao (BR-23) và xem tổng tiền của giỏ trước khi đặt (báo giá, không ghi gì). Tổng khi đặt do server tính lại theo cách giao đã chọn; lệch thì `PRICE_CHANGED`. Cách giao hiện trên đơn của khách, đơn ở quản trị và email. | US-07 |
 
 ### 4.5. Quản trị (ADM)
 
@@ -233,3 +235,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.4 | 2026-12-23 | Cổng thanh toán là VNPay sandbox thay cổng giả lập (ADR-0013): FR-PAY-02, 03, 06 và NFR-12 theo IPN của VNPay; bỏ kiểm thời điểm ký vì IPN không có |
 | 0.5 | 2026-12-23 | Backlog M6: BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-14 (cache), NFR-15 (rate limit khi chạy nhiều bản) |
 | 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
+| 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23 và FR-ORD-12 |

@@ -1,4 +1,4 @@
-import { SHIPPING_RULE } from '../../../config.ts'
+import { SHIPPING_FEES } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { toMoney, type Money } from '../../../shared/models/money.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
@@ -84,7 +84,7 @@ export async function getCart(userId: string): Promise<Cart> {
   return {
     items,
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-    ...cartTotals(items, SHIPPING_RULE),
+    ...cartTotals(items, SHIPPING_FEES),
   }
 }
 
