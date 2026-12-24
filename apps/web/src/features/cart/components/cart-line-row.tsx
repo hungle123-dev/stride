@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { CartLine } from '@/features/cart/api/cart-api.ts'
-import { useCartMutations } from '@/features/cart/api/use-cart.ts'
+import { useShoppingCartMutations } from '@/features/cart/api/use-shopping-cart.ts'
 import { cartErrorMessage } from '@/features/cart/utils/cart-errors.ts'
 import { productDetailPath } from '@/features/catalog/index.ts'
 import { FavoriteButton } from '@/features/favorites/index.ts'
@@ -9,7 +9,7 @@ import { formatVnd } from '@/utils/format-vnd.ts'
 import { QuantityStepper } from './quantity-stepper.tsx'
 
 export function CartLineRow({ line }: { line: CartLine }) {
-  const { setQuantity, remove } = useCartMutations()
+  const { setQuantity, remove } = useShoppingCartMutations()
   const [error, setError] = useState<string | null>(null)
   const label = `${line.productName} ${line.colorwayName}, size ${line.size}`
   const busy = setQuantity.isPending || remove.isPending

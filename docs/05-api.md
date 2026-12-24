@@ -309,6 +309,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | PUT | `/api/v1/cart/items/{skuId}` | 🔑 | `{ quantity }`: tạo hoặc thay số lượng (idempotent) | CART-02, 03 |
 | DELETE | `/api/v1/cart/items/{skuId}` | 🔑 | → 204 | CART-05 |
 | DELETE | `/api/v1/cart` | 🔑 | Xoá cả giỏ → 204 | CART-05 |
+| POST | `/api/v1/cart/preview` | 🔓 | Giá và tồn kho của giỏ tạm: `{ items: [{ skuId, quantity }] }`, không ghi gì | CART-07 |
 | POST | `/api/v1/cart/merge` | 🔑 | *(P1)* Gộp giỏ tạm: `{ items: [{ skuId, quantity }] }`, trả giỏ và `adjustments` | CART-06 |
 
 `GET /cart` (chưa có giỏ thì trả giỏ rỗng):
@@ -354,6 +355,8 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - Sản phẩm hoặc phối màu ngừng bán → 422 `ITEM_UNAVAILABLE`. SKU không tồn tại → 404.
 
 `DELETE /cart/items/{skuId}` và `DELETE /cart` trả 204, kể cả khi dòng hoặc giỏ đã rỗng.
+
+`POST /cart/preview` nhận cùng body với `/cart/merge` và trả cùng dạng với `GET /cart`, theo thứ tự gửi lên, để khách chưa đăng nhập xem được giỏ (FR-CART-07). SKU không tồn tại thì vắng mặt trong `items`. Dùng `POST` vì danh sách dòng nằm trong body; endpoint chỉ đọc. Giới hạn 1–5 và 20 dòng như `/cart/merge`.
 
 `POST /cart/merge` gộp giỏ tạm của trình duyệt vào giỏ của khách lúc đăng nhập (FR-CART-06). Body là `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. Trả 200 với cả giỏ như `GET /cart`, cộng thêm `adjustments`:
 

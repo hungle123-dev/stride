@@ -44,20 +44,38 @@ export function addToGuestCart(skuId: string): GuestAddResult {
   return 'ADDED'
 }
 
+/** Đổi số lượng một dòng của giỏ tạm; 0 là bỏ dòng. */
+export function setGuestQuantity(skuId: string, quantity: number): void {
+  write(
+    quantity === 0
+      ? readGuestCart().filter((line) => line.skuId !== skuId)
+      : readGuestCart().map((line) => (line.skuId === skuId ? { skuId, quantity } : line)),
+  )
+}
+
 export function clearGuestCart(): void {
   write([])
 }
 
+export function useGuestLines(): GuestLine[] {
+  return useSyncExternalStore(subscribe, readGuestCart)
+}
+
 /** Tổng số món trong giỏ tạm, cho biểu tượng giỏ trên header. */
 export function useGuestItemCount(): number {
-  const lines = useSyncExternalStore(subscribe, readGuestCart)
-  return lines.reduce((sum, line) => sum + line.quantity, 0)
+  return useGuestLines().reduce((sum, line) => sum + line.quantity, 0)
 }
 
 function isLine(value: unknown): value is GuestLine {
   if (typeof value !== 'object' || value === null) return false
   const { skuId, quantity } = value as Record<string, unknown>
-  return typeof skuId === 'string' && Number.isInteger(quantity)
+  // Ngoài 1–5 thì server từ chối cả giỏ (BR-10), nên bỏ từ đây
+  return (
+    typeof skuId === 'string' &&
+    Number.isInteger(quantity) &&
+    Number(quantity) >= 1 &&
+    Number(quantity) <= MAX_LINE_QUANTITY
+  )
 }
 
 function write(lines: GuestLine[]): void {

@@ -75,7 +75,7 @@ describe('Guest cart merge (WEB-12)', () => {
   it('WEB-12: treats a damaged guest cart as empty', () => {
     localStorage.setItem(KEY, '{not json')
     expect(readGuestCart()).toEqual([])
-    guestCart([{ skuId: 'a', quantity: 1 }, { skuId: 7 }, 'x'])
+    guestCart([{ skuId: 'a', quantity: 1 }, { skuId: 7 }, 'x', { skuId: 'b', quantity: 9 }])
     expect(readGuestCart()).toEqual([{ skuId: 'a', quantity: 1 }])
   })
 })

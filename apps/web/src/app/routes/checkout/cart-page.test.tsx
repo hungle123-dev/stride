@@ -128,10 +128,43 @@ describe('CartPage', () => {
     expect(store.writes()).toEqual([])
   })
 
-  it('FR-CART-01: sends a signed-out shopper to sign in', async () => {
-    const { router } = setup({ signedIn: false })
+  describe('signed out', () => {
+    const guestCart = (saved: { skuId: string; quantity: number }[]) =>
+      localStorage.setItem('stride.guest-cart.v1', JSON.stringify(saved))
 
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/dang-nhap'))
-    expect(router.state.location.search).toBe(`?tiep=${encodeURIComponent('/gio-hang')}`)
+    it('FR-CART-07: shows the guest cart and lets the shopper change it', async () => {
+      guestCart([
+        { skuId: 'a', quantity: 1 },
+        { skuId: 'b', quantity: 1 },
+      ])
+      const { user, router, store } = setup({ signedIn: false, skus: [sku('a'), sku('b')] })
+
+      await user.click((await lines()).getByRole('button', { name: 'Thêm Giày a Đen, size 42' }))
+      await vi.waitFor(() => expect(amount('Tạm tính')).toBe(formatVnd(2_400_000)))
+      await user.click((await lines()).getByRole('button', { name: 'Xoá Giày b Đen, size 42' }))
+      await vi.waitFor(() => expect(amount('Tạm tính')).toBe(formatVnd(1_600_000)))
+
+      expect(router.state.location.pathname).toBe('/gio-hang')
+      expect(screen.getByRole('link', { name: 'Giỏ hàng: 2 món' })).toBeInTheDocument()
+      expect(store.writes().every(({ path }) => path === '/cart/preview')).toBe(true)
+    })
+
+    it('FR-CART-07: asks to sign in only at checkout, then comes back to it', async () => {
+      guestCart([{ skuId: 'a', quantity: 1 }])
+      const { user, router } = setup({ signedIn: false, skus: [sku('a')] })
+
+      await user.click(await main().findByRole('link', { name: /^Thanh toán/ }))
+
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe('/dang-nhap'))
+      expect(router.state.location.search).toBe(`?tiep=${encodeURIComponent('/thanh-toan')}`)
+    })
+
+    it('FR-CART-07: forgets products the shop no longer has', async () => {
+      guestCart([{ skuId: 'gone', quantity: 1 }])
+      setup({ signedIn: false })
+
+      expect(await main().findByText('Giỏ hàng của bạn đang trống.')).toBeInTheDocument()
+      expect(localStorage.getItem('stride.guest-cart.v1')).toBeNull()
+    })
   })
 })

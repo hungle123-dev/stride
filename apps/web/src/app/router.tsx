@@ -46,6 +46,11 @@ export const routes: RouteObject[] = [
         element: lazyPage(() => import('./routes/auth/register-page.tsx'), 'RegisterPage'),
       },
       {
+        // Khách chưa đăng nhập cũng xem và sửa được giỏ tạm; chỉ bước thanh toán mới cần tài khoản
+        path: '/gio-hang',
+        element: lazyPage(() => import('./routes/checkout/cart-page.tsx'), 'CartPage'),
+      },
+      {
         // Trang sau đăng nhập đều tải riêng (WEB-13, UI-01): ba trang đo LCP (chủ, danh sách, chi
         // tiết) không cần chúng, nên JS tải ngay còn chỗ cho giao diện mới
         element: <RequireLogin />,
@@ -82,10 +87,6 @@ export const routes: RouteObject[] = [
                 ),
               },
             ],
-          },
-          {
-            path: '/gio-hang',
-            element: lazyPage(() => import('./routes/checkout/cart-page.tsx'), 'CartPage'),
           },
           {
             path: '/thanh-toan',

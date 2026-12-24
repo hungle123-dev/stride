@@ -3,11 +3,13 @@ import { Button } from '@/components/ui/button.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { StickyBar } from '@/components/ui/sticky-bar.tsx'
+import { useSession } from '@/features/auth/index.ts'
 import {
+  CartAdjustments,
   CartLineRow,
   OrderTotals,
-  useCart,
-  useCartMutations,
+  useShoppingCart,
+  useShoppingCartMutations,
   type Cart,
 } from '@/features/cart/index.ts'
 import { productListPath } from '@/features/catalog/index.ts'
@@ -15,23 +17,17 @@ import { formatVnd } from '@/utils/format-vnd.ts'
 
 const NOTE = 'rounded-lg bg-neutral-100 px-6 py-4 text-sm font-medium'
 
-/** Trang giỏ hàng (WEB-09): `/gio-hang`. */
+/** Trang giỏ hàng (WEB-09): `/gio-hang`; chưa đăng nhập thì hiện giỏ tạm (UX-01). */
 export function CartPage() {
-  const cart = useCart()
+  const cart = useShoppingCart()
 
   if (cart.isPending) return <LoadingMessage what="giỏ hàng" />
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
-  const { items, adjustments = [] } = cart.data
   return (
     <section className="mx-auto max-w-[1100px] space-y-6 lg:pt-3">
       <title>Giỏ hàng | Stride</title>
-      {adjustments.length > 0 && (
-        <p role="status" className={NOTE}>
-          Đã gộp giỏ tạm vào giỏ của bạn. Một số sản phẩm không thêm được đủ số lượng vì hết hàng,
-          ngừng bán hoặc vượt giới hạn của giỏ.
-        </p>
-      )}
-      {items.length === 0 ? <EmptyCart /> : <CartBody cart={cart.data} />}
+      <CartAdjustments cart={cart.data} />
+      {cart.data.items.length === 0 ? <EmptyCart /> : <CartBody cart={cart.data} />}
     </section>
   )
 }
@@ -47,7 +43,7 @@ function EmptyCart() {
 }
 
 function CartBody({ cart }: { cart: Cart }) {
-  const { clear } = useCartMutations()
+  const { clear } = useShoppingCartMutations()
   const clearAll = () => {
     if (window.confirm('Xoá tất cả sản phẩm khỏi giỏ?')) clear.mutate()
   }
@@ -82,6 +78,7 @@ function CartBody({ cart }: { cart: Cart }) {
 }
 
 function PaySummary({ cart }: { cart: Cart }) {
+  const { user } = useSession()
   return (
     <aside aria-labelledby="cart-summary-title" className="space-y-6 lg:sticky lg:top-6 lg:pt-21">
       <h2 id="cart-summary-title" className="text-2xl font-medium">
@@ -104,6 +101,11 @@ function PaySummary({ cart }: { cart: Cart }) {
             Hãy xử lý các sản phẩm có cảnh báo trước khi thanh toán.
           </p>
         </>
+      )}
+      {user === null && (
+        <p className="text-center text-sm">
+          Bước sau bạn sẽ đăng nhập hoặc tạo tài khoản. Giỏ hàng được giữ nguyên.
+        </p>
       )}
       <p className="text-center text-sm text-neutral-500">
         Giá và tồn kho được kiểm tra lại khi bạn đặt hàng.

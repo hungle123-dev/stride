@@ -408,6 +408,12 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 | UI-07 | Đăng nhập, tài khoản, 404 | 3 | Form một cột giữa trang; menu tài khoản bên trái; đơn của tôi, chi tiết đơn, sổ địa chỉ, yêu thích, 404 theo mock |
 | UI-08 | Trang quản trị | 5 | Menu trái 240 px, nền `neutral-50`, khung trắng viền 1 px; bảng, form, trang đơn theo mock; mật độ `compact` |
 
+**Rà soát trải nghiệm mua hàng (chủ dự án yêu cầu 2026-12-24).** Đi lại mọi luồng như một khách thật trên bản UI-01 → 09, sửa chỗ đứt luồng, thiếu phản hồi và khó dùng.
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| UX-01 | Giỏ hàng cho khách chưa đăng nhập | 3 | `/gio-hang` không cần đăng nhập; `POST /cart/preview` tính giá, tồn kho, phí giao hàng cho giỏ tạm (FR-CART-07); đổi số lượng, xoá dòng, xoá giỏ được; đăng nhập chỉ hỏi ở bước thanh toán rồi quay lại đúng bước đó |
+
 **Cần chốt trong M7:**
 
 - Công cụ cho thành phần mới, hỏi chủ dự án trước khi viết ADR: nơi cache (PERF-03), pooler kết nối (PERF-06). Bộ chia tải của PERF-04 là Nginx, đã chốt ở M6.

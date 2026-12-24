@@ -48,6 +48,14 @@ export function setCartItem(skuId: string, quantity: number): Promise<Cart> {
   })
 }
 
+/** Giá và tồn kho hiện tại của giỏ tạm (FR-CART-07); không cần đăng nhập, server không lưu gì. */
+export function previewCart(
+  items: readonly { skuId: string; quantity: number }[],
+  signal?: AbortSignal,
+): Promise<Cart> {
+  return apiRequest<Cart>('/cart/preview', { method: 'POST', body: { items }, signal })
+}
+
 /** Gộp giỏ tạm vào giỏ server (FR-CART-06); gửi lại thì cộng thêm lần nữa. */
 export function mergeCart(items: readonly { skuId: string; quantity: number }[]): Promise<Cart> {
   return apiRequest<Cart>('/cart/merge', { method: 'POST', body: { items } })

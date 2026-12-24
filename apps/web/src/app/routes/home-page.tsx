@@ -1,50 +1,15 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import {
-  productListPath,
-  ProductRail,
-  ShopByCategory,
-  ShopByGender,
-  ShopBySport,
-} from '@/features/catalog/index.ts'
+import { productListPath } from '@/features/catalog/index.ts'
+import { HomeRail } from './home/home-rail.tsx'
+
+const HomeSections = lazy(async () => ({
+  default: (await import('./home/home-sections.tsx')).HomeSections,
+}))
 
 // Nút trên nền tối: đảo màu so với nút thường (10-quy-uoc-code mục 3.6)
 const ON_DARK =
   'inline-flex h-11.5 items-center rounded-full px-6 font-medium motion-safe:transition-colors'
-
-// Mỗi băng chuyền 12 sản phẩm: đủ vài lần bấm "xem tiếp", vẫn nhẹ cho trang chủ
-const RAIL_LIMIT = 12
-
-const RAILS = {
-  new: { id: 'new-title', title: 'Hàng mới về', params: { sort: 'newest' } },
-  sale: { id: 'sale-rail-title', title: 'Đang giảm giá', params: { onSale: 'true' } },
-} as const
-
-const COLLECTIONS = [
-  {
-    kicker: 'Chạy bộ',
-    title: 'Bám đường, chạy đều nhịp',
-    action: 'Mua đồ chạy bộ',
-    sport: 'chay-bo',
-    tone: 'bg-neutral-700',
-  },
-  {
-    kicker: 'Bóng đá',
-    title: 'Sân cỏ tự nhiên hay cỏ nhân tạo',
-    action: 'Mua đồ bóng đá',
-    sport: 'bong-da',
-    tone: 'bg-neutral-600',
-  },
-]
-
-// Chỉ những điều luật nghiệp vụ bảo đảm; mức miễn phí giao hàng nằm trong cấu hình API (BR-07)
-const PROMISES = [
-  { title: 'Thanh toán khi nhận hàng', text: 'Trả tiền mặt cho người giao khi nhận hàng.' },
-  { title: 'Trả online qua VNPay', text: 'Đơn được ghi đã trả khi VNPay báo đã nhận tiền.' },
-  {
-    title: 'Huỷ đơn miễn phí',
-    text: 'Đơn còn chờ xác nhận thì tự huỷ được trong mục Đơn hàng.',
-  },
-]
 
 /** Trang chủ (WEB-04, UI-03): banner, hai băng chuyền sản phẩm, bộ sưu tập, ô dẫn vào nhóm hàng, cam kết. */
 export function HomePage() {
@@ -52,13 +17,10 @@ export function HomePage() {
     <div className="space-y-15 lg:space-y-21">
       <title>Stride: đồ thể thao</title>
       <Hero />
-      <Rail kind="new" />
-      <Collections />
-      <ShopBySport />
-      <Rail kind="sale" />
-      <ShopByGender />
-      <Promises />
-      <ShopByCategory />
+      <HomeRail kind="new" />
+      <Suspense fallback={null}>
+        <HomeSections />
+      </Suspense>
     </div>
   )
 }
@@ -95,59 +57,6 @@ function Hero() {
           Mua cho ai?
         </a>
       </div>
-    </section>
-  )
-}
-
-function Rail({ kind }: { kind: keyof typeof RAILS }) {
-  const { id, title, params } = RAILS[kind]
-  const query = new URLSearchParams({ ...params, limit: String(RAIL_LIMIT) }).toString()
-  return <ProductRail id={id} title={title} query={query} moreHref={productListPath(params)} />
-}
-
-/** Hai ô bộ sưu tập lớn. Chưa có ảnh nên dùng nền tối, như banner. */
-function Collections() {
-  return (
-    <section aria-labelledby="collection-title">
-      <h2 id="collection-title" className="mb-6 text-2xl font-medium">
-        Nổi bật
-      </h2>
-      <ul className="grid gap-3 md:grid-cols-2">
-        {COLLECTIONS.map(({ kicker, title, action, sport, tone }) => (
-          <li
-            key={sport}
-            className={`flex min-h-96 flex-col items-start justify-end gap-3 p-6 text-white lg:aspect-4/5 lg:p-12 ${tone}`}
-          >
-            <p className="font-medium">{kicker}</p>
-            <h3 className="font-display-caps max-w-sm text-5xl">{title}</h3>
-            <Link
-              to={productListPath({ sport })}
-              className="mt-3 inline-flex h-10 items-center rounded-full bg-white px-6 font-medium text-ink hover:bg-neutral-300 motion-safe:transition-colors"
-            >
-              {action}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function Promises() {
-  return (
-    <section
-      aria-labelledby="promise-title"
-      className="grid gap-9 bg-ink px-6 py-15 text-white md:grid-cols-4 lg:px-12"
-    >
-      <h2 id="promise-title" className="font-display-caps text-5xl">
-        Mua yên tâm
-      </h2>
-      {PROMISES.map(({ title, text }) => (
-        <div key={title} className="space-y-2">
-          <p className="font-medium">{title}</p>
-          <p className="text-sm text-neutral-300">{text}</p>
-        </div>
-      ))}
     </section>
   )
 }

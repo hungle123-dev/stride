@@ -39,7 +39,7 @@ describe('HomePage', () => {
       'href',
       '/san-pham?sort=newest',
     )
-    expect(main().getByRole('link', { name: 'Nữ' })).toHaveAttribute(
+    expect(await main().findByRole('link', { name: 'Nữ' })).toHaveAttribute(
       'href',
       '/san-pham?gender=WOMEN',
     )
@@ -49,7 +49,7 @@ describe('HomePage', () => {
     )
   })
 
-  it('WEB-19: shows the store promises and jumps from the banner to shopping by gender', () => {
+  it('WEB-19: shows the store promises and jumps from the banner to shopping by gender', async () => {
     fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
 
     renderApp('/')
@@ -60,7 +60,7 @@ describe('HomePage', () => {
       'href',
       '#gender-title',
     )
-    expect(main().getByRole('heading', { name: 'Mua cho ai?' })).toHaveAttribute(
+    expect(await main().findByRole('heading', { name: 'Mua cho ai?' })).toHaveAttribute(
       'id',
       'gender-title',
     )
@@ -78,10 +78,11 @@ describe('HomePage', () => {
     const rail = within(await main().findByRole('list', { name: 'Hàng mới về' }))
     expect(await rail.findByRole('link', { name: 'Stride Pace' })).toBeInTheDocument()
     expect(rail.getByText('Mới')).toBeInTheDocument()
+    await main().findByRole('heading', { name: 'Đang giảm giá' })
     for (const query of ['sort=newest&limit=12', 'onSale=true&limit=12']) {
       expect(fetch).toHaveBeenCalledWith(`/api/v1/products?${query}`, expect.anything())
     }
-    expect(main().getByRole('link', { name: 'Xem tất cả đang giảm giá' })).toHaveAttribute(
+    expect(await main().findByRole('link', { name: 'Xem tất cả đang giảm giá' })).toHaveAttribute(
       'href',
       '/san-pham?onSale=true',
     )

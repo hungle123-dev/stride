@@ -50,7 +50,7 @@ export function useCartMutations() {
     setQuantity: useMutation({
       mutationFn: ({ skuId, quantity }: { skuId: string; quantity: number }) =>
         setCartItem(skuId, quantity),
-      onSuccess: (cart: Cart) => queryClient.setQueryData(cartKeys.all, cart),
+      onSuccess: (cart) => queryClient.setQueryData(cartKeys.all, cart),
       // Bị từ chối (thường vì tồn kho vừa đổi): tải lại để thấy số còn đặt được mới
       onError: refetch,
     }),

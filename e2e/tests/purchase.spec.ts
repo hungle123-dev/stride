@@ -5,7 +5,7 @@ import { logIn, sizeName, sizeRadio } from '../support/ui.ts'
 const SIZE = '42'
 
 // Hành trình 1 của docs/07-test-plan.md mục 4.5, bấm như khách thật từ trang chủ
-test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày chạy nam size 42 rồi thấy đơn trong "Đơn hàng"', async ({
+test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-CART-07, FR-ORD-01, FR-ORD-09): mua giày chạy nam size 42 rồi thấy đơn trong "Đơn hàng"', async ({
   page,
 }) => {
   await page.goto('/')
@@ -16,20 +16,21 @@ test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày
   await pickColorwayWithSize(page)
   await page.getByRole('button', { name: 'Thêm vào giỏ' }).click()
 
-  // Chưa đăng nhập: vào giỏ tạm của trình duyệt (WEB-12). Xem giỏ thì phải đăng nhập, rồi
-  // quay lại giỏ đã gộp giỏ tạm vào
+  // Chưa đăng nhập: vào giỏ tạm của trình duyệt (WEB-12), xem được ngay (FR-CART-07)
   await expect(page.getByText('Đã thêm vào giỏ.')).toBeVisible()
   // Chrome tính tên là "Giỏ hàng : 1 món" (có dấu cách trước phần chữ ẩn), jsdom thì không
   await expect(page.getByRole('link', { name: /^Giỏ hàng ?: 1 món$/ })).toBeVisible()
   await page.getByRole('link', { name: 'Xem giỏ hàng' }).click()
-  await expect(page).toHaveURL(/\/dang-nhap/)
-  expect(await logIn(page, CUSTOMER)).toContain('/gio-hang')
   await expect(page.getByRole('heading', { name: 'Giỏ hàng' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Sản phẩm trong giỏ' })).toContainText(`Size ${SIZE}`)
   await page
     .getByRole('complementary', { name: 'Tóm tắt đơn' })
     .getByRole('link', { name: 'Thanh toán' })
     .click()
+
+  // Tới bước thanh toán mới đăng nhập, rồi quay lại đúng bước đó với giỏ tạm đã gộp vào
+  await expect(page).toHaveURL(/\/dang-nhap/)
+  expect(await logIn(page, CUSTOMER)).toContain('/thanh-toan')
 
   await addAddress(page)
   await page.getByRole('button', { name: 'Đặt hàng' }).click()

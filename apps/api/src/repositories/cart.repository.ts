@@ -1,3 +1,4 @@
+import type { Prisma } from '../generated/prisma/client.ts'
 import { prisma } from '../utils/prisma.ts'
 import type { Db } from './transaction.repository.ts'
 
@@ -19,33 +20,40 @@ export interface CartLineRow {
   }
 }
 
+/** Những gì cần để tính giá và hiện một dòng giỏ. */
+const LINE_SKU_SELECT = {
+  id: true,
+  size: true,
+  stock: true,
+  colorway: {
+    select: {
+      name: true,
+      styleCode: true,
+      price: true,
+      salePrice: true,
+      isActive: true,
+      images: { orderBy: { position: 'asc' }, take: 1, select: { url: true, alt: true } },
+      product: { select: { name: true, slug: true, isActive: true } },
+    },
+  },
+} satisfies Prisma.SkuSelect
+
 /** Các dòng trong giỏ của khách, dòng thêm trước đứng trước; chưa có giỏ thì rỗng. */
 export async function findCartLines(userId: string, db: Db = prisma): Promise<CartLineRow[]> {
   return db.cartItem.findMany({
     where: { cart: { userId } },
     orderBy: [{ createdAt: 'asc' }, { skuId: 'asc' }],
-    select: {
-      quantity: true,
-      sku: {
-        select: {
-          id: true,
-          size: true,
-          stock: true,
-          colorway: {
-            select: {
-              name: true,
-              styleCode: true,
-              price: true,
-              salePrice: true,
-              isActive: true,
-              images: { orderBy: { position: 'asc' }, take: 1, select: { url: true, alt: true } },
-              product: { select: { name: true, slug: true, isActive: true } },
-            },
-          },
-        },
-      },
-    },
+    select: { quantity: true, sku: { select: LINE_SKU_SELECT } },
   })
+}
+
+/** SKU của giỏ tạm, chưa lưu ở server; SKU không tồn tại thì vắng mặt. */
+export async function findLineSkus(
+  skuIds: string[],
+  db: Db = prisma,
+): Promise<Map<string, CartLineRow['sku']>> {
+  const skus = await db.sku.findMany({ where: { id: { in: skuIds } }, select: LINE_SKU_SELECT })
+  return new Map(skus.map((sku) => [sku.id, sku]))
 }
 
 export interface SkuForCart {

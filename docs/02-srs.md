@@ -125,6 +125,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-CART-04 | Khi trả về giỏ, hệ thống phải tính lại giá theo giá bán **hiện tại**, và đánh dấu dòng nào đã hết hàng, không đủ hàng hoặc ngừng bán. | US-06 |
 | FR-CART-05 | Hệ thống phải cho xoá một dòng và xoá cả giỏ. | US-06 |
 | FR-CART-06 | *(P1)* Khi khách đăng nhập, hệ thống phải gộp giỏ tạm (gửi từ trình duyệt) vào giỏ server. Cùng SKU thì cộng dồn, nhưng không vượt BR-10. | US-12 |
+| FR-CART-07 | Khi khách chưa đăng nhập mở giỏ, hệ thống phải hiện giỏ tạm với giá, tồn kho và phí giao hàng tính như giỏ thật, cho sửa số lượng và xoá, và không lưu gì ở server. Chỉ bước thanh toán mới cần đăng nhập. | US-12 |
 
 ### 4.4. Đặt hàng (ORD)
 

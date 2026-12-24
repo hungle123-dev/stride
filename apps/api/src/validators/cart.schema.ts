@@ -9,7 +9,7 @@ export const setCartItemSchema = z.strictObject({
 })
 
 /** Giỏ tạm cũng tối đa 20 dòng, mỗi SKU một dòng; khoảng 1–5 do service kiểm như ở trên. */
-export const mergeCartSchema = z.strictObject({
+export const guestCartSchema = z.strictObject({
   items: z
     .array(
       z.strictObject({

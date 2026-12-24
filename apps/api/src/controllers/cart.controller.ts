@@ -4,7 +4,7 @@ import * as cartService from '../services/cart.service.ts'
 import { parseInput } from '../utils/validate.ts'
 import {
   cartSkuParamsSchema,
-  mergeCartSchema,
+  guestCartSchema,
   setCartItemSchema,
 } from '../validators/cart.schema.ts'
 
@@ -18,8 +18,13 @@ export const putCartItem: RequestHandler = async (req, res) => {
   res.json(await cartService.setCartItem({ userId: authOf(req).userId, skuId, quantity }))
 }
 
+export const previewCart: RequestHandler = async (req, res) => {
+  const { items } = parseInput(guestCartSchema, req.body)
+  res.json(await cartService.previewCart(items))
+}
+
 export const mergeCart: RequestHandler = async (req, res) => {
-  const { items } = parseInput(mergeCartSchema, req.body)
+  const { items } = parseInput(guestCartSchema, req.body)
   res.json(await cartService.mergeCart(authOf(req).userId, items))
 }
 

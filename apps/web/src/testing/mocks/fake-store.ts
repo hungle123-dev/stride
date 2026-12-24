@@ -83,9 +83,9 @@ interface StoreState {
   keys: Map<string, string>
 }
 
-function cartOf(state: StoreState): Cart {
-  const items = [...state.quantities].flatMap(([skuId, quantity]) => {
-    const sku = state.skus.find((s) => s.skuId === skuId)
+function cartOf({ skus }: StoreState, quantities: Iterable<[string, number]>): Cart {
+  const items = [...quantities].flatMap(([skuId, quantity]) => {
+    const sku = skus.find((s) => s.skuId === skuId)
     return sku === undefined ? [] : [toLine(sku, quantity)]
   })
   return { items, ...totals(items) }
@@ -103,21 +103,30 @@ function mergeInto(state: StoreState, body: unknown): Cart {
     if (added < quantity)
       adjustments.push({ skuId, requested: quantity, added, reason: 'QUANTITY_LIMIT' })
   }
-  return { ...cartOf(state), adjustments }
+  return { ...cartOf(state, state.quantities), adjustments }
 }
 
 function cartRoute(state: StoreState, { method, path, body }: Request): Response | undefined {
-  if (path === '/cart' && method === 'GET') return json(cartOf(state))
+  if (path === '/cart' && method === 'GET') return json(cartOf(state, state.quantities))
   if (path === '/cart' && method === 'DELETE') {
     state.quantities.clear()
     return noContent()
+  }
+  if (path === '/cart/preview') {
+    const { items } = body as { items: { skuId: string; quantity: number }[] }
+    return json(
+      cartOf(
+        state,
+        items.map((line) => [line.skuId, line.quantity]),
+      ),
+    )
   }
   if (path === '/cart/merge' && method === 'POST') return json(mergeInto(state, body))
   const skuId = /^\/cart\/items\/(.+)$/.exec(path)?.[1]
   if (skuId === undefined) return undefined
   if (method === 'PUT') {
     state.quantities.set(skuId, (body as { quantity: number }).quantity)
-    return json(cartOf(state))
+    return json(cartOf(state, state.quantities))
   }
   state.quantities.delete(skuId)
   return noContent()
@@ -147,7 +156,7 @@ function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): 
   }
   const shipTo = state.addresses.find((a) => a.id === addressId)
   if (shipTo === undefined) return problem(404, 'NOT_FOUND')
-  const cart = cartOf(state)
+  const cart = cartOf(state, state.quantities)
   const code = `STR-261222-${String(state.orders.size + 2).repeat(6)}`
   const { id: _id, isDefault: _isDefault, ...shippingAddress } = shipTo
   const order: OrderDetail = {

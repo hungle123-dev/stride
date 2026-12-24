@@ -18,6 +18,7 @@ import {
   findCartLines,
   findCartLineState,
   findCartQuantities,
+  findLineSkus,
   findSkuForCart,
   findSkusForCart,
   upsertCart,
@@ -76,7 +77,26 @@ function toCartLine(row: CartLineRow): CartLine {
 
 /** FR-CART-01, 04: giỏ của khách với giá hiện tại; chưa có giỏ thì trả giỏ rỗng. */
 export async function getCart(userId: string): Promise<Cart> {
-  const items = (await findCartLines(userId)).map(toCartLine)
+  return toCart(await findCartLines(userId))
+}
+
+/**
+ * FR-CART-07: giỏ tạm của khách chưa đăng nhập, tính giá và tồn kho như giỏ thật nhưng không ghi
+ * gì. SKU không còn tồn tại thì bỏ khỏi kết quả.
+ */
+export async function previewCart(lines: readonly GuestLine[]): Promise<Cart> {
+  for (const line of lines) assertQuantity(line.quantity)
+  const skus = await findLineSkus(lines.map((line) => line.skuId))
+  return toCart(
+    lines.flatMap(({ skuId, quantity }) => {
+      const sku = skus.get(skuId)
+      return sku === undefined ? [] : [{ quantity, sku }]
+    }),
+  )
+}
+
+function toCart(rows: CartLineRow[]): Cart {
+  const items = rows.map(toCartLine)
   return {
     items,
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
