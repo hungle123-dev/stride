@@ -47,11 +47,11 @@ export interface AdminOrderDetail extends OrderDetail {
   payments: (ChargeRow & { needsRefund: boolean })[]
 }
 
-/** FR-ADM-05: lọc theo trạng thái, ngày đặt (giờ Việt Nam), mã đơn hoặc email; mới nhất trước. */
+/** FR-ADM-05: lọc theo trạng thái, ngày đặt (giờ Việt Nam), mã đơn, email hay tên; mặc định mới nhất trước. */
 export async function listAdminOrders(
   query: AdminOrderListQuery,
 ): Promise<Page<AdminOrderSummary>> {
-  const { status, from, to, q, needsRefund, page, limit } = query
+  const { status, from, to, q, needsRefund, sort, page, limit } = query
   const filter: AdminOrderFilter = {
     ...(status !== undefined && { status }),
     ...(q !== undefined && { q }),
@@ -62,7 +62,7 @@ export async function listAdminOrders(
   }
   const [total, rows] = await Promise.all([
     countAdminOrders(filter),
-    findAdminOrders(filter, pageWindow({ page, limit })),
+    findAdminOrders(filter, { sort, ...pageWindow({ page, limit }) }),
   ])
   return toPage(rows.map(toAdminSummary), { page, limit }, total)
 }

@@ -545,7 +545,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
 | GET | `/api/v1/admin/skus/low-stock` | 🛡️ | `?threshold=3` | ADM-04 |
 | GET | `/api/v1/admin/dashboard` | 🛡️ | `?days=7\|14\|30` | ADM-08 |
-| GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund` | ADM-05 |
+| GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund, sort` | ADM-05, 09 |
 | POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |
@@ -614,10 +614,10 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 - `bestSellers`: tối đa 4 sản phẩm bán nhiều nhất trong kỳ, `{ productId, name, slug, category, image: { url, alt } | null, quantity }`.
 
 **Đơn hàng.**
-- `GET /admin/orders?status&from&to&q&needsRefund&page&limit`:
-  - có đơn của mọi khách, mới nhất trước;
+- `GET /admin/orders?status&from&to&q&needsRefund&sort&page&limit`:
+  - có đơn của mọi khách; `sort`: `newest` (mặc định), `oldest`, `total_desc`, `total_asc`;
   - `from`, `to` là ngày `YYYY-MM-DD` theo giờ Việt Nam, có cả ngày `to`; `to` trước `from` → 400;
-  - `q` khớp một phần mã đơn hoặc email khách, không phân biệt hoa thường;
+  - `q` khớp một phần mã đơn, email hoặc tên khách, không phân biệt hoa thường; tên không phân biệt dấu;
   - `needsRefund=true`: chỉ đơn cần hoàn tay ở cổng: `CANCELLED` còn giữ tiền, hoặc bị thu hai lần (BR-17, BR-27); đè lên `status`; giá trị khác `true` → 400;
   - mỗi dòng `{ code, status, paymentMethod, paymentStatus, total, itemCount, customer: { email, fullName }, createdAt, needsRefund }`.
 - `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:

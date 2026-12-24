@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
+import { ADMIN_ORDER_SORTS } from '../models/admin-order-sort.ts'
 import { ORDER_STATUSES } from '../models/order-status.ts'
 import { orderCodeParamsSchema } from './order.schema.ts'
 
@@ -10,13 +11,14 @@ export const adminOrderListQuerySchema = z
     status: z.enum(ORDER_STATUSES).optional(),
     from: day.optional(),
     to: day.optional(),
-    /** Một phần mã đơn hoặc email khách */
+    /** Một phần mã đơn, email hoặc tên khách */
     q: z.string().trim().max(100).optional(),
     /** BR-17: chỉ đơn đã huỷ mà đã thu tiền, cần hoàn tay ở cổng */
     needsRefund: z
       .literal('true', 'chỉ nhận true')
       .transform(() => true as const)
       .optional(),
+    sort: z.enum(ADMIN_ORDER_SORTS).default('newest'),
     ...pagingShape,
   })
   // Chuỗi YYYY-MM-DD so sánh theo thứ tự chữ cũng là thứ tự ngày

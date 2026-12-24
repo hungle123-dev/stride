@@ -119,7 +119,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-05 | Khi đăng xuất, hệ thống phải vô hiệu refresh token hiện tại và xoá cookie. | US-05 |
 | FR-AUTH-06 | Hệ thống phải cho khách thêm, sửa, xoá tối đa 10 địa chỉ và đặt một địa chỉ mặc định. | US-11 |
 | FR-AUTH-07 | Hệ thống phải có hai vai trò `CUSTOMER` và `ADMIN`. Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
-| FR-AUTH-08, FR-ADM-08 | Hệ thống phải cho người đã đăng nhập sửa họ tên của mình (1–100 ký tự); email và vai trò không sửa được. | US-05 |
+| FR-AUTH-08 | Hệ thống phải cho người đã đăng nhập sửa họ tên của mình (1–100 ký tự); email và vai trò không sửa được. | US-05 |
 
 ### 4.3. Giỏ hàng (CART)
 
@@ -166,6 +166,7 @@ Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác 
 | FR-ADM-06 | Khi nhân viên chuyển trạng thái, hệ thống phải kiểm tra theo bảng ở mục 3.1. Huỷ từ `CONFIRMED` phải có lý do. | US-10 |
 | FR-ADM-07 | Nếu hai nhân viên cùng chuyển trạng thái một đơn, thì chỉ yêu cầu đầu tiên thành công; yêu cầu sau nhận `INVALID_TRANSITION` hoặc `VERSION_CONFLICT`. | US-10 |
 | FR-ADM-08 | Hệ thống phải cho nhân viên xem doanh thu (BR-25) và số đơn đã giao trong 7, 14 hoặc 30 ngày theo từng ngày, so với kỳ liền trước; 4 sản phẩm bán chạy nhất trong kỳ; và số việc đang chờ (đơn chờ xác nhận, đơn cần hoàn tiền, size hết và sắp hết, đánh giá mới hôm nay). | US-09 |
+| FR-ADM-09 | Danh sách đơn của nhân viên phải tìm được cả theo tên khách, không phân biệt dấu, và sắp xếp được theo ngày đặt hoặc tổng tiền. | US-10 |
 
 ### 4.6. Thanh toán online (PAY, từ M5)
 
@@ -243,4 +244,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.4 | 2026-12-23 | Cổng thanh toán là VNPay sandbox thay cổng giả lập (ADR-0013): FR-PAY-02, 03, 06 và NFR-12 theo IPN của VNPay; bỏ kiểm thời điểm ký vì IPN không có |
 | 0.5 | 2026-12-23 | Backlog M6: BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-14 (cache), NFR-15 (rate limit khi chạy nhiều bản) |
 | 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
-| 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13, FR-CART-07, FR-CART-08, FR-AUTH-08, FR-ADM-08 |
+| 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13, FR-CART-07, FR-CART-08, FR-AUTH-08, BR-25, FR-ADM-08, FR-ADM-09 |
