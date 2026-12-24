@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '@/components/display/icon.tsx'
 import { TextInput } from '@/components/forms/text-input.tsx'
-import { productListPath } from '@/features/catalog/index.ts'
+import { productListPath, SearchSuggestions } from '@/features/catalog/index.ts'
 import { readText } from '@/utils/form-data.ts'
 
 /**
@@ -16,16 +16,25 @@ export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }
   const [params] = useSearchParams()
   const current = pathname === productListPath() ? (params.get('q') ?? '') : ''
   const [tooShort, setTooShort] = useState(false)
+  // Chữ đang gõ, chỉ để gợi ý; rỗng là đóng gợi ý
+  const [typed, setTyped] = useState('')
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const q = readText(new FormData(event.currentTarget), 'q')
     setTooShort(q.length === 1)
+    setTyped('')
     if (q.length !== 1) void navigate(productListPath({ q }))
   }
 
   return (
-    <form role="search" onSubmit={submit} className="relative">
+    <form
+      role="search"
+      onSubmit={submit}
+      className="relative"
+      onKeyDown={(event) => event.key === 'Escape' && setTyped('')}
+      onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setTyped('')}
+    >
       <label className="flex h-10 cursor-text items-center gap-2 rounded-full bg-neutral-100 px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus hover:bg-neutral-200 motion-safe:transition-colors">
         <Icon name="search" />
         <span className="sr-only">{label}</span>
@@ -37,11 +46,13 @@ export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }
           type="search"
           maxLength={100}
           defaultValue={current}
+          onChange={(event) => setTyped(event.currentTarget.value.trim())}
           placeholder="Tìm kiếm"
           aria-describedby={tooShort ? hintId : undefined}
           className="w-full md:w-36"
         />
       </label>
+      {typed !== '' && <SearchSuggestions q={typed} onPick={() => setTyped('')} />}
       {tooShort && (
         <p
           id={hintId}

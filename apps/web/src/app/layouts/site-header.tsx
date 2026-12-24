@@ -15,7 +15,7 @@ const ICON_LINK =
   'size-11 place-items-center rounded-full hover:bg-neutral-200 motion-safe:transition-colors'
 
 /**
- * Header hai tầng: dải tiện ích xám (cam kết, tài khoản) và thanh chính (logo, menu giữa, tìm kiếm,
+ * Header hai tầng: dải tiện ích sẫm (cam kết, tài khoản) và thanh chính (logo, menu giữa, tìm kiếm,
  * tim, giỏ, tài khoản). Màn hẹp chỉ còn logo, tìm kiếm, giỏ, menu; phần còn lại nằm trong menu.
  */
 export function SiteHeader() {
@@ -27,7 +27,7 @@ export function SiteHeader() {
   return (
     // z-20: bảng mega menu nằm trên thanh công cụ dính của trang danh sách
     <header className="relative z-20 bg-white">
-      <div className="hidden h-9 items-center justify-between gap-4 bg-neutral-100 px-6 text-xs font-medium md:flex lg:px-12">
+      <div className="hidden h-9 items-center justify-between gap-4 bg-ink px-6 text-xs font-medium text-white md:flex lg:px-12">
         <PromoBar />
         <AccountMenu />
       </div>
