@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { addressRouter, authRouter, meRouter } from './modules/account/index.ts'
 import { cartRouter } from './modules/cart/index.ts'
 import { catalogAdminRouter, catalogRouter, productRouter } from './modules/catalog/index.ts'
+import { dashboardAdminRouter } from './modules/dashboard/index.ts'
 import { favoriteRouter } from './modules/favorite/index.ts'
 import { orderAdminRouter, orderRouter, paymentRouter } from './modules/order/index.ts'
 import { reviewAdminRouter, reviewRouter } from './modules/review/index.ts'
@@ -14,6 +15,7 @@ export const apiRouter: Router = Router()
 // path không tồn tại cũng 401/403 chứ không 404, nên người ngoài không dò được route nào có thật.
 apiRouter.use('/admin', authenticate, requireRole('ADMIN'))
 apiRouter.use(catalogAdminRouter)
+apiRouter.use(dashboardAdminRouter)
 apiRouter.use(orderAdminRouter)
 apiRouter.use(reviewAdminRouter)
 

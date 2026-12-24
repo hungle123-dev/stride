@@ -72,3 +72,7 @@ export async function setReviewHidden(
 ): Promise<AdminReviewRow> {
   return db.review.update({ where: { id }, data: { isHidden }, select: SELECT })
 }
+
+export async function countReviewsCreatedSince(since: Date, db: Db = prisma): Promise<number> {
+  return db.review.count({ where: { createdAt: { gte: since } } })
+}

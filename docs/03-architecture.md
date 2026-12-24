@@ -92,6 +92,7 @@ API chia theo **module nghiệp vụ**, trong mỗi module chia **tầng** ([ADR
 
 ```
 notification → order → cart, catalog, account, payment
+dashboard → order, catalog, review
 cart, favorite, review → catalog
 ```
 
@@ -150,7 +151,7 @@ apps/api/
 │   │   ├── queues/              *.queue.ts: bọc BullMQ
 │   │   └── infra/               phần nói chuyện với bên ngoài: password.ts, mailer.ts, vnpay-api.ts
 │   │       account (đăng nhập, phiên, hồ sơ, địa chỉ) · catalog (danh mục, môn, sản phẩm, phối màu, tồn kho) · cart ·
-│   │       order (đơn, thanh toán, hoàn tiền, outbox) · payment (cổng VNPay) · review · favorite · notification · health
+│   │       order (đơn, thanh toán, hoàn tiền, outbox) · payment (cổng VNPay) · review · favorite · notification · dashboard (tổng quan quản trị) · health
 │   ├── shared/
 │   │   ├── http/                authenticate.ts (kèm requireRole), error-handler.ts, request-id.ts, validate.ts, query.schema.ts…
 │   │   ├── models/              money.ts, pricing.ts, shipping.ts, page.ts, role.ts, vietnam-day.ts…

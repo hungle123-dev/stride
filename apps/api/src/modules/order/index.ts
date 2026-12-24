@@ -13,3 +13,4 @@ export {
   updateOutboxDispatchedAt,
 } from './services/order-event.service.ts'
 export { findOrderEmailById } from './services/order.service.ts'
+export { countOrderQueue } from './services/order-admin.service.ts'

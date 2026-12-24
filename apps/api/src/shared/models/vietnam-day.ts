@@ -14,3 +14,13 @@ export function vietnamDayRange(from?: string, to?: string): { gte?: Date; lt?: 
     ...(to !== undefined && { lt: new Date(start(to).getTime() + DAY_MS) }),
   }
 }
+
+/** Ngày lịch (YYYY-MM-DD) theo giờ Việt Nam của một thời điểm. */
+export function vietnamDay(at: Date): string {
+  return new Date(at.getTime() + VIETNAM_OFFSET_MS).toISOString().slice(0, 10)
+}
+
+/** Ngày lịch cách `day` đúng `days` ngày; số âm là lùi lại. */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
+}

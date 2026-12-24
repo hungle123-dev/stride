@@ -97,3 +97,13 @@ function toAdminSummary(row: AdminOrderSummaryRow): AdminOrderSummary {
     needsRefund: refundableIds(row.status, row.payments).size > 0,
   }
 }
+
+/** Số đơn đang chờ nhân viên: chờ xác nhận, và còn tiền phải hoàn (ADM-08). */
+export async function countOrderQueue(): Promise<{ pendingOrders: number; needsRefund: number }> {
+  const doubleChargedOrderIds = await findDoubleChargedOrderIds()
+  const [pendingOrders, needsRefund] = await Promise.all([
+    countAdminOrders({ status: 'PENDING', createdAt: {} }),
+    countAdminOrders({ refundQueue: { doubleChargedOrderIds }, createdAt: {} }),
+  ])
+  return { pendingOrders, needsRefund }
+}

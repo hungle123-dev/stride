@@ -47,3 +47,5 @@ export function setReviewVisibility(id: string, isHidden: boolean): Promise<Admi
     return toAdminReview(after)
   })
 }
+
+export { countReviewsCreatedSince } from '../repositories/review-admin.repository.ts'

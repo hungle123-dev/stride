@@ -544,6 +544,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | POST | `/api/v1/admin/colorways/{id}/skus` | 🛡️ | Thêm size | ADM-01 |
 | PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
 | GET | `/api/v1/admin/skus/low-stock` | 🛡️ | `?threshold=3` | ADM-04 |
+| GET | `/api/v1/admin/dashboard` | 🛡️ | `?days=7\|14\|30` | ADM-08 |
 | GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund` | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
@@ -603,6 +604,14 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - SKU của sản phẩm và phối màu đang bán, có tồn ≤ `threshold` (mặc định 3);
   - ít nhất trước;
   - mỗi dòng `{ id, size, stock, version, colorway: { id, styleCode, name, product: { id, name } } }`.
+
+**Tổng quan.** `GET /admin/dashboard?days=7|14|30` (mặc định 7, FR-ADM-08) trả:
+
+- `days`, `from`, `to`: kỳ đang xem, `to` là hôm nay theo giờ Việt Nam;
+- `revenue` và `deliveredOrders`: `{ total, previous, changePercent }`; `previous` là kỳ liền trước cùng độ dài, `changePercent` làm tròn số nguyên, `null` khi `previous` bằng 0 (BR-25);
+- `series`: mỗi ngày của kỳ, cũ trước, `{ date, revenue, orders, previousRevenue, previousOrders }`;
+- `queue`: `{ pendingOrders, needsRefund, outOfStock, lowStock, newReviews }`; `lowStock` là tồn ≤ 3, gồm cả size đã hết; `newReviews` là đánh giá viết hôm nay;
+- `bestSellers`: tối đa 4 sản phẩm bán nhiều nhất trong kỳ, `{ productId, name, slug, category, image: { url, alt } | null, quantity }`.
 
 **Đơn hàng.**
 - `GET /admin/orders?status&from&to&q&needsRefund&page&limit`:
