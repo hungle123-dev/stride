@@ -27,13 +27,13 @@ export function SiteHeader() {
   return (
     // z-20: bảng mega menu nằm trên thanh công cụ dính của trang danh sách
     <header className="relative z-20 bg-white">
-      <div className="hidden h-9 items-center justify-between gap-4 bg-ink px-6 text-xs font-medium text-white md:flex lg:px-12">
+      <div className="hidden h-9 items-center justify-between gap-4 bg-ink px-6 text-xs font-medium text-white md:flex lg:px-[4vw]">
         <PromoBar />
         <AccountMenu />
       </div>
-      <div className="flex flex-wrap items-center gap-x-1 px-6 md:border-b md:border-neutral-200 lg:px-12">
+      <div className="flex flex-wrap items-center gap-x-1 border-b border-neutral-200 px-6 lg:px-[4vw]">
         <div className="mr-auto lg:mr-0 lg:flex-1">
-          <Link to="/" className="inline-flex h-15 items-center">
+          <Link to="/" className="inline-flex h-17.5 items-center">
             <Logo />
           </Link>
         </div>
@@ -45,26 +45,27 @@ export function SiteHeader() {
           aria-expanded={searchOpen}
           aria-controls="header-search"
           onClick={() => setSearchOpen((open) => !open)}
-          className="md:hidden"
         >
           <Icon name="search" />
         </IconButton>
-        {/* order-last: ở màn hẹp ô tìm kiếm rơi xuống hàng dưới, kín bề ngang */}
-        <div
-          id="header-search"
-          className={`${searchOpen ? '' : 'max-md:hidden'} order-last basis-full pb-3 md:order-none md:basis-auto md:pb-0 lg:flex lg:flex-1 lg:justify-end`}
-        >
-          <HeaderSearch />
-        </div>
+        <Link to="/tai-khoan/don-hang" className={`hidden md:grid ${ICON_LINK}`}>
+          <Icon name="user" />
+          <span className="sr-only">Tài khoản của tôi</span>
+        </Link>
         <Link to="/tai-khoan/yeu-thich" className={`hidden md:grid ${ICON_LINK}`}>
           <Icon name="heart" />
           <span className="sr-only">Yêu thích</span>
         </Link>
         <CartLink />
-        <Link to="/tai-khoan/don-hang" className={`hidden md:grid ${ICON_LINK}`}>
-          <Icon name="user" />
-          <span className="sr-only">Tài khoản của tôi</span>
-        </Link>
+        {/* order-last: ô tìm kiếm mở ra ở hàng dưới, kín bề ngang */}
+        <div
+          id="header-search"
+          className={`${searchOpen ? 'flex' : 'hidden'} order-last basis-full justify-center pb-3`}
+        >
+          <div className="w-full max-w-xl">
+            <HeaderSearch />
+          </div>
+        </div>
         <div className="lg:hidden">
           <MobileMenu categories={categories} />
         </div>

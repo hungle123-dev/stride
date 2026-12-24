@@ -43,7 +43,14 @@ interface DropdownProps {
 
 // Gạch chân 2 px khi mở, rê chuột hay đang xem mục đó: không đổi cỡ chữ nên thanh không nhảy
 const TAB =
-  'flex h-15 items-center border-b-2 border-transparent px-3 text-neutral-500 hover:border-ink hover:text-ink aria-expanded:border-ink aria-expanded:text-ink data-active:border-ink data-active:text-ink'
+  'flex h-17.5 items-center border-b-2 border-transparent px-3 text-sm font-medium hover:border-ink aria-expanded:border-ink data-active:border-ink'
+
+// Mục cuối menu, không có bảng thả xuống
+const LAST_TABS: [string, Record<string, string>][] = [
+  ['Chạy bộ', { sport: 'chay-bo' }],
+  ['Phụ kiện', { category: 'phu-kien' }],
+  ['Sale', { onSale: 'true' }],
+]
 
 /**
  * Menu chính trên màn hình rộng (WEB-01). Theo mẫu "disclosure navigation" của WAI-ARIA:
@@ -58,7 +65,7 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
 
   /** Mục không có bảng: "Mới & Nổi bật", "Sale". */
   const plainTab = (label: string, filter: Record<string, string>) => (
-    <li onMouseEnter={close}>
+    <li key={label} onMouseEnter={close}>
       <Link
         to={productListPath(filter)}
         data-active={browsing.toString() === new URLSearchParams(filter).toString() || undefined}
@@ -77,7 +84,7 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
       {...navProps}
     >
       <ul className="flex font-medium">
-        {plainTab('Mới & Nổi bật', { sort: 'newest' })}
+        {plainTab('Bộ sưu tập', { sort: 'newest' })}
         {GENDER_MENU.map(({ gender, label }) => (
           <li key={gender} onMouseEnter={() => setOpen(gender)}>
             <TextButton
@@ -99,7 +106,7 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
             </Dropdown>
           </li>
         ))}
-        {plainTab('Sale', { onSale: 'true' })}
+        {LAST_TABS.map(([label, filter]) => plainTab(label, filter))}
       </ul>
       {open !== null && (
         <div

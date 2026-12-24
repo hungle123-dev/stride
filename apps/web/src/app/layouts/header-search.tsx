@@ -49,7 +49,7 @@ export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }
           onChange={(event) => setTyped(event.currentTarget.value.trim())}
           placeholder="Tìm kiếm"
           aria-describedby={tooShort ? hintId : undefined}
-          className="w-full md:w-36"
+          className="w-full"
         />
       </label>
       {typed !== '' && <SearchSuggestions q={typed} onPick={() => setTyped('')} />}
