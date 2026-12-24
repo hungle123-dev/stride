@@ -6,7 +6,14 @@ export { ChangePasswordForm } from './components/change-password-form.tsx'
 export { DeviceList } from './components/device-list.tsx'
 export { RequireLogin } from './components/require-login.tsx'
 export { SessionSync } from './components/session-sync.tsx'
-export { login, register, type LoginInput, type RegisterInput } from './api/auth-api.ts'
+export {
+  forgotPassword,
+  login,
+  register,
+  resetPassword,
+  type LoginInput,
+  type RegisterInput,
+} from './api/auth-api.ts'
 export { useLogout, useLogoutFailed, useSession, useUpdateName } from './api/use-session.ts'
 export { useAuthForm } from './hooks/use-auth-form.ts'
 export { loginPath, registerPath } from './utils/auth-links.ts'
