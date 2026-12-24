@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
 import {
   productListPath,
   ProductRail,
@@ -6,10 +6,6 @@ import {
   ShopByGender,
   ShopBySport,
 } from '@/features/catalog/index.ts'
-
-// Nút trên nền tối: đảo màu so với nút thường (10-quy-uoc-code mục 3.6)
-const ON_DARK =
-  'inline-flex h-11.5 items-center rounded-full px-6 font-medium motion-safe:transition-colors'
 
 // Mỗi băng chuyền 12 sản phẩm: đủ vài lần bấm "xem tiếp", vẫn nhẹ cho trang chủ
 const RAIL_LIMIT = 12
@@ -25,14 +21,14 @@ const COLLECTIONS = [
     title: 'Bám đường, chạy đều nhịp',
     action: 'Mua đồ chạy bộ',
     sport: 'chay-bo',
-    tone: 'bg-neutral-700',
+    image: '/campaign/running.webp',
   },
   {
     kicker: 'Bóng đá',
     title: 'Sân cỏ tự nhiên hay cỏ nhân tạo',
     action: 'Mua đồ bóng đá',
     sport: 'bong-da',
-    tone: 'bg-neutral-600',
+    image: '/campaign/football.webp',
   },
 ]
 
@@ -64,34 +60,37 @@ export function HomePage() {
 }
 
 /**
- * Banner chính, kín bề ngang. Chưa có ảnh nên dùng nền tối; khi có ảnh (tự host, có giấy phép) thì
- * đặt `<img fetchpriority="high">` phủ cả khối và giữ chữ ở trên. Khối chữ là phần tử LCP nên không
- * ẩn lúc đầu.
+ * Banner chính, kín bề ngang, ảnh tự host. Ảnh là phần tử LCP nên tải ưu tiên; màn hẹp lấy bản nhỏ.
+ * Không tự chuyển ảnh (NFR-11).
  */
 function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="-mx-6 -mt-6 flex min-h-[28rem] flex-col items-center justify-end gap-4 bg-neutral-800 px-6 pt-24 pb-15 text-center text-white lg:-mx-12 lg:min-h-[36rem] lg:pb-21"
+      className="relative isolate -mx-6 -mt-6 flex h-[clamp(30rem,68vh,51rem)] flex-col items-start justify-end gap-6 px-6 pb-12 text-white lg:-mx-12 lg:px-12"
     >
-      <p className="font-medium">Hàng mới mỗi tuần</p>
-      <h1 id="hero-title" className="font-display-caps text-6xl md:text-8xl">
-        Chạy xa hơn mỗi ngày
+      <img
+        src="/campaign/trail-1280.webp"
+        srcSet="/campaign/trail-768.webp 768w, /campaign/trail-1280.webp 1280w"
+        sizes="100vw"
+        fetchPriority="high"
+        alt=""
+        className="absolute inset-0 -z-20 size-full object-cover"
+      />
+      <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink/80 to-ink/10" />
+      <p className="text-xs font-medium tracking-widest uppercase">Chạy bộ địa hình</p>
+      <h1 id="hero-title" className="font-display-caps max-w-2xl text-7xl md:text-9xl">
+        Ra khỏi lối quen
       </h1>
-      <p className="max-w-xl text-neutral-300">
-        Giày, quần áo và phụ kiện thể thao cho chạy bộ, tập luyện và sân bóng.
-      </p>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        <Link
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <ButtonLink
           to={productListPath({ sort: 'newest' })}
-          className={`${ON_DARK} bg-white text-ink hover:bg-neutral-300`}
+          variant="secondary"
+          className="text-ink"
         >
           Xem hàng mới
-        </Link>
-        <a
-          href="#gender-title"
-          className={`${ON_DARK} border-[1.5px] border-neutral-400 hover:border-white`}
-        >
+        </ButtonLink>
+        <a href="#gender-title" className="font-medium underline underline-offset-4">
           Mua cho ai?
         </a>
       </div>
@@ -105,7 +104,7 @@ function Rail({ kind }: { kind: keyof typeof RAILS }) {
   return <ProductRail id={id} title={title} query={query} moreHref={productListPath(params)} />
 }
 
-/** Hai ô bộ sưu tập lớn. Chưa có ảnh nên dùng nền tối, như banner. */
+/** Hai ô bộ sưu tập lớn. */
 function Collections() {
   return (
     <section aria-labelledby="collection-title">
@@ -113,19 +112,28 @@ function Collections() {
         Nổi bật
       </h2>
       <ul className="grid gap-3 md:grid-cols-2">
-        {COLLECTIONS.map(({ kicker, title, action, sport, tone }) => (
+        {COLLECTIONS.map(({ kicker, title, action, sport, image }) => (
           <li
             key={sport}
-            className={`flex min-h-96 flex-col items-start justify-end gap-3 p-6 text-white lg:aspect-4/5 lg:p-12 ${tone}`}
+            className="relative isolate flex min-h-96 flex-col items-start justify-end gap-3 p-6 text-white lg:aspect-4/5 lg:p-12"
           >
+            <img
+              src={image}
+              alt=""
+              loading="lazy"
+              className="absolute inset-0 -z-20 size-full object-cover"
+            />
+            <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink/80 to-transparent" />
             <p className="font-medium">{kicker}</p>
             <h3 className="font-display-caps max-w-sm text-5xl">{title}</h3>
-            <Link
+            <ButtonLink
               to={productListPath({ sport })}
-              className="mt-3 inline-flex h-10 items-center rounded-full bg-white px-6 font-medium text-ink hover:bg-neutral-300 motion-safe:transition-colors"
+              variant="secondary"
+              size="sm"
+              className="text-ink"
             >
               {action}
-            </Link>
+            </ButtonLink>
           </li>
         ))}
       </ul>
