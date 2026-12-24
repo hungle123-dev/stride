@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cartKeys } from '@/features/cart/index.ts'
+import { retryTransient } from '@/lib/api-client.ts'
 import {
   cancelOrder,
   fetchOrder,
@@ -47,6 +48,8 @@ export function usePlaceOrder() {
   return useMutation({
     mutationFn: ({ input, idempotencyKey }: { input: PlaceOrderInput; idempotencyKey: string }) =>
       placeOrder(input, idempotencyKey),
+    // Mất phản hồi thì tự gửi lại: cùng key nên server trả lại đúng đơn đã tạo (FR-ORD-04)
+    retry: retryTransient,
     onSuccess: (order: OrderWithPaymentUrl) => {
       const { paymentUrl: _url, ...detail } = order
       queryClient.setQueryData(orderKeys.detail(order.code), detail)

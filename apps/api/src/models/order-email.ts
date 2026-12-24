@@ -103,13 +103,23 @@ function toContent(
   }
 }
 
-/** Lý do huỷ; hoặc tiền về sau khi đơn đã huỷ, Stride phải hoàn (BR-17). */
+/** Câu nói thêm theo sự kiện và tình trạng tiền: nhắc trả, lý do huỷ, hoàn tiền. */
 function extraParagraphs(event: OrderEvent, order: OrderDetail): string[] {
-  if (event.type === 'ORDER_STATUS_CHANGED' && event.payload.reason !== null)
-    return [`Lý do: ${event.payload.reason}`]
+  const paid = order.paymentStatus === 'PAID'
+  if (event.type === 'ORDER_PLACED' && order.paymentMethod === 'ONLINE' && !paid)
+    return [
+      'Đơn thanh toán online: hãy trả tiền qua VNPay ở trang đơn hàng. Đơn chưa trả trong thời hạn sẽ tự huỷ.',
+    ]
+  // BR-17: tiền về sau khi đơn đã huỷ, Stride phải hoàn
   if (event.type === 'PAYMENT_SUCCEEDED' && order.status === 'CANCELLED')
     return ['Đơn này đã bị huỷ trước khi tiền về, nên Stride sẽ hoàn lại toàn bộ số tiền cho bạn.']
-  return []
+  if (event.type !== 'ORDER_STATUS_CHANGED') return []
+  const { to, reason } = event.payload
+  const refund = 'Bạn đã trả tiền cho đơn này, nên Stride sẽ hoàn lại toàn bộ số tiền cho bạn.'
+  return [
+    ...(reason !== null ? [`Lý do: ${reason}`] : []),
+    ...(to === 'CANCELLED' && paid ? [refund] : []),
+  ]
 }
 
 function paymentLabel(order: OrderDetail): string {

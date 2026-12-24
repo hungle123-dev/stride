@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Button } from '@/components/ui/button.tsx'
 import { NoticeText } from '@/components/ui/notice-text.tsx'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
@@ -22,17 +23,21 @@ export function OnlinePayment({
     const thanks = returning === 'none' ? null : 'Stride đã nhận thanh toán của bạn. Cảm ơn bạn!'
     return <NoticeText notice={thanks === null ? null : { tone: 'success', text: thanks }} />
   }
-  if (returning === 'waiting') {
+  // Chỉ đơn còn chờ mới đợi kết quả: đơn đã huỷ thì không còn gì để chờ
+  const pending = order.status === 'PENDING'
+  if (returning === 'waiting' && pending) {
     return (
       <p role="status" className="text-sm">
         Đang chờ VNPay xác nhận thanh toán…
       </p>
     )
   }
-  const canPay = order.status === 'PENDING' && order.paymentDueAt !== null
+  const canPay = pending && order.paymentDueAt !== null
+  const timedOut = returning === 'timedOut' && pending
+  if (!timedOut && !canPay) return null
   return (
     <div className="space-y-3 rounded-xl border border-neutral-200 p-6">
-      {returning === 'timedOut' && (
+      {timedOut && (
         <p className="text-sm">
           Chưa nhận được kết quả từ VNPay. Nếu bạn đã trả tiền, đơn sẽ tự cập nhật trong vài phút;
           nếu chưa, hãy thanh toán lại.
@@ -45,6 +50,15 @@ export function OnlinePayment({
 
 function PayAgain({ code }: { code: string }) {
   const retry = useRetryPayment(code)
+  const { reset } = retry
+  // Back từ VNPay có thể hiện lại trang từ bộ nhớ, với nút còn kẹt ở "Đang chuyển…"
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) reset()
+    }
+    window.addEventListener('pageshow', restore)
+    return () => window.removeEventListener('pageshow', restore)
+  }, [reset])
   const pay = () =>
     retry.mutate(undefined, {
       onSuccess: (order) => {

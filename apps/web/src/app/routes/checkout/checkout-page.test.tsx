@@ -99,19 +99,52 @@ describe('CheckoutPage', () => {
     )
   })
 
-  it('FR-ORD-04: retrying after a network error sends the same Idempotency-Key', async () => {
+  it('FR-ORD-04: sends a lost order again by itself, with the same Idempotency-Key', async () => {
     const { user, store } = setup({
       override: failFirstOrder(() => new Response('Bad gateway', { status: 502 })),
     })
 
     await placeOrder(user)
-    expect(await main().findByRole('alert')).toBeInTheDocument()
-    await placeOrder(user)
 
-    expect(await main().findByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })).toBeInTheDocument()
+    const done = { name: 'Cảm ơn, đơn đã đặt' }
+    expect(await main().findByRole('heading', done, { timeout: 4000 })).toBeInTheDocument()
     const keys = orderPosts(store).map((post) => post.idempotencyKey)
     expect(keys).toHaveLength(2)
     expect(keys[0]).toBe(keys[1])
+  })
+
+  it('FR-ORD-04: when the result stays unknown, keeps the page and points to the orders', async () => {
+    const { user, store, router } = setup({
+      override: ({ method, path }) =>
+        method === 'POST' && path === '/orders' ? new Response('', { status: 502 }) : undefined,
+    })
+
+    await placeOrder(user)
+
+    const alert = await main().findByRole('alert', {}, { timeout: 4000 })
+    expect(alert).toHaveTextContent('Chưa biết đơn đã đặt được chưa')
+    expect(within(alert).getByRole('link', { name: 'Đơn hàng' })).toHaveAttribute(
+      'href',
+      '/tai-khoan/don-hang',
+    )
+    expect(router.state.location.pathname).toBe('/thanh-toan')
+    // Giỏ không bị tải lại: giỏ rỗng sẽ đẩy khách đi và mất luôn câu báo
+    expect(store.requests.filter((r) => r.path === '/cart')).toHaveLength(1)
+  })
+
+  it('WEB-22: going back from VNPay lands on the order, not on an empty checkout', async () => {
+    vi.spyOn(browser, 'assign').mockImplementation(() => undefined)
+    const reload = vi.spyOn(browser, 'reload').mockImplementation(() => undefined)
+    const { user } = setup()
+
+    await user.click(await main().findByRole('radio', { name: 'Thanh toán online qua VNPay' }))
+    await placeOrder(user)
+    await main().findByText(/Đang chuyển sang VNPay/)
+
+    expect(window.location.pathname).toBe('/tai-khoan/don-hang/STR-261222-222222')
+    // Trình duyệt hiện lại trang từ bộ nhớ: tải lại theo URL mới
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    expect(reload).toHaveBeenCalled()
   })
 
   it('FR-ORD-03: shows the new total when the price changed and lets the shopper confirm', async () => {

@@ -11,6 +11,7 @@ import {
   usePlaceOrder,
   type PlaceOrderInput,
 } from '@/features/orders/index.ts'
+import { retryTransient } from '@/lib/api-client.ts'
 import { browser } from '@/lib/browser.ts'
 
 /** Trang thanh toán (WEB-10): `/thanh-toan`. */
@@ -21,19 +22,25 @@ export function CheckoutPage() {
   // Ở mức trang: lỗi thiếu hàng làm giỏ tải lại thành "chưa đặt được", câu báo vẫn phải còn
   const [error, setError] = useState<string | null>(null)
 
+  // Lỗi mạng, 5xx: đơn có thể đã tạo dù không nhận được phản hồi
+  const unsure = place.isError && retryTransient(0, place.error)
+
   // Đơn online: sang VNPay trả tiền; trang VNPay chuyển khách về chi tiết đơn (WEB-22)
-  if (place.data?.paymentUrl) return <GoToVnpay url={place.data.paymentUrl} />
+  if (place.data?.paymentUrl)
+    return <GoToVnpay url={place.data.paymentUrl} code={place.data.code} />
   // Đặt xong thì sang trang thành công trước khi giỏ (giờ đã rỗng) tải lại
   if (place.data) return <Navigate to={`/dat-hang-thanh-cong/${place.data.code}`} replace />
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
   if (addresses.isError) return <ErrorMessage what="sổ địa chỉ" error={addresses.error} />
   if (cart.isPending || addresses.isPending) return <LoadingMessage />
-  if (cart.data.items.length === 0) return <Navigate to="/gio-hang" replace />
+  if (cart.data.items.length === 0)
+    return unsure ? <UnknownResult /> : <Navigate to="/gio-hang" replace />
   return (
     <section className="mx-auto max-w-[1100px]">
       <title>Thanh toán | Stride</title>
       <h1 className="mb-9 font-display-caps text-5xl">Thanh toán</h1>
       <MergeNotice />
+      {unsure && <UnknownResult />}
       {cart.data.canCheckout ? (
         <CheckoutBody
           cart={cart.data}
@@ -91,6 +98,8 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
       { input, idempotencyKey },
       {
         onError: (caught) => {
+          // Chưa biết kết quả thì giữ nguyên trang: tải lại giỏ (có thể đã rỗng) là mất câu báo
+          if (retryTransient(0, caught)) return
           setError(checkoutErrorMessage(caught, cart.items))
           // Giá, tồn kho hay địa chỉ vừa đổi: tải lại để khách thấy số mới rồi xác nhận
           void queryClient.invalidateQueries({ queryKey: cartKeys.all })
@@ -114,8 +123,30 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
   )
 }
 
+function UnknownResult() {
+  return (
+    <p role="alert" className="mb-6 rounded-xl border-[1.5px] border-danger p-4 text-sm">
+      Chưa biết đơn đã đặt được chưa. Xem mục{' '}
+      <Link to="/tai-khoan/don-hang" className="font-medium underline underline-offset-4">
+        Đơn hàng
+      </Link>{' '}
+      trước khi đặt lại.
+    </p>
+  )
+}
+
 /** Rời Stride sang trang VNPay; câu chữ hiện trong lúc trình duyệt tải trang mới. */
-function GoToVnpay({ url }: { url: string }) {
-  useEffect(() => browser.assign(url), [url])
+function GoToVnpay({ url, code }: { url: string; code: string }) {
+  useEffect(() => {
+    // Back từ VNPay phải về đơn vừa đặt, không về trang thanh toán với giỏ đã rỗng. Đổi URL
+    // thẳng ở trình duyệt để trang này đứng yên tới khi rời đi
+    window.history.replaceState(window.history.state, '', `/tai-khoan/don-hang/${code}`)
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) browser.reload()
+    }
+    window.addEventListener('pageshow', restore)
+    browser.assign(url)
+    return () => window.removeEventListener('pageshow', restore)
+  }, [url, code])
   return <p className="mx-auto max-w-[1100px]">Đang chuyển sang VNPay để thanh toán…</p>
 }

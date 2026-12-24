@@ -25,7 +25,7 @@ export function OrderDetailPage() {
   const [params] = useSearchParams()
   const returning = useReturnFromVnpay()
   const order = useOrder(code, (data) =>
-    returning === 'waiting' && data !== undefined && awaitsOnlinePayment(data)
+    returning === 'waiting' && data?.status === 'PENDING' && awaitsOnlinePayment(data)
       ? POLL_INTERVAL_MS
       : false,
   )
