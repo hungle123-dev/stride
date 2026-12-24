@@ -51,6 +51,19 @@ async function placeOrder(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('CheckoutPage', () => {
+  it('UI-06: shows the slim checkout header, without the main menu or footer', async () => {
+    setup()
+    const banner = screen.getByRole('banner')
+
+    expect(within(banner).getByText('Thanh toán an toàn · COD hoặc VNPay')).toBeInTheDocument()
+    expect(within(banner).getByRole('link', { name: /Giỏ hàng/ })).toHaveAttribute(
+      'href',
+      '/gio-hang',
+    )
+    expect(screen.queryByRole('navigation', { name: 'Danh mục chính' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+  })
+
   it('WEB-22: paying online places an ONLINE order and sends the shopper to VNPay', async () => {
     const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined)
     const { user, store } = setup()

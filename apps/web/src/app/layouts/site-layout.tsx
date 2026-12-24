@@ -1,15 +1,18 @@
 import { Suspense } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useMatch } from 'react-router'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { SkipLink } from '@/components/ui/skip-link.tsx'
+import { CheckoutHeader } from './checkout-header.tsx'
 import { SiteFooter } from './site-footer.tsx'
 import { SiteHeader } from './site-header.tsx'
 
 export function SiteLayout() {
+  // Trang thanh toán dùng header rút gọn, không footer (mock UI-06), giống các cửa hàng lớn
+  const checkout = useMatch('/thanh-toan') !== null
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
-      <SiteHeader />
+      {checkout ? <CheckoutHeader /> : <SiteHeader />}
       {/* min-h-dvh: footer luôn nằm dưới màn hình đầu tiên. Nếu không, lúc đang tải footer hiện
           trong màn hình rồi bị nội dung đẩy xuống, Lighthouse tính là dịch chuyển (CLS 0,13) */}
       <main
@@ -20,7 +23,7 @@ export function SiteLayout() {
           <Outlet />
         </Suspense>
       </main>
-      <SiteFooter />
+      {!checkout && <SiteFooter />}
     </div>
   )
 }
