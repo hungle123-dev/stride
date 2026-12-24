@@ -1,4 +1,4 @@
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { SortSelect, type SortSelectProps } from './sort-select.tsx'
 
 interface ListingToolbarProps {

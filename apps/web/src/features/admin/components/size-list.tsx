@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
+import { Button } from '@/components/actions/button.tsx'
+import { INLINE_FIELD_CLASS } from '@/components/forms/field-class.ts'
 import { DEFAULT_THRESHOLD } from '@/features/admin/api/admin-inventory-api.ts'
 import type { AdminColorway } from '@/features/admin/api/admin-products-api.ts'
 import type { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'

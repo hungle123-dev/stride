@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { Disclosure } from '@/components/ui/disclosure.tsx'
+import { Disclosure } from '@/components/display/disclosure.tsx'
 import { SizeGuide, type Colorway, type ProductDetail } from '@/features/catalog/index.ts'
 import { ReviewSection } from '@/features/reviews/index.ts'
 

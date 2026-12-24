@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { Link } from 'react-router'
-import { Price } from '@/components/ui/price.tsx'
+import { Price } from '@/components/display/price.tsx'
 import { productListPath, type Colorway, type ProductDetail } from '@/features/catalog/index.ts'
 import { RatingLine } from '@/features/reviews/index.ts'
 import { BADGE_LABELS, GENDER_LABELS, labelOf } from '@/utils/labels.ts'

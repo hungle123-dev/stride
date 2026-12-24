@@ -1,4 +1,4 @@
-import { Tag, type TagTone } from '@/components/ui/tag.tsx'
+import { Tag, type TagTone } from '@/components/display/tag.tsx'
 import type { OrderStatus } from '@/features/orders/api/orders-api.ts'
 import { labelOf, ORDER_STATUS_LABELS } from '@/utils/labels.ts'
 

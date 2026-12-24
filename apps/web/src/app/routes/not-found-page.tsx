@@ -1,5 +1,5 @@
 import { HeaderSearch } from '@/app/layouts/header-search.tsx'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 
 /** Đường dẫn sai, sản phẩm hay đơn không tồn tại (kể cả đơn của người khác, FR-ORD-09). */

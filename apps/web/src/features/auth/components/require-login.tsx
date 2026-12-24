@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { Button } from '@/components/ui/button.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { useSession } from '@/features/auth/api/use-session.ts'
 import { loginPath } from '@/features/auth/utils/auth-links.ts'
 

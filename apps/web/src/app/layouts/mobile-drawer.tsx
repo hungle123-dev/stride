@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import {
   GENDER_MENU,
   productListPath,

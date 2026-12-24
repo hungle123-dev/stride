@@ -1,5 +1,5 @@
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button } from '@/components/ui/button.tsx'
+import { Button } from '@/components/actions/button.tsx'
 import { cartKeys } from '@/features/cart/api/cart-keys.ts'
 
 /** Báo giỏ tạm không gộp được đủ (FR-CART-06), ở giỏ và trang thanh toán tới khi khách đóng. */

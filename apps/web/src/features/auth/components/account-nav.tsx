@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { useLogout, useSession } from '@/features/auth/api/use-session.ts'
 import { ACCOUNT_LINKS } from '@/features/auth/utils/account-links.ts'
 

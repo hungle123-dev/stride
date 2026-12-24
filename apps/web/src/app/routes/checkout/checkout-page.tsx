@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { addressKeys, AddressPicker, useAddresses, type Address } from '@/features/account/index.ts'
 import { cartKeys, CartSummary, MergeNotice, useCart, type Cart } from '@/features/cart/index.ts'
 import {

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Logo } from '@/components/ui/logo.tsx'
+import { Logo } from '@/components/display/logo.tsx'
 import { GENDER_MENU, productListPath } from '@/features/catalog/index.ts'
 
 // Tính một lần khi tải trang; render thuần, không đọc đồng hồ (react/purity).

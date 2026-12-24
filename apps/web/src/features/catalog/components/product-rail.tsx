@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { useProducts } from '@/features/catalog/api/use-products.ts'
 import { useRailScroll } from '@/features/catalog/hooks/use-rail-scroll.ts'
 import type { ProductCardData } from '@/types/api.ts'

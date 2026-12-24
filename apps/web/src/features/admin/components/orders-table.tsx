@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { DataTable } from '@/components/ui/data-table.tsx'
+import { DataTable } from '@/components/display/data-table.tsx'
 import type { AdminOrderSummary } from '@/features/admin/api/admin-orders-api.ts'
 import { adminPaymentLabel, PAYMENT_METHOD_SHORT } from '@/features/admin/utils/admin-payment.ts'
 import { OrderStatusBadge } from '@/features/orders/index.ts'

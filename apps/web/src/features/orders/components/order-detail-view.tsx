@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BackLink } from '@/components/ui/back-link.tsx'
+import { BackLink } from '@/components/navigation/back-link.tsx'
 import { OrderTotals } from '@/features/cart/index.ts'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
 import { PAYMENT_METHOD_LABELS } from '@/features/orders/utils/payment-labels.ts'

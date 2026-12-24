@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router'
-import { TextField } from '@/components/ui/text-field.tsx'
+import { TextField } from '@/components/forms/text-field.tsx'
 import {
   AuthFormShell,
   loginPath,

@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button.tsx'
-import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
+import { Button } from '@/components/actions/button.tsx'
+import { INLINE_FIELD_CLASS } from '@/components/forms/field-class.ts'
 import type { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
 
 const ROUND =

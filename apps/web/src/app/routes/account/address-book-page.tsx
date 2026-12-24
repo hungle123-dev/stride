@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { FormAlert } from '@/components/ui/form-alert.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import {
   AddressCard,
   AddressForm,

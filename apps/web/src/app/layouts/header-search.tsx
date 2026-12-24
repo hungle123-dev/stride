@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 import { readText } from '@/utils/form-data.ts'
 

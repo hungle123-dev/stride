@@ -1,8 +1,8 @@
 import { useParams } from 'react-router'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { Icon } from '@/components/ui/icon.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { Icon } from '@/components/display/icon.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 import {
   OrderProgress,

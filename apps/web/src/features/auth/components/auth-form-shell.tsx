@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode, RefObject } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { FormAlert } from '@/components/ui/form-alert.tsx'
-import { Logo } from '@/components/ui/logo.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { Logo } from '@/components/display/logo.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
 
 interface AuthFormShellProps {
   title: string

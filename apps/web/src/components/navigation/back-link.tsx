@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Icon } from './icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 
 /** Liên kết về trang danh sách, đặt trên tiêu đề của trang chi tiết. */
 export function BackLink({ to, label }: { to: string; label: string }) {

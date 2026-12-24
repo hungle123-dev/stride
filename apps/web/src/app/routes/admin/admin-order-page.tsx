@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
-import { BackLink } from '@/components/ui/back-link.tsx'
-import { CARD_CLASS } from '@/components/ui/card-class.ts'
-import { DataTable } from '@/components/ui/data-table.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { CARD_CLASS } from '@/components/display/card-class.ts'
+import { DataTable } from '@/components/display/data-table.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { BackLink } from '@/components/navigation/back-link.tsx'
 import {
   adminPaymentLabel,
   OrderActions,

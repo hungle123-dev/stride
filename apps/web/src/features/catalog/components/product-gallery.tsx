@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import type { Colorway } from '@/features/catalog/api/products-api.ts'
 
 // Khung chờ của trang chi tiết dùng cùng khung này để tải xong không nhảy

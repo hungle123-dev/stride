@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { FIELD_CLASS } from '@/components/ui/field-class.ts'
+import { Button } from '@/components/actions/button.tsx'
+import { FIELD_CLASS } from '@/components/forms/field-class.ts'
 import type { AdminOrderFilters } from '@/features/admin/api/admin-orders-api.ts'
 import { readText } from '@/utils/form-data.ts'
 import { ORDER_STATUS_LABELS } from '@/utils/labels.ts'

@@ -1,4 +1,4 @@
-import { Tag } from '@/components/ui/tag.tsx'
+import { Tag } from '@/components/display/tag.tsx'
 import type { Address } from '@/features/account/api/addresses-api.ts'
 import { formatAddress } from '@/utils/format-address.ts'
 

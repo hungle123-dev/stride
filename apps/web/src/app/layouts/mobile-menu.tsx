@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import type { CategoryNode } from '@/features/catalog/index.ts'
 
 const MobileDrawer = lazy(async () => ({

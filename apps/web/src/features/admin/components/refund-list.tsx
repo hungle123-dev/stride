@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button.tsx'
-import { FormAlert } from '@/components/ui/form-alert.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import type { AdminOrderDetail, AdminPayment } from '@/features/admin/api/admin-orders-api.ts'
 import { useRecordRefund } from '@/features/admin/api/use-admin-orders.ts'
 import { formatDateTime } from '@/utils/format-date.ts'

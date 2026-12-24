@@ -1,4 +1,4 @@
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import type { ProductFacets } from '@/features/catalog/api/products-api.ts'
 import {
   clearFilters,

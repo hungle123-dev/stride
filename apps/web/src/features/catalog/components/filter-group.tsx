@@ -1,4 +1,4 @@
-import { Disclosure } from '@/components/ui/disclosure.tsx'
+import { Disclosure } from '@/components/display/disclosure.tsx'
 import type { MultiKey } from '@/features/catalog/utils/listing-params.ts'
 import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 

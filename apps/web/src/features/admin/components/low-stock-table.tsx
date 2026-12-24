@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { DataTable } from '@/components/ui/data-table.tsx'
+import { DataTable } from '@/components/display/data-table.tsx'
 import type { LowStockRow } from '@/features/admin/api/admin-inventory-api.ts'
 import { StockEditor } from './stock-editor.tsx'
 

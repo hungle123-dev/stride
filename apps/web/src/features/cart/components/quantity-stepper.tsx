@@ -1,4 +1,4 @@
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { MAX_LINE_QUANTITY, type CartLine } from '@/features/cart/api/cart-api.ts'
 
 // Nút cao 44 px, đủ cho ngón tay

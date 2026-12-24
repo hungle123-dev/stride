@@ -1,7 +1,7 @@
 import { lazy, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { StickyBar } from '@/components/ui/sticky-bar.tsx'
+import { StickyBar } from '@/components/display/sticky-bar.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { AddToCart } from '@/features/cart/index.ts'
 import {
   ColorwayPicker,

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Outlet, useMatch } from 'react-router'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { SkipLink } from '@/components/ui/skip-link.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { SkipLink } from '@/components/navigation/skip-link.tsx'
 import { CheckoutHeader } from './checkout-header.tsx'
 import { SiteHeader } from './site-header.tsx'
 

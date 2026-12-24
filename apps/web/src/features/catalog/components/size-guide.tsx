@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Disclosure } from '@/components/ui/disclosure.tsx'
+import { Disclosure } from '@/components/display/disclosure.tsx'
 import { hasSizeGuide, isShoeSize, SIZE_GUIDE_ID } from '@/features/catalog/utils/size-guide.ts'
 
 // Bảng nằm trong mục gập sẵn nên tải riêng (WEB-13): hiện muộn cũng không đẩy trang

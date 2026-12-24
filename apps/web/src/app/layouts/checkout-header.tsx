@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Logo } from '@/components/ui/logo.tsx'
+import { Logo } from '@/components/display/logo.tsx'
 import { CartLink } from '@/features/cart/index.ts'
 
 /**

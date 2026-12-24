@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { DataTable } from '@/components/ui/data-table.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { Icon } from '@/components/ui/icon.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { DataTable } from '@/components/display/data-table.tsx'
+import { Icon } from '@/components/display/icon.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import {
   adminPaymentLabel,
   DEFAULT_THRESHOLD,

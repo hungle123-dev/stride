@@ -191,9 +191,9 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - Props: tối đa 3 thì khai ngay trong chữ ký; từ 4 trở lên thì khai `interface <Component>Props` ngay trên component. Luôn destructure props trong chữ ký, không viết `props.x`.
 - Prop nhận sự kiện tên `on<Sự kiện>`: `onSelect`, `onSave`, `onCancel`.
 - Kiểu con của phản hồi API dùng tên đã export trong `*-api.ts` (`Colorway`, `SizeOption`). Không dẫn xuất lại `ProductDetail['colorways'][number]` ở từng file.
-- **Giao diện dùng chung nằm ở `components/ui/`.** Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
+- **Giao diện dùng chung nằm ở `components/`**, chia sáu nhóm: `actions/`, `forms/`, `display/`, `navigation/`, `overlays/`, `feedback/` ([ADR-0017](adr/0017-he-component-studio.md)). Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
   - `Button`, và `ButtonLink` cho liên kết trông như nút. Biến thể: `primary`, `secondary`, `danger`, `link`, `danger-link`. Cỡ: `sm` (34 px), `md` (mặc định, 46 px; 40 px ở trang quản trị), `block` (58 px, nút chính kín bề ngang). Mọi nút dạng viên thuốc (`rounded-full`), ở cả trang khách lẫn trang quản trị; mỗi màn hình chỉ một nút `primary`. `Button` mặc định `type="button"`; nút gửi form ghi rõ `type="submit"`.
-  - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `components/ui/field-class.ts`; ô nhiều dòng dùng `TEXTAREA_CLASS`; ô nhỏ trong bảng (số tồn, mã vận đơn) dùng `INLINE_FIELD_CLASS`.
+  - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `components/forms/field-class.ts`; ô nhiều dòng dùng `TEXTAREA_CLASS`; ô nhỏ trong bảng (số tồn, mã vận đơn) dùng `INLINE_FIELD_CLASS`.
   - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
   - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `CARD_CLASS` (thẻ ở trang quản trị).
 
@@ -248,7 +248,7 @@ Token khai một lần trong `src/index.css` (ADR-0015); component dùng tên to
 - **Chữ.** Inter cho mọi chữ (400, 500, 700; 500 cho tiêu đề và nhãn). Barlow Condensed chỉ cho tiêu đề quảng cáo viết hoa, qua utility `font-display-caps` (line-height 1, để dấu chồng như Ố, Ể không bị cắt). Cỡ: thân 16/14/12, tiêu đề 28/24/20.
 - **Khoảng cách và lưới.** Lề trang `px-6` (24 px), từ `lg` là `px-12` (48 px); khung nội dung `max-w-[1440px]`. Khoảng giữa thẻ sản phẩm `gap-3`.
 - **Bo góc.** `rounded` (4 px) ô size; `rounded-lg` ô nhập, ảnh; `rounded-xl` thẻ, khung; `rounded-3xl` popover; `rounded-full` nút, chip. Một bóng duy nhất `shadow-float` cho thứ nổi trên trang (menu, thông báo nhanh).
-- **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `components/ui/` đọc biến `--field-height`, `--button-height`, `--control-text`, nên tính năng không truyền cỡ.
+- **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `components/` đọc biến `--field-height`, `--button-height`, `--control-text`, nên tính năng không truyền cỡ.
 - **Chuyển động.** Chỉ CSS, luôn trong `motion-safe:` (ADR-0010): 150 ms cho màu khi rê chuột, 250 ms cho menu và phần mở rộng.
 
 ## 4. Test

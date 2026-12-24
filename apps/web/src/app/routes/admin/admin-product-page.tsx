@@ -1,11 +1,11 @@
 import { useParams } from 'react-router'
 import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
-import { BackLink } from '@/components/ui/back-link.tsx'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { CARD_CLASS } from '@/components/ui/card-class.ts'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { Tag } from '@/components/ui/tag.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { CARD_CLASS } from '@/components/display/card-class.ts'
+import { Tag } from '@/components/display/tag.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { BackLink } from '@/components/navigation/back-link.tsx'
 import {
   ColorwaySection,
   DEFAULT_THRESHOLD,

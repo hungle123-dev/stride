@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type SelectHTMLAttributes } from 'react'
-import { FIELD_CLASS, FIELD_ERROR_CLASS, LABEL_CLASS } from './field-class.ts'
+import { FIELD_CLASS, FIELD_ERROR_CLASS, LABEL_CLASS } from '@/components/forms/field-class.ts'
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   name: string

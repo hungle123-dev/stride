@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { NoticeText } from '@/components/ui/notice-text.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
 import { useRetryPayment } from '@/features/orders/api/use-orders.ts'
 import { retryPaymentErrorMessage } from '@/features/orders/utils/order-errors.ts'

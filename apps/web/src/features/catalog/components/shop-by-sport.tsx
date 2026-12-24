@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { useSports } from '@/features/catalog/api/use-sports.ts'
 import { productListPath } from '@/features/catalog/utils/catalog-links.ts'
 import { COVER_LINK } from '@/features/catalog/utils/cover-link.ts'

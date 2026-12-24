@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Button } from '@/components/ui/button.tsx'
+import { Button } from '@/components/actions/button.tsx'
 import { useAddToCart } from '@/features/cart/hooks/use-add-to-cart.ts'
 
 /** Nút "Thêm vào giỏ" (WEB-08) và dòng báo kết quả bên dưới. */

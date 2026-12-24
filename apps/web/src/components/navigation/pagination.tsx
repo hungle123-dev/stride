@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
+import { buttonClass } from '@/components/actions/button-class.ts'
 import { withParam } from '@/utils/url-params.ts'
-import { buttonClass } from './button-class.ts'
 
 const STEP = buttonClass({ variant: 'secondary', size: 'sm' })
 

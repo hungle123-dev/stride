@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 
 interface FilterPanelProps {
   id: string

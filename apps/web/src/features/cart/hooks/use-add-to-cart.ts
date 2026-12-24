@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Notice } from '@/components/ui/notice-text.tsx'
+import type { Notice } from '@/components/feedback/notice-text.tsx'
 import { useSession } from '@/features/auth/index.ts'
 import { MAX_LINE_QUANTITY } from '@/features/cart/api/cart-api.ts'
 import { useCart, useCartMutations } from '@/features/cart/api/use-cart.ts'

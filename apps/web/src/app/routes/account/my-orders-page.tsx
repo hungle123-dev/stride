@@ -1,8 +1,8 @@
 import { Link, useSearchParams } from 'react-router'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { Pagination } from '@/components/ui/pagination.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { Pagination } from '@/components/navigation/pagination.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 import {
   OrderStatusBadge,
