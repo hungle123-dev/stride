@@ -1,12 +1,16 @@
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
-import type { LowStockQuery, SetStockInput } from '../http/inventory.schema.ts'
+import type { LowStockQuery, SetStockInput, SkuListQuery } from '../http/inventory.schema.ts'
+import { LOW_STOCK_MAX } from '../models/stock-status.ts'
 import {
   countLowStock,
+  countSkus,
   findLowStock,
+  findSkus,
   findSkuStock,
   setStockIfVersion,
   type LowStockRow,
+  type SkuListRow,
   type SkuStockRow,
 } from '../repositories/sku.repository.ts'
 
@@ -44,4 +48,46 @@ export async function listLowStock(query: LowStockQuery): Promise<Page<LowStockS
     findLowStock(threshold, pageWindow({ page, limit })),
   ])
   return toPage(rows, { page, limit }, total)
+}
+
+export interface SkuListItem extends SkuStock {
+  /** false: phối màu hoặc sản phẩm đang ẩn */
+  isActive: boolean
+  colorway: {
+    id: string
+    styleCode: string
+    name: string
+    image: { url: string; alt: string } | null
+    product: { id: string; name: string }
+  }
+}
+
+function toSkuListItem({ colorway, ...sku }: SkuListRow): SkuListItem {
+  const { images, isActive, product, ...rest } = colorway
+  return {
+    ...sku,
+    isActive: isActive && product.isActive,
+    colorway: {
+      ...rest,
+      image: images[0] ?? null,
+      product: { id: product.id, name: product.name },
+    },
+  }
+}
+
+const MAX_STOCK = { all: undefined, low: LOW_STOCK_MAX, out: 0 } as const
+
+/** FR-ADM-10: mọi SKU để kiểm kho, ít nhất trước. */
+export async function listSkus({
+  q,
+  stock,
+  page,
+  limit,
+}: SkuListQuery): Promise<Page<SkuListItem>> {
+  const filter = { q, maxStock: MAX_STOCK[stock] }
+  const [total, rows] = await Promise.all([
+    countSkus(filter),
+    findSkus(filter, pageWindow({ page, limit })),
+  ])
+  return toPage(rows.map(toSkuListItem), { page, limit }, total)
 }

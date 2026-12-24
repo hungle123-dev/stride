@@ -14,5 +14,13 @@ export const lowStockQuerySchema = z.strictObject({
   ...pagingShape,
 })
 
+/** `low`: tồn ≤ 3, `out`: tồn 0; cả hai chỉ tính hàng đang bán, như số ở trang tổng quan. */
+export const skuListQuerySchema = z.strictObject({
+  q: z.string().trim().max(100).optional(),
+  stock: z.enum(['all', 'low', 'out']).default('all'),
+  ...pagingShape,
+})
+
+export type SkuListQuery = z.output<typeof skuListQuerySchema>
 export type SetStockInput = z.output<typeof setStockSchema>
 export type LowStockQuery = z.output<typeof lowStockQuerySchema>

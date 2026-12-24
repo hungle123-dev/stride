@@ -543,6 +543,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | PATCH | `/api/v1/admin/colorways/{id}` | 🛡️ | Sửa giá, tên, màu, ảnh | ADM-01, 02 |
 | POST | `/api/v1/admin/colorways/{id}/skus` | 🛡️ | Thêm size | ADM-01 |
 | PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
+| GET | `/api/v1/admin/skus` | 🛡️ | `?q, stock, page, limit` | ADM-10 |
 | GET | `/api/v1/admin/skus/low-stock` | 🛡️ | `?threshold=3` | ADM-04 |
 | GET | `/api/v1/admin/dashboard` | 🛡️ | `?days=7\|14\|30` | ADM-08 |
 | GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund, sort` | ADM-05, 09 |
@@ -600,6 +601,10 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 - `version` đã cũ → 409 `VERSION_CONFLICT`, `errors: [{ stock, version }]` là số hiện tại ([ADR-0005](adr/0005-chong-ban-qua-ton-kho.md)):
   - cũ vì nhân viên khác vừa sửa;
   - hoặc vì một đơn vừa trừ kho, do trừ kho cũng tăng `version`.
+- `GET /admin/skus?q&stock&page&limit` (FR-ADM-10):
+  - `stock`: `all` (mặc định, gồm cả hàng đang ẩn), `low` (tồn ≤ 3) hoặc `out` (tồn 0); `low` và `out` chỉ tính hàng đang bán, khớp số ở trang tổng quan;
+  - `q` khớp một phần tên sản phẩm, tên phối màu hoặc mã style, không phân biệt dấu;
+  - ít nhất trước; mỗi dòng `{ id, size, stock, version, isActive, colorway: { id, styleCode, name, image: { url, alt } | null, product: { id, name } } }`.
 - `GET /admin/skus/low-stock?threshold&page&limit`:
   - SKU của sản phẩm và phối màu đang bán, có tồn ≤ `threshold` (mặc định 3);
   - ít nhất trước;

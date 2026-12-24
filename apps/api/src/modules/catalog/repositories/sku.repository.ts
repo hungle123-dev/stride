@@ -1,6 +1,7 @@
-import type { Prisma } from '../../../generated/prisma/client.ts'
+import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
+import { escapeLikePattern } from '../../../shared/models/search.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 export interface SkuStockRow {
@@ -54,6 +55,57 @@ const LOW_STOCK_SELECT = {
 } satisfies Prisma.SkuSelect
 
 export type LowStockRow = Prisma.SkuGetPayload<{ select: typeof LOW_STOCK_SELECT }>
+
+export interface SkuFilter {
+  q?: string | undefined
+  /** Chỉ hàng đang bán có tồn ≤ số này; thiếu thì mọi SKU, kể cả đã ẩn */
+  maxStock?: number | undefined
+}
+
+// Bỏ dấu như tìm kiếm của khách (FR-CAT-06)
+async function skuWhere({ q, maxStock }: SkuFilter, db: Db): Promise<Prisma.SkuWhereInput> {
+  const where = maxStock === undefined ? {} : lowStockWhere(maxStock)
+  if (q === undefined || q === '') return where
+  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT c.id FROM colorways c JOIN products p ON p.id = c.product_id
+    WHERE unaccent(lower(p.name)) LIKE ${pattern} OR unaccent(lower(c.name)) LIKE ${pattern}
+      OR lower(c.style_code) LIKE ${pattern}`
+  return { AND: [where, { colorwayId: { in: rows.map((row) => row.id) } }] }
+}
+
+const SKU_LIST_SELECT = {
+  ...STOCK_SELECT,
+  colorway: {
+    select: {
+      id: true,
+      styleCode: true,
+      name: true,
+      isActive: true,
+      images: { orderBy: { position: 'asc' }, take: 1, select: { url: true, alt: true } },
+      product: { select: { id: true, name: true, isActive: true } },
+    },
+  },
+} satisfies Prisma.SkuSelect
+
+export type SkuListRow = Prisma.SkuGetPayload<{ select: typeof SKU_LIST_SELECT }>
+
+export async function countSkus(filter: SkuFilter, db: Db = prisma): Promise<number> {
+  return db.sku.count({ where: await skuWhere(filter, db) })
+}
+
+export async function findSkus(
+  filter: SkuFilter,
+  page: PageWindow,
+  db: Db = prisma,
+): Promise<SkuListRow[]> {
+  return db.sku.findMany({
+    where: await skuWhere(filter, db),
+    select: SKU_LIST_SELECT,
+    orderBy: [{ stock: 'asc' }, { id: 'asc' }],
+    ...page,
+  })
+}
 
 export async function countLowStock(threshold: number, db: Db = prisma): Promise<number> {
   return db.sku.count({ where: lowStockWhere(threshold) })

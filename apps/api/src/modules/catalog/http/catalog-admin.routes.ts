@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { getLowStock, putSkuStock } from './inventory.controller.ts'
+import { getLowStock, getSkus, putSkuStock } from './inventory.controller.ts'
 import {
   getAdminProduct,
   getAdminProducts,
@@ -20,5 +20,6 @@ catalogAdminRouter.patch('/admin/products/:id', patchAdminProduct)
 catalogAdminRouter.post('/admin/products/:id/colorways', postAdminColorway)
 catalogAdminRouter.patch('/admin/colorways/:id', patchAdminColorway)
 catalogAdminRouter.post('/admin/colorways/:id/skus', postAdminSku)
+catalogAdminRouter.get('/admin/skus', getSkus)
 catalogAdminRouter.put('/admin/skus/:id/stock', putSkuStock)
 catalogAdminRouter.get('/admin/skus/low-stock', getLowStock)
