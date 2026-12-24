@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
 import { SHIPPING_METHODS } from '../../../shared/models/shipping.ts'
+import { PROMO_CODE_PATTERN } from '../models/promo-code.ts'
 
 /**
  * Client tự sinh, thường là UUID (FR-ORD-04). Giới hạn ký tự để key an toàn khi ghi log và
@@ -18,7 +19,21 @@ const shippingMethodSchema = z
   .enum(SHIPPING_METHODS, 'Cách giao là STANDARD hoặc EXPRESS')
   .default('STANDARD')
 
-export const checkoutQuoteSchema = z.strictObject({ shippingMethod: shippingMethodSchema })
+/** Khách gõ chữ thường hay thừa khoảng trắng vẫn nhận; ô để trống nghĩa là không dùng mã. */
+const promoCodeSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(PROMO_CODE_PATTERN, 'Mã giảm giá gồm 3–20 chữ và số')
+    .optional(),
+)
+
+export const checkoutQuoteSchema = z.strictObject({
+  shippingMethod: shippingMethodSchema,
+  promoCode: promoCodeSchema,
+})
 
 export type CheckoutQuoteInput = z.output<typeof checkoutQuoteSchema>
 
@@ -35,6 +50,7 @@ export const placeOrderSchema = z.strictObject({
     .enum(['COD', 'ONLINE'], 'Phương thức thanh toán là COD hoặc ONLINE')
     .default('COD'),
   shippingMethod: shippingMethodSchema,
+  promoCode: promoCodeSchema,
   /** Tổng khách đã thấy; khác tổng server tính → PRICE_CHANGED (BR-06). */
   expectedTotal: z.number('Thiếu tổng tiền').int().nonnegative(),
 })

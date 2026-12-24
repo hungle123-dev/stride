@@ -6,7 +6,7 @@ import {
 import type { OrderDetail } from '../../../src/modules/order/models/order-detail.ts'
 import type { OrderStatus } from '../../../src/modules/order/models/order-status.ts'
 import type { OrderEvent } from '../../../src/modules/order/models/outbox-event.ts'
-import { toMoney } from '../../../src/shared/models/money.ts'
+import { formatVnd, toMoney } from '../../../src/shared/models/money.ts'
 
 const ORDER: OrderDetail = {
   code: 'DH-20261223-0001',
@@ -14,6 +14,8 @@ const ORDER: OrderDetail = {
   paymentMethod: 'COD',
   paymentStatus: 'UNPAID',
   paymentDueAt: null,
+  promoCode: null,
+  discount: toMoney(0),
   shippingMethod: 'STANDARD',
   subtotal: toMoney(6_580_000),
   shippingFee: toMoney(0),
@@ -68,6 +70,19 @@ function render(overrides: Partial<OrderEmailInput> = {}) {
 }
 
 describe('renderOrderEmail', () => {
+  it('FR-ORD-13: shows the discount and its code', () => {
+    const order = { ...ORDER, promoCode: 'SALE10', discount: toMoney(658_000) }
+
+    const email = renderOrderEmail({
+      event: { type: 'ORDER_PLACED', orderId: 'order-1', payload: {} },
+      order,
+      customerName: 'An',
+      orderUrl: 'https://stride.example/don',
+    })
+
+    expect(email.text).toContain(`Giảm giá (SALE10): -${formatVnd(toMoney(658_000))}`)
+  })
+
   it('FR-ORD-12: names the shipping method and its delivery time', () => {
     const order = { ...ORDER, shippingMethod: 'EXPRESS' as const, shippingFee: toMoney(40_000) }
 

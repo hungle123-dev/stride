@@ -50,6 +50,8 @@ describe('toOrderDetail', () => {
     paymentMethod: 'ONLINE',
     paymentStatus: 'UNPAID',
     shippingMethod: 'STANDARD',
+    promoCode: null,
+    discount: 0,
     subtotal: 2_000_000,
     shippingFee: 30_000,
     total: 2_030_000,

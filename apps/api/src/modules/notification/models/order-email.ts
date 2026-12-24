@@ -90,6 +90,7 @@ function toContent(
     ),
     totals: [
       ['Tạm tính', formatVnd(order.subtotal)],
+      ...discountRows(order),
       ['Cách giao', shippingLabel(order)],
       ['Phí giao hàng', order.shippingFee === 0 ? 'Miễn phí' : formatVnd(order.shippingFee)],
       ['Tổng cộng', formatVnd(order.total)],
@@ -120,6 +121,11 @@ function extraParagraphs(event: OrderEvent, order: OrderDetail): string[] {
     ...(reason !== null ? [`Lý do: ${reason}`] : []),
     ...(to === 'CANCELLED' && paid ? [refund] : []),
   ]
+}
+
+function discountRows({ promoCode, discount }: OrderDetail): Content['totals'] {
+  if (discount === 0) return []
+  return [[`Giảm giá (${promoCode ?? ''})`, `-${formatVnd(discount)}`]]
 }
 
 function shippingLabel({ shippingMethod }: OrderDetail): string {

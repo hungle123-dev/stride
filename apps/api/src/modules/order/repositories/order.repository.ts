@@ -28,6 +28,8 @@ export interface NewOrder {
   subtotal: number
   shippingFee: number
   total: number
+  promoCode: string | null
+  discount: number
   shipRecipientName: string
   shipPhone: string
   shipProvince: string
@@ -81,6 +83,7 @@ export interface OrderForTransition {
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus
   version: number
+  promoCode: string | null
   items: { skuId: string; quantity: number }[]
 }
 
@@ -90,6 +93,7 @@ const TRANSITION_SELECT = {
   paymentMethod: true,
   paymentStatus: true,
   version: true,
+  promoCode: true,
   items: { select: { skuId: true, quantity: true } },
 } as const satisfies Prisma.OrderSelect
 

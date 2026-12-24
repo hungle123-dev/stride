@@ -15,6 +15,8 @@ export const ORDER_DETAIL_SELECT = {
   shippingFee: true,
   shippingMethod: true,
   total: true,
+  promoCode: true,
+  discount: true,
   note: true,
   shipRecipientName: true,
   shipPhone: true,

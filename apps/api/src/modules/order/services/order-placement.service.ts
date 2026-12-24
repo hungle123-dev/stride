@@ -16,6 +16,7 @@ import { insertPayment } from '../repositories/payment.repository.ts'
 import { priceCheckout } from './checkout.service.ts'
 import { shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
+import { claimPromoCode } from './promo-code.service.ts'
 
 /** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
 const WRITE_ATTEMPTS = 3
@@ -76,13 +77,15 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
 
 async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> {
   const { userId, input } = request
-  const { lines, totals } = await priceCheckout(userId, input, tx)
+  const { lines, totals, promoCode } = await priceCheckout(request, tx)
   const address = await findOwnedAddress(userId, input.addressId, tx)
   if (address === null) throw notFound('địa chỉ')
 
   assertExpectedTotal(input.expectedTotal, totals.total)
 
   await takeStock(lines, tx)
+  // Sau kho: thứ tự khoá luôn là đơn → SKU → mã
+  if (promoCode !== null) await claimPromoCode(promoCode, tx)
   const { id } = await insertOrder(
     {
       code: orderCode(request.now, randomBytes(6)),
@@ -90,6 +93,7 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
       paymentMethod: input.paymentMethod,
       shippingMethod: input.shippingMethod,
       ...totals,
+      promoCode,
       ...shippingSnapshot(address),
       note: input.note ?? null,
       idempotencyKey: request.idempotencyKey,
@@ -134,6 +138,7 @@ export function requestHash(input: PlaceOrderInput): string {
   if (input.paymentMethod === 'ONLINE') fields.push('ONLINE')
   // Giao tiêu chuẩn cũng vậy, để key của đơn đặt trước ORD-12 vẫn khớp
   if (input.shippingMethod !== 'STANDARD') fields.push(input.shippingMethod)
-  const canonical = JSON.stringify(fields)
+  const hashed = input.promoCode === undefined ? fields : [...fields, { promo: input.promoCode }]
+  const canonical = JSON.stringify(hashed)
   return createHash('sha256').update(canonical).digest('hex')
 }

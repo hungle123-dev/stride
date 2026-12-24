@@ -80,6 +80,8 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
 | `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
+| `PROMO_CODE_INVALID` | 422 | FR-ORD-13, BR-24 |
+| `PROMO_CODE_INVALID` | 422 | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24) |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `FAVORITES_FULL` | 422 | FR-FAV-01, BR-22 |
 | `REVIEW_NOT_ALLOWED` | 403 | FR-REV-01, BR-19 |
@@ -377,21 +379,23 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 | Method | Path | | Mô tả | FR |
 |---|---|---|---|---|
-| POST | `/api/v1/checkout/quote` | 🔑 | Báo giá giỏ hiện tại: `{ shippingMethod? }` | ORD-12 |
-| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, paymentMethod?, shippingMethod? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
+| POST | `/api/v1/checkout/quote` | 🔑 | Báo giá giỏ hiện tại: `{ shippingMethod?, promoCode? }` | ORD-12, 13 |
+| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, paymentMethod?, shippingMethod?, promoCode? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
 | GET | `/api/v1/orders` | 🔑 | Đơn của tôi | ORD-08 |
 | GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
 | POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
 | POST | `/api/v1/orders/{code}/payments` | 🔑 | Thanh toán lại đơn online, không có body → 201 | PAY-05 |
 
-`POST /checkout/quote` tính tổng của đơn nếu đặt bây giờ, không ghi gì và không giữ hàng (FR-ORD-12). Body `{ shippingMethod? }` (`STANDARD` mặc định, hoặc `EXPRESS`); body trống cũng được. 200:
+`POST /checkout/quote` tính tổng của đơn nếu đặt bây giờ, không ghi gì và không giữ hàng (FR-ORD-12). Body `{ shippingMethod?, promoCode? }` (`STANDARD` mặc định, hoặc `EXPRESS`; mã 3–20 chữ và số, không phân biệt hoa thường, chuỗi trống coi như không gửi); body trống cũng được. 200:
 
 ```json
 {
   "shippingMethod": "EXPRESS",
+  "promoCode": "SALE10",
   "subtotal": 5264000,
+  "discount": 526400,
   "shippingFee": 40000,
-  "total": 5304000,
+  "total": 4777600,
   "shippingOptions": [
     { "method": "STANDARD", "fee": 0, "minDays": 2, "maxDays": 4 },
     { "method": "EXPRESS", "fee": 40000, "minDays": 1, "maxDays": 2 }
@@ -399,7 +403,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 }
 ```
 
-Lỗi: `CART_EMPTY`, `ITEM_UNAVAILABLE` như khi đặt hàng. Thiếu hàng chỉ báo lúc đặt (`OUT_OF_STOCK`).
+Lỗi: `CART_EMPTY`, `ITEM_UNAVAILABLE` như khi đặt hàng; mã không dùng được → 422 `PROMO_CODE_INVALID`, `errors: [{ path: "promoCode", reason }]` với `reason` là `NOT_FOUND` (không có hoặc đã tắt), `EXPIRED` hoặc `USED_UP`. Thiếu hàng chỉ báo lúc đặt (`OUT_OF_STOCK`).
 
 `POST /orders` đặt **toàn bộ** giỏ thành một đơn, mặc định COD:
 
@@ -422,6 +426,8 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "paymentDueAt": null,
   "shippingMethod": "STANDARD",
   "subtotal": 5264000,
+  "promoCode": null,
+  "discount": 0,
   "shippingFee": 0,
   "total": 5264000,
   "shippingAddress": {

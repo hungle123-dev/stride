@@ -22,6 +22,9 @@ export interface OrderDetail {
   paymentDueAt: Date | null
   shippingMethod: ShippingMethod
   subtotal: Money
+  /** Mã đã dùng (BR-24); null khi không dùng */
+  promoCode: string | null
+  discount: Money
   shippingFee: Money
   total: Money
   shippingAddress: ShippingAddress
@@ -58,6 +61,8 @@ export interface OrderDetailSource {
   paymentStatus: OrderDetail['paymentStatus']
   shippingMethod: ShippingMethod
   subtotal: number
+  promoCode: string | null
+  discount: number
   shippingFee: number
   total: number
   note: string | null
@@ -87,6 +92,8 @@ export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): Ord
     paymentDueAt: paymentDueAt(row, paymentTtlMs),
     shippingMethod: row.shippingMethod,
     subtotal: toMoney(row.subtotal),
+    promoCode: row.promoCode,
+    discount: toMoney(row.discount),
     shippingFee: toMoney(row.shippingFee),
     total: toMoney(row.total),
     shippingAddress: {

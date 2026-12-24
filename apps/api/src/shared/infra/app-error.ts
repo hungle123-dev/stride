@@ -27,6 +27,7 @@ export type ErrorCode =
   | 'REVIEW_NOT_ALLOWED'
   | 'CART_EMPTY'
   | 'ITEM_UNAVAILABLE'
+  | 'PROMO_CODE_INVALID'
   | 'TOO_MANY_REQUESTS'
   | 'SERVICE_UNAVAILABLE'
   | 'INTERNAL_ERROR'
@@ -60,6 +61,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   REVIEW_NOT_ALLOWED: 403,
   CART_EMPTY: 422,
   ITEM_UNAVAILABLE: 422,
+  PROMO_CODE_INVALID: 422,
   TOO_MANY_REQUESTS: 429,
   SERVICE_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
@@ -94,6 +96,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   REVIEW_NOT_ALLOWED: 'Chưa được đánh giá sản phẩm này',
   CART_EMPTY: 'Giỏ hàng trống',
   ITEM_UNAVAILABLE: 'Có sản phẩm đã ngừng bán',
+  PROMO_CODE_INVALID: 'Mã giảm giá không dùng được',
   TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh, hãy thử lại sau',
   SERVICE_UNAVAILABLE: 'Hệ thống tạm thời chưa sẵn sàng',
   INTERNAL_ERROR: 'Đã có lỗi xảy ra',

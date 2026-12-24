@@ -71,6 +71,8 @@ erDiagram
         order_status status
         int subtotal
         int shipping_fee
+        int discount
+        string promo_code
         shipping_method shipping_method
         int total
         text idempotency_key
@@ -195,7 +197,8 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `user_id` | uuid FK | |
 | `status` | order_status | default `PENDING` |
 | `payment_method`, `payment_status` | enum | |
-| `subtotal`, `shipping_fee`, `total` | int | `CHECK (total = subtotal + shipping_fee)` |
+| `subtotal`, `shipping_fee`, `total` | int | `CHECK (total = subtotal - discount + shipping_fee)` |
+| `promo_code`, `discount` | text, int | Bản chụp mã đã dùng (null khi không dùng) và số tiền giảm (BR-24); `CHECK (0 <= discount <= subtotal)` |
 | `shipping_method` | enum `shipping_method` | `STANDARD` (mặc định) hoặc `EXPRESS` (BR-23) |
 | `ship_recipient_name`, `ship_phone`, `ship_province`, `ship_district`, `ship_ward`, `ship_street` | text | **Bản chụp** địa chỉ (BR-11) |
 | `note` | text | ≤ 500 ký tự |
@@ -204,7 +207,9 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `version` | int | Chống hai nhân viên cùng chuyển trạng thái (FR-ADM-07) |
 | `cancelled_at`, `cancel_reason` | | |
 
-Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal + shipping_fee`), `orders_amounts_nonnegative`, `orders_code_format` (`^STR-[0-9]{6}-[2-9A-HJ-NP-Z]{6}$`), `orders_note_length` (≤ 500), `orders_cancelled_at_matches_status` (có `cancelled_at` khi và chỉ khi `CANCELLED`). `user_id` là `ON DELETE RESTRICT`: không xoá được người dùng đã có đơn.
+Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + shipping_fee`), `orders_discount_range`, `orders_amounts_nonnegative`, `orders_code_format` (`^STR-[0-9]{6}-[2-9A-HJ-NP-Z]{6}$`), `orders_note_length` (≤ 500), `orders_cancelled_at_matches_status` (có `cancelled_at` khi và chỉ khi `CANCELLED`). `user_id` là `ON DELETE RESTRICT`: không xoá được người dùng đã có đơn.
+
+**`promo_codes`** (BR-24): `code` (unique, chữ hoa và số, 3–20 ký tự), `percent` (CHECK 1–90), `max_uses` (≥ 1), `used_count`, `expires_at`, `is_active`, `created_at`, `updated_at`. Lượt được lấy bằng `UPDATE … WHERE used_count < max_uses` trong transaction đặt hàng; thứ tự khoá luôn là đơn → SKU → mã. Đơn chỉ chụp chuỗi `code`, không khoá ngoại.
 
 **`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`.
 

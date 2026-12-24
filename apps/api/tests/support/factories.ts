@@ -186,3 +186,16 @@ export async function makeFavorite(data: Partial<Prisma.FavoriteUncheckedCreateI
   const productId = data.productId ?? (await makeProduct()).id
   return prisma.favorite.create({ data: { ...data, userId, productId } })
 }
+
+/** Mã đang bật, giảm 10%, còn hạn một năm và còn nhiều lượt; đổi qua `data`. */
+export async function makePromoCode(data: Partial<Prisma.PromoCodeUncheckedCreateInput> = {}) {
+  return prisma.promoCode.create({
+    data: {
+      code: `TEST${next()}`,
+      percent: 10,
+      maxUses: 100,
+      expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+      ...data,
+    },
+  })
+}

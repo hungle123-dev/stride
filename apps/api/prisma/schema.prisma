@@ -350,6 +350,21 @@ enum ShippingMethod {
   @@map("shipping_method")
 }
 
+/// Mã giảm giá (BR-24). CHECK: code chữ hoa và số, percent 1–90, max_uses >= 1; xem migration.
+model PromoCode {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  code      String   @unique
+  percent   Int
+  maxUses   Int      @map("max_uses")
+  usedCount Int      @default(0) @map("used_count")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("promo_codes")
+}
+
 /// Đơn hàng. Giá, sản phẩm và địa chỉ là bản chụp lúc đặt (BR-11).
 model Order {
   id                String               @id @default(uuid(7)) @db.Uuid
@@ -359,12 +374,15 @@ model Order {
   status            OrderStatus          @default(PENDING)
   paymentMethod     PaymentMethod        @default(COD) @map("payment_method")
   paymentStatus     PaymentStatus        @default(UNPAID) @map("payment_status")
-  /// VND (ADR-0004). CHECK total = subtotal + shipping_fee
+  /// VND (ADR-0004). CHECK total = subtotal - discount + shipping_fee
   subtotal          Int
   shippingFee       Int                  @map("shipping_fee")
   /// Cách giao khách chọn (BR-23)
   shippingMethod    ShippingMethod       @default(STANDARD) @map("shipping_method")
   total             Int
+  /// Bản chụp mã đã dùng và số tiền giảm (BR-24)
+  promoCode         String?              @map("promo_code")
+  discount          Int                  @default(0)
   shipRecipientName String               @map("ship_recipient_name")
   shipPhone         String               @map("ship_phone")
   shipProvince      String               @map("ship_province")

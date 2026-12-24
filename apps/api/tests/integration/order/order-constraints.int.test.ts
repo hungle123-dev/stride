@@ -10,6 +10,14 @@ afterAll(async () => {
 
 // Database là lưới an toàn cuối cho tiền và lịch sử (04-database mục 3.4), độc lập với code
 describe('order constraints', () => {
+  it('BR-24: the discount cannot exceed the goods', async () => {
+    const user = await makeUser()
+
+    await expect(
+      makeOrder({ userId: user.id, subtotal: 100, discount: 101, shippingFee: 30, total: 29 }),
+    ).rejects.toThrow(/orders_discount_range/)
+  })
+
   it('BR-01: total must equal subtotal plus shipping', async () => {
     const user = await makeUser()
 

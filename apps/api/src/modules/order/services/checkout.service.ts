@@ -4,31 +4,40 @@ import { shippingOptions, type ShippingOption } from '../../../shared/models/shi
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { findCartLines, orderTotals, toCartLineInput, type CartLineRow } from '../../cart/index.ts'
 import type { CheckoutQuoteInput } from '../http/order.schema.ts'
+import { discountedTotals } from '../models/promo-code.ts'
 import { toOrderLine } from './order-lines.service.ts'
+import { getPromoPercent } from './promo-code.service.ts'
+
+interface Checkout {
+  userId: string
+  input: CheckoutQuoteInput
+  now: Date
+}
 
 /** Tổng tiền của đơn nếu đặt bây giờ. Báo giá và đặt hàng dùng chung để không lệch nhau (BR-06). */
-export async function priceCheckout(userId: string, input: CheckoutQuoteInput, db?: Db) {
+export async function priceCheckout({ userId, input, now }: Checkout, db?: Db) {
   const rows = await findCartLines(userId, db)
   assertOrderable(rows)
   const lines = rows.map(toOrderLine)
   const totals = orderTotals(lines, { fees: SHIPPING_FEES, method: input.shippingMethod })
-  return { lines, totals }
+  const promoCode = input.promoCode ?? null
+  const percent = promoCode === null ? 0 : await getPromoPercent(promoCode, now, db)
+  return { lines, promoCode, totals: discountedTotals(totals, percent) }
 }
 
 export type CheckoutQuote = Awaited<ReturnType<typeof priceCheckout>>['totals'] & {
   shippingMethod: CheckoutQuoteInput['shippingMethod']
+  promoCode: string | null
   shippingOptions: ShippingOption[]
 }
 
-/** FR-ORD-12: báo giá cho giỏ hiện tại. Không ghi gì và không giữ hàng. */
-export async function quoteCheckout(
-  userId: string,
-  input: CheckoutQuoteInput,
-): Promise<CheckoutQuote> {
-  const { totals } = await priceCheckout(userId, input)
+/** FR-ORD-12, FR-ORD-13: báo giá cho giỏ hiện tại. Không ghi gì, không giữ hàng hay lượt mã. */
+export async function quoteCheckout(checkout: Checkout): Promise<CheckoutQuote> {
+  const { totals, promoCode } = await priceCheckout(checkout)
   return {
     ...totals,
-    shippingMethod: input.shippingMethod,
+    shippingMethod: checkout.input.shippingMethod,
+    promoCode,
     shippingOptions: shippingOptions(SHIPPING_FEES),
   }
 }

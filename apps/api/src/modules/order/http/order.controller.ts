@@ -32,7 +32,9 @@ export const postOrder: RequestHandler = async (req, res) => {
 export const postCheckoutQuote: RequestHandler = async (req, res) => {
   // Body trống nghĩa là báo giá với các lựa chọn mặc định
   const input = parseInput(checkoutQuoteSchema, req.body ?? {})
-  res.json(await checkoutService.quoteCheckout(authOf(req).userId, input))
+  res.json(
+    await checkoutService.quoteCheckout({ userId: authOf(req).userId, input, now: new Date() }),
+  )
 }
 
 export const postPayment: RequestHandler = async (req, res) => {
