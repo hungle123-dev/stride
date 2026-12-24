@@ -2,7 +2,7 @@ import { config, PAYMENT_TTL_MS } from '../config.ts'
 import { toOrderDetail } from '../models/order-detail.ts'
 import { renderOrderEmail } from '../models/order-email.ts'
 import type { StoredOrderEvent } from '../models/outbox-event.ts'
-import { findOrderEmailById } from '../repositories/order.repository.ts'
+import { findOrderEmailById } from '../repositories/order-read.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import { sendMail, type MailMessage } from '../utils/mailer.ts'
 

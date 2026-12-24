@@ -1,6 +1,5 @@
 import { Prisma } from '../generated/prisma/client.ts'
 import type { OrderStatus } from '../models/order-status.ts'
-import type { PageWindow } from '../models/page.ts'
 import type { PaymentMethod, PaymentStatus } from '../models/payment.ts'
 import { prisma } from '../utils/prisma.ts'
 import { rethrowUniqueViolation, type Db } from './transaction.repository.ts'
@@ -71,111 +70,6 @@ export async function insertOrder(order: NewOrder, db: Db = prisma): Promise<{ i
   )
 }
 
-export const ORDER_DETAIL_SELECT = {
-  id: true,
-  code: true,
-  status: true,
-  paymentMethod: true,
-  paymentStatus: true,
-  subtotal: true,
-  shippingFee: true,
-  total: true,
-  note: true,
-  shipRecipientName: true,
-  shipPhone: true,
-  shipProvince: true,
-  shipDistrict: true,
-  shipWard: true,
-  shipStreet: true,
-  cancelledAt: true,
-  cancelReason: true,
-  createdAt: true,
-  items: {
-    orderBy: { id: 'asc' },
-    select: {
-      skuId: true,
-      productName: true,
-      colorwayName: true,
-      styleCode: true,
-      size: true,
-      imageUrl: true,
-      unitPrice: true,
-      quantity: true,
-      lineTotal: true,
-    },
-  },
-  history: {
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    select: { fromStatus: true, toStatus: true, reason: true, createdAt: true },
-  },
-} as const satisfies Prisma.OrderSelect
-
-export type OrderDetailRow = Prisma.OrderGetPayload<{ select: typeof ORDER_DETAIL_SELECT }>
-
-export async function findOrderDetailById(
-  id: string,
-  db: Db = prisma,
-): Promise<OrderDetailRow | null> {
-  return db.order.findUnique({ where: { id }, select: ORDER_DETAIL_SELECT })
-}
-
-const ORDER_EMAIL_SELECT = {
-  ...ORDER_DETAIL_SELECT,
-  user: { select: { email: true, fullName: true } },
-} as const satisfies Prisma.OrderSelect
-
-export type OrderEmailRow = Prisma.OrderGetPayload<{ select: typeof ORDER_EMAIL_SELECT }>
-
-/** Chi tiết đơn cùng email và tên của chủ đơn, người nhận email thông báo (FR-NTF-02). */
-export async function findOrderEmailById(
-  id: string,
-  db: Db = prisma,
-): Promise<OrderEmailRow | null> {
-  return db.order.findUnique({ where: { id }, select: ORDER_EMAIL_SELECT })
-}
-
-/** Chỉ tìm trong đơn của `userId`: đơn của người khác coi như không tồn tại (FR-ORD-09). */
-export async function findOwnedOrderDetail(
-  userId: string,
-  code: string,
-  db: Db = prisma,
-): Promise<OrderDetailRow | null> {
-  return db.order.findFirst({ where: { code, userId }, select: ORDER_DETAIL_SELECT })
-}
-
-const SUMMARY_SELECT = {
-  code: true,
-  status: true,
-  paymentMethod: true,
-  paymentStatus: true,
-  total: true,
-  createdAt: true,
-  items: {
-    orderBy: { id: 'asc' },
-    select: { productName: true, imageUrl: true, quantity: true },
-  },
-} as const satisfies Prisma.OrderSelect
-
-export type OrderSummaryRow = Prisma.OrderGetPayload<{ select: typeof SUMMARY_SELECT }>
-
-export async function countOwnedOrders(userId: string, db: Db = prisma): Promise<number> {
-  return db.order.count({ where: { userId } })
-}
-
-/** Mới nhất trước; `id` (UUIDv7) phân xử khi hai đơn cùng thời điểm. */
-export async function findOwnedOrderSummaries(
-  userId: string,
-  page: PageWindow,
-  db: Db = prisma,
-): Promise<OrderSummaryRow[]> {
-  return db.order.findMany({
-    where: { userId },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    ...page,
-    select: SUMMARY_SELECT,
-  })
-}
-
 export interface OrderForTransition {
   id: string
   status: OrderStatus
@@ -185,7 +79,7 @@ export interface OrderForTransition {
   items: { skuId: string; quantity: number }[]
 }
 
-export const TRANSITION_SELECT = {
+const TRANSITION_SELECT = {
   id: true,
   status: true,
   paymentMethod: true,
@@ -194,13 +88,15 @@ export const TRANSITION_SELECT = {
   items: { select: { skuId: true, quantity: true } },
 } as const satisfies Prisma.OrderSelect
 
-/** Đơn của `userId` theo mã, đủ để đổi trạng thái; đơn của người khác coi như không có. */
-export async function findOwnedOrderForTransition(
-  userId: string,
-  code: string,
+/**
+ * Đơn đủ để đổi trạng thái. Luồng của khách tìm bằng `{ code, userId }`: đơn của người khác coi
+ * như không có (FR-ORD-09).
+ */
+export async function findOrderForTransition(
+  where: { id: string } | { code: string; userId?: string },
   db: Db = prisma,
 ): Promise<OrderForTransition | null> {
-  return db.order.findFirst({ where: { code, userId }, select: TRANSITION_SELECT })
+  return db.order.findFirst({ where, select: TRANSITION_SELECT })
 }
 
 export interface StatusChange {
@@ -236,7 +132,10 @@ export async function updateOrderStatusIfVersion(
       ...(change.paid && { paymentStatus: 'PAID' }),
     },
   })
-  if (count === 0) return false
+  return count === 1
+}
+
+export async function insertStatusHistory(change: StatusChange, db: Db = prisma): Promise<void> {
   await db.orderStatusHistory.create({
     data: {
       orderId: change.orderId,
@@ -246,7 +145,6 @@ export async function updateOrderStatusIfVersion(
       reason: change.reason,
     },
   })
-  return true
 }
 
 /**
@@ -279,13 +177,6 @@ export async function findOverdueOnlineOrderIds(
     select: { id: true },
   })
   return rows.map((row) => row.id)
-}
-
-export async function findOrderForTransition(
-  id: string,
-  db: Db = prisma,
-): Promise<OrderForTransition | null> {
-  return db.order.findUnique({ where: { id }, select: TRANSITION_SELECT })
 }
 
 export interface OrderPaymentState {

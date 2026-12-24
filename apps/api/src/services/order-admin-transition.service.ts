@@ -1,7 +1,9 @@
 import { canTransition, requiresReason } from '../models/order-status.ts'
 import { awaitsPayment } from '../models/payment.ts'
-import { findOrderForTransition } from '../repositories/order-admin.repository.ts'
-import type { OrderForTransition } from '../repositories/order.repository.ts'
+import {
+  findOrderForTransition,
+  type OrderForTransition,
+} from '../repositories/order.repository.ts'
 import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
 import { AppError, fieldError, notFound } from '../utils/app-error.ts'
 import type { TransitionInput } from '../validators/order-admin.schema.ts'
@@ -50,7 +52,7 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
 }
 
 async function orderOrNotFound(code: string, tx: Db): Promise<OrderForTransition> {
-  const order = await findOrderForTransition(code, tx)
+  const order = await findOrderForTransition({ code }, tx)
   if (order === null) throw notFound('đơn hàng')
   return order
 }

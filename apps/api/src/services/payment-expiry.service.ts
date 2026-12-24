@@ -30,7 +30,7 @@ export async function expireOverdueOrders(now: Date): Promise<number> {
 async function expireOrder(tx: Db, orderId: string, now: Date): Promise<boolean> {
   // Khoá đơn trước khi đọc: IPN đang ghi nhận tiền thì đợi nó xong, rồi thấy đơn đã trả
   await lockOrder(orderId, tx)
-  const order = await findOrderForTransition(orderId, tx)
+  const order = await findOrderForTransition({ id: orderId }, tx)
   if (order === null || !awaitsPayment(order)) return false
   if (!canTransition(order.status, 'CANCELLED', 'SYSTEM')) return false
   const transition = { order, to: 'CANCELLED' as const, userId: null, reason: EXPIRY_REASON, now }
