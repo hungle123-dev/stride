@@ -4,6 +4,7 @@ import * as productService from '../services/product.service.ts'
 import {
   productFacetsQuerySchema,
   productListQuerySchema,
+  productPairingsQuerySchema,
   productSlugParamsSchema,
 } from './product.schema.ts'
 
@@ -15,6 +16,11 @@ export const getProducts: RequestHandler = async (req, res) => {
 export const getFacets: RequestHandler = async (req, res) => {
   const filters = parseInput(productFacetsQuerySchema, req.query)
   res.json(await productService.getFacets(filters))
+}
+
+export const getPairings: RequestHandler = async (req, res) => {
+  const { for: slugs, limit } = parseInput(productPairingsQuerySchema, req.query)
+  res.json(await productService.listPairings({ slugs, limit }, new Date()))
 }
 
 export const getProduct: RequestHandler = async (req, res) => {

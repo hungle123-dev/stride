@@ -313,6 +313,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | DELETE | `/api/v1/cart/items/{skuId}` | 🔑 | → 204 | CART-05 |
 | DELETE | `/api/v1/cart` | 🔑 | Xoá cả giỏ → 204 | CART-05 |
 | POST | `/api/v1/cart/merge` | 🔑 | *(P1)* Gộp giỏ tạm: `{ mergeId?, items: [{ skuId, quantity }] }`, trả giỏ và `adjustments` | CART-06 |
+| POST | `/api/v1/cart/preview` | | Giá giỏ tạm: `{ items: [{ skuId, quantity }] }`, không ghi gì | CART-07 |
 
 `GET /cart` (chưa có giỏ thì trả giỏ rỗng):
 
@@ -374,6 +375,10 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - Cùng SKU thì cộng dồn với dòng đang có, nhưng không vượt 5, không vượt tồn kho và không quá 20 dòng (BR-10). Dòng đang có mà đã quá tồn kho thì giữ nguyên, không bị bớt (BR-04).
 - `adjustments` chỉ có các dòng vào một phần (`added` < `requested`) hoặc không vào được (`added` = 0). `reason`: `QUANTITY_LIMIT` (chạm 5 một dòng), `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `UNAVAILABLE` (ngừng bán hoặc SKU không tồn tại), `CART_FULL` (giỏ đã đủ 20 dòng). Gộp trọn vẹn thì `adjustments` rỗng.
 - Không có `mergeId` thì gửi lại cùng body sẽ cộng thêm lần nữa. Web xoá giỏ tạm sau khi gộp xong, hoặc khi server từ chối hẳn (400, 422). Dòng nào có `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY` cho cả request, không ghi gì. SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`.
+
+`POST /cart/preview` (công khai) tính giỏ tạm của khách chưa đăng nhập (FR-CART-07). Body `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. 200 cùng dạng `GET /cart`, dòng theo thứ tự gửi lên, thêm `missing`: các `skuId` không còn tồn tại (web bỏ khỏi giỏ tạm). Sản phẩm ngừng bán vẫn trả về với `issue: "UNAVAILABLE"`. `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY`.
+
+`GET /products/pairings?for={slug},{slug}&limit=2` (công khai, FR-CART-08) → `{ "data": [thẻ sản phẩm như `GET /products`] }`: sản phẩm còn hàng, khác danh mục với các sản phẩm `for`, cùng ít nhất một môn; chung nhiều môn trước, rồi mới ra mắt trước. `for` tối đa 30 slug, `limit` 1–8 (mặc định 2); không gửi `for` thì `data` rỗng.
 
 ### 4.5. Đơn hàng
 

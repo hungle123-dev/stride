@@ -6,6 +6,7 @@ import { rollUpCategoryCounts, type CategoryFacet, type FacetCount } from '../mo
 import { toProductCard, type ProductCard } from '../models/product-card.ts'
 import { categoryPath, toProductDetail, type ProductDetail } from '../models/product-detail.ts'
 import { findAllCategories } from '../repositories/category.repository.ts'
+import { findPairingCards } from '../repositories/pairing.repository.ts'
 import { findActiveProductBySlug } from '../repositories/product-detail.repository.ts'
 import {
   countByDimension,
@@ -39,6 +40,15 @@ export async function listProducts(
     { page, limit },
     total,
   )
+}
+
+/** FR-CART-08: gợi ý phối cùng cho các sản phẩm đang có trong giỏ. */
+export async function listPairings(
+  { slugs, limit }: { slugs: string[]; limit: number },
+  now: Date,
+): Promise<{ data: ProductCard[] }> {
+  const rows = slugs.length === 0 ? [] : await findPairingCards(slugs, limit)
+  return { data: rows.map((row) => toProductCard(row, now)) }
 }
 
 /**

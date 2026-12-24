@@ -2,10 +2,20 @@ import type { RequestHandler } from 'express'
 import { authOf } from '../../../shared/http/authenticate.ts'
 import { parseInput } from '../../../shared/http/validate.ts'
 import * as cartService from '../services/cart.service.ts'
-import { cartSkuParamsSchema, mergeCartSchema, setCartItemSchema } from './cart.schema.ts'
+import {
+  cartSkuParamsSchema,
+  mergeCartSchema,
+  previewCartSchema,
+  setCartItemSchema,
+} from './cart.schema.ts'
 
 export const getCart: RequestHandler = async (req, res) => {
   res.json(await cartService.getCart(authOf(req).userId))
+}
+
+export const postCartPreview: RequestHandler = async (req, res) => {
+  const { items } = parseInput(previewCartSchema, req.body)
+  res.json(await cartService.previewCart(items))
 }
 
 export const putCartItem: RequestHandler = async (req, res) => {

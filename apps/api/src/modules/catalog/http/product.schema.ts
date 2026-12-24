@@ -62,6 +62,12 @@ export const productListQuerySchema = z
   })
   .refine(priceRangeIsOrdered.check, priceRangeIsOrdered.params)
 
+export const productPairingsQuerySchema = z.strictObject({
+  /** Slug các sản phẩm đang có trong giỏ */
+  for: list(slug),
+  limit: queryInt(1, 8).default(2),
+})
+
 export const productFacetsQuerySchema = z
   .strictObject(filterShape)
   .refine(priceRangeIsOrdered.check, priceRangeIsOrdered.params)

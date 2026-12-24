@@ -128,6 +128,8 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-CART-04 | Khi trả về giỏ, hệ thống phải tính lại giá theo giá bán **hiện tại**, và đánh dấu dòng nào đã hết hàng, không đủ hàng hoặc ngừng bán. | US-06 |
 | FR-CART-05 | Hệ thống phải cho xoá một dòng và xoá cả giỏ. | US-06 |
 | FR-CART-06 | *(P1)* Khi khách đăng nhập, hệ thống phải gộp giỏ tạm (gửi từ trình duyệt) vào giỏ server. Cùng SKU thì cộng dồn, nhưng không vượt BR-10. | US-12 |
+| FR-CART-07 | Khách chưa đăng nhập phải xem được giỏ tạm với giá, tồn kho và tổng tiền hiện tại do server tính; hệ thống không lưu gì. | US-12 |
+| FR-CART-08 | *(P1)* Giỏ phải gợi ý sản phẩm phối cùng: còn hàng, khác danh mục, cùng môn thể thao với món trong giỏ, mặc định 2 món. | US-12 |
 
 ### 4.4. Đặt hàng (ORD)
 
@@ -237,4 +239,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.4 | 2026-12-23 | Cổng thanh toán là VNPay sandbox thay cổng giả lập (ADR-0013): FR-PAY-02, 03, 06 và NFR-12 theo IPN của VNPay; bỏ kiểm thời điểm ký vì IPN không có |
 | 0.5 | 2026-12-23 | Backlog M6: BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-14 (cache), NFR-15 (rate limit khi chạy nhiều bản) |
 | 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
-| 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13 |
+| 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13, FR-CART-07, FR-CART-08 |

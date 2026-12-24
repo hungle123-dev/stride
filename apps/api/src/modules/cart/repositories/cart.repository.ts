@@ -19,6 +19,31 @@ export interface CartLineRow {
   }
 }
 
+/** Phần của SKU mà một dòng giỏ cần để hiện và tính tiền. */
+const LINE_SKU_SELECT = {
+  id: true,
+  size: true,
+  stock: true,
+  colorway: {
+    select: {
+      name: true,
+      styleCode: true,
+      price: true,
+      salePrice: true,
+      isActive: true,
+      images: { orderBy: { position: 'asc' }, take: 1, select: { url: true, alt: true } },
+      product: { select: { name: true, slug: true, isActive: true } },
+    },
+  },
+} as const
+
+export type CartSkuRow = CartLineRow['sku']
+
+/** SKU theo id, cho giỏ tạm chưa đăng nhập; SKU không tồn tại thì vắng mặt. */
+export async function findLineSkus(skuIds: string[], db: Db = prisma): Promise<CartSkuRow[]> {
+  return db.sku.findMany({ where: { id: { in: skuIds } }, select: LINE_SKU_SELECT })
+}
+
 /** Các dòng trong giỏ của khách, dòng thêm trước đứng trước; chưa có giỏ thì rỗng. */
 export async function findCartLines(userId: string, db: Db = prisma): Promise<CartLineRow[]> {
   return db.cartItem.findMany({
@@ -26,24 +51,7 @@ export async function findCartLines(userId: string, db: Db = prisma): Promise<Ca
     orderBy: [{ createdAt: 'asc' }, { skuId: 'asc' }],
     select: {
       quantity: true,
-      sku: {
-        select: {
-          id: true,
-          size: true,
-          stock: true,
-          colorway: {
-            select: {
-              name: true,
-              styleCode: true,
-              price: true,
-              salePrice: true,
-              isActive: true,
-              images: { orderBy: { position: 'asc' }, take: 1, select: { url: true, alt: true } },
-              product: { select: { name: true, slug: true, isActive: true } },
-            },
-          },
-        },
-      },
+      sku: { select: LINE_SKU_SELECT },
     },
   })
 }

@@ -20,6 +20,7 @@ import {
   findCartLines,
   findCartLineState,
   findCartQuantities,
+  findLineSkus,
   findSkuForCart,
   findSkusForCart,
   upsertCart,
@@ -80,7 +81,35 @@ function toCartLine(row: CartLineRow): CartLine {
 
 /** FR-CART-01, 04: giỏ của khách với giá hiện tại; chưa có giỏ thì trả giỏ rỗng. */
 export async function getCart(userId: string): Promise<Cart> {
-  const items = (await findCartLines(userId)).map(toCartLine)
+  return toCart(await findCartLines(userId))
+}
+
+export interface CartPreview extends Cart {
+  /** SKU của giỏ tạm không còn trong database; web bỏ khỏi giỏ tạm */
+  missing: string[]
+}
+
+/**
+ * FR-CART-07: giỏ tạm của khách chưa đăng nhập, tính bằng giá hiện tại như giỏ thật, để web
+ * không tự tính tiền (BR-06). Không ghi gì.
+ */
+export async function previewCart(items: readonly GuestLine[]): Promise<CartPreview> {
+  for (const item of items) assertQuantity(item.quantity)
+  const skus = new Map(
+    (await findLineSkus(items.map((item) => item.skuId))).map((sku) => [sku.id, sku]),
+  )
+  const rows: CartLineRow[] = []
+  const missing: string[] = []
+  for (const { skuId, quantity } of items) {
+    const sku = skus.get(skuId)
+    if (sku === undefined) missing.push(skuId)
+    else rows.push({ quantity, sku })
+  }
+  return { ...toCart(rows), missing }
+}
+
+function toCart(rows: CartLineRow[]): Cart {
+  const items = rows.map(toCartLine)
   return {
     items,
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
