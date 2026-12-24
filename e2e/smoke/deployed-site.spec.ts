@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test'
 import { logIn } from '../support/ui.ts'
 
 // Dữ liệu ở đây là dữ liệu thật: hành trình chỉ đọc. Mọi request ghi tới API, trừ đăng nhập và
-// đăng xuất, bị chặn trước khi rời trình duyệt và làm test đỏ, nên một thay đổi giao diện vô
-// tình gọi API ghi (đặt hàng, gộp giỏ) không chạm được database của cửa hàng.
-const ALLOWED_WRITES = /\/api\/v1\/auth\/(?:login|logout|refresh)$/
+// đăng xuất và xem trước giá giỏ tạm (POST nhưng chỉ đọc), bị chặn trước khi rời trình duyệt và
+// làm test đỏ, nên một thay đổi giao diện vô tình gọi API ghi (đặt hàng, gộp giỏ) không chạm
+// được database của cửa hàng.
+const ALLOWED_WRITES = /\/api\/v1\/(?:auth\/(?:login|logout|refresh)|cart\/preview)$/
 let blockedWrites: string[] = []
 
 test.beforeEach(async ({ page }) => {
@@ -26,12 +27,12 @@ test('SMOKE-1 (FR-CAT-03, FR-CAT-07): khách lọc giày chạy nam, xem chi ti�
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('region', { name: 'Mua cho ai?' }).getByRole('link', { name: 'Nam' }).click()
+  await page.getByRole('link', { name: 'Hàng nam' }).click()
   await expect(page).toHaveURL(/gender=MEN/)
   // Checkbox lọc lấy trạng thái từ URL: bấm rồi chờ URL đổi, không dùng check()
   const running = page
     .getByRole('complementary', { name: 'Bộ lọc' })
-    .getByRole('group', { name: 'Danh mục' })
+    .getByRole('group', { name: 'Loại sản phẩm' })
     .getByRole('checkbox', { name: /^Chạy bộ/ })
   await running.click()
   await expect(page).toHaveURL(/category=giay-chay-bo/)
@@ -42,17 +43,18 @@ test('SMOKE-1 (FR-CAT-03, FR-CAT-07): khách lọc giày chạy nam, xem chi ti�
   await page.getByRole('button', { name: 'Thêm vào giỏ' }).click()
 
   // Chưa đăng nhập nên chỉ vào giỏ tạm trong trình duyệt (WEB-12), không ghi gì lên server
-  await expect(page.getByText('Đã thêm vào giỏ.')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Đã thêm vào giỏ' })).toBeVisible()
+  await page.getByRole('button', { name: 'Tiếp tục mua sắm' }).click()
   await expect(page.getByRole('link', { name: /^Giỏ hàng ?: 1 món$/ })).toBeVisible()
 })
 
-test('SMOKE-2 (FR-AUTH-02, FR-AUTH-05): tài khoản smoke đăng nhập, xem "Đơn hàng", đăng xuất', async ({
+test('SMOKE-2 (FR-AUTH-02, FR-AUTH-05): tài khoản smoke đăng nhập, xem "Đơn mua", đăng xuất', async ({
   page,
 }) => {
   await page.goto('/dang-nhap')
   await logIn(page, smokeAccount())
   await page.goto('/tai-khoan/don-hang')
-  await expect(page.getByRole('heading', { name: 'Đơn hàng' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Đơn mua' })).toBeVisible()
 
   // Đăng xuất để thu hồi refresh token, không để lại phiên mỗi lần deploy
   // Nút "Đăng xuất" có ở cả menu trên header và cột bên trang tài khoản: chỉ bấm nút trong menu

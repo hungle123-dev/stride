@@ -16,7 +16,7 @@ const ICON_LINK =
 
 /**
  * Header hai tầng: dải tiện ích sẫm (cam kết, tài khoản) và thanh chính (logo, menu giữa, tìm kiếm,
- * tim, giỏ, tài khoản). Màn hẹp chỉ còn logo, tìm kiếm, giỏ, menu; phần còn lại nằm trong menu.
+ * tim, giỏ). Màn hẹp chỉ còn logo, tìm kiếm, giỏ, menu; phần còn lại nằm trong menu.
  */
 export function SiteHeader() {
   // Lỗi tải danh mục không chặn trang: menu vẫn có Nam, Nữ, Trẻ em, Sale và liên kết "Tất cả"
@@ -49,10 +49,6 @@ export function SiteHeader() {
           >
             <Icon name="search" />
           </IconButton>
-          <Link to="/tai-khoan/don-hang" className={`hidden md:grid ${ICON_LINK}`}>
-            <Icon name="user" />
-            <span className="sr-only">Tài khoản của tôi</span>
-          </Link>
           <Link to="/tai-khoan/yeu-thich" className={`hidden md:grid ${ICON_LINK}`}>
             <Icon name="heart" />
             <span className="sr-only">Yêu thích</span>
