@@ -3,10 +3,8 @@ import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Icon } from '@/components/ui/icon.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { OrderTotals } from '@/features/cart/index.ts'
 import { productListPath } from '@/features/catalog/index.ts'
 import {
-  OrderItems,
   OrderProgress,
   PAYMENT_METHOD_LABELS,
   useOrder,
@@ -33,7 +31,7 @@ export function OrderPlacedPage() {
         <span className="grid size-12 place-items-center rounded-full bg-success text-white">
           <Icon name="check" />
         </span>
-        <h1 className="pt-3 pb-2 font-display-caps text-5xl lg:text-7xl">Đặt hàng thành công</h1>
+        <h1 className="pt-3 pb-2 font-display-caps text-5xl lg:text-7xl">Cảm ơn, đơn đã đặt</h1>
         <p className="text-lg lg:text-xl">
           Mã đơn <strong className="font-medium">{order.data.code}</strong>. Stride sẽ gửi email cho
           bạn mỗi khi đơn đổi trạng thái.
@@ -41,16 +39,8 @@ export function OrderPlacedPage() {
       </div>
       <OrderFacts order={order.data} />
       {status !== 'CANCELLED' && <OrderProgress status={status} />}
-      <div className="space-y-6">
-        <OrderItems items={order.data.items} />
-        <OrderTotals
-          subtotal={order.data.subtotal}
-          shippingFee={order.data.shippingFee}
-          total={order.data.total}
-        />
-      </div>
       <div className="flex flex-wrap gap-3">
-        <ButtonLink to="/tai-khoan/don-hang">Xem đơn của tôi</ButtonLink>
+        <ButtonLink to={`/tai-khoan/don-hang/${order.data.code}`}>Xem đơn hàng</ButtonLink>
         <ButtonLink to={productListPath()} variant="secondary">
           Tiếp tục mua sắm
         </ButtonLink>

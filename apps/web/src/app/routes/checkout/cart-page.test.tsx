@@ -31,7 +31,7 @@ function setup(options: Parameters<typeof fakeStore>[0] = {}) {
 
 const main = () => within(screen.getByRole('main'))
 const lines = async () => within(await main().findByRole('list', { name: 'Sản phẩm trong giỏ' }))
-const summary = () => within(main().getByRole('complementary', { name: 'Tóm tắt đơn hàng' }))
+const summary = () => within(main().getByRole('complementary', { name: 'Tóm tắt đơn' }))
 const amount = (label: string) => summary().getByText(label).nextElementSibling?.textContent
 
 describe('CartPage', () => {
@@ -45,19 +45,16 @@ describe('CartPage', () => {
     )
     expect(amount('Tạm tính')).toBe(formatVnd(1_600_000))
     expect(amount('Phí giao hàng')).toBe(formatVnd(30_000))
-    expect(amount('Tổng cộng')).toBe(formatVnd(1_630_000))
-    expect(main().getByRole('link', { name: 'Thanh toán' })).toHaveAttribute('href', '/thanh-toan')
+    expect(amount('Tổng')).toBe(formatVnd(1_630_000))
+    expect(main().getByRole('link', { name: /^Thanh toán/ })).toHaveAttribute('href', '/thanh-toan')
   })
 
   it('FR-CART-02: changes a quantity and shows the new totals', async () => {
-    const { user, store } = setup({ skus: [sku('a')], cart: { a: 1 } })
+    const { user, store } = setup({ skus: [sku('a')], cart: { a: 2 } })
 
-    await user.selectOptions(
-      (await lines()).getByRole('combobox', { name: 'Số lượng Giày a Đen, size 42' }),
-      '3',
-    )
+    await user.click((await lines()).getByRole('button', { name: 'Thêm Giày a Đen, size 42' }))
 
-    await vi.waitFor(() => expect(amount('Tổng cộng')).toBe(formatVnd(2_400_000)))
+    await vi.waitFor(() => expect(amount('Tổng')).toBe(formatVnd(2_400_000)))
     expect(amount('Phí giao hàng')).toBe('Miễn phí')
     expect(store.writes()).toEqual([
       { method: 'PUT', path: '/cart/items/a', body: { quantity: 3 } },
@@ -65,15 +62,10 @@ describe('CartPage', () => {
   })
 
   it('FR-CART-03: offers no more than the quantity still available', async () => {
-    setup({ skus: [sku('a', { maxQuantity: 2 })], cart: { a: 1 } })
+    setup({ skus: [sku('a', { maxQuantity: 2 })], cart: { a: 2 } })
 
-    const select = (await lines()).getByRole('combobox')
-
-    expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['1', '2'])
+    expect((await lines()).getByRole('button', { name: /^Thêm / })).toBeDisabled()
+    expect((await lines()).getByRole('button', { name: /^Bớt / })).toBeEnabled()
   })
 
   it('FR-CART-02: shows a refused change next to its line', async () => {
@@ -86,7 +78,7 @@ describe('CartPage', () => {
           : undefined,
     })
 
-    await user.selectOptions((await lines()).getByRole('combobox'), '4')
+    await user.click((await lines()).getByRole('button', { name: /^Thêm / }))
 
     expect(await main().findByRole('alert')).toHaveTextContent('chỉ còn đặt được 2')
   })
@@ -105,7 +97,9 @@ describe('CartPage', () => {
     expect(list.getByText(/đã ngừng bán/)).toBeInTheDocument()
     expect(list.getByText(/đã hết hàng/)).toBeInTheDocument()
     expect(list.getByText('Chỉ còn đặt được 1. Hãy giảm số lượng.')).toBeInTheDocument()
-    expect(list.getAllByRole('combobox')).toHaveLength(1)
+    // Chỉ dòng còn đặt được mới đổi số lượng; hai dòng kia chỉ xoá được
+    expect(list.getAllByRole('button', { name: /^Bớt / })).toHaveLength(1)
+    expect(list.getAllByRole('button', { name: /^Xoá / })).toHaveLength(2)
     expect(main().getByRole('button', { name: 'Thanh toán' })).toBeDisabled()
   })
 

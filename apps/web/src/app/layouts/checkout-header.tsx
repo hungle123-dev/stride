@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Logo } from '@/components/ui/logo.tsx'
 import { CartLink } from '@/features/cart/index.ts'
 
 /**
@@ -7,14 +8,16 @@ import { CartLink } from '@/features/cart/index.ts'
  */
 export function CheckoutHeader() {
   return (
-    <header className="flex h-15 items-center gap-4 border-b border-neutral-200 bg-white px-6 lg:px-12">
-      <Link to="/" className="font-display-caps mr-auto text-3xl tracking-wide">
-        STRIDE
+    <header className="grid h-15 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-neutral-200 bg-white px-6 lg:px-12">
+      <Link to="/" className="justify-self-start">
+        <Logo />
       </Link>
-      <p className="hidden text-sm text-neutral-500 sm:block">
+      <p className="text-sm text-neutral-500 max-sm:invisible">
         Thanh toán an toàn · COD hoặc VNPay
       </p>
-      <CartLink />
+      <div className="justify-self-end">
+        <CartLink />
+      </div>
     </header>
   )
 }

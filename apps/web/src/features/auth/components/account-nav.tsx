@@ -23,7 +23,7 @@ export function AccountNav() {
           <li key={to} className="shrink-0">
             <NavLink
               to={to}
-              className="flex h-12 items-center gap-3 rounded-lg px-4 font-medium hover:bg-neutral-100 aria-[current=page]:bg-neutral-100"
+              className="flex h-12 items-center gap-3 rounded-lg px-4 font-medium text-neutral-500 hover:bg-neutral-100 aria-[current=page]:bg-neutral-100 aria-[current=page]:text-ink"
             >
               <Icon name={icon} className="size-5" />
               {label}

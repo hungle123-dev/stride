@@ -5,11 +5,12 @@ import { MAX_LINE_QUANTITY, type CartLine } from '@/features/cart/api/cart-api.t
 import { useCartMutations } from '@/features/cart/api/use-cart.ts'
 import { cartErrorMessage } from '@/features/cart/utils/cart-errors.ts'
 import { productDetailPath } from '@/features/catalog/index.ts'
+import { FavoriteButton } from '@/features/favorites/index.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 
-// Ô số lượng và nút xoá cao 44 px, đủ cho ngón tay
-const CONTROL =
-  'h-11 rounded-full border border-neutral-300 bg-white hover:border-ink disabled:cursor-not-allowed disabled:text-neutral-400'
+// Nút cao 44 px, đủ cho ngón tay
+const STEP =
+  'grid size-11 place-items-center rounded-full hover:bg-neutral-200 disabled:cursor-not-allowed disabled:text-neutral-400'
 
 /** Cảnh báo của một dòng (FR-CART-04); null là dòng đặt được. */
 function issueText(line: CartLine): string | null {
@@ -25,18 +26,56 @@ function issueText(line: CartLine): string | null {
   }
 }
 
-/** 1 tới số còn đặt được (≤ 5); số đang chọn vượt quá thì vẫn giữ trong danh sách để hiện đúng. */
-function quantityOptions(line: CartLine): number[] {
-  const limit = Math.max(1, Math.min(MAX_LINE_QUANTITY, line.maxQuantity))
-  const options = Array.from({ length: limit }, (_, i) => i + 1)
-  return line.quantity > limit ? [...options, line.quantity] : options
+interface QuantityProps {
+  line: CartLine
+  label: string
+  busy: boolean
+  onChange: (quantity: number) => void
+  onRemove: () => void
+}
+
+/** Bớt, số lượng, thêm; còn 1 (hay không đặt được nữa) thì nút bớt thành nút xoá, như mock. */
+function QuantityStepper({ line, label, busy, onChange, onRemove }: QuantityProps) {
+  const orderable = line.issue === null || line.issue === 'INSUFFICIENT_STOCK'
+  const max = Math.min(MAX_LINE_QUANTITY, line.maxQuantity)
+  const removing = !orderable || line.quantity <= 1
+  return (
+    <div className="flex items-center rounded-full border border-neutral-300">
+      <button
+        type="button"
+        disabled={busy}
+        aria-label={removing ? `Xoá ${label}` : `Bớt ${label}`}
+        // Đang vượt số còn đặt được thì một lần bấm về đúng số đó
+        onClick={removing ? onRemove : () => onChange(Math.min(line.quantity - 1, max))}
+        className={STEP}
+      >
+        <Icon name={removing ? 'trash' : 'minus'} className="size-5" />
+      </button>
+      {orderable && (
+        <>
+          <p className="min-w-6 text-center font-medium" aria-live="polite">
+            <span className="sr-only">Số lượng </span>
+            {line.quantity}
+          </p>
+          <button
+            type="button"
+            disabled={busy || line.quantity >= max}
+            aria-label={`Thêm ${label}`}
+            onClick={() => onChange(line.quantity + 1)}
+            className={STEP}
+          >
+            <Icon name="plus" className="size-5" />
+          </button>
+        </>
+      )}
+    </div>
+  )
 }
 
 export function CartLineRow({ line }: { line: CartLine }) {
   const { setQuantity, remove } = useCartMutations()
   const [error, setError] = useState<string | null>(null)
   const label = `${line.productName} ${line.colorwayName}, size ${line.size}`
-  const orderable = line.issue === null || line.issue === 'INSUFFICIENT_STOCK'
   const busy = setQuantity.isPending || remove.isPending
   const onError = (caught: unknown) => setError(cartErrorMessage(caught))
   const warning = issueText(line)
@@ -69,9 +108,9 @@ export function CartLineRow({ line }: { line: CartLine }) {
           {line.colorwayName} · Size {line.size}
         </p>
         <p className="text-sm text-neutral-500">
-          {formatVnd(line.unitPrice)} mỗi sản phẩm
+          {formatVnd(line.unitPrice)} mỗi sản phẩm{' '}
           {line.originalPrice !== null && (
-            <s className="ml-2">
+            <s className="ml-1">
               <span className="sr-only">Giá gốc </span>
               {formatVnd(line.originalPrice)}
             </s>
@@ -84,41 +123,20 @@ export function CartLineRow({ line }: { line: CartLine }) {
           </p>
         )}
         <div className="flex items-center gap-3 pt-3">
-          {orderable && (
-            <label>
-              <span className="sr-only">Số lượng {label}</span>
-              <select
-                value={line.quantity}
-                disabled={busy}
-                onChange={(event) => {
-                  setError(null)
-                  setQuantity.mutate(
-                    { skuId: line.skuId, quantity: Number(event.target.value) },
-                    { onError },
-                  )
-                }}
-                className={`${CONTROL} px-4`}
-              >
-                {quantityOptions(line).map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
+          <QuantityStepper
+            line={line}
+            label={label}
+            busy={busy}
+            onChange={(quantity) => {
+              setError(null)
+              setQuantity.mutate({ skuId: line.skuId, quantity }, { onError })
+            }}
+            onRemove={() => {
               setError(null)
               remove.mutate(line.skuId, { onError })
             }}
-            aria-label={`Xoá ${label}`}
-            className={`${CONTROL} grid w-11 place-items-center`}
-          >
-            <Icon name="trash" className="size-5" />
-          </button>
+          />
+          <FavoriteButton slug={line.productSlug} productName={line.productName} look="outline" />
         </div>
       </div>
     </li>

@@ -18,7 +18,7 @@ export function AddressCard({ address, busy, onEdit, onMakeDefault, onDelete }: 
     <li className={`flex flex-col gap-1 rounded-xl p-6 ${border}`}>
       <h2 className="flex items-center justify-between gap-2 font-medium">
         {recipientName}
-        {isDefault && <Tag>Mặc định</Tag>}
+        {isDefault && <Tag tone="plain">Mặc định</Tag>}
       </h2>
       <p className="text-neutral-500">{phone}</p>
       <p className="text-neutral-500">{formatAddress(address)}</p>

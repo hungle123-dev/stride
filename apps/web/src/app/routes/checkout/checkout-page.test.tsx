@@ -83,7 +83,7 @@ describe('CheckoutPage', () => {
     await user.type(main().getByLabelText(/Ghi chú/), '  Gọi trước khi giao  ')
     await placeOrder(user)
 
-    expect(await main().findByRole('heading', { name: 'Đặt hàng thành công' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })).toBeInTheDocument()
     expect(main().getByText('STR-261222-222222')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dat-hang-thanh-cong/STR-261222-222222')
     const [post] = orderPosts(store)
@@ -108,7 +108,7 @@ describe('CheckoutPage', () => {
     expect(await main().findByRole('alert')).toBeInTheDocument()
     await placeOrder(user)
 
-    expect(await main().findByRole('heading', { name: 'Đặt hàng thành công' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })).toBeInTheDocument()
     const keys = orderPosts(store).map((post) => post.idempotencyKey)
     expect(keys).toHaveLength(2)
     expect(keys[0]).toBe(keys[1])
@@ -125,7 +125,7 @@ describe('CheckoutPage', () => {
 
     expect(await main().findByRole('alert')).toHaveTextContent(/Tổng mới là 2\.600\.000/)
     await placeOrder(user)
-    expect(await main().findByRole('heading', { name: 'Đặt hàng thành công' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })).toBeInTheDocument()
     expect(store.requests.filter((r) => r.path === '/cart').length).toBeGreaterThan(1)
   })
 
@@ -157,7 +157,7 @@ describe('CheckoutPage', () => {
     expect(await main().findByRole('radio', { name: /Lê Hùng/ })).toBeChecked()
     await placeOrder(user)
 
-    expect(await main().findByRole('heading', { name: 'Đặt hàng thành công' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })).toBeInTheDocument()
     expect(orderPosts(store)[0]?.body).toMatchObject({ addressId: 'a100' })
   })
 

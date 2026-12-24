@@ -1,9 +1,12 @@
 import type { FormEvent, ReactNode, RefObject } from 'react'
 import { Button } from '@/components/ui/button.tsx'
 import { FormAlert } from '@/components/ui/form-alert.tsx'
+import { Logo } from '@/components/ui/logo.tsx'
 
 interface AuthFormShellProps {
   title: string
+  /** Câu lớn đầu trang; `title` là tên trang trên thẻ trình duyệt. */
+  heading: string
   /** Một câu dưới tiêu đề: đăng nhập, đăng ký để được gì. */
   intro: string
   formRef: RefObject<HTMLFormElement | null>
@@ -20,11 +23,11 @@ export function AuthFormShell(props: AuthFormShellProps) {
   return (
     <section className="mx-auto max-w-115 space-y-6 py-6 lg:py-15">
       <title>{`${props.title} | Stride`}</title>
-      <p aria-hidden="true" className="font-display-caps text-4xl">
-        Stride
-      </p>
+      <div aria-hidden="true">
+        <Logo className="h-7" />
+      </div>
       <div className="space-y-2">
-        <h1 className="text-3xl font-medium">{props.title}</h1>
+        <h1 className="text-3xl font-medium">{props.heading}</h1>
         <p className="text-neutral-500">{props.intro}</p>
       </div>
       <form ref={props.formRef} noValidate onSubmit={props.onSubmit} className="space-y-6">

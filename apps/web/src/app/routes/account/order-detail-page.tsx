@@ -22,6 +22,7 @@ export const POLL_TIMEOUT_MS = 60_000
 /** Chi tiết một đơn (WEB-11): `/tai-khoan/don-hang/{code}`, cũng là trang VNPay chuyển về. */
 export function OrderDetailPage() {
   const { code = '' } = useParams()
+  const [params] = useSearchParams()
   const returning = useReturnFromVnpay()
   const order = useOrder(code, (data) =>
     returning === 'waiting' && data !== undefined && awaitsOnlinePayment(data)
@@ -40,10 +41,14 @@ export function OrderDetailPage() {
     <OrderDetailView
       order={order.data}
       title={`Đơn ${order.data.code} | Stride`}
-      back={{ to: '/tai-khoan/don-hang', label: 'Đơn của tôi' }}
+      back={{ to: '/tai-khoan/don-hang', label: 'Tất cả đơn hàng' }}
       paymentNote={paymentStateLabel(order.data, now) ?? undefined}
       // BR-08: khách chỉ huỷ được đơn còn chờ xác nhận
-      footer={order.data.status === 'PENDING' && <CancelOrder code={order.data.code} />}
+      action={
+        order.data.status === 'PENDING' && (
+          <CancelOrder code={order.data.code} asking={params.has('huy')} />
+        )
+      }
     >
       <OnlinePayment order={order.data} returning={returning} />
     </OrderDetailView>

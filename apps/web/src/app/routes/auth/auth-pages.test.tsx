@@ -101,7 +101,7 @@ describe('register page', () => {
     await ui.type(await screen.findByLabelText('Họ và tên'), 'Nguyễn An')
     await ui.type(screen.getByLabelText('Email'), 'an@example.com')
     await ui.type(screen.getByLabelText('Mật khẩu'), password)
-    await ui.click(screen.getByRole('button', { name: 'Đăng ký' }))
+    await ui.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
   }
 
   it('WEB-05: creates the account and signs in', async () => {

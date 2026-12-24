@@ -6,6 +6,7 @@ import { Pagination } from '@/components/ui/pagination.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 import {
   OrderStatusBadge,
+  PAYMENT_METHOD_LABELS,
   paymentStateLabel,
   useOrders,
   type OrderSummary,
@@ -15,12 +16,12 @@ import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { readPage } from '@/utils/url-params.ts'
 
-/** "Đơn của tôi" (WEB-11): `/tai-khoan/don-hang?page=n`, mới nhất trước. */
+/** "Đơn hàng" (WEB-11): `/tai-khoan/don-hang?page=n`, mới nhất trước. */
 export function MyOrdersPage() {
   return (
     <section className="space-y-9">
-      <title>Đơn của tôi | Stride</title>
-      <h1 className="font-display-caps text-5xl">Đơn của tôi</h1>
+      <title>Đơn hàng | Stride</title>
+      <h1 className="font-display-caps text-5xl">Đơn hàng</h1>
       <OrderList />
     </section>
   )
@@ -64,7 +65,9 @@ function OrderCard({ order }: { order: OrderSummary }) {
           <Link to={detail} className="font-medium hover:text-neutral-500">
             {order.code}
           </Link>
-          <p className="text-sm text-neutral-500">Đặt lúc {formatDateTime(order.createdAt)}</p>
+          <p className="text-sm text-neutral-500">
+            Đặt lúc {formatDateTime(order.createdAt)} · {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+          </p>
           {payment !== null && <p className="text-sm text-neutral-500">{payment}</p>}
         </div>
         <OrderStatusBadge status={order.status} />
@@ -87,11 +90,22 @@ function OrderCard({ order }: { order: OrderSummary }) {
             )}
           </p>
         </div>
-        <div className="flex items-center gap-4">
-          <p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="mr-2">
             <span className="text-neutral-500">Tổng </span>
             <span className="font-medium">{formatVnd(order.total)}</span>
           </p>
+          {/* BR-08: chỉ đơn còn chờ xác nhận; bước xác nhận huỷ nằm ở trang chi tiết */}
+          {order.status === 'PENDING' && (
+            <ButtonLink
+              to={`${detail}?huy=1`}
+              size="sm"
+              variant="secondary"
+              aria-label={`Huỷ đơn ${order.code}`}
+            >
+              Huỷ đơn
+            </ButtonLink>
+          )}
           <ButtonLink to={detail} size="sm" aria-label={`Xem chi tiết đơn ${order.code}`}>
             Xem chi tiết
           </ButtonLink>

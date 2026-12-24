@@ -29,7 +29,8 @@ export function LoginPage() {
   return (
     <AuthFormShell
       title="Đăng nhập"
-      intro="Đăng nhập để thanh toán và theo dõi đơn hàng. Giỏ hàng bạn đã chọn vẫn được giữ."
+      heading="Đăng nhập để thanh toán và theo dõi đơn hàng."
+      intro="Giỏ hàng bạn đã chọn vẫn được giữ sau khi đăng nhập."
       formRef={form.formRef}
       formError={form.errors.form}
       onSubmit={form.onSubmit}

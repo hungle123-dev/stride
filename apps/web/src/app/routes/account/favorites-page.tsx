@@ -3,7 +3,7 @@ import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
-import { ProductCard, productListPath } from '@/features/catalog/index.ts'
+import { ProductCard, productDetailPath, productListPath } from '@/features/catalog/index.ts'
 import { useFavorites } from '@/features/favorites/index.ts'
 import { readPage } from '@/utils/url-params.ts'
 
@@ -18,7 +18,9 @@ export function FavoritesPage() {
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="font-display-caps text-5xl">Yêu thích</h1>
         {favorites.data && favorites.data.meta.total > 0 && (
-          <p className="text-sm text-neutral-500">{favorites.data.meta.total} sản phẩm</p>
+          <p className="text-sm text-neutral-500">
+            {favorites.data.meta.total} sản phẩm · tối đa 100
+          </p>
         )}
       </div>
       <FavoriteList favorites={favorites} params={params} page={page} />
@@ -52,6 +54,14 @@ function FavoriteList({ favorites, params, page }: ListProps) {
         {favorites.data.data.map((card) => (
           <li key={card.productSlug}>
             <ProductCard card={card} />
+            <ButtonLink
+              to={productDetailPath(card.productSlug, card.styleCode)}
+              variant="secondary"
+              className="mt-3 w-full"
+              aria-label={`${card.isSoldOut ? 'Xem màu khác' : 'Chọn size'} ${card.name}`}
+            >
+              {card.isSoldOut ? 'Xem màu khác' : 'Chọn size'}
+            </ButtonLink>
           </li>
         ))}
       </ul>

@@ -10,10 +10,10 @@ const REASON_MAX = 500
 
 /**
  * Huỷ đơn PENDING (FR-ORD-10). Bấm "Huỷ đơn" mới mở phần xác nhận kèm ô lý do, để một cú bấm
- * nhầm không huỷ mất đơn.
+ * nhầm không huỷ mất đơn. `asking`: khách đã bấm "Huỷ đơn" ở danh sách, mở sẵn phần xác nhận.
  */
-export function CancelOrder({ code }: { code: string }) {
-  const [confirming, setConfirming] = useState(false)
+export function CancelOrder({ code, asking = false }: { code: string; asking?: boolean }) {
+  const [confirming, setConfirming] = useState(asking)
   const cancel = useCancelOrder(code)
 
   if (!confirming) {
@@ -28,7 +28,7 @@ export function CancelOrder({ code }: { code: string }) {
     cancel.mutate(readText(new FormData(event.currentTarget), 'reason'))
   }
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border-[1.5px] border-ink p-6">
+    <form onSubmit={submit} className="w-full space-y-4 rounded-xl border-[1.5px] border-ink p-6">
       <div>
         <p className="font-medium">Bạn chắc chắn muốn huỷ đơn {code}?</p>
         {/* BR-09: huỷ là trả hàng về kho ngay, đơn không mở lại được */}

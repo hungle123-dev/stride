@@ -8,7 +8,12 @@ import { messageFor } from '@/utils/message-for.ts'
 
 const ROUND =
   'grid size-11 place-items-center rounded-full bg-white hover:bg-neutral-200 disabled:opacity-50 motion-safe:transition-colors'
-const WIDE = `${buttonClass({ variant: 'secondary', size: 'block' })} gap-2`
+const LOOKS = {
+  round: ROUND,
+  outline: `${ROUND} border border-neutral-300 hover:border-ink`,
+  // Màn hẹp: nút tròn cạnh "Thêm vào giỏ"; màn rộng: nút viên thuốc kín bề ngang, có chữ
+  wide: `${buttonClass({ variant: 'secondary', size: 'block' })} gap-2 max-lg:w-14.5 max-lg:px-0`,
+}
 
 const ERRORS = {
   FAVORITES_FULL: 'Danh sách yêu thích đã đủ 100 sản phẩm. Hãy bỏ bớt trước khi thêm.',
@@ -23,18 +28,19 @@ const ERRORS = {
 export function FavoriteButton({
   slug,
   productName,
-  wide = false,
+  look = 'round',
 }: {
   slug: string
   productName: string
-  /** Nút viên thuốc kín bề ngang có chữ (trang chi tiết); mặc định là nút tròn trên ảnh. */
-  wide?: boolean
+  /** `round` trên ảnh sản phẩm, `outline` có viền trong giỏ, `wide` ở trang chi tiết. */
+  look?: keyof typeof LOOKS
 }) {
   const { user, isPending } = useSession()
   const slugs = useFavoriteSlugs()
   const toggle = useToggleFavorite()
   const navigate = useNavigate()
   const location = useLocation()
+  const wide = look === 'wide'
   const pressed = slugs.data?.has(slug) ?? false
 
   const onClick = () => {
@@ -53,9 +59,9 @@ export function FavoriteButton({
         aria-label={`Yêu thích ${productName}`}
         disabled={isPending}
         onClick={onClick}
-        className={wide ? WIDE : ROUND}
+        className={LOOKS[look]}
       >
-        {wide && (pressed ? 'Đã lưu' : 'Yêu thích')}
+        {wide && <span className="max-lg:hidden">{pressed ? 'Đã lưu' : 'Yêu thích'}</span>}
         <Icon name="heart" filled={pressed} className="size-5.5" />
       </button>
       {toggle.isError && (

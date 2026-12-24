@@ -18,22 +18,22 @@ interface OrderDetailViewProps {
   /** Nội dung thẻ `<title>`. */
   title: string
   back: { to: string; label: string }
-  /** Ghi thêm sau phương thức thanh toán: trạng thái trả tiền của khách, thu tiền của nhân viên. */
+  /** Ghi thêm sau phương thức thanh toán: đã trả chưa, còn bao lâu để trả. */
   paymentNote?: string | undefined
-  /** Phần riêng của từng phía, đặt ngay dưới tiêu đề: thao tác và khách hàng ở trang quản trị. */
+  /** Đặt ngay dưới tiêu đề: phần thanh toán online. */
   children?: ReactNode
-  /** Đặt cuối trang: nút huỷ của khách. */
-  footer?: ReactNode
+  /** Góc phải tiêu đề: nút huỷ của khách. */
+  action?: ReactNode
 }
 
-/** Chi tiết một đơn, dùng chung cho "Đơn của tôi" (WEB-11) và trang quản trị (WEB-16). */
+/** Chi tiết một đơn của khách (WEB-11); trang quản trị có bố cục riêng (WEB-16). */
 export function OrderDetailView({
   order,
   title,
   back,
   paymentNote,
   children,
-  footer,
+  action,
 }: OrderDetailViewProps) {
   return (
     <section className="space-y-9">
@@ -41,19 +41,25 @@ export function OrderDetailView({
       <div className="space-y-4">
         <Link
           to={back.to}
-          className="inline-flex items-center gap-2 text-sm font-medium hover:text-neutral-500"
+          className="inline-flex items-center gap-2 font-medium text-neutral-500 hover:text-ink"
         >
           <Icon name="chevron-left" className="size-4" />
           {back.label}
         </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-medium">Đơn {order.code}</h1>
-          <OrderStatusBadge status={order.status} />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-3xl font-medium">Đơn {order.code}</h1>
+              <OrderStatusBadge status={order.status} />
+            </div>
+            <p className="mt-1 text-sm text-neutral-500">
+              Đặt lúc {formatDateTime(order.createdAt)} ·{' '}
+              {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+              {paymentNote !== undefined && ` · ${paymentNote}`}
+            </p>
+          </div>
+          {action}
         </div>
-        <p className="text-sm text-neutral-500">
-          Đặt lúc {formatDateTime(order.createdAt)} · {PAYMENT_METHOD_LABELS[order.paymentMethod]}
-          {paymentNote !== undefined && ` · ${paymentNote}`}
-        </p>
       </div>
       {children}
       {order.status !== 'CANCELLED' && (
@@ -81,7 +87,6 @@ export function OrderDetailView({
         <h2 className={SECTION_TITLE}>Lịch sử trạng thái</h2>
         <StatusHistory history={order.history} />
       </div>
-      {footer}
     </section>
   )
 }
