@@ -17,6 +17,7 @@ import { OrderTotals } from '@/features/cart/index.ts'
 import {
   OrderStatusBadge,
   PAYMENT_METHOD_LABELS,
+  SHIPPING_LABELS,
   StatusHistory,
   type OrderDetail,
 } from '@/features/orders/index.ts'
@@ -86,6 +87,10 @@ function Payment({ order }: { order: AdminOrderDetail }) {
         {PAYMENT_METHOD_LABELS[order.paymentMethod]}
       </p>
       <p>
+        <span className="text-neutral-500">Vận chuyển: </span>
+        {SHIPPING_LABELS[order.shippingMethod]}
+      </p>
+      <p>
         <span className="text-neutral-500">Trạng thái: </span>
         <span className={`font-medium ${order.needsRefund ? 'text-accent' : ''}`}>
           {adminPaymentLabel(order)}
@@ -126,8 +131,10 @@ function Items({ order }: { order: OrderDetail }) {
       <div className="mt-4 px-4">
         <OrderTotals
           subtotal={order.subtotal}
+          discount={order.discount}
           shippingFee={order.shippingFee}
           total={order.total}
+          promoCode={order.promoCode}
         />
       </div>
     </Panel>

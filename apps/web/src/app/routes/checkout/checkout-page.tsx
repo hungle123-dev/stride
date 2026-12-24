@@ -1,10 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { Steps } from '@/components/display/steps.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { addressKeys, AddressPicker, useAddresses, type Address } from '@/features/account/index.ts'
-import { cartKeys, CartSummary, MergeNotice, useCart, type Cart } from '@/features/cart/index.ts'
+import {
+  cartKeys,
+  MergeNotice,
+  OrderSummary,
+  useCart,
+  useQuote,
+  type Cart,
+  type ShippingMethod,
+} from '@/features/cart/index.ts'
 import {
   checkoutErrorMessage,
   PlaceOrderForm,
@@ -36,9 +48,10 @@ export function CheckoutPage() {
   if (cart.data.items.length === 0)
     return unsure ? <UnknownResult /> : <Navigate to="/gio-hang" replace />
   return (
-    <section className="mx-auto max-w-[1100px]">
+    <section className="space-y-6">
       <title>Thanh toán | Stride</title>
-      <h1 className="mb-9 font-display-caps text-5xl">Thanh toán</h1>
+      <Steps current={2} />
+      <h1 className="text-4xl font-bold">Thanh toán</h1>
       <MergeNotice />
       {unsure && <UnknownResult />}
       {cart.data.canCheckout ? (
@@ -61,6 +74,11 @@ export function CheckoutPage() {
   )
 }
 
+type PlaceOrderChoice = {
+  note: string
+  paymentMethod: PlaceOrderInput['paymentMethod']
+}
+
 interface BodyProps {
   cart: Cart
   addresses: Address[]
@@ -69,34 +87,32 @@ interface BodyProps {
   setError: (error: string | null) => void
 }
 
-function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
+/** Gửi đơn theo địa chỉ, cách giao và tổng đang hiện (FR-ORD-01, 04). */
+function useSubmitOrder({ cart, place, setError }: BodyProps, shipping: ShippingMethod) {
   // Một key cho cả lần thanh toán này: bấm lại hay thử lại sau lỗi mạng đều gửi đúng key đó
   const [idempotencyKey] = useState(() => crypto.randomUUID())
-  const preferred = addresses.find((a) => a.isDefault) ?? addresses[0]
-  const [addressId, setAddressId] = useState<string | null>(preferred?.id ?? null)
+  const quote = useQuote(cart, shipping)
   const queryClient = useQueryClient()
+  // Tổng đang hiện phải là của đúng cách giao và mã đang chọn, vì server so lại (BR-06)
+  const total = quote.isPlaceholderData ? undefined : quote.data?.total
 
-  const submit = ({
-    note,
-    paymentMethod,
-  }: {
-    note: string
-    paymentMethod: PlaceOrderInput['paymentMethod']
-  }) => {
-    if (addressId === null) {
-      setError('Hãy chọn hoặc thêm địa chỉ giao hàng.')
-      return
-    }
+  const submit = (addressId: string | null, { note, paymentMethod }: PlaceOrderChoice) => {
+    if (addressId === null) return setError('Hãy chọn hoặc thêm địa chỉ giao hàng.')
+    if (total === undefined) return
     setError(null)
+    const promoCode = quote.data?.promoCode
     const input = {
       addressId,
-      expectedTotal: cart.total,
+      expectedTotal: total,
       paymentMethod,
+      shippingMethod: shipping,
+      ...(promoCode && { promoCode }),
       ...(note !== '' && { note }),
     }
     place.mutate(
       { input, idempotencyKey },
       {
+        onSuccess: () => quote.applyCode(''),
         onError: (caught) => {
           // Chưa biết kết quả thì giữ nguyên trang: tải lại giỏ (có thể đã rỗng) là mất câu báo
           if (retryTransient(0, caught)) return
@@ -109,16 +125,46 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
     )
   }
 
+  return { quote, total, submit }
+}
+
+function CheckoutBody(props: BodyProps) {
+  const { cart, addresses, place, error } = props
+  const preferred = addresses.find((a) => a.isDefault) ?? addresses[0]
+  const [addressId, setAddressId] = useState<string | null>(preferred?.id ?? null)
+  const [shipping, setShipping] = useState<ShippingMethod>('STANDARD')
+  const { quote, total, submit } = useSubmitOrder(props, shipping)
+
   return (
-    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-21">
+    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_32rem] lg:gap-18">
       <div>
-        <section className="border-b border-neutral-200 pb-9">
-          <h2 className="mb-6 text-xl font-medium">1. Giao tới</h2>
+        <section className="pb-6">
+          <h2 className="mb-4 text-xl font-bold">Thông tin giao hàng</h2>
           <AddressPicker addresses={addresses} selected={addressId} onSelect={setAddressId} />
         </section>
-        <PlaceOrderForm busy={place.isPending} error={error} onSubmit={submit} />
+        <PlaceOrderForm
+          id="place-order"
+          shippingOptions={quote.data?.shippingOptions ?? []}
+          shipping={shipping}
+          onShippingChange={setShipping}
+          onSubmit={(choice) => submit(addressId, choice)}
+        />
       </div>
-      <CartSummary cart={cart} className="lg:sticky lg:top-6" />
+      <OrderSummary cart={cart} quote={quote} withLines>
+        <NoticeText notice={error === null ? null : { tone: 'error', text: error }} />
+        {quote.isError && <ErrorMessage what="tổng tiền" error={quote.error} />}
+        <Button
+          type="submit"
+          form="place-order"
+          size="block"
+          disabled={place.isPending || total === undefined}
+        >
+          {place.isPending ? 'Đang đặt hàng…' : 'Đặt hàng'}
+        </Button>
+        <ButtonLink to="/gio-hang" variant="link">
+          Sửa giỏ hàng
+        </ButtonLink>
+      </OrderSummary>
     </div>
   )
 }

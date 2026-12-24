@@ -24,7 +24,7 @@ const GUEST_NOTICES: Record<ReturnType<typeof addToGuestCart>, Notice> = {
  * đang có trong giỏ; vì thế phải đợi giỏ tải xong mới cho bấm. Chưa đăng nhập thì thêm vào giỏ
  * tạm của trình duyệt, gộp vào giỏ server khi đăng nhập (WEB-12).
  */
-export function useAddToCart(skuId: string | null) {
+export function useAddToCart(skuId: string | null, onAdded: () => void) {
   const { user, isPending: sessionPending } = useSession()
   const cart = useCart()
   const { setQuantity } = useCartMutations()
@@ -32,7 +32,11 @@ export function useAddToCart(skuId: string | null) {
 
   const add = () => {
     if (skuId === null) return setNotice(failure('Hãy chọn size trước khi thêm vào giỏ.'))
-    if (user === null) return setNotice(GUEST_NOTICES[addToGuestCart(skuId)])
+    if (user === null) {
+      const result = addToGuestCart(skuId)
+      if (result === 'ADDED') onAdded()
+      return setNotice(GUEST_NOTICES[result])
+    }
 
     // Giỏ tải lỗi thì không biết đang có mấy đôi: ghi đè có thể làm giảm số đã chọn
     if (cart.data === undefined) {
@@ -45,7 +49,10 @@ export function useAddToCart(skuId: string | null) {
     setQuantity.mutate(
       { skuId, quantity: current + 1 },
       {
-        onSuccess: () => setNotice(ADDED),
+        onSuccess: () => {
+          setNotice(ADDED)
+          onAdded()
+        },
         onError: (error) => setNotice(failure(cartErrorMessage(error))),
       },
     )

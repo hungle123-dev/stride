@@ -37,6 +37,10 @@ export const routes: RouteObject[] = [
       { path: '/san-pham', element: <ProductListPage /> },
       { path: '/san-pham/:slug', element: <ProductDetailPage /> },
       {
+        path: '/gio-hang',
+        element: lazyPage(() => import('./routes/checkout/cart-page.tsx'), 'CartPage'),
+      },
+      {
         path: '/dang-nhap',
         element: lazyPage(() => import('./routes/auth/login-page.tsx'), 'LoginPage'),
       },
@@ -81,10 +85,6 @@ export const routes: RouteObject[] = [
                 ),
               },
             ],
-          },
-          {
-            path: '/gio-hang',
-            element: lazyPage(() => import('./routes/checkout/cart-page.tsx'), 'CartPage'),
           },
           {
             path: '/thanh-toan',

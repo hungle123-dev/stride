@@ -2,6 +2,11 @@ import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
 
 type PaymentFields = Pick<OrderDetail, 'paymentMethod' | 'paymentStatus' | 'paymentDueAt'>
 
+export const SHIPPING_LABELS: Record<OrderDetail['shippingMethod'], string> = {
+  STANDARD: 'Giao tiêu chuẩn',
+  EXPRESS: 'Giao nhanh',
+}
+
 export const PAYMENT_METHOD_LABELS: Record<OrderDetail['paymentMethod'], string> = {
   COD: 'Thanh toán khi nhận hàng',
   ONLINE: 'Thanh toán online qua VNPay',

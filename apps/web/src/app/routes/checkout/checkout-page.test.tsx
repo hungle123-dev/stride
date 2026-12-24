@@ -47,21 +47,46 @@ function failFirstOrder(response: () => Response) {
 }
 
 async function placeOrder(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await main().findByRole('button', { name: 'Đặt hàng' }))
+  const button = await main().findByRole('button', { name: 'Đặt hàng' })
+  // Nút mở khi API đã báo giá
+  await vi.waitFor(() => expect(button).toBeEnabled())
+  await user.click(button)
 }
 
 describe('CheckoutPage', () => {
-  it('UI-06: shows the slim checkout header, without the main menu or footer', async () => {
-    setup()
-    const banner = screen.getByRole('banner')
+  it('FR-ORD-12: express shipping changes the total the order is placed with', async () => {
+    const { user, store } = setup()
 
-    expect(within(banner).getByText('Thanh toán an toàn · COD hoặc VNPay')).toBeInTheDocument()
-    expect(within(banner).getByRole('link', { name: /Giỏ hàng/ })).toHaveAttribute(
-      'href',
-      '/gio-hang',
-    )
-    expect(screen.queryByRole('navigation', { name: 'Danh mục chính' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+    await user.click(await main().findByRole('radio', { name: /Giao nhanh/ }))
+    await placeOrder(user)
+
+    await main().findByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })
+    expect(orderPosts(store)[0]?.body).toMatchObject({
+      shippingMethod: 'EXPRESS',
+      expectedTotal: 2_440_000,
+    })
+  })
+
+  it('FR-ORD-13: a promo code lowers the total; an unknown one is explained', async () => {
+    const { user, store } = setup()
+    await user.click(await main().findByText('Mã ưu đãi', { selector: 'summary span' }))
+    const field = () => main().getByRole('textbox', { name: 'Mã ưu đãi' })
+
+    await user.type(field(), 'nope')
+    await user.click(main().getByRole('button', { name: 'Áp dụng' }))
+    expect(await main().findByRole('alert')).toHaveTextContent('Mã không tồn tại')
+
+    await user.clear(field())
+    await user.type(field(), 'sale10')
+    await user.click(main().getByRole('button', { name: 'Áp dụng' }))
+    expect(await main().findByText('Ưu đãi (SALE10)')).toBeInTheDocument()
+    await placeOrder(user)
+
+    await main().findByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })
+    expect(orderPosts(store)[0]?.body).toMatchObject({
+      promoCode: 'SALE10',
+      expectedTotal: 2_160_000,
+    })
   })
 
   it('WEB-22: paying online places an ONLINE order and sends the shopper to VNPay', async () => {
@@ -91,6 +116,7 @@ describe('CheckoutPage', () => {
       addressId: 'a2',
       expectedTotal: 2_400_000,
       paymentMethod: 'COD',
+      shippingMethod: 'STANDARD',
       note: 'Gọi trước khi giao',
     })
     expect(post?.idempotencyKey).toMatch(/^[\w-]{8,100}$/)

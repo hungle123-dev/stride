@@ -1,6 +1,7 @@
 import { useParams } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Icon } from '@/components/display/icon.tsx'
+import { Steps } from '@/components/display/steps.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
@@ -27,6 +28,7 @@ export function OrderPlacedPage() {
   return (
     <section className="mx-auto max-w-180 space-y-9 lg:pt-12">
       <title>Đặt hàng thành công | Stride</title>
+      <Steps current={3} />
       <div className="space-y-3">
         <span className="grid size-12 place-items-center rounded-full bg-success text-white">
           <Icon name="check" />

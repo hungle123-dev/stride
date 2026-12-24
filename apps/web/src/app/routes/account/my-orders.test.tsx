@@ -86,7 +86,9 @@ describe('OrderDetailPage', () => {
     setup(`/tai-khoan/don-hang/${online.code}`, { orders: [online] })
 
     expect(
-      await main().findByText(/Thanh toán online qua VNPay · Chờ thanh toán, còn 5 phút/),
+      await main().findByText(
+        /Thanh toán online qua VNPay · Giao tiêu chuẩn · Chờ thanh toán, còn 5 phút/,
+      ),
     ).toBeInTheDocument()
   })
 

@@ -8,7 +8,13 @@ import { FavoriteButton } from '@/features/favorites/index.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { QuantityStepper } from './quantity-stepper.tsx'
 
-export function CartLineRow({ line }: { line: CartLine }) {
+interface CartLineRowProps {
+  line: CartLine
+  /** Trong ngăn kéo: ảnh nhỏ, không có nút lưu. */
+  compact?: boolean
+}
+
+export function CartLineRow({ line, compact = false }: CartLineRowProps) {
   const { setQuantity, remove } = useCartMutations()
   const [error, setError] = useState<string | null>(null)
   const label = `${line.productName} ${line.colorwayName}, size ${line.size}`
@@ -17,8 +23,8 @@ export function CartLineRow({ line }: { line: CartLine }) {
   const warning = issueText(line)
 
   return (
-    <li className="flex gap-4 border-b border-neutral-200 py-6 md:gap-6">
-      <LineImage image={line.image} />
+    <li className="flex gap-4 border-b border-neutral-200 py-5">
+      <LineImage image={line.image} compact={compact} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <LineInfo line={line} />
         {warning && <p className="text-sm text-danger">{warning}</p>}
@@ -27,7 +33,7 @@ export function CartLineRow({ line }: { line: CartLine }) {
             {error}
           </p>
         )}
-        <div className="flex items-center gap-3 pt-3">
+        <div className="flex items-center justify-between gap-3 pt-2">
           <QuantityStepper
             line={line}
             label={label}
@@ -41,7 +47,9 @@ export function CartLineRow({ line }: { line: CartLine }) {
               remove.mutate(line.skuId, { onError })
             }}
           />
-          <FavoriteButton slug={line.productSlug} productName={line.productName} look="outline" />
+          {!compact && (
+            <FavoriteButton slug={line.productSlug} productName={line.productName} look="text" />
+          )}
         </div>
       </div>
     </li>
@@ -62,8 +70,9 @@ function issueText(line: CartLine): string | null {
   }
 }
 
-function LineImage({ image }: { image: CartLine['image'] }) {
-  const box = 'size-24 shrink-0 rounded-lg bg-neutral-100 object-cover md:size-41'
+function LineImage({ image, compact }: { image: CartLine['image']; compact: boolean }) {
+  const size = compact ? 'size-19' : 'size-22'
+  const box = `${size} shrink-0 bg-neutral-100 object-cover`
   if (image === null) return <div aria-hidden="true" className={box} />
   return <img src={image.url} alt={image.alt} className={box} />
 }
@@ -72,30 +81,30 @@ function LineImage({ image }: { image: CartLine['image'] }) {
 function LineInfo({ line }: { line: CartLine }) {
   return (
     <>
-      <div className="flex justify-between gap-4">
+      <div className="flex justify-between gap-4 text-sm">
         <Link
           to={productDetailPath(line.productSlug, line.styleCode)}
-          className="font-medium hover:text-neutral-500"
+          className="font-bold hover:text-neutral-500"
         >
           {line.productName}
         </Link>
-        <p className="font-medium whitespace-nowrap">
+        <p className="font-bold whitespace-nowrap">
           <span className="sr-only">Thành tiền </span>
           {formatVnd(line.lineTotal)}
         </p>
       </div>
-      <p className="text-neutral-500">
+      <p className="text-sm text-neutral-500">
         {line.colorwayName} · Size {line.size}
       </p>
-      <p className="text-sm text-neutral-500">
-        {formatVnd(line.unitPrice)} mỗi sản phẩm{' '}
-        {line.originalPrice !== null && (
+      {line.originalPrice !== null && (
+        <p className="text-sm text-neutral-500">
+          {formatVnd(line.unitPrice)}{' '}
           <s className="ml-1">
             <span className="sr-only">Giá gốc </span>
             {formatVnd(line.originalPrice)}
           </s>
-        )}
-      </p>
+        </p>
+      )}
     </>
   )
 }

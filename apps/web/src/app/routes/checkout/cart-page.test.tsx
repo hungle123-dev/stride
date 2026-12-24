@@ -44,8 +44,8 @@ describe('CartPage', () => {
       '/san-pham/giay-a?mau=ST-a',
     )
     expect(amount('Tạm tính')).toBe(formatVnd(1_600_000))
-    expect(amount('Phí giao hàng')).toBe(formatVnd(30_000))
-    expect(amount('Tổng')).toBe(formatVnd(1_630_000))
+    expect(amount('Giao hàng')).toBe('Miễn phí')
+    expect(amount('Tổng cộng')).toBe(formatVnd(1_600_000))
     expect(main().getByRole('link', { name: /^Thanh toán/ })).toHaveAttribute('href', '/thanh-toan')
   })
 
@@ -54,8 +54,8 @@ describe('CartPage', () => {
 
     await user.click((await lines()).getByRole('button', { name: 'Thêm Giày a Đen, size 42' }))
 
-    await vi.waitFor(() => expect(amount('Tổng')).toBe(formatVnd(2_400_000)))
-    expect(amount('Phí giao hàng')).toBe('Miễn phí')
+    await vi.waitFor(() => expect(amount('Tổng cộng')).toBe(formatVnd(2_400_000)))
+    expect(amount('Giao hàng')).toBe('Miễn phí')
     expect(store.writes()).toEqual([
       { method: 'PUT', path: '/cart/items/a', body: { quantity: 3 } },
     ])
@@ -97,9 +97,9 @@ describe('CartPage', () => {
     expect(list.getByText(/đã ngừng bán/)).toBeInTheDocument()
     expect(list.getByText(/đã hết hàng/)).toBeInTheDocument()
     expect(list.getByText('Chỉ còn đặt được 1. Hãy giảm số lượng.')).toBeInTheDocument()
-    // Chỉ dòng còn đặt được mới đổi số lượng; hai dòng kia chỉ xoá được
+    // Chỉ dòng còn đặt được mới đổi số lượng; dòng nào cũng xoá được
     expect(list.getAllByRole('button', { name: /^Bớt / })).toHaveLength(1)
-    expect(list.getAllByRole('button', { name: /^Xoá / })).toHaveLength(2)
+    expect(list.getAllByRole('button', { name: /^Xoá / })).toHaveLength(3)
     expect(main().getByRole('button', { name: 'Thanh toán' })).toBeDisabled()
   })
 
@@ -128,11 +128,16 @@ describe('CartPage', () => {
     expect(store.writes()).toEqual([])
   })
 
-  it('FR-CART-01: sends a signed-out shopper to sign in', async () => {
-    const { router } = setup({ signedIn: false })
+  it('FR-CART-07: a signed-out shopper sees and edits the guest cart', async () => {
+    localStorage.setItem('stride.guest-cart.v1', JSON.stringify([{ skuId: 'a', quantity: 2 }]))
+    const { user, store } = setup({ signedIn: false, skus: [sku('a')] })
 
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/dang-nhap'))
-    expect(router.state.location.search).toBe(`?tiep=${encodeURIComponent('/gio-hang')}`)
+    await vi.waitFor(() => expect(amount('Tổng cộng')).toBe(formatVnd(1_600_000)))
+    await user.click((await lines()).getByRole('button', { name: /^Bớt / }))
+
+    await vi.waitFor(() => expect(amount('Tổng cộng')).toBe(formatVnd(800_000)))
+    expect(store.writes()).toEqual([])
+    expect(main().queryByRole('textbox', { name: 'Mã ưu đãi' })).not.toBeInTheDocument()
   })
 })
 
