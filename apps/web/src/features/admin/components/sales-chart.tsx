@@ -52,7 +52,7 @@ function ceiling(max: number): number {
  */
 export function SalesChart({ points, title, format, short }: SalesChartProps) {
   const top = ceiling(Math.max(0, ...points.flatMap((p) => [p.value, p.previous])))
-  const step = (WIDTH - LEFT - 12) / Math.max(1, points.length - 1)
+  const step = (WIDTH - LEFT - 20) / Math.max(1, points.length - 1)
   const x = (index: number) => LEFT + index * step
   const y = (value: number) => HEIGHT - (value / top) * (HEIGHT - 10)
   const line = (pick: (p: Point) => number) =>
