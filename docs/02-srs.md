@@ -81,7 +81,7 @@ Mỗi lần khách bấm thanh toán online là một giao dịch (`payments`). 
 
 | Từ \ Tới | SUCCEEDED | FAILED | EXPIRED |
 |---|---|---|---|
-| PENDING | Cổng báo thành công | Cổng báo thất bại | Hết hạn của đơn (BR-14), hoặc khách tạo giao dịch mới |
+| PENDING | Cổng báo thành công | Cổng báo thất bại | Hết hạn của đơn (BR-14), đơn bị huỷ, hoặc khách tạo giao dịch mới |
 | EXPIRED | Tiền về trễ (BR-17) | ✗ | ✗ |
 | SUCCEEDED, FAILED | ✗ | ✗ | ✗ |
 
@@ -167,7 +167,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-PAY-03 | Khi cùng một IPN (cùng `vnp_TxnRef` và kết quả) tới nhiều lần, kể cả cùng lúc, hệ thống phải xử lý đúng một lần; mọi lần đều trả HTTP 200, các lần sau với `RspCode 02`. | US-13 |
 | FR-PAY-04 | Khi thông báo tới trễ hoặc sai thứ tự, hệ thống chỉ được đổi trạng thái theo mục 3.2; giao dịch thành công thì đặt `paymentStatus = PAID` trong cùng transaction (BR-15 → 17). | US-13 |
 | FR-PAY-05 | Trong khi đơn `ONLINE` còn `PENDING`, chưa trả và chưa quá hạn, khách phải thanh toán lại được: giao dịch `PENDING` cũ chuyển `EXPIRED`, giao dịch mới được tạo. Đơn đã trả, đã huỷ, hoặc là đơn COD → `PAYMENT_NOT_ALLOWED`. | US-13 |
-| FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở VNPay (`querydr`) và áp dụng như một IPN, để IPN bị mất không làm treo đơn. | US-13 |
+| FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở VNPay (`querydr`) và áp dụng như một IPN, để IPN bị mất không làm treo đơn. Giao dịch `EXPIRED` vẫn được tra cứu trong 24 giờ từ lúc tạo, thưa dần (5, 15 rồi 60 phút một lần), để không sót tiền đã thu. | US-13 |
 | FR-PAY-07 | Hệ thống phải huỷ đơn quá hạn theo BR-14 (chạy mỗi phút), ghi lịch sử với lý do "Quá hạn thanh toán". | US-13 |
 
 ### 4.7. Thông báo qua email (NTF, từ M5)

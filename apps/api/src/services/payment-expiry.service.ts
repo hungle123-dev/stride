@@ -5,8 +5,8 @@ import {
   findOverdueOnlineOrderIds,
   lockOrder,
 } from '../repositories/order.repository.ts'
-import { expirePendingPayments } from '../repositories/payment.repository.ts'
 import { runInTransaction, type Db } from '../repositories/transaction.repository.ts'
+import { forEachIsolated } from '../utils/for-each-isolated.ts'
 import { applyTransition } from './order-transition.service.ts'
 import { PAYMENT_TTL_MS } from './order.service.ts'
 
@@ -21,9 +21,9 @@ export const EXPIRY_REASON = 'Quá hạn thanh toán'
 export async function expireOverdueOrders(now: Date): Promise<number> {
   const ids = await findOverdueOnlineOrderIds(new Date(now.getTime() - PAYMENT_TTL_MS), BATCH_SIZE)
   let expired = 0
-  for (const id of ids) {
+  await forEachIsolated(ids, async (id) => {
     if (await runInTransaction((tx) => expireOrder(tx, id, now))) expired++
-  }
+  })
   return expired
 }
 
@@ -35,7 +35,5 @@ async function expireOrder(tx: Db, orderId: string, now: Date): Promise<boolean>
   if (!canTransition(order.status, 'CANCELLED', 'SYSTEM')) return false
   const transition = { order, to: 'CANCELLED' as const, userId: null, reason: EXPIRY_REASON, now }
   // false khi worker khác, khách, hay IPN đã đổi đơn sau lúc đọc: không huỷ trùng, không trả kho hai lần
-  if (!(await applyTransition(transition, tx))) return false
-  await expirePendingPayments(orderId, tx)
-  return true
+  return applyTransition(transition, tx)
 }

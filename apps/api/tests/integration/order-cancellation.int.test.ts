@@ -4,7 +4,14 @@ import { createApp } from '../../src/app.ts'
 import { prisma } from '../../src/utils/prisma.ts'
 import { signAccessToken } from '../../src/utils/tokens.ts'
 import { resetDatabase } from '../support/database.ts'
-import { makeAddress, makeCartItem, makeOrder, makeSku, makeUser } from '../support/factories.ts'
+import {
+  makeAddress,
+  makeCartItem,
+  makeOrder,
+  makePayment,
+  makeSku,
+  makeUser,
+} from '../support/factories.ts'
 
 const app = createApp()
 /** Giá mặc định của factory, trên ngưỡng miễn phí giao hàng. */
@@ -137,5 +144,34 @@ describe('POST /api/v1/orders/{code}/cancellation', () => {
 
     expect(tooLong.status).toBe(400)
     expect(anonymous.status).toBe(401)
+  })
+})
+
+describe('cancelling while a payment is being recorded or waiting', () => {
+  it('BR-08: cancels an order that got paid while the request waited for it', async () => {
+    const me = await customer()
+    const order = await makeOrder({ userId: me.user.id, paymentMethod: 'ONLINE' })
+    let cancelled: Promise<request.Response> | undefined
+
+    // Như IPN: đang giữ dòng đơn và chưa commit thì khách bấm huỷ
+    await prisma.$transaction(async (tx) => {
+      const data = { paymentStatus: 'PAID' as const, version: { increment: 1 } }
+      await tx.order.update({ where: { id: order.id }, data })
+      cancelled = me.cancel(order.code).then((response) => response)
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    })
+
+    expect((await cancelled)?.status).toBe(200)
+  })
+
+  it('FR-ORD-10: cancelling expires the payment still waiting', async () => {
+    const me = await customer()
+    const order = await makeOrder({ userId: me.user.id, paymentMethod: 'ONLINE' })
+    const payment = await makePayment({ orderId: order.id })
+
+    await me.cancel(order.code)
+
+    const saved = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })
+    expect(saved.status).toBe('EXPIRED')
   })
 })

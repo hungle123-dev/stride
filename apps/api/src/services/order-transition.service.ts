@@ -5,6 +5,7 @@ import {
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
+import { expirePendingPayments } from '../repositories/payment.repository.ts'
 import { incrementStock } from '../repositories/sku.repository.ts'
 import type { Db } from '../repositories/transaction.repository.ts'
 
@@ -20,7 +21,7 @@ export interface Transition {
 /**
  * Bước chuyển trạng thái dùng chung cho khách huỷ đơn và nhân viên xử lý đơn. Người gọi đã kiểm
  * tra quyền theo SRS mục 3.1 và chạy trong transaction. Đổi trạng thái theo `version` đã đọc,
- * huỷ thì trả kho (BR-09), giao xong thì đánh dấu đã trả tiền (BR-12), ghi sự kiện cho email
+ * huỷ thì trả kho (BR-09) và cho giao dịch đang chờ hết hạn, giao xong thì đánh dấu đã trả tiền (BR-12), ghi sự kiện cho email
  * (FR-NTF-01), tất cả cùng transaction.
  * false khi yêu cầu khác đã đổi đơn trước (FR-ADM-07): không sửa gì, kho không bị trả hai lần.
  */
@@ -40,7 +41,11 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
     tx,
   )
   if (!changed) return false
-  if (to === 'CANCELLED') await returnStock(order, tx)
+  if (to === 'CANCELLED') {
+    await returnStock(order, tx)
+    // SRS mục 3.2: đơn huỷ thì giao dịch đang chờ hết hạn theo
+    await expirePendingPayments(order.id, tx)
+  }
   const payload = { from: order.status, to, reason: transition.reason }
   await insertOutboxEvent({ type: 'ORDER_STATUS_CHANGED', orderId: order.id, payload }, tx)
   return true

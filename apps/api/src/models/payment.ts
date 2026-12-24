@@ -44,3 +44,30 @@ export function canRetryPayment(order: PayableOrder, now: Date, ttlMs: number): 
 export function canSettle(from: PaymentTransactionStatus, outcome: GatewayOutcome): boolean {
   return from === 'PENDING' || (from === 'EXPIRED' && outcome === 'SUCCEEDED')
 }
+
+const MINUTE = 60_000
+/** Giao dịch hết hạn: trẻ hơn `maxAge` thì hỏi lại VNPay mỗi `every`; quá mốc cuối thì thôi. */
+const EXPIRED_RECHECKS = [
+  { maxAge: 30 * MINUTE, every: 5 * MINUTE },
+  { maxAge: 2 * 60 * MINUTE, every: 15 * MINUTE },
+  { maxAge: 24 * 60 * MINUTE, every: 60 * MINUTE },
+]
+
+export interface RecheckWindow {
+  createdAfter: Date
+  createdUpTo: Date
+  checkedBefore: Date
+}
+
+/**
+ * FR-PAY-06: khách có thể đã trả mà IPN mất, rồi đơn quá hạn làm giao dịch `EXPIRED`. Vẫn hỏi
+ * trong 24 giờ đầu, thưa dần để không hỏi VNPay dồn dập.
+ */
+export function expiredRecheckWindows(now: Date): RecheckWindow[] {
+  const ago = (ms: number) => new Date(now.getTime() - ms)
+  return EXPIRED_RECHECKS.map(({ maxAge, every }, index) => ({
+    createdAfter: ago(maxAge),
+    createdUpTo: ago(EXPIRED_RECHECKS[index - 1]?.maxAge ?? 0),
+    checkedBefore: ago(every),
+  }))
+}

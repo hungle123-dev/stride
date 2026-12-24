@@ -473,6 +473,8 @@ model Payment {
   status               PaymentTransactionStatus @default(PENDING)
   /// `vnp_TransactionNo` VNPay cấp khi trả xong; cần khi hoàn tiền tay ở cổng (BR-17)
   gatewayTransactionNo String?                  @map("gateway_transaction_no")
+  /// Lần đối soát gần nhất (FR-PAY-06)
+  lastCheckedAt        DateTime?                @map("last_checked_at") @db.Timestamptz
   createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   order                Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
