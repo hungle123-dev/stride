@@ -18,9 +18,10 @@ export interface CancelOrderRequest {
 
 /**
  * Khách huỷ đơn của mình khi còn PENDING (BR-08, FR-ORD-10). Đổi trạng thái, trả kho và ghi
- * lịch sử nằm trong một transaction (BR-09), qua `applyTransition` dùng chung với nhân viên. Không khoá theo khách mà dựa vào điều kiện
- * `status` và `version` trong câu UPDATE: hai lần huỷ cùng lúc (hay khách huỷ đúng lúc nhân
- * viên xác nhận) thì chỉ một bên đổi được, nên kho chỉ được trả một lần.
+ * lịch sử nằm trong một transaction (BR-09), qua `applyTransition` dùng chung với nhân viên.
+ * Không khoá theo khách mà dựa vào điều kiện `status` và `version` trong câu UPDATE: hai lần huỷ
+ * cùng lúc (hay khách huỷ đúng lúc nhân viên xác nhận) thì chỉ một bên đổi được, nên kho chỉ
+ * được trả một lần.
  */
 export function cancelOrder(request: CancelOrderRequest): Promise<OrderDetail> {
   return runInTransaction(async (tx) => {

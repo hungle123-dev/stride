@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { canRetryPayment } from '../../src/models/payment.ts'
 import {
-  canRetryPayment,
   querydrResult,
   vnpayIpnReply,
   vnpayOutcome,
   vnpayQuerydrRequest,
   vnpayQuerydrResponseValid,
   vnpaySign,
-} from '../../src/models/payment.ts'
+} from '../../src/models/vnpay.ts'
 
 const merchant = { tmnCode: 'TEST0001', hashSecret: 'S'.repeat(32) }
 const TXN = '01968a2b00007000800000000000000a'

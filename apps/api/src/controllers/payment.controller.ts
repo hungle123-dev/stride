@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express'
-import { vnpayIpnReply } from '../models/payment.ts'
+import { vnpayIpnReply } from '../models/vnpay.ts'
 import * as paymentService from '../services/payment.service.ts'
 import { parseInput } from '../utils/validate.ts'
 import { vnpayIpnQuerySchema } from '../validators/payment.schema.ts'

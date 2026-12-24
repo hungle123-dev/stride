@@ -1,14 +1,14 @@
 import { config } from '../config.ts'
 import { toMoney } from '../models/money.ts'
+import { canSettle } from '../models/payment.ts'
 import {
-  canSettle,
   paymentIdFromTxnRef,
   vnpayAmount,
   vnpayOutcome,
   vnpaySignatureValid,
   type GatewayResult,
   type VnpayIpnCode,
-} from '../models/payment.ts'
+} from '../models/vnpay.ts'
 import { lockOrder, updateOrderPaid } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import {
