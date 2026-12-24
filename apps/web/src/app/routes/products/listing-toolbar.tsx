@@ -1,4 +1,5 @@
-import { Icon } from '@/components/ui/icon.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { SortSelect, type SortSelectProps } from './sort-select.tsx'
 
 interface ListingToolbarProps {
@@ -30,34 +31,35 @@ export function ListingToolbar({
       {/* Màn hẹp: chiếm trọn hàng ngay từ đầu. Nếu để tự xuống dòng thì lúc số kết quả hiện ra, nút lọc
           rớt xuống hàng hai và đẩy cả lưới (CLS 0,17) */}
       <div className="flex items-baseline gap-2 max-md:basis-full">
-        <h1 id="list-title" className="text-2xl font-medium">
+        <h1 id="list-title" className="text-3xl font-semibold tracking-tight lg:text-4xl">
           {title}
         </h1>
         {/* Luôn có dòng này để chỗ của nó không xuất hiện sau khi tải (CLS) */}
-        <p className="text-neutral-500" aria-live="polite">
+        <p className="text-sm text-neutral-500" aria-live="polite">
           {total === undefined ? '\u00a0' : `${total} kết quả`}
         </p>
       </div>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         aria-expanded={filtersOpen}
         aria-controls="filter-panel"
         onClick={onOpenFilters}
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-300 px-4 text-sm font-medium hover:border-ink md:hidden"
+        className="gap-2 md:hidden"
       >
         Lọc & sắp xếp{filterCount > 0 && ` (${filterCount})`}
         <Icon name="filter" className="size-5" />
-      </button>
-      <div className="hidden items-center gap-6 md:flex">
-        <button
-          type="button"
+      </Button>
+      <div className="hidden items-center gap-2 md:flex">
+        <Button
+          variant="secondary"
           aria-controls="filter-panel"
           onClick={onToggleFilters}
-          className="inline-flex h-11 items-center gap-2 font-medium hover:text-neutral-500"
+          className="gap-2"
         >
-          {filtersHidden ? 'Hiện bộ lọc' : 'Ẩn bộ lọc'}
           <Icon name="filter" className="size-5" />
-        </button>
+          {filtersHidden ? 'Hiện bộ lọc' : 'Ẩn bộ lọc'}
+        </Button>
         <SortSelect {...sort} />
       </div>
     </div>

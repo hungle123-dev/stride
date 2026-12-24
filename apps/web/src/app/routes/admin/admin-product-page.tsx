@@ -1,11 +1,11 @@
 import { useParams } from 'react-router'
 import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
-import { BackLink } from '@/components/ui/back-link.tsx'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { CARD_CLASS } from '@/components/ui/card-class.ts'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { Tag } from '@/components/ui/tag.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { Card } from '@/components/display/card.tsx'
+import { Tag } from '@/components/display/tag.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { BackLink } from '@/components/navigation/back-link.tsx'
 import {
   ColorwaySection,
   DEFAULT_THRESHOLD,
@@ -72,7 +72,7 @@ function StockSummary({ product }: { product: AdminProduct }) {
   const soldOut = stocks.filter((stock) => stock === 0).length
   const low = stocks.filter((stock) => stock > 0 && stock <= DEFAULT_THRESHOLD).length
   return (
-    <section className={`${CARD_CLASS} space-y-1 text-sm`}>
+    <Card className="space-y-1 text-sm">
       <h2 className="mb-2 text-base font-medium">Tóm tắt</h2>
       <p>
         {product.colorways.length} phối màu · {stocks.length} size
@@ -83,6 +83,6 @@ function StockSummary({ product }: { product: AdminProduct }) {
           {soldOut} size hết hàng, {low} size sắp hết
         </p>
       )}
-    </section>
+    </Card>
   )
 }

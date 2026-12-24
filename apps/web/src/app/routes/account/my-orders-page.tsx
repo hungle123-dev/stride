@@ -1,8 +1,9 @@
 import { Link, useSearchParams } from 'react-router'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { Pagination } from '@/components/ui/pagination.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { Pagination } from '@/components/navigation/pagination.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 import {
   OrderStatusBadge,
@@ -20,8 +21,8 @@ import { readPage } from '@/utils/url-params.ts'
 export function MyOrdersPage() {
   return (
     <section className="space-y-9">
-      <title>Đơn hàng | Stride</title>
-      <h1 className="font-display-caps text-5xl">Đơn hàng</h1>
+      <title>Đơn mua | Stride</title>
+      <h1 className="text-4xl font-bold">Đơn mua</h1>
       <OrderList />
     </section>
   )
@@ -36,10 +37,9 @@ function OrderList() {
   if (orders.isError) return <ErrorMessage what="đơn hàng" error={orders.error} />
   if (orders.data.meta.total === 0) {
     return (
-      <div className="space-y-6 rounded-xl bg-neutral-100 px-6 py-15 text-center">
-        <p>Bạn chưa có đơn hàng nào.</p>
-        <ButtonLink to={productListPath()}>Bắt đầu mua sắm</ButtonLink>
-      </div>
+      <EmptyState icon="bag" title="Chưa có đơn mua">
+        <ButtonLink to={productListPath()}>Khám phá bộ sưu tập</ButtonLink>
+      </EmptyState>
     )
   }
   return (

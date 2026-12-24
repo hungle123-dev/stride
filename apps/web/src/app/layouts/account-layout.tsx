@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { Outlet } from 'react-router'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { AccountNav } from '@/features/auth/index.ts'
 
 /** Khung các trang tài khoản: menu trái 240 px từ `lg`, trên mobile là hàng liên kết cuộn ngang. */

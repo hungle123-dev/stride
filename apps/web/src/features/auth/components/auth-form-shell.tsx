@@ -1,7 +1,6 @@
 import type { FormEvent, ReactNode, RefObject } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { FormAlert } from '@/components/ui/form-alert.tsx'
-import { Logo } from '@/components/ui/logo.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
 
 interface AuthFormShellProps {
   title: string
@@ -32,25 +31,18 @@ export function AuthFormShell({
   children,
 }: AuthFormShellProps) {
   return (
-    <section className="mx-auto max-w-115 space-y-6 py-6 lg:py-15">
+    <section className="mx-auto max-w-117 space-y-4 py-8 lg:py-20">
       <title>{`${title} | Stride`}</title>
-      <div aria-hidden="true">
-        <Logo className="h-7" />
-      </div>
-      <div className="space-y-2">
-        <h1 className="text-3xl font-medium">{heading}</h1>
-        <p className="text-neutral-500">{intro}</p>
-      </div>
-      <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-6">
+      <h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{heading}</h1>
+      <p className="text-sm text-neutral-500">{intro}</p>
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-4">
         <FormAlert message={formError} />
         {children}
-        <div className="flex flex-wrap-reverse items-center justify-between gap-4 pt-3">
-          <p className="text-sm text-neutral-500">{footer}</p>
-          <Button type="submit" disabled={isPending} className="px-9">
-            {isPending ? 'Đang gửi…' : submitLabel}
-          </Button>
-        </div>
+        <Button type="submit" size="block" disabled={isPending} className="mt-2">
+          {isPending ? 'Đang gửi…' : submitLabel}
+        </Button>
       </form>
+      <p className="text-sm text-neutral-500">{footer}</p>
     </section>
   )
 }

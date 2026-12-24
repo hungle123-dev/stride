@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button.tsx'
+import { Button } from '@/components/actions/button.tsx'
 import type { Address } from '@/features/account/api/addresses-api.ts'
 import { useAddressMutations } from '@/features/account/api/use-addresses.ts'
 import { AddressChoice } from './address-choice.tsx'

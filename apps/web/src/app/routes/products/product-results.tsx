@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { Pagination } from '@/components/ui/pagination.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { Pagination } from '@/components/navigation/pagination.tsx'
 import { ProductCard, type useProducts } from '@/features/catalog/index.ts'
 
 interface ProductResultsProps {
@@ -18,10 +18,11 @@ export function ProductResults({ products, params, onClearFilters }: ProductResu
   if (cards.length === 0) return <NoResults onClearFilters={onClearFilters} />
   return (
     <>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-9 lg:grid-cols-3">
-        {cards.map((card) => (
+      <ul className="grid grid-cols-2 gap-x-3.5 gap-y-8 lg:grid-cols-3">
+        {cards.map((card, index) => (
           <li key={card.styleCode}>
-            <ProductCard card={card} />
+            {/* Hai thẻ đầu nằm ngay màn hình điện thoại */}
+            <ProductCard card={card} priority={index < 2} />
           </li>
         ))}
       </ul>

@@ -5,46 +5,63 @@
    class `neutral-*` cũ tự theo bảng màu mới; màu có nghĩa (nhấn, lỗi, thành công) có tên riêng. */
 @theme {
   --font-sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Barlow Condensed', 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Barlow', 'Inter Variable', system-ui, sans-serif;
 
-  --color-neutral-50: #fafafa;
-  --color-neutral-100: #f5f5f5;
-  --color-neutral-200: #e5e5e5;
-  --color-neutral-300: #cacacb;
-  --color-neutral-400: #9e9ea0;
-  --color-neutral-500: #707072;
-  --color-neutral-600: #4b4b4d;
-  --color-neutral-700: #39393b;
-  --color-neutral-800: #28282a;
-  --color-neutral-900: #1f1f21;
-  --color-neutral-950: #111111;
+  /* Xám ngả xanh của bản mock Studio (ADR-0017) */
+  --color-neutral-50: #f8f9f7;
+  --color-neutral-100: #f5f6f5;
+  --color-neutral-200: #e1e2df;
+  --color-neutral-300: #ccd0ca;
+  --color-neutral-400: #9a9e97;
+  --color-neutral-500: #60635e;
+  --color-neutral-600: #50544d;
+  --color-neutral-700: #3b3e39;
+  --color-neutral-800: #2a2c28;
+  --color-neutral-900: #1b1d1c;
+  --color-neutral-950: #121311;
 
-  --color-ink: #111111;
-  --color-accent: #d33918;
-  --color-danger: #d30005;
-  --color-success: #007d48;
+  --color-ink: #191a18;
+  /* `brand` để trang trí (vạch, chấm); `accent` đậm hơn cho chữ nhỏ và nền có chữ trắng */
+  --color-brand: #e73812;
+  --color-accent: #be3414;
+  --color-danger: #a6332d;
+  --color-success: #1a6947;
+  --color-warning: #8e5000;
+  --color-info: #24579a;
+  --color-danger-soft: #ffefed;
+  --color-success-soft: #e8f6ed;
+  --color-warning-soft: #fff1d7;
+  --color-info-soft: #eff4ff;
   --color-focus: #1151ff;
+
+  /* Chuyển động (ADR-0018) */
+  --ease-studio: cubic-bezier(0.22, 0.78, 0.21, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-studio);
+  --duration-slow: 260ms;
 
   --shadow-float: 0 4px 8px rgb(17 17 17 / 0.06), 0 0 24px 4px rgb(17 17 17 / 0.03);
 }
 
 @layer base {
   /* Cỡ ô nhập và nút đổi theo mật độ: trang khách thoáng, trang quản trị (`data-density="compact"`)
-     dày hơn. `shared/ui/` đọc các biến này nên tính năng không phải truyền cỡ. */
+     dày hơn. `components/` đọc các biến này nên tính năng không phải truyền cỡ. */
   :root {
     --field-height: 3.5rem;
     --button-height: 2.875rem;
     --control-text: 1rem;
+    --control-radius: 999px;
   }
 
   [data-density='compact'] {
     --field-height: 3rem;
     --button-height: 2.5rem;
     --control-text: 0.875rem;
+    --control-radius: 6px;
   }
 
   body {
-    @apply bg-white font-sans text-ink antialiased;
+    @apply bg-white font-sans text-ink tabular-nums antialiased;
   }
 
   /* Một kiểu vòng focus cho mọi thứ bấm được; chỉ hiện khi dùng bàn phím. */
@@ -60,4 +77,15 @@
   font-weight: 800;
   line-height: 1;
   text-transform: uppercase;
+}
+
+/* Người tắt chuyển động trong hệ điều hành thì không thấy hiệu ứng nào (ADR-0018) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

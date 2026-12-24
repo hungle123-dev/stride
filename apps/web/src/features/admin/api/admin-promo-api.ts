@@ -1,0 +1,43 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiRequest, type Paged } from '@/lib/api-client.ts'
+
+// Định dạng ở docs/05-api.md mục 4.6, phần "Mã giảm giá"
+export interface PromoCode {
+  id: string
+  code: string
+  percent: number
+  maxUses: number
+  usedCount: number
+  expiresAt: string
+  isActive: boolean
+}
+
+export type PromoInput = Pick<PromoCode, 'code' | 'percent' | 'maxUses' | 'expiresAt'>
+
+const keys = { all: ['me', 'admin', 'promo-codes'] as const }
+
+export function usePromoCodes(page: number) {
+  return useQuery({
+    queryKey: [...keys.all, page],
+    queryFn: ({ signal }) =>
+      apiRequest<Paged<PromoCode>>(`/admin/promo-codes?page=${page}&limit=20`, { signal }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePromoMutations() {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: keys.all })
+  return {
+    create: useMutation({
+      mutationFn: (input: PromoInput) =>
+        apiRequest<PromoCode>('/admin/promo-codes', { method: 'POST', body: input }),
+      onSuccess: refresh,
+    }),
+    setActive: useMutation({
+      mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+        apiRequest<PromoCode>(`/admin/promo-codes/${id}`, { method: 'PATCH', body: { isActive } }),
+      onSuccess: refresh,
+    }),
+  }
+}

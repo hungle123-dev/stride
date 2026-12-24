@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
-import { BackLink } from '@/components/ui/back-link.tsx'
-import { CARD_CLASS } from '@/components/ui/card-class.ts'
-import { DataTable } from '@/components/ui/data-table.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import { Card } from '@/components/display/card.tsx'
+import { DataTable } from '@/components/display/data-table.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { BackLink } from '@/components/navigation/back-link.tsx'
 import {
   adminPaymentLabel,
   OrderActions,
@@ -17,6 +17,7 @@ import { OrderTotals } from '@/features/cart/index.ts'
 import {
   OrderStatusBadge,
   PAYMENT_METHOD_LABELS,
+  SHIPPING_LABELS,
   StatusHistory,
   type OrderDetail,
 } from '@/features/orders/index.ts'
@@ -50,40 +51,44 @@ export function AdminOrderPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
         {/* Ở màn hẹp thao tác nằm trên, nhân viên không phải cuộn qua cả đơn */}
         <div className="space-y-4 lg:col-start-2">
-          <Card title="Thao tác">
+          <Panel title="Thao tác">
             <OrderActions order={data} />
-          </Card>
+          </Panel>
           <Payment order={data} />
         </div>
         <div className="space-y-4 lg:col-start-1 lg:row-start-1">
           <Items order={data} />
-          <Card title="Khách hàng">
+          <Panel title="Khách hàng">
             <Customer order={data} account={data.customer} />
-          </Card>
-          <Card title="Lịch sử">
+          </Panel>
+          <Panel title="Lịch sử">
             <StatusHistory history={data.history} />
-          </Card>
+          </Panel>
         </div>
       </div>
     </section>
   )
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className={`${CARD_CLASS} text-sm`}>
+    <Card aria-label={title} className="text-sm">
       <h2 className="mb-3 text-base font-medium">{title}</h2>
       {children}
-    </section>
+    </Card>
   )
 }
 
 function Payment({ order }: { order: AdminOrderDetail }) {
   return (
-    <Card title="Thanh toán">
+    <Panel title="Thanh toán">
       <p>
         <span className="text-neutral-500">Phương thức: </span>
         {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+      </p>
+      <p>
+        <span className="text-neutral-500">Vận chuyển: </span>
+        {SHIPPING_LABELS[order.shippingMethod]}
       </p>
       <p>
         <span className="text-neutral-500">Trạng thái: </span>
@@ -92,13 +97,13 @@ function Payment({ order }: { order: AdminOrderDetail }) {
         </span>
       </p>
       <RefundList order={order} />
-    </Card>
+    </Panel>
   )
 }
 
 function Items({ order }: { order: OrderDetail }) {
   return (
-    <Card title="Sản phẩm">
+    <Panel title="Sản phẩm">
       <DataTable
         columns={[
           { label: 'Sản phẩm' },
@@ -126,11 +131,13 @@ function Items({ order }: { order: OrderDetail }) {
       <div className="mt-4 px-4">
         <OrderTotals
           subtotal={order.subtotal}
+          discount={order.discount}
           shippingFee={order.shippingFee}
           total={order.total}
+          promoCode={order.promoCode}
         />
       </div>
-    </Card>
+    </Panel>
   )
 }
 

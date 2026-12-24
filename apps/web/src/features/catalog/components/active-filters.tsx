@@ -1,4 +1,5 @@
-import { Icon } from '@/components/ui/icon.tsx'
+import { Chip } from '@/components/actions/chip.tsx'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import type { ProductFacets } from '@/features/catalog/api/products-api.ts'
 import {
   clearFilters,
@@ -35,25 +36,17 @@ export function ActiveFilters({
       <ul aria-label="Bộ lọc đang chọn" className="contents">
         {chips.map(({ label, next }) => (
           <li key={label}>
-            <button
-              type="button"
-              aria-label={`Bỏ lọc ${label}`}
-              onClick={() => onChange(next)}
-              className="inline-flex h-8.5 items-center gap-2 rounded-full bg-neutral-100 px-4 text-sm font-medium hover:bg-neutral-200"
-            >
-              {label}
-              <Icon name="close" className="size-4" />
-            </button>
+            <Chip label={label} onRemove={() => onChange(next)} />
           </li>
         ))}
       </ul>
-      <button
-        type="button"
+      <TextButton
+        tone="underline"
         onClick={() => onChange(clearFilters(params))}
-        className="px-2 text-sm font-medium underline underline-offset-4 hover:text-neutral-500"
+        className="px-2 text-sm"
       >
         Xoá bộ lọc
-      </button>
+      </TextButton>
     </div>
   )
 }

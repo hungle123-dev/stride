@@ -9,27 +9,26 @@ test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('region', { name: 'Mua cho ai?' }).getByRole('link', { name: 'Nam' }).click()
+  await page.getByRole('link', { name: 'Hàng nam' }).click()
   await filterRunningShoes(page)
 
   await page.getByRole('article').first().getByRole('link').click()
   await pickColorwayWithSize(page)
   await page.getByRole('button', { name: 'Thêm vào giỏ' }).click()
 
-  // Chưa đăng nhập: vào giỏ tạm của trình duyệt (WEB-12). Xem giỏ thì phải đăng nhập, rồi
-  // quay lại giỏ đã gộp giỏ tạm vào
+  // Chưa đăng nhập: vào giỏ tạm của trình duyệt (WEB-12), ngăn kéo giỏ mở ra. Giỏ tạm xem được
+  // ngay (FR-CART-07); thanh toán mới phải đăng nhập, và giỏ tạm được gộp vào
   await expect(page.getByText('Đã thêm vào giỏ.')).toBeVisible()
-  // Chrome tính tên là "Giỏ hàng : 1 món" (có dấu cách trước phần chữ ẩn), jsdom thì không
-  await expect(page.getByRole('link', { name: /^Giỏ hàng ?: 1 món$/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Xem giỏ hàng' }).click()
-  await expect(page).toHaveURL(/\/dang-nhap/)
-  expect(await logIn(page, CUSTOMER)).toContain('/gio-hang')
-  await expect(page.getByRole('heading', { name: 'Giỏ hàng' })).toBeVisible()
+  const drawer = page.getByRole('dialog', { name: 'Đã thêm vào giỏ' })
+  await drawer.getByRole('link', { name: 'Xem giỏ hàng' }).click()
+  await expect(page.getByRole('heading', { name: 'Giỏ hàng (1)' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Sản phẩm trong giỏ' })).toContainText(`Size ${SIZE}`)
   await page
     .getByRole('complementary', { name: 'Tóm tắt đơn' })
     .getByRole('link', { name: 'Thanh toán' })
     .click()
+  await expect(page).toHaveURL(/\/dang-nhap/)
+  expect(await logIn(page, CUSTOMER)).toContain('/thanh-toan')
 
   await addAddress(page)
   await page.getByRole('button', { name: 'Đặt hàng' }).click()
@@ -41,7 +40,7 @@ test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày
   await page.getByRole('link', { name: 'Xem đơn hàng' }).click()
   await expect(page.getByRole('heading', { name: `Đơn ${code}` })).toBeVisible()
   await page.getByRole('link', { name: 'Tất cả đơn hàng' }).click()
-  await expect(page.getByRole('heading', { name: 'Đơn hàng' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Đơn mua' })).toBeVisible()
   await expect(page.getByText(code)).toBeVisible()
 })
 
@@ -50,7 +49,7 @@ async function filterRunningShoes(page: Page): Promise<void> {
   await expect(page).toHaveURL(/gender=MEN/)
   const filters = page.getByRole('complementary', { name: 'Bộ lọc' })
   const running = filters
-    .getByRole('group', { name: 'Danh mục' })
+    .getByRole('group', { name: 'Loại sản phẩm' })
     .getByRole('checkbox', { name: /^Chạy bộ/ })
   await running.click()
   await expect(page).toHaveURL(/category=giay-chay-bo/)
@@ -100,7 +99,7 @@ async function chooseSize(page: Page): Promise<void> {
 // Lần đầu tài khoản seed chưa có địa chỉ nên form thêm nhanh mở sẵn; chạy lại thì phải bấm mở.
 // Số nhà khác nhau mỗi lần để tìm đúng địa chỉ vừa thêm.
 async function addAddress(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: '1. Giao tới' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Thông tin giao hàng' })).toBeVisible()
   const addButton = page.getByRole('button', { name: 'Thêm địa chỉ mới' })
   if (await addButton.isVisible()) await addButton.click()
   const street = `${Date.now() % 10_000} Lê Lợi`

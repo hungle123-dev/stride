@@ -46,6 +46,7 @@ describe('mega menu', () => {
     women.focus()
     await user.keyboard('{Enter}')
     expect(women).toHaveAttribute('aria-expanded', 'true')
+    await within(nav()).findByRole('link', { name: 'Yoga' })
 
     await user.tab()
     expect(document.activeElement).toHaveAttribute('href', '/san-pham?gender=WOMEN&sort=newest')
@@ -116,5 +117,32 @@ describe('header search', () => {
 
     await user.type(box, 'ir{Enter}')
     expect(router.state.location.pathname + router.state.location.search).toBe('/san-pham?q=air')
+  })
+
+  it('FR-CAT-06: suggests matching products while typing and hides them on Escape', async () => {
+    const card = {
+      productSlug: 'stride-air',
+      styleCode: 'SA1-001',
+      name: 'Stride Air',
+      subtitle: 'Giày chạy bộ',
+      image: null,
+    }
+    fakeApi({
+      '/categories': { data: CATEGORY_TREE },
+      '/sports': { data: SPORTS },
+      '/products': { data: [card], meta: { page: 1, limit: 5, total: 1, totalPages: 1 } },
+    })
+    renderApp('/gio-hang')
+    const user = userEvent.setup()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Tìm sản phẩm' }), 'air')
+    const list = await screen.findByRole('list', { name: 'Gợi ý sản phẩm' })
+    expect(within(list).getByRole('link')).toHaveAttribute(
+      'href',
+      '/san-pham/stride-air?mau=SA1-001',
+    )
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('list', { name: 'Gợi ý sản phẩm' })).not.toBeInTheDocument()
   })
 })

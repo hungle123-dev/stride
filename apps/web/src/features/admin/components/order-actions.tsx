@@ -1,7 +1,7 @@
-import { useId, useState, type FormEvent } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { TEXTAREA_CLASS } from '@/components/ui/field-class.ts'
-import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
+import { useState, type FormEvent } from 'react'
+import { Button } from '@/components/actions/button.tsx'
+import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
+import { Textarea } from '@/components/forms/textarea.tsx'
 import type { AdminOrderDetail } from '@/features/admin/api/admin-orders-api.ts'
 import { isStaleOrder, useTransitionOrder } from '@/features/admin/api/use-admin-orders.ts'
 import type { OrderStatus } from '@/features/orders/index.ts'
@@ -86,7 +86,6 @@ interface CancelFormProps {
 }
 
 function CancelForm({ required, pending, error, onError, onSubmit }: CancelFormProps) {
-  const id = useId()
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const reason = readText(new FormData(event.currentTarget), 'reason')
@@ -100,23 +99,13 @@ function CancelForm({ required, pending, error, onError, onSubmit }: CancelFormP
       onSubmit={submit}
       className="space-y-3 rounded-xl border border-danger/40 bg-white p-6"
     >
-      <label htmlFor={id} className="block text-sm font-medium">
-        Lý do huỷ{required ? ' (bắt buộc)' : ' (không bắt buộc)'}
-      </label>
-      <textarea
-        id={id}
+      <Textarea
+        label={`Lý do huỷ${required ? ' (bắt buộc)' : ' (không bắt buộc)'}`}
         name="reason"
         rows={2}
         maxLength={500}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={TEXTAREA_CLASS}
+        error={error}
       />
-      {error && (
-        <p id={`${id}-error`} className="text-sm text-danger">
-          {error}
-        </p>
-      )}
       <Button type="submit" variant="danger" disabled={pending}>
         Xác nhận huỷ
       </Button>

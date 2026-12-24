@@ -57,11 +57,11 @@ describe('admin reviews', () => {
     expect(screen.getByLabelText('Trạng thái')).toHaveValue('HIDDEN')
 
     await ui.selectOptions(screen.getByLabelText('Trạng thái'), '')
-    await ui.type(screen.getByLabelText('Slug sản phẩm'), 'stride-pace-men')
+    await ui.type(screen.getByLabelText('Tên sản phẩm'), 'pace')
     await ui.click(screen.getByRole('button', { name: 'Lọc' }))
 
     expect(await screen.findByText('Khách 5')).toBeInTheDocument()
-    expect(requests.at(-1)?.path).toBe('/admin/reviews?page=1&limit=20&product=stride-pace-men')
+    expect(requests.at(-1)?.path).toBe('/admin/reviews?page=1&limit=20&q=pace')
   })
 
   it('BR-21: hides a review and shows it again', async () => {

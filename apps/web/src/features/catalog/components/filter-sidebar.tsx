@@ -1,8 +1,10 @@
 import { useId, useState, type FormEvent } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { Disclosure } from '@/components/ui/disclosure.tsx'
-import { FIELD_CLASS } from '@/components/ui/field-class.ts'
+import { Button } from '@/components/actions/button.tsx'
+import { Disclosure } from '@/components/display/disclosure.tsx'
+import { Checkbox } from '@/components/forms/checkbox.tsx'
+import { TextInput } from '@/components/forms/text-input.tsx'
 import type { ProductFacets } from '@/features/catalog/api/products-api.ts'
+import { PricePresets } from '@/features/catalog/components/price-presets.tsx'
 import { selectedValues, type MultiKey } from '@/features/catalog/utils/listing-params.ts'
 import { readText } from '@/utils/form-data.ts'
 import { COLOR_LABELS, GENDER_LABELS, labelOf } from '@/utils/labels.ts'
@@ -29,8 +31,7 @@ interface Group {
 /** Bộ lọc trang danh sách (WEB-02); số trong ngoặc lấy từ `GET /products/facets`. */
 export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps) {
   const onSale = params.get('onSale') === 'true'
-  const hasPrice = params.has('minPrice') || params.has('maxPrice')
-  const { before, after, last } = facetGroups(facets)
+  const { category, size, more } = facetGroups(facets)
   const show = (group: Group) => (
     <FilterGroup
       key={group.name}
@@ -41,71 +42,66 @@ export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps)
   )
   return (
     <aside aria-label="Bộ lọc">
-      {before.map(show)}
-      <Disclosure title="Ưu đãi" count={onSale ? 1 : 0}>
-        <label className="flex cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            checked={onSale}
-            onChange={() => onSet({ onSale: onSale ? '' : 'true' })}
-            className="size-5 accent-ink"
-          />
+      {show(category)}
+      <PriceForm key={params.toString()} params={params} onSet={onSet} />
+      {show(size)}
+      {more.map(show)}
+      <Disclosure title="Ưu đãi" count={onSale ? 1 : 0} open={onSale}>
+        <Checkbox checked={onSale} onChange={() => onSet({ onSale: onSale ? '' : 'true' })}>
           Đang giảm giá <span className="text-neutral-500">({facets?.onSale ?? 0})</span>
-        </label>
+        </Checkbox>
       </Disclosure>
-      {after.map(show)}
-      <PriceForm key={params.toString()} params={params} onSet={onSet} open={hasPrice} />
-      {show(last)}
     </aside>
   )
 }
 
-/** Thứ tự theo mock: danh mục, giới tính, [ưu đãi], size, màu, [khoảng giá], môn. */
+/** Thứ tự theo mock: loại sản phẩm, [khoảng giá], size; nhóm còn lại gập sẵn ở dưới. */
 function facetGroups(facets: ProductFacets | undefined): {
-  before: Group[]
-  after: Group[]
-  last: Group
+  category: Group
+  size: Group
+  more: Group[]
 } {
   const labelled = (rows: { value: string; count: number }[], labels?: Record<string, string>) =>
     rows.map((row) => ({ ...row, label: labels ? labelOf(labels, row.value) : row.value }))
-  const category = (facets?.category ?? []).map(({ slug, name, count }) => ({
+  const categories = (facets?.category ?? []).map(({ slug, name, count }) => ({
     value: slug,
     label: name,
     count,
   }))
-  const sport = (facets?.sport ?? []).map(({ value, name, count }) => ({
+  const sports = (facets?.sport ?? []).map(({ value, name, count }) => ({
     value,
     label: name,
     count,
   }))
   return {
-    before: [
-      { title: 'Danh mục', name: 'category', look: 'text', options: category },
+    category: { title: 'Loại sản phẩm', name: 'category', look: 'list', options: categories },
+    size: {
+      title: 'Size còn hàng',
+      name: 'size',
+      look: 'size',
+      options: labelled(facets?.size ?? []),
+    },
+    more: [
       {
         title: 'Giới tính',
         name: 'gender',
         look: 'list',
         options: labelled(facets?.gender ?? [], GENDER_LABELS),
+        collapsed: true,
       },
-    ],
-    after: [
-      { title: 'Size', name: 'size', look: 'size', options: labelled(facets?.size ?? []) },
       {
         title: 'Màu',
         name: 'color',
         look: 'color',
         options: labelled(facets?.color ?? [], COLOR_LABELS),
+        collapsed: true,
       },
+      { title: 'Môn thể thao', name: 'sport', look: 'list', options: sports, collapsed: true },
     ],
-    last: { title: 'Môn thể thao', name: 'sport', look: 'list', options: sport, collapsed: true },
   }
 }
 
-function PriceForm({
-  params,
-  onSet,
-  open,
-}: Pick<SidebarProps, 'params' | 'onSet'> & { open: boolean }) {
+function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
   const id = useId()
   const [reversed, setReversed] = useState(false)
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -119,27 +115,22 @@ function PriceForm({
     if (!wrong) onSet({ minPrice, maxPrice })
   }
   const field = (name: 'minPrice' | 'maxPrice', label: string, placeholder: string) => (
-    <div>
-      <label htmlFor={`${id}-${name}`} className="sr-only">
-        {label}
-      </label>
-      <input
-        id={`${id}-${name}`}
-        name={name}
-        type="number"
-        min={0}
-        step={1000}
-        placeholder={placeholder}
-        defaultValue={params.get(name) ?? ''}
-        aria-invalid={reversed || undefined}
-        aria-describedby={reversed ? `${id}-error` : undefined}
-        className={FIELD_CLASS}
-      />
-    </div>
+    <TextInput
+      aria-label={label}
+      name={name}
+      type="number"
+      min={0}
+      step={1000}
+      placeholder={placeholder}
+      defaultValue={params.get(name) ?? ''}
+      aria-invalid={reversed || undefined}
+      aria-describedby={reversed ? `${id}-error` : undefined}
+    />
   )
   return (
-    <Disclosure title="Khoảng giá (VND)" open={open}>
-      <form onSubmit={submit} className="space-y-3">
+    <Disclosure title="Khoảng giá">
+      <PricePresets params={params} onSet={onSet} />
+      <form onSubmit={submit} className="mt-4 space-y-3">
         <div className="grid grid-cols-2 gap-2">
           {field('minPrice', 'Giá từ', 'Từ')}
           {field('maxPrice', 'Giá đến', 'Đến')}

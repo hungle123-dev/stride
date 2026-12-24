@@ -16,6 +16,7 @@ const NEWEST = {
       salePrice: null,
       discountPercent: null,
       colorwayCount: 1,
+      colorways: [],
       badges: ['NEW'],
       isSoldOut: false,
     },
@@ -29,40 +30,19 @@ afterEach(() => {
 const main = () => within(screen.getByRole('main'))
 
 describe('HomePage', () => {
-  it('WEB-21: links to the listing for each gender, new arrivals and sale', async () => {
+  it('WEB-21: links to the listing for new arrivals and the featured story', () => {
     fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
 
     renderApp('/')
 
     expect(main().getByRole('heading', { level: 1 })).toBeInTheDocument()
-    expect(main().getByRole('link', { name: 'Xem hàng mới' })).toHaveAttribute(
+    expect(main().getByRole('link', { name: 'Khám phá đồ chạy bộ' })).toHaveAttribute(
       'href',
-      '/san-pham?sort=newest',
+      '/san-pham?sport=chay-bo',
     )
-    expect(main().getByRole('link', { name: 'Nữ' })).toHaveAttribute(
+    expect(main().getByRole('link', { name: 'Xem sản phẩm' })).toHaveAttribute(
       'href',
-      '/san-pham?gender=WOMEN',
-    )
-    expect(screen.getByRole('link', { name: 'Sale' })).toHaveAttribute(
-      'href',
-      '/san-pham?onSale=true',
-    )
-  })
-
-  it('WEB-19: shows the store promises and jumps from the banner to shopping by gender', () => {
-    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
-
-    renderApp('/')
-
-    const promises = screen.getByRole('list', { name: 'Cam kết của Stride' })
-    expect(within(promises).getByText('Thanh toán khi nhận hàng (COD)')).toBeInTheDocument()
-    expect(main().getByRole('link', { name: 'Mua cho ai?' })).toHaveAttribute(
-      'href',
-      '#gender-title',
-    )
-    expect(main().getByRole('heading', { name: 'Mua cho ai?' })).toHaveAttribute(
-      'id',
-      'gender-title',
+      '/san-pham?q=Pace+Runner',
     )
   })
 
@@ -78,17 +58,9 @@ describe('HomePage', () => {
     const rail = within(await main().findByRole('list', { name: 'Hàng mới về' }))
     expect(await rail.findByRole('link', { name: 'Stride Pace' })).toBeInTheDocument()
     expect(rail.getByText('Mới')).toBeInTheDocument()
-    for (const query of ['sort=newest&limit=12', 'onSale=true&limit=12']) {
+    for (const query of ['sort=newest&limit=12', 'sort=featured&limit=12']) {
       expect(fetch).toHaveBeenCalledWith(`/api/v1/products?${query}`, expect.anything())
     }
-    expect(main().getByRole('link', { name: 'Xem tất cả đang giảm giá' })).toHaveAttribute(
-      'href',
-      '/san-pham?onSale=true',
-    )
-    expect(main().getByRole('link', { name: 'Mua đồ chạy bộ' })).toHaveAttribute(
-      'href',
-      '/san-pham?sport=chay-bo',
-    )
   })
 
   it('NFR-07: holds the space of a rail while it loads', () => {
@@ -129,30 +101,15 @@ describe('HomePage', () => {
     )
   })
 
-  it('FR-CAT-01: offers a link for each second-level category', async () => {
-    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
-
-    renderApp('/')
-
-    const tiles = within(await main().findByRole('region', { name: 'Danh mục phổ biến' }))
-    expect(tiles.getByRole('link', { name: 'Bóng rổ' })).toHaveAttribute(
-      'href',
-      '/san-pham?category=giay-bong-ro',
-    )
-    expect(tiles.getAllByRole('link')).toHaveLength(
-      CATEGORY_TREE.flatMap((root) => root.children).length,
-    )
-  })
-
   it('WEB-04: still renders when the API is down', async () => {
     fakeApi({})
 
     renderApp('/')
 
-    expect(main().getByRole('link', { name: 'Xem hàng mới' })).toBeInTheDocument()
-    expect(main().queryByRole('heading', { name: 'Mua theo môn thể thao' })).not.toBeInTheDocument()
-    expect(main().queryByRole('heading', { name: 'Danh mục phổ biến' })).not.toBeInTheDocument()
-    expect(await main().findByRole('heading', { name: 'Mua cho ai?' })).toBeInTheDocument()
+    expect(main().getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(
+      main().queryByRole('heading', { name: 'Chọn theo môn thể thao' }),
+    ).not.toBeInTheDocument()
     await vi.waitFor(() =>
       expect(main().queryByRole('heading', { name: 'Hàng mới về' })).not.toBeInTheDocument(),
     )
@@ -166,6 +123,6 @@ describe('layout', () => {
     renderApp('/khong-co')
 
     expect(screen.getByRole('navigation', { name: 'Danh mục chính' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Lạc đường rồi' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
   })
 })

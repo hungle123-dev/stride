@@ -12,6 +12,7 @@ export { checkoutErrorMessage } from './utils/checkout-errors.ts'
 export {
   awaitsOnlinePayment,
   PAYMENT_METHOD_LABELS,
+  SHIPPING_LABELS,
   paymentStateLabel,
   type ReturnState,
 } from './utils/payment-labels.ts'

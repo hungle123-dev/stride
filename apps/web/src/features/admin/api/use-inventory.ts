@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/lib/api-client.ts'
-import { fetchLowStock, setStock } from './admin-inventory-api.ts'
+import { fetchLowStock, fetchSkus, setStock, type SkuFilters } from './admin-inventory-api.ts'
 import type { AdminProduct, AdminSku } from './admin-products-api.ts'
 import { adminProductKeys } from './use-admin-products.ts'
 
@@ -14,6 +14,14 @@ export function useLowStock(threshold: number, page: number) {
   return useQuery({
     queryKey: lowStockKeys.list(threshold, page),
     queryFn: ({ signal }) => fetchLowStock({ threshold, page }, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useSkus(filters: SkuFilters) {
+  return useQuery({
+    queryKey: [...lowStockKeys.all, 'skus', filters] as const,
+    queryFn: ({ signal }) => fetchSkus(filters, signal),
     placeholderData: keepPreviousData,
   })
 }

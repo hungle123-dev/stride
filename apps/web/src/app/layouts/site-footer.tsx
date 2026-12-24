@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Logo } from '@/components/ui/logo.tsx'
+import { Logo } from '@/components/display/logo.tsx'
 import { GENDER_MENU, productListPath } from '@/features/catalog/index.ts'
 
 // Tính một lần khi tải trang; render thuần, không đọc đồng hồ (react/purity).
@@ -31,15 +31,15 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-neutral-200 px-6 pt-9 pb-6 lg:px-12">
+    <footer className="mt-12 bg-ink px-6 pt-9 pb-6 lg:px-12 text-white">
       <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-4">
         {COLUMNS.map(({ title, links }) => (
           <nav key={title} aria-label={title}>
             <h2 className="mb-4 font-medium">{title}</h2>
-            <ul className="space-y-3 text-sm font-medium text-neutral-500">
+            <ul className="space-y-3 text-sm font-medium text-neutral-300">
               {links.map(({ to, label }) => (
                 <li key={to}>
-                  <Link to={to} className="hover:text-ink">
+                  <Link to={to} className="hover:text-white">
                     {label}
                   </Link>
                 </li>
@@ -49,14 +49,16 @@ export function SiteFooter() {
         ))}
         <div className="space-y-3 lg:col-span-2 lg:text-right">
           <Logo className="h-7 lg:ml-auto" />
-          <p className="text-sm text-neutral-500 lg:ml-auto lg:max-w-xs">
+          <p className="text-sm text-neutral-300 lg:ml-auto lg:max-w-xs">
             Đồ thể thao chính hãng cho chạy bộ, tập luyện và sân bóng. Thanh toán khi nhận hàng hoặc
             qua VNPay.
           </p>
           <p className="text-sm font-medium">Việt Nam · VND</p>
         </div>
       </div>
-      <p className="mt-15 text-xs text-neutral-500">© {YEAR} Stride. Bảo lưu mọi quyền.</p>
+      <p className="mt-15 border-t border-neutral-700 pt-6 text-xs text-neutral-400">
+        © {YEAR} Stride. Bảo lưu mọi quyền.
+      </p>
     </footer>
   )
 }

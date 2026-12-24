@@ -49,6 +49,8 @@ export interface AdminOrderFilters {
   q: string
   /** `true`: chỉ đơn đã huỷ mà đã thu tiền (BR-17) */
   needsRefund: string
+  /** `newest` (mặc định, để trống), `oldest`, `total_desc`, `total_asc` */
+  sort: string
   page: number
 }
 

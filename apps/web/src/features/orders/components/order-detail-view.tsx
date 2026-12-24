@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { BackLink } from '@/components/ui/back-link.tsx'
+import { BackLink } from '@/components/navigation/back-link.tsx'
 import { OrderTotals } from '@/features/cart/index.ts'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
-import { PAYMENT_METHOD_LABELS } from '@/features/orders/utils/payment-labels.ts'
+import { PAYMENT_METHOD_LABELS, SHIPPING_LABELS } from '@/features/orders/utils/payment-labels.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { OrderItems } from './order-items.tsx'
 import { OrderProgress } from './order-progress.tsx'
@@ -44,7 +44,7 @@ export function OrderDetailView({
       )}
       <div>
         <h2 className={SECTION_TITLE}>Sản phẩm</h2>
-        <OrderItems items={order.items} />
+        <OrderItems items={order.items} reviewable={order.status === 'DELIVERED'} />
       </div>
       <div className="grid gap-9 md:grid-cols-2">
         <div className="space-y-4">
@@ -55,8 +55,10 @@ export function OrderDetailView({
           <h2 className={SECTION_TITLE}>Thanh toán</h2>
           <OrderTotals
             subtotal={order.subtotal}
+            discount={order.discount}
             shippingFee={order.shippingFee}
             total={order.total}
+            promoCode={order.promoCode}
           />
         </div>
       </div>
@@ -84,7 +86,8 @@ function OrderHeading({
             <OrderStatusBadge status={order.status} />
           </div>
           <p className="mt-1 text-sm text-neutral-500">
-            Đặt lúc {formatDateTime(order.createdAt)} · {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+            Đặt lúc {formatDateTime(order.createdAt)} · {PAYMENT_METHOD_LABELS[order.paymentMethod]}{' '}
+            · {SHIPPING_LABELS[order.shippingMethod]}
             {paymentNote !== undefined && ` · ${paymentNote}`}
           </p>
         </div>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react'
-import { Icon } from '@/components/ui/icon.tsx'
+import { IconButton } from '@/components/actions/icon-button.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import type { CategoryNode } from '@/features/catalog/index.ts'
 
 const MobileDrawer = lazy(async () => ({
@@ -23,8 +24,8 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
 
   return (
     <>
-      <button
-        type="button"
+      <IconButton
+        label="Menu"
         ref={openButton}
         aria-expanded={open}
         aria-controls="mobile-menu"
@@ -32,11 +33,9 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
           setOpened(true)
           setOpen(true)
         }}
-        className="grid size-11 place-items-center rounded-full hover:bg-neutral-200"
       >
         <Icon name="menu" />
-        <span className="sr-only">Menu</span>
-      </button>
+      </IconButton>
       {/* Lớp mờ phía sau: bấm ra ngoài thì đóng, như mọi ngăn kéo trên điện thoại */}
       {open && (
         <div

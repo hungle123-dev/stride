@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router'
-import { BackLink } from '@/components/ui/back-link.tsx'
+import { BackLink } from '@/components/navigation/back-link.tsx'
 import { ProductForm, useProductMutations } from '@/features/admin/index.ts'
 
 /** `/admin/san-pham/moi` (WEB-14): tạo xong thì sang trang sửa để thêm phối màu. */

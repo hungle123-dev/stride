@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
@@ -118,7 +118,10 @@ describe('Guest cart merge (WEB-12)', () => {
 
     expect(await screen.findByText(/không thêm được đủ số lượng/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Đóng thông báo' }))
-    expect(screen.queryByText(/không thêm được đủ số lượng/)).not.toBeInTheDocument()
+    // TanStack Query báo thay đổi cho component ở nhịp sau, nên phải chờ
+    await waitFor(() =>
+      expect(screen.queryByText(/không thêm được đủ số lượng/)).not.toBeInTheDocument(),
+    )
   })
 
   it('BR-10: ignores guest lines with an impossible quantity', () => {

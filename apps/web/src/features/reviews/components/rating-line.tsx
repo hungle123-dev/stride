@@ -1,4 +1,4 @@
-import { Stars } from '@/components/ui/stars.tsx'
+import { Stars } from '@/components/display/stars.tsx'
 import { useReviews } from '@/features/reviews/api/use-reviews.ts'
 import { formatAverage } from '@/utils/format-rating.ts'
 

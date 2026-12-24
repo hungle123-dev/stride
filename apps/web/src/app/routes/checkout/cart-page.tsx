@@ -1,34 +1,35 @@
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { Button } from '@/components/ui/button.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { FormAlert } from '@/components/ui/form-alert.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { StickyBar } from '@/components/ui/sticky-bar.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { Steps } from '@/components/display/steps.tsx'
+import { StickyBar } from '@/components/display/sticky-bar.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { BackLink } from '@/components/navigation/back-link.tsx'
 import {
   CartLineRow,
   MergeNotice,
-  OrderTotals,
-  useCart,
+  OrderSummary,
   useCartMutations,
+  useQuote,
+  useShownCart,
   type Cart,
 } from '@/features/cart/index.ts'
 import { productListPath } from '@/features/catalog/index.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 
-const NOTE = 'rounded-lg bg-neutral-100 px-6 py-4 text-sm font-medium'
-
-/** Trang giỏ hàng (WEB-09): `/gio-hang`. */
+/** Trang giỏ hàng (WEB-09): `/gio-hang`, xem được cả khi chưa đăng nhập (FR-CART-07). */
 export function CartPage() {
-  const cart = useCart()
+  const cart = useShownCart()
 
   if (cart.isPending) return <LoadingMessage what="giỏ hàng" />
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
-  const { items } = cart.data
   return (
-    <section className="mx-auto max-w-[1100px] space-y-6 lg:pt-3">
+    <section className="space-y-6">
       <title>Giỏ hàng | Stride</title>
+      <Steps current={1} />
       <MergeNotice />
-      {items.length === 0 ? <EmptyCart /> : <CartBody cart={cart.data} />}
+      {cart.data.items.length === 0 ? <EmptyCart /> : <CartBody cart={cart.data} />}
     </section>
   )
 }
@@ -36,7 +37,7 @@ export function CartPage() {
 function EmptyCart() {
   return (
     <div className="space-y-6 border-b border-neutral-200 pb-15">
-      <h1 className="text-2xl font-medium">Giỏ hàng</h1>
+      <h1 className="text-4xl font-bold">Giỏ hàng</h1>
       <p>Giỏ hàng của bạn đang trống.</p>
       <ButtonLink to={productListPath()}>Tiếp tục mua sắm</ButtonLink>
     </div>
@@ -45,67 +46,53 @@ function EmptyCart() {
 
 function CartBody({ cart }: { cart: Cart }) {
   const { clear } = useCartMutations()
+  const quote = useQuote(cart)
   const clearAll = () => {
     if (window.confirm('Xoá tất cả sản phẩm khỏi giỏ?')) clear.mutate()
   }
   return (
-    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-15">
-      <div className="space-y-6">
-        {/* Ngưỡng miễn phí là cấu hình ở server (BR-07), nên chỉ báo khi API đã tính phí bằng 0 */}
-        {cart.shippingFee === 0 && (
-          <p className={NOTE}>
-            Đơn của bạn được miễn phí giao hàng.
-            <span aria-hidden="true" className="mt-3 block h-1 rounded-full bg-success" />
-          </p>
-        )}
-        <div>
-          <h1 className="text-2xl font-medium">Giỏ hàng</h1>
-          <p className="text-neutral-500 lg:hidden">
-            {cart.itemCount} sản phẩm · {formatVnd(cart.total)}
-          </p>
-        </div>
+    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_32rem] lg:gap-18">
+      <div>
+        <h1 className="text-4xl font-bold">Giỏ hàng ({cart.itemCount})</h1>
         <ul aria-label="Sản phẩm trong giỏ">
           {cart.items.map((line) => (
             <CartLineRow key={line.skuId} line={line} />
           ))}
         </ul>
-        <Button variant="link" onClick={clearAll} disabled={clear.isPending}>
-          Xoá cả giỏ
-        </Button>
+        <div className="flex items-center justify-between gap-4 py-5">
+          <BackLink to={productListPath()} label="Tiếp tục mua sắm" />
+          <Button variant="link" onClick={clearAll} disabled={clear.isPending}>
+            Xoá cả giỏ
+          </Button>
+        </div>
         <FormAlert message={clear.isError ? 'Không xoá được giỏ hàng. Hãy thử lại.' : undefined} />
       </div>
-      <PaySummary cart={cart} />
+      <OrderSummary cart={cart} quote={quote}>
+        <CheckoutButton cart={cart} total={quote.data?.total ?? cart.total} />
+      </OrderSummary>
     </div>
   )
 }
 
-function PaySummary({ cart }: { cart: Cart }) {
+function CheckoutButton({ cart, total }: { cart: Cart; total: number }) {
+  if (!cart.canCheckout) {
+    return (
+      <>
+        <Button size="block" disabled aria-describedby="checkout-blocked">
+          Thanh toán
+        </Button>
+        <p id="checkout-blocked" className="text-sm text-danger">
+          Hãy xử lý các sản phẩm có cảnh báo trước khi thanh toán.
+        </p>
+      </>
+    )
+  }
   return (
-    <aside aria-labelledby="cart-summary-title" className="space-y-6 lg:sticky lg:top-6 lg:pt-21">
-      <h2 id="cart-summary-title" className="text-2xl font-medium">
-        Tóm tắt đơn
-      </h2>
-      <OrderTotals subtotal={cart.subtotal} shippingFee={cart.shippingFee} total={cart.total} />
-      {cart.canCheckout ? (
-        <StickyBar>
-          <ButtonLink to="/thanh-toan" size="block">
-            Thanh toán
-            <span className="lg:hidden">&nbsp;· {formatVnd(cart.total)}</span>
-          </ButtonLink>
-        </StickyBar>
-      ) : (
-        <>
-          <Button size="block" disabled aria-describedby="checkout-blocked">
-            Thanh toán
-          </Button>
-          <p id="checkout-blocked" className="text-sm text-danger">
-            Hãy xử lý các sản phẩm có cảnh báo trước khi thanh toán.
-          </p>
-        </>
-      )}
-      <p className="text-center text-sm text-neutral-500">
-        Giá và tồn kho được kiểm tra lại khi bạn đặt hàng.
-      </p>
-    </aside>
+    <StickyBar>
+      <ButtonLink to="/thanh-toan" size="block">
+        Thanh toán
+        <span className="lg:hidden">&nbsp;· {formatVnd(total)}</span>
+      </ButtonLink>
+    </StickyBar>
   )
 }

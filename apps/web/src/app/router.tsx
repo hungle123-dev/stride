@@ -37,6 +37,10 @@ export const routes: RouteObject[] = [
       { path: '/san-pham', element: <ProductListPage /> },
       { path: '/san-pham/:slug', element: <ProductDetailPage /> },
       {
+        path: '/gio-hang',
+        element: lazyPage(() => import('./routes/checkout/cart-page.tsx'), 'CartPage'),
+      },
+      {
         path: '/dang-nhap',
         element: lazyPage(() => import('./routes/auth/login-page.tsx'), 'LoginPage'),
       },
@@ -52,6 +56,10 @@ export const routes: RouteObject[] = [
           {
             element: lazyPage(() => import('./layouts/account-layout.tsx'), 'AccountLayout'),
             children: [
+              {
+                path: '/tai-khoan',
+                element: lazyPage(() => import('./routes/account/account-page.tsx'), 'AccountPage'),
+              },
               {
                 path: '/tai-khoan/dia-chi',
                 element: lazyPage(
@@ -73,18 +81,11 @@ export const routes: RouteObject[] = [
                   'OrderDetailPage',
                 ),
               },
-              {
-                path: '/tai-khoan/yeu-thich',
-                element: lazyPage(
-                  () => import('./routes/account/favorites-page.tsx'),
-                  'FavoritesPage',
-                ),
-              },
             ],
           },
           {
-            path: '/gio-hang',
-            element: lazyPage(() => import('./routes/checkout/cart-page.tsx'), 'CartPage'),
+            path: '/tai-khoan/yeu-thich',
+            element: lazyPage(() => import('./routes/account/favorites-page.tsx'), 'FavoritesPage'),
           },
           {
             path: '/thanh-toan',
@@ -138,10 +139,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'ton-kho',
-            lazy: lazyRoute(
-              () => import('./routes/admin/admin-low-stock-page.tsx'),
-              'AdminLowStockPage',
-            ),
+            lazy: lazyRoute(() => import('./routes/admin/admin-stock-page.tsx'), 'AdminStockPage'),
           },
           {
             path: 'don-hang',
@@ -160,6 +158,10 @@ export const routes: RouteObject[] = [
               () => import('./routes/admin/admin-reviews-page.tsx'),
               'AdminReviewsPage',
             ),
+          },
+          {
+            path: 'ma-giam-gia',
+            lazy: lazyRoute(() => import('./routes/admin/admin-promo-page.tsx'), 'AdminPromoPage'),
           },
         ],
       },

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
-import { DataTable } from '@/components/ui/data-table.tsx'
-import { Tag } from '@/components/ui/tag.tsx'
+import { DataTable } from '@/components/display/data-table.tsx'
+import { Tag } from '@/components/display/tag.tsx'
 import type { AdminProductSummary } from '@/features/admin/api/admin-products-api.ts'
 import { GENDER_LABELS } from '@/utils/labels.ts'
 

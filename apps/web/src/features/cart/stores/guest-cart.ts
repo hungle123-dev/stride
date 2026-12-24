@@ -46,13 +46,27 @@ export function addToGuestCart(skuId: string): GuestAddResult {
   return 'ADDED'
 }
 
+/** Đặt lại số lượng một dòng; 0 là bỏ dòng. */
+export function setGuestQuantity(skuId: string, quantity: number): void {
+  write(
+    readGuestCart().flatMap((line) => {
+      if (line.skuId !== skuId) return [line]
+      return quantity > 0 ? [{ skuId, quantity }] : []
+    }),
+  )
+}
+
 export function clearGuestCart(): void {
   write([])
 }
 
+export function useGuestLines(): GuestLine[] {
+  return useSyncExternalStore(subscribe, readGuestCart)
+}
+
 /** Tổng số món trong giỏ tạm, cho biểu tượng giỏ trên header. */
 export function useGuestItemCount(): number {
-  const lines = useSyncExternalStore(subscribe, readGuestCart)
+  const lines = useGuestLines()
   return lines.reduce((sum, line) => sum + line.quantity, 0)
 }
 

@@ -1,16 +1,24 @@
 import { Link } from 'react-router'
-import { DataTable } from '@/components/ui/data-table.tsx'
+import { DataTable } from '@/components/display/data-table.tsx'
+import { Checkbox } from '@/components/forms/checkbox.tsx'
 import type { AdminOrderSummary } from '@/features/admin/api/admin-orders-api.ts'
 import { adminPaymentLabel, PAYMENT_METHOD_SHORT } from '@/features/admin/utils/admin-payment.ts'
 import { OrderStatusBadge } from '@/features/orders/index.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 
-/** Đơn của mọi khách (WEB-16); đơn cần hoàn tiền có nền cam nhạt. */
-export function OrdersTable({ orders }: { orders: AdminOrderSummary[] }) {
+interface OrdersTableProps {
+  orders: AdminOrderSummary[]
+  selected: ReadonlySet<string>
+  onSelect: (code: string, checked: boolean) => void
+}
+
+/** Đơn của mọi khách (WEB-16); đơn cần hoàn tiền có nền cam nhạt, đơn chờ xác nhận chọn được. */
+export function OrdersTable({ orders, selected, onSelect }: OrdersTableProps) {
   return (
     <DataTable
       columns={[
+        { label: 'Chọn', srOnly: true },
         { label: 'Mã đơn' },
         { label: 'Khách' },
         { label: 'Đặt lúc', wideOnly: true },
@@ -22,6 +30,17 @@ export function OrdersTable({ orders }: { orders: AdminOrderSummary[] }) {
     >
       {orders.map((order) => (
         <tr key={order.code} className={order.needsRefund ? 'bg-accent/5' : ''}>
+          <td>
+            {order.status === 'PENDING' && (
+              <Checkbox
+                look="small"
+                checked={selected.has(order.code)}
+                onChange={(event) => onSelect(order.code, event.target.checked)}
+              >
+                <span className="sr-only">Chọn đơn {order.code}</span>
+              </Checkbox>
+            )}
+          </td>
           <td>
             <Link
               to={`/admin/don-hang/${order.code}`}

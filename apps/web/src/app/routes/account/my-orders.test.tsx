@@ -55,14 +55,14 @@ describe('MyOrdersPage', () => {
   it('FR-ORD-08: invites a shopper with no orders to start shopping', async () => {
     setup('/tai-khoan/don-hang')
 
-    expect(await main().findByText(/chưa có đơn hàng nào/)).toBeInTheDocument()
+    expect(await main().findByText('Chưa có đơn mua')).toBeInTheDocument()
   })
 
   it('FR-ORD-08: is reachable from the account menu', async () => {
     const { user, router } = setup('/')
 
     await user.click(await screen.findByText('Nguyễn An'))
-    await user.click(screen.getByRole('link', { name: 'Đơn hàng' }))
+    await user.click(screen.getByRole('link', { name: 'Đơn mua' }))
 
     expect(router.state.location.pathname).toBe('/tai-khoan/don-hang')
   })
@@ -86,12 +86,24 @@ describe('OrderDetailPage', () => {
     setup(`/tai-khoan/don-hang/${online.code}`, { orders: [online] })
 
     expect(
-      await main().findByText(/Thanh toán online qua VNPay · Chờ thanh toán, còn 5 phút/),
+      await main().findByText(
+        /Thanh toán online qua VNPay · Giao tiêu chuẩn · Chờ thanh toán, còn 5 phút/,
+      ),
     ).toBeInTheDocument()
   })
 
   const pending = sampleOrder(5, { note: 'Gọi trước khi giao' })
   const detailUrl = `/tai-khoan/don-hang/${pending.code}`
+
+  it('FR-REV-01: a delivered order links each item to its review form', async () => {
+    const delivered = sampleOrder(8, { status: 'DELIVERED' })
+    setup(`/tai-khoan/don-hang/${delivered.code}`, { orders: [delivered] })
+
+    expect(await main().findByRole('link', { name: 'Viết đánh giá Giày 8' })).toHaveAttribute(
+      'href',
+      '/san-pham/giay-8?mau=ST-8#danh-gia',
+    )
+  })
 
   it('FR-ORD-11: shows the order with its status history', async () => {
     setup(detailUrl, { orders: [pending] })
@@ -164,7 +176,7 @@ describe('OrderDetailPage', () => {
   it("FR-ORD-09: shows not found for an order that is missing or someone else's", async () => {
     setup('/tai-khoan/don-hang/STR-261201-ZZZZZZ')
 
-    expect(await main().findByRole('heading', { name: 'Lạc đường rồi' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
   })
 })
 

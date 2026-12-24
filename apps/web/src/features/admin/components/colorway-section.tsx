@@ -1,15 +1,13 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { CARD_CLASS } from '@/components/ui/card-class.ts'
-import { Tag } from '@/components/ui/tag.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { ToggleButton } from '@/components/actions/toggle-button.tsx'
+import { Card } from '@/components/display/card.tsx'
+import { Swatch } from '@/components/display/swatch.tsx'
+import { Tag } from '@/components/display/tag.tsx'
 import type { AdminColorway, AdminProduct } from '@/features/admin/api/admin-products-api.ts'
 import { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'
-import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 import { ColorwayForm } from './colorway-form.tsx'
 import { SizeList } from './size-list.tsx'
-
-const TAB =
-  'inline-flex h-12 items-center gap-3 rounded-lg border border-neutral-200 pr-4 pl-2 text-sm font-medium hover:border-ink aria-pressed:border-[1.5px] aria-pressed:border-ink'
 
 /** Phối màu của một sản phẩm ở trang sửa (WEB-15): mỗi lần sửa một phối màu, hoặc thêm phối màu mới. */
 export function ColorwaySection({ product }: { product: AdminProduct }) {
@@ -18,7 +16,7 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
   const [adding, setAdding] = useState(false)
   const current = product.colorways.find(({ id }) => id === selected) ?? product.colorways[0]
   return (
-    <section aria-labelledby="colorways-title" className={`${CARD_CLASS} space-y-6`}>
+    <Card aria-labelledby="colorways-title" className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 id="colorways-title" className="font-medium">
           Phối màu
@@ -45,7 +43,9 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
           submitLabel="Thêm phối màu"
           onSave={async (input) => {
             const { colorways } = await save.create.mutateAsync(input)
-            setSelected(colorways.find((c) => c.styleCode === input.styleCode)?.id ?? null)
+            setSelected(
+              colorways.find((c) => c.styleCode === input.styleCode?.toUpperCase())?.id ?? null,
+            )
             setAdding(false)
           }}
         />
@@ -54,7 +54,7 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
       ) : (
         <p className="text-sm">Chưa có phối màu nào.</p>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -66,15 +66,11 @@ interface TabProps {
 
 function ColorwayTab({ colorway, pressed, onClick }: TabProps) {
   return (
-    <button type="button" aria-pressed={pressed} onClick={onClick} className={TAB}>
-      <span
-        aria-hidden="true"
-        className="size-8 rounded border border-neutral-200"
-        style={{ background: COLOR_SWATCHES[colorway.colors[0] ?? ''] ?? '#e5e5e5' }}
-      />
+    <ToggleButton look="tab" pressed={pressed} onClick={onClick}>
+      <Swatch color={colorway.colors[0]} className="size-8 rounded" />
       {colorway.name} · {colorway.styleCode}
       {!colorway.isActive && <Tag tone="plain">Đang ẩn</Tag>}
-    </button>
+    </ToggleButton>
   )
 }
 

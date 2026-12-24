@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { FormAlert } from '@/components/ui/form-alert.tsx'
-import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
+import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
+import { RatingInput } from '@/components/forms/rating-input.tsx'
+import { Textarea } from '@/components/forms/textarea.tsx'
 import { useSession } from '@/features/auth/index.ts'
 import type { MyReview as MyReviewData, ReviewInput } from '@/features/reviews/api/reviews-api.ts'
 import { useMyReview, useReviewMutations } from '@/features/reviews/api/use-my-review.ts'
@@ -84,76 +86,57 @@ function ReviewForm({ slug, review, onNotice }: ReviewFormProps) {
         <p className="text-sm text-neutral-600">Đánh giá này đang bị ẩn, khách khác không thấy.</p>
       )}
       <FormAlert message={errors.form} />
-      <RatingField initial={review?.rating} error={errors.fields['rating']} />
-      <CommentField initial={review?.comment ?? ''} error={errors.fields['comment']} />
-      <div className="flex items-center gap-4">
-        <Button type="submit" disabled={saving}>
-          {saving ? 'Đang lưu…' : review ? 'Lưu đánh giá' : 'Gửi đánh giá'}
-        </Button>
-        {review && (
-          <Button variant="danger-link" disabled={remove.isPending} onClick={() => void onDelete()}>
-            Xoá đánh giá
-          </Button>
-        )}
-      </div>
+      <ReviewFields review={review} errors={errors.fields} />
+      <ReviewActions
+        saving={saving}
+        existing={review !== null}
+        removing={remove.isPending}
+        onDelete={() => void onDelete()}
+      />
     </form>
   )
 }
 
-/** Radio thật: Tab vào nhóm, mũi tên đổi số sao, trình đọc màn hình đọc "4 sao, 4 trên 5". */
-function RatingField({
-  initial,
-  error,
+function ReviewFields({
+  review,
+  errors,
 }: {
-  initial: number | undefined
-  error?: string | undefined
+  review: MyReviewData | null
+  errors: Partial<Record<string, string>>
 }) {
   return (
-    <fieldset aria-describedby={error ? 'rating-error' : undefined}>
-      <legend className="text-sm font-medium">Số sao</legend>
-      <div className="mt-1 flex flex-wrap gap-4">
-        {[1, 2, 3, 4, 5].map((stars) => (
-          <label key={stars} className="flex items-center gap-1">
-            <input
-              type="radio"
-              name="rating"
-              value={stars}
-              defaultChecked={initial === stars}
-              aria-invalid={error ? true : undefined}
-            />
-            {stars} sao
-          </label>
-        ))}
-      </div>
-      {error && (
-        <p id="rating-error" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
-    </fieldset>
-  )
-}
-
-function CommentField({ initial, error }: { initial: string; error?: string | undefined }) {
-  return (
-    <div className="space-y-1">
-      <label htmlFor="review-comment" className="block text-sm font-medium">
-        Nhận xét (không bắt buộc)
-      </label>
-      <textarea
-        id="review-comment"
+    <>
+      <RatingInput initial={review?.rating} error={errors['rating']} />
+      <Textarea
+        label="Nhận xét (không bắt buộc)"
         name="comment"
         rows={4}
         maxLength={MAX_COMMENT}
-        defaultValue={initial}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? 'comment-error' : undefined}
-        className="block w-full rounded border border-neutral-300 px-3 py-2 aria-invalid:border-red-600"
+        defaultValue={review?.comment ?? ''}
+        error={errors['comment']}
       />
-      {error && (
-        <p id="comment-error" className="text-sm text-red-700">
-          {error}
-        </p>
+    </>
+  )
+}
+
+interface ReviewActionsProps {
+  saving: boolean
+  /** Đang sửa đánh giá đã có: thêm nút xoá. */
+  existing: boolean
+  removing: boolean
+  onDelete: () => void
+}
+
+function ReviewActions({ saving, existing, removing, onDelete }: ReviewActionsProps) {
+  return (
+    <div className="flex items-center gap-4">
+      <Button type="submit" disabled={saving}>
+        {saving ? 'Đang lưu…' : existing ? 'Lưu đánh giá' : 'Gửi đánh giá'}
+      </Button>
+      {existing && (
+        <Button variant="danger-link" disabled={removing} onClick={onDelete}>
+          Xoá đánh giá
+        </Button>
       )}
     </div>
   )

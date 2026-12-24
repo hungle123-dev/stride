@@ -1,11 +1,13 @@
 import { useRef, type FormEvent, type ReactNode } from 'react'
-import { Button } from '@/components/ui/button.tsx'
-import { CARD_CLASS } from '@/components/ui/card-class.ts'
-import { PILL_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-class.ts'
-import { FormAlert } from '@/components/ui/form-alert.tsx'
-import { NoticeText } from '@/components/ui/notice-text.tsx'
-import { Select } from '@/components/ui/select.tsx'
-import { TextField } from '@/components/ui/text-field.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { Card } from '@/components/display/card.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
+import { NoticeText } from '@/components/feedback/notice-text.tsx'
+import { Checkbox } from '@/components/forms/checkbox.tsx'
+import { Select } from '@/components/forms/select.tsx'
+import { Switch } from '@/components/forms/switch.tsx'
+import { TextField } from '@/components/forms/text-field.tsx'
+import { Textarea } from '@/components/forms/textarea.tsx'
 import type { AdminProduct, ProductInput } from '@/features/admin/api/admin-products-api.ts'
 import { slugify } from '@/features/admin/utils/slugify.ts'
 import { useCategories, useSports, type CategoryNode } from '@/features/catalog/index.ts'
@@ -14,8 +16,6 @@ import { readText } from '@/utils/form-data.ts'
 import { GENDER_LABELS, GENDERS, type Gender } from '@/utils/labels.ts'
 
 // Ô tích thật, chỉ vẽ lại thành công tắc: bàn phím và trình đọc màn hình dùng như ô tích
-const SWITCH =
-  'relative h-6 w-11 cursor-pointer appearance-none rounded-full bg-neutral-400 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white checked:bg-success checked:before:translate-x-5 motion-safe:before:transition-transform'
 
 const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
 
@@ -100,7 +100,7 @@ function InfoCard({ initial, errors }: { initial: AdminProduct | undefined; erro
   }
 
   return (
-    <section className={`${CARD_CLASS} space-y-4`}>
+    <Card className="space-y-4">
       <h2 className="font-medium">Thông tin sản phẩm</h2>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <TextField
@@ -129,37 +129,31 @@ function InfoCard({ initial, errors }: { initial: AdminProduct | undefined; erro
         </Select>
       </div>
       <SportPills initial={initial} />
-      <label className="block space-y-1 text-sm font-medium">
-        Mô tả
-        <textarea
-          name="description"
-          rows={4}
-          defaultValue={initial?.description ?? ''}
-          className={TEXTAREA_CLASS}
-        />
-      </label>
-    </section>
+      <Textarea
+        label="Mô tả"
+        name="description"
+        rows={4}
+        defaultValue={initial?.description ?? ''}
+      />
+    </Card>
   )
 }
 
 function VisibilityCard({ initial }: { initial: AdminProduct | undefined }) {
   return (
-    <section className={`${CARD_CLASS} space-y-3 text-sm`}>
+    <Card className="space-y-3 text-sm">
       <h2 className="text-base font-medium">Hiển thị</h2>
-      <label className="flex w-fit cursor-pointer items-center gap-3 font-medium">
-        <input
-          type="checkbox"
-          name="isActive"
-          defaultChecked={initial?.isActive ?? true}
-          aria-describedby="is-active-hint"
-          className={SWITCH}
-        />
+      <Switch
+        name="isActive"
+        defaultChecked={initial?.isActive ?? true}
+        aria-describedby="is-active-hint"
+      >
         Đang bán
-      </label>
+      </Switch>
       <p id="is-active-hint" className="text-neutral-500">
         Sản phẩm ẩn không hiện với khách, nhưng đơn cũ vẫn xem được.
       </p>
-    </section>
+    </Card>
   )
 }
 
@@ -201,16 +195,15 @@ function SportPills({ initial }: { initial: AdminProduct | undefined }) {
       <legend className="mb-2 text-sm font-medium">Môn thể thao</legend>
       <div className="flex flex-wrap gap-2 text-sm">
         {sports.map((sport) => (
-          <label key={sport.slug} className={PILL_CLASS}>
-            <input
-              type="checkbox"
-              name="sports"
-              value={sport.slug}
-              defaultChecked={chosen.has(sport.slug)}
-              className="size-4 accent-ink"
-            />
+          <Checkbox
+            key={sport.slug}
+            look="pill"
+            name="sports"
+            value={sport.slug}
+            defaultChecked={chosen.has(sport.slug)}
+          >
             {sport.name}
-          </label>
+          </Checkbox>
         ))}
       </div>
     </fieldset>

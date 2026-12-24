@@ -22,7 +22,6 @@ export const SEED_ANCHOR = new Date('2026-12-22T00:00:00.000Z')
 type Rng = ReturnType<typeof createRng>
 const DAY_MS = 86_400_000
 const COLORWAYS_PER_PRODUCT = 3
-const IMAGES_PER_COLORWAY = 3
 const LARGE_COLORWAY_TARGET = 2000
 
 const GENDER_LABEL = { MEN: 'nam', WOMEN: 'nữ', KIDS: 'trẻ em', UNISEX: 'mọi giới tính' } as const
@@ -276,16 +275,15 @@ function addColorway(rows: CatalogRows, colorway: SeedColorway, rng: Rng): void 
     position,
     ...timestamps,
   })
-  for (let i = 0; i < IMAGES_PER_COLORWAY; i++) {
-    rows.images.push({
-      id: seedId(`image:${styleCode}:${i}`),
-      colorway_id: colorwayId,
-      url: `https://placehold.co/800x800/png?text=${encodeURIComponent(`${styleCode} ${i + 1}`)}`,
-      alt: `${line.name}, phối màu ${palette.name}, ảnh ${i + 1}/${IMAGES_PER_COLORWAY}`,
-      position: i,
-      ...timestamps,
-    })
-  }
+  rows.images.push({
+    id: seedId(`image:${styleCode}:0`),
+    colorway_id: colorwayId,
+    // Ảnh nằm trong web (apps/web/public/catalog), tên theo mã phối màu
+    url: `/catalog/${styleCode}.webp`,
+    alt: `${line.name}, phối màu ${palette.name}`,
+    position: 0,
+    ...timestamps,
+  })
   // Cứ 17 phối màu có 1 phối màu hết sạch hàng
   const soldOut = index % 17 === 16
   for (const size of sizesFor(line.sizes, line.gender)) {

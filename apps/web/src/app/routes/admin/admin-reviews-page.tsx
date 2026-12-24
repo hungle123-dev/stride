@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Button } from '@/components/ui/button.tsx'
-import { DataTable } from '@/components/ui/data-table.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { FIELD_CLASS } from '@/components/ui/field-class.ts'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
-import { PageHeading } from '@/components/ui/page-heading.tsx'
-import { Pagination } from '@/components/ui/pagination.tsx'
-import { Stars } from '@/components/ui/stars.tsx'
-import { Tag } from '@/components/ui/tag.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { DataTable } from '@/components/display/data-table.tsx'
+import { PageHeading } from '@/components/display/page-heading.tsx'
+import { Stars } from '@/components/display/stars.tsx'
+import { Tag } from '@/components/display/tag.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
+import { Select } from '@/components/forms/select.tsx'
+import { TextField } from '@/components/forms/text-field.tsx'
+import { Pagination } from '@/components/navigation/pagination.tsx'
 import {
   useAdminReviews,
   useSetReviewHidden,
@@ -22,12 +23,12 @@ import { formatDateTime } from '@/utils/format-date.ts'
 import { messageFor } from '@/utils/message-for.ts'
 import { readPage } from '@/utils/url-params.ts'
 
-const FILTER_KEYS = ['product', 'status'] as const
+const FILTER_KEYS = ['q', 'status'] as const
 
 // Khách có thể xoá đánh giá của mình bất cứ lúc nào, kể cả lúc nhân viên đang xem
 const TOGGLE_ERRORS = { NOT_FOUND: 'Đánh giá này không còn: khách vừa xoá.' }
 
-/** `/admin/danh-gia?product&status&page` (WEB-25, FR-REV-05): mọi đánh giá, mới nhất trước. */
+/** `/admin/danh-gia?q&status&page` (WEB-25, FR-REV-05): mọi đánh giá, mới nhất trước. */
 export function AdminReviewsPage() {
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
@@ -79,7 +80,7 @@ export function AdminReviewsPage() {
 
 function readFilters(params: URLSearchParams): AdminReviewFilters {
   const value = (key: string) => params.get(key)?.trim() ?? ''
-  return { product: value('product'), status: value('status'), page: readPage(params) }
+  return { q: value('q'), status: value('status'), page: readPage(params) }
 }
 
 function FilterForm({
@@ -89,7 +90,6 @@ function FilterForm({
   filters: AdminReviewFilters
   onApply: (params: URLSearchParams) => void
 }) {
-  const field = FIELD_CLASS
   return (
     <form
       role="search"
@@ -107,24 +107,18 @@ function FilterForm({
         onApply(next)
       }}
     >
-      <label className="space-y-1 text-sm">
-        <span className="block font-medium">Slug sản phẩm</span>
-        <input
-          type="search"
-          name="product"
-          placeholder="ví dụ: stride-pace-runner-2"
-          defaultValue={filters.product}
-          className={field}
-        />
-      </label>
-      <label className="space-y-1 text-sm">
-        <span className="block font-medium">Trạng thái</span>
-        <select name="status" defaultValue={filters.status} className={field}>
-          <option value="">Tất cả</option>
-          <option value="VISIBLE">Đang hiện</option>
-          <option value="HIDDEN">Đã ẩn</option>
-        </select>
-      </label>
+      <TextField
+        label="Tên sản phẩm"
+        type="search"
+        name="q"
+        placeholder="ví dụ: pace runner"
+        defaultValue={filters.q}
+      />
+      <Select label="Trạng thái" name="status" defaultValue={filters.status}>
+        <option value="">Tất cả</option>
+        <option value="VISIBLE">Đang hiện</option>
+        <option value="HIDDEN">Đã ẩn</option>
+      </Select>
       <Button type="submit" variant="secondary">
         Lọc
       </Button>

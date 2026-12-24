@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { Icon, type IconName } from '@/components/ui/icon.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { Icon, type IconName } from '@/components/display/icon.tsx'
 import { useSession } from '@/features/auth/index.ts'
 
 const SHORTCUTS: { to: string; label: string; icon: IconName }[] = [

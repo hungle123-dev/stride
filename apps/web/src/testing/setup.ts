@@ -9,4 +9,13 @@ afterEach(() => {
   cleanup()
   // Giỏ tạm nằm ở localStorage (WEB-12): test sau không thấy giỏ của test trước
   localStorage.clear()
+  sessionStorage.clear()
 })
+
+// jsdom chưa có hai hàm này của `<dialog>`
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true
+}
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.open = false
+}

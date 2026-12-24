@@ -28,7 +28,7 @@ test('NFR-06: mua hàng từ trang chủ tới đặt hàng chỉ bằng bàn ph
   await prepareCustomer(request)
 
   await page.goto('/')
-  const men = page.getByRole('region', { name: 'Mua cho ai?' }).getByRole('link', { name: 'Nam' })
+  const men = page.getByRole('link', { name: 'Hàng nam' })
   await tabTo(page, men)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/gender=MEN/)
@@ -38,8 +38,12 @@ test('NFR-06: mua hàng từ trang chủ tới đặt hàng chỉ bằng bàn ph
   await pickSizeByKeyboard(page)
   await tabTo(page, page.getByRole('button', { name: 'Thêm vào giỏ' }))
   await page.keyboard.press('Enter')
-  // Chưa đăng nhập: vào giỏ tạm (WEB-12); xem giỏ thì đăng nhập, rồi giỏ tạm được gộp vào
-  await tabTo(page, page.getByRole('link', { name: 'Xem giỏ hàng' }))
+  // Chưa đăng nhập: vào giỏ tạm (WEB-12), ngăn kéo giỏ giữ focus. Thanh toán thì đăng nhập,
+  // rồi giỏ tạm được gộp vào
+  await tabTo(page, page.getByRole('dialog').getByRole('link', { name: 'Xem giỏ hàng' }))
+  await page.keyboard.press('Enter')
+  const summary = page.getByRole('complementary', { name: 'Tóm tắt đơn' })
+  await tabTo(page, summary.getByRole('link', { name: 'Thanh toán' }))
   await page.keyboard.press('Enter')
 
   await expect(page).toHaveURL(/\/dang-nhap/)
@@ -48,10 +52,7 @@ test('NFR-06: mua hàng từ trang chủ tới đặt hàng chỉ bằng bàn ph
   await tabTo(page, page.getByLabel('Mật khẩu'))
   await page.keyboard.type(CUSTOMER.password)
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/gio-hang/)
-  const summary = page.getByRole('complementary', { name: 'Tóm tắt đơn' })
-  await tabTo(page, summary.getByRole('link', { name: 'Thanh toán' }))
-  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/thanh-toan/)
 
   // Địa chỉ có sẵn được chọn trước (prepareCustomer), nên chỉ còn nút đặt hàng
   await tabTo(page, page.getByRole('button', { name: 'Đặt hàng' }))

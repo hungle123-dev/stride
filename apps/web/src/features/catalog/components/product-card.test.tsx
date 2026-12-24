@@ -17,6 +17,10 @@ const card: ProductCardData = {
   salePrice: 2_632_000,
   discountPercent: 20,
   colorwayCount: 3,
+  colorways: [
+    { styleCode: 'SP-001', image: null },
+    { styleCode: 'SP-002', image: { url: 'https://x.test/2.png', alt: 'Màu đỏ' } },
+  ],
   badges: ['NEW', 'SALE'],
   isSoldOut: false,
   rating: null,
@@ -52,7 +56,10 @@ describe('ProductCard', () => {
     expect(screen.getByText(/2\.632\.000/)).toBeInTheDocument()
     expect(screen.getByText(/3\.290\.000/).closest('s')).not.toBeNull()
     expect(screen.getByText('Giảm 20%')).toBeInTheDocument()
-    expect(screen.getByText(/3 màu/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xem màu 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
   it('FR-CAT-09: shows the sold-out badge and a single price without sale', () => {

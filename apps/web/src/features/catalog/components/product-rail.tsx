@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { IconButton } from '@/components/actions/icon-button.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { useProducts } from '@/features/catalog/api/use-products.ts'
 import { useRailScroll } from '@/features/catalog/hooks/use-rail-scroll.ts'
 import type { ProductCardData } from '@/types/api.ts'
@@ -11,8 +12,6 @@ import { ProductCard } from './product-card.tsx'
 const TRACK =
   '-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-2 overflow-x-auto px-6 lg:mx-0 lg:scroll-px-0 lg:gap-3 lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
 const ITEM = 'w-[72%] shrink-0 snap-start sm:w-[44%] md:w-[31%] lg:w-[calc((100%-2.25rem)/4)]'
-const ARROW =
-  'grid size-12 place-items-center rounded-full bg-neutral-100 not-disabled:hover:bg-neutral-200 disabled:text-neutral-300 motion-safe:transition-colors'
 
 interface RailProps {
   id: string
@@ -73,24 +72,24 @@ function RailTrack({ header, cards }: { header: HeaderProps; cards: ProductCardD
     <>
       <RailHeader {...header}>
         <div className="hidden gap-3 md:flex">
-          <button
-            type="button"
-            aria-label={`${header.title}: xem trước`}
-            className={ARROW}
+          <IconButton
+            label={`${header.title}: xem trước`}
+            tone="soft"
+            size="lg"
             disabled={rail.atStart}
             onClick={() => rail.scroll(-1)}
           >
             <Icon name="chevron-left" />
-          </button>
-          <button
-            type="button"
-            aria-label={`${header.title}: xem tiếp`}
-            className={ARROW}
+          </IconButton>
+          <IconButton
+            label={`${header.title}: xem tiếp`}
+            tone="soft"
+            size="lg"
             disabled={rail.atEnd}
             onClick={() => rail.scroll(1)}
           >
             <Icon name="chevron-right" />
-          </button>
+          </IconButton>
         </div>
       </RailHeader>
       {/* tabIndex: vùng cuộn nhận focus thì cuộn được bằng phím mũi tên */}

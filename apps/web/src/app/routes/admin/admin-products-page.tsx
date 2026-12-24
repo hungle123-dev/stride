@@ -1,12 +1,12 @@
 import { useSearchParams, type SetURLSearchParams } from 'react-router'
-import { ButtonLink } from '@/components/ui/button-link.tsx'
-import { Button } from '@/components/ui/button.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { FIELD_CLASS } from '@/components/ui/field-class.ts'
-import { Icon } from '@/components/ui/icon.tsx'
-import { LoadingMessage } from '@/components/ui/loading-message.tsx'
-import { PageHeading } from '@/components/ui/page-heading.tsx'
-import { Pagination } from '@/components/ui/pagination.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { Button } from '@/components/actions/button.tsx'
+import { Icon } from '@/components/display/icon.tsx'
+import { PageHeading } from '@/components/display/page-heading.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { TextField } from '@/components/forms/text-field.tsx'
+import { Pagination } from '@/components/navigation/pagination.tsx'
 import { ProductsTable, useAdminProducts } from '@/features/admin/index.ts'
 import { readText } from '@/utils/form-data.ts'
 import { readPage, withParam } from '@/utils/url-params.ts'
@@ -70,16 +70,13 @@ function SearchForm({
         setParams(withParam(params, 'q', value))
       }}
     >
-      <label htmlFor="admin-product-q" className="sr-only">
-        Tìm theo tên hoặc slug
-      </label>
-      <input
-        id="admin-product-q"
+      <TextField
+        label="Tìm theo tên hoặc slug"
+        hideLabel
         name="q"
         type="search"
         defaultValue={q}
         placeholder="Tìm theo tên hoặc slug"
-        className={FIELD_CLASS}
       />
       <Button type="submit" variant="secondary">
         Tìm

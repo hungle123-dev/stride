@@ -1,3 +1,5 @@
+import { TextButton } from '@/components/actions/text-button.tsx'
+import { ChoiceTile } from '@/components/forms/choice-tile.tsx'
 import type { SizeOption } from '@/features/catalog/api/products-api.ts'
 import { hasSizeGuide, isShoeSize, showSizeGuide } from '@/features/catalog/utils/size-guide.ts'
 
@@ -17,38 +19,31 @@ export function SizeGrid({
     <fieldset className="relative">
       <legend className="mb-3 font-medium">Chọn size{labels.some(isShoeSize) && ' (EU)'}</legend>
       {hasSizeGuide(labels) && (
-        <button
-          type="button"
+        <TextButton
+          tone="muted"
           onClick={showSizeGuide}
-          className="absolute -top-9 right-0 font-medium text-neutral-500 underline-offset-4 hover:text-ink hover:underline max-lg:text-sm max-lg:underline"
+          className="absolute -top-9 right-0 underline-offset-4 hover:underline max-lg:text-sm max-lg:underline"
         >
           Hướng dẫn chọn size
-        </button>
+        </TextButton>
       )}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-4 gap-2">
         {sizes.map((size) => {
           const soldOut = size.stockStatus === 'OUT_OF_STOCK'
           return (
-            <label
+            <ChoiceTile
               key={size.skuId}
-              className={`grid h-12 place-items-center rounded border has-checked:border-[1.5px] has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-focus ${
-                soldOut
-                  ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400'
-                  : 'cursor-pointer border-neutral-200 hover:border-ink'
-              }`}
+              type="radio"
+              look="box"
+              name="size"
+              value={size.skuId}
+              disabled={soldOut}
+              checked={size.skuId === selected}
+              onChange={() => onSelect(size.skuId)}
             >
-              <input
-                type="radio"
-                name="size"
-                value={size.skuId}
-                disabled={soldOut}
-                checked={size.skuId === selected}
-                onChange={() => onSelect(size.skuId)}
-                className="sr-only"
-              />
               {size.size}
               {soldOut && <span className="sr-only"> (hết hàng)</span>}
-            </label>
+            </ChoiceTile>
           )
         })}
       </div>

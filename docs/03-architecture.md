@@ -171,7 +171,7 @@ apps/web/src/                    theo Bulletproof React (ADR-0016); import `@/` 
 │   ├── router.tsx               bảng route, tải riêng trang
 │   ├── layouts/                 khung trang khách (header, mega menu, menu mobile, footer), khung trang tài khoản (menu trái), khung quản trị (kiểm quyền, menu)
 │   └── routes/                  trang: home, not-found, products/, auth/, checkout/ (giỏ, thanh toán, đặt hàng thành công), account/ (đơn, địa chỉ, yêu thích), admin/
-├── components/ui/               Button, TextField, Select, Icon, Price, Tag, DataTable, Disclosure… (ADR-0015)
+├── components/<nhóm>/          actions, forms, display, navigation, overlays, feedback (ADR-0017)
 ├── hooks/                       use-form-submit, use-focus-first-error, use-now
 ├── lib/                         api-client.ts (fetch, ApiError, tự refresh token), browser.ts
 ├── utils/                       format-vnd, format-date, labels, form-data, form-errors, url-params…

@@ -20,6 +20,20 @@ export const ADMIN_USER = {
   role: 'ADMIN',
 } as const
 
+const NOTHING = { total: 0, previous: 0, changePercent: null }
+const DASHBOARD = {
+  days: 7,
+  from: '2026-12-18',
+  to: '2026-12-24',
+  revenue: { total: 3_290_000, previous: 0, changePercent: null },
+  deliveredOrders: NOTHING,
+  series: [
+    { date: '2026-12-24', revenue: 3_290_000, orders: 1, previousRevenue: 0, previousOrders: 0 },
+  ],
+  queue: { pendingOrders: 2, needsRefund: 1, outOfStock: 0, lowStock: 3, newReviews: 0 },
+  bestSellers: [],
+}
+
 export function sampleProduct(n: number, overrides: Partial<AdminProduct> = {}): AdminProduct {
   return {
     id: `p${n}`,
@@ -46,6 +60,7 @@ const toSummary = ({
 }: AdminProduct) => ({
   ...p,
   colorwayCount: colorways.length,
+  colorways: [],
 })
 
 function listProducts(products: AdminProduct[], url: URL): Response {
@@ -219,6 +234,7 @@ export function fakeAdmin({
     if (request.path === '/auth/refresh') return json({ accessToken: 't', user: ADMIN_USER })
     if (request.path === '/categories') return json({ data: CATEGORY_TREE })
     if (request.path === '/sports') return json({ data: SPORTS })
+    if (request.path.startsWith('/admin/dashboard')) return json(DASHBOARD)
     return (
       productRoute(state.products, request, url) ??
       colorwayRoute(state.products, request) ??

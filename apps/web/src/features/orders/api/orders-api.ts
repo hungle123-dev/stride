@@ -1,9 +1,11 @@
+import type { ShippingMethod } from '@/features/cart/index.ts'
 import { apiRequest, type Paged } from '@/lib/api-client.ts'
 
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED'
 
 export interface OrderItem {
   skuId: string
+  productSlug: string
   productName: string
   colorwayName: string
   styleCode: string
@@ -23,6 +25,9 @@ export interface OrderDetail {
   /** Đơn online còn chờ trả: hạn trả (BR-14) */
   paymentDueAt: string | null
   subtotal: number
+  discount: number
+  promoCode: string | null
+  shippingMethod: ShippingMethod
   shippingFee: number
   total: number
   shippingAddress: {
@@ -52,6 +57,8 @@ export interface PlaceOrderInput {
   /** Tổng khách đang thấy; server tính lại và từ chối nếu khác (BR-06). */
   expectedTotal: number
   paymentMethod: OrderDetail['paymentMethod']
+  shippingMethod: ShippingMethod
+  promoCode?: string
 }
 
 /** Đặt hàng và thanh toán lại trả thêm trang VNPay của giao dịch đang chờ; đơn COD là null. */

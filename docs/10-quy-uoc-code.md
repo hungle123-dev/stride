@@ -191,13 +191,15 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - Props: tối đa 3 thì khai ngay trong chữ ký; từ 4 trở lên thì khai `interface <Component>Props` ngay trên component. Luôn destructure props trong chữ ký, không viết `props.x`.
 - Prop nhận sự kiện tên `on<Sự kiện>`: `onSelect`, `onSave`, `onCancel`.
 - Kiểu con của phản hồi API dùng tên đã export trong `*-api.ts` (`Colorway`, `SizeOption`). Không dẫn xuất lại `ProductDetail['colorways'][number]` ở từng file.
-- **Giao diện dùng chung nằm ở `components/ui/`.** Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
-  - `Button`, và `ButtonLink` cho liên kết trông như nút. Biến thể: `primary`, `secondary`, `danger`, `link`, `danger-link`. Cỡ: `sm` (34 px), `md` (mặc định, 46 px; 40 px ở trang quản trị), `block` (58 px, nút chính kín bề ngang). Mọi nút dạng viên thuốc (`rounded-full`), ở cả trang khách lẫn trang quản trị; mỗi màn hình chỉ một nút `primary`. `Button` mặc định `type="button"`; nút gửi form ghi rõ `type="submit"`.
-  - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `components/ui/field-class.ts`; ô nhiều dòng dùng `TEXTAREA_CLASS`; ô nhỏ trong bảng (số tồn, mã vận đơn) dùng `INLINE_FIELD_CLASS`.
+- **Giao diện dùng chung nằm ở `components/`**, chia sáu nhóm: `actions/`, `forms/`, `display/`, `navigation/`, `overlays/`, `feedback/` ([ADR-0017](adr/0017-he-component-studio.md)). Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
+  - `Button`, và `ButtonLink` cho liên kết trông như nút. Biến thể: `primary`, `secondary`, `danger`, `link`, `danger-link`. Cỡ: `sm` (34 px), `md` (mặc định, 46 px; 40 px ở trang quản trị), `block` (58 px, nút chính kín bề ngang). Góc theo `--control-radius`; mỗi màn hình chỉ một nút `primary`. Mặc định `type="button"`; nút gửi form ghi rõ `type="submit"`.
+  - `IconButton` (nút chỉ có hình, bắt buộc `label`), `TextButton` (nút trông như chữ), `ToggleButton` (giữ trạng thái chọn), `Chip` (bộ lọc đang bật).
+  - `TextField`, `Select`, `Textarea`: ô có nhãn, lỗi gắn qua `aria-describedby`; `hideLabel` khi nhãn chỉ cho trình đọc màn hình. Ô không kèm nhãn dựng sẵn dùng `TextInput` (`look`: `field`, `inline` cho ô trong bảng, `bare`), tự đặt `label` hoặc `aria-label`.
+  - `Checkbox`, `Radio`, `Switch`, `ChoiceCard` (thẻ chọn một), `ChoiceTile` (ô chọn vẽ bằng hình), `RatingInput`, `InlineSelect`, `PasswordInput`.
   - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
-  - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `CARD_CLASS` (thẻ ở trang quản trị).
+  - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `Card` (khung ở trang quản trị), `Swatch` (ô màu), `Table` (bảng nhỏ), `Breadcrumb`, `Menu` (menu thả xuống), `Sheet` (ngăn kéo từ cạnh phải), `EmptyState` (danh sách trống, trang 404), `Steps` (ba bước mua hàng).
 
-  Ngoài `components/` không viết tay nút, ô nhập, ô chọn, bảng, hộp thoại, mã màu hex hay import hằng class: `pnpm ui:guard` chặn trên CI ([ADR-0017](adr/0017-he-component-studio.md)). Chỗ viết từ trước nằm trong `scripts/ui-guard/exceptions.json`; sửa bớt thì chạy `pnpm ui:guard --update`, danh sách chỉ được ngắn đi.
+  Ngoài `components/` không viết tay nút, ô nhập, ô chọn, bảng, hộp thoại, mã màu hex hay import hằng class: `pnpm ui:guard` chặn trên CI ([ADR-0017](adr/0017-he-component-studio.md)). Danh sách ngoại lệ `scripts/ui-guard/exceptions.json` đang rỗng và giữ như vậy.
 
   Class chỉ dùng ở một chỗ thì viết tại chỗ; chuỗi class dùng nhiều lần trong một file thì đặt thành hằng `UPPER_SNAKE_CASE` ở đầu file.
 - Nhánh hiển thị của một query đi theo thứ tự `isPending` → `isError` → rỗng → có dữ liệu:
@@ -240,16 +242,15 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - Đường dẫn có tham số hay query string thì dựng bằng helper của tính năng (`productListPath`, `productDetailPath`, `loginPath`, `registerPath`), không nối chuỗi trong component. Đường dẫn tĩnh thì viết thẳng.
 - Đọc số trang bằng `readPage(params)`. Đổi bộ lọc bằng `withParam`; hàm này tự bỏ `page`.
 
-### 3.6. Giao diện (Stride Mono)
+### 3.6. Giao diện (Stride Studio)
 
-Token khai một lần trong `src/index.css` (ADR-0015); component dùng tên token, không ghi mã màu.
+Token khai một lần trong `src/index.css` (ADR-0017); component dùng tên token, không ghi mã màu.
 
-- **Màu.** Thang `neutral-50 → 950` là thang xám của cửa hàng (950 = `#111111`, cũng là `ink`). Màu có nghĩa: `accent` (nhãn Mới, chờ xử lý), `danger` (lỗi, huỷ, giá trị không hợp lệ), `success` (% giảm, đã lưu, đã giao), `focus` (vòng focus). Không dùng `red-*`, `green-*`, `amber-*`, `blue-*` mặc định của Tailwind. Màu không đứng một mình: trạng thái luôn có chữ (`Tag` có chấm màu cạnh chữ).
-- **Chữ.** Inter cho mọi chữ (400, 500, 700; 500 cho tiêu đề và nhãn). Barlow Condensed chỉ cho tiêu đề quảng cáo viết hoa, qua utility `font-display-caps` (line-height 1, để dấu chồng như Ố, Ể không bị cắt). Cỡ: thân 16/14/12, tiêu đề 28/24/20.
-- **Khoảng cách và lưới.** Lề trang `px-6` (24 px), từ `lg` là `px-12` (48 px); khung nội dung `max-w-[1440px]`. Khoảng giữa thẻ sản phẩm `gap-3`.
-- **Bo góc.** `rounded` (4 px) ô size; `rounded-lg` ô nhập, ảnh; `rounded-xl` thẻ, khung; `rounded-3xl` popover; `rounded-full` nút, chip. Một bóng duy nhất `shadow-float` cho thứ nổi trên trang (menu, thông báo nhanh).
-- **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `components/ui/` đọc biến `--field-height`, `--button-height`, `--control-text`, nên tính năng không truyền cỡ.
-- **Chuyển động.** Chỉ CSS, luôn trong `motion-safe:` (ADR-0010): 150 ms cho màu khi rê chuột, 250 ms cho menu và phần mở rộng.
+- **Màu.** Thang `neutral-50 → 950` là xám ngả xanh của bản mock; chữ là `ink`. `brand` chỉ để trang trí (vạch ở logo, chấm), `accent` cho chữ đỏ nhỏ và nền có chữ trắng. Trạng thái dùng cặp chữ/nền `warning`/`warning-soft`, `info`, `success`, `danger`. Không dùng `red-*`, `green-*`, `amber-*`, `blue-*` mặc định của Tailwind. Màu không đứng một mình: trạng thái luôn có chữ (`Tag`).
+- **Chữ.** Inter cho mọi chữ, số dạng `tabular-nums` (đặt sẵn ở `body`). Barlow 800 chỉ cho tiêu đề lớn viết hoa, qua utility `font-display-caps`.
+- **Bo góc.** `--control-radius`: nút viên thuốc ở trang khách, 6 px ở trang quản trị; khung `rounded-[10px]`; hộp thoại `rounded-[14px]`. Một bóng duy nhất `shadow-float` cho thứ nổi trên trang.
+- **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `components/` đọc biến `--field-height`, `--button-height`, `--control-text`, `--control-radius`, nên tính năng không truyền cỡ.
+- **Chuyển động.** Chỉ CSS (ADR-0018): 160 ms mặc định, 260 ms (`duration-slow`) cho tấm trượt và phần mở rộng, đường cong `ease-studio`. `index.css` tắt hết khi người dùng chọn giảm chuyển động.
 
 ## 4. Test
 

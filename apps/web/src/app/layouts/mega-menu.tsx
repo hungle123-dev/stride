@@ -1,5 +1,15 @@
-import { useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import {
   GENDER_MENU,
   productListPath,
@@ -7,11 +17,40 @@ import {
   type MenuGender,
   type Sport,
 } from '@/features/catalog/index.ts'
-import { GenderPanel } from './gender-panel.tsx'
+
+// Bảng chỉ hiện khi khách mở menu nên tải riêng (WEB-13); con trỏ hay focus vào menu là tải trước
+const loadPanel = () => import('./gender-panel.tsx')
+const GenderPanel = lazy(async () => ({ default: (await loadPanel()).GenderPanel }))
+
+/** Khung thả xuống của một mục; nội dung chỉ dựng khi mở. */
+function Dropdown({ gender, open, children }: DropdownProps) {
+  return (
+    <div
+      id={`mega-${gender}`}
+      hidden={!open}
+      className="absolute inset-x-0 top-full z-20 -mt-px bg-white"
+    >
+      {open && <Suspense fallback={null}>{children}</Suspense>}
+    </div>
+  )
+}
+
+interface DropdownProps {
+  gender: MenuGender
+  open: boolean
+  children: ReactNode
+}
 
 // Gạch chân 2 px khi mở, rê chuột hay đang xem mục đó: không đổi cỡ chữ nên thanh không nhảy
 const TAB =
-  'flex h-15 items-center border-b-2 border-transparent px-3 text-neutral-500 hover:border-ink hover:text-ink aria-expanded:border-ink aria-expanded:text-ink data-active:border-ink data-active:text-ink'
+  'flex h-17.5 items-center border-b-2 border-transparent px-3 text-sm font-medium hover:border-ink aria-expanded:border-ink data-active:border-ink'
+
+// Mục cuối menu, không có bảng thả xuống
+const LAST_TABS: [string, Record<string, string>][] = [
+  ['Chạy bộ', { sport: 'chay-bo' }],
+  ['Phụ kiện', { category: 'phu-kien' }],
+  ['Sale', { onSale: 'true' }],
+]
 
 /**
  * Menu chính trên màn hình rộng (WEB-01). Theo mẫu "disclosure navigation" của WAI-ARIA:
@@ -26,7 +65,7 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
 
   /** Mục không có bảng: "Mới & Nổi bật", "Sale". */
   const plainTab = (label: string, filter: Record<string, string>) => (
-    <li onMouseEnter={close}>
+    <li key={label} onMouseEnter={close}>
       <Link
         to={productListPath(filter)}
         data-active={browsing.toString() === new URLSearchParams(filter).toString() || undefined}
@@ -38,25 +77,25 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
   )
 
   return (
-    <nav aria-label="Danh mục chính" {...navProps}>
+    <nav
+      aria-label="Danh mục chính"
+      onMouseEnter={() => void loadPanel()}
+      onFocus={() => void loadPanel()}
+      {...navProps}
+    >
       <ul className="flex font-medium">
-        {plainTab('Mới & Nổi bật', { sort: 'newest' })}
+        {plainTab('Bộ sưu tập', { sort: 'newest' })}
         {GENDER_MENU.map(({ gender, label }) => (
           <li key={gender} onMouseEnter={() => setOpen(gender)}>
-            <button
-              type="button"
+            <TextButton
               aria-controls={`mega-${gender}`}
               data-active={browsing.get('gender') === gender || undefined}
               className={TAB}
               {...buttonProps(gender)}
             >
               {label}
-            </button>
-            <div
-              id={`mega-${gender}`}
-              hidden={open !== gender}
-              className="absolute inset-x-0 top-full z-20 -mt-px bg-white"
-            >
+            </TextButton>
+            <Dropdown gender={gender} open={open === gender}>
               <GenderPanel
                 gender={gender}
                 label={label}
@@ -64,10 +103,10 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
                 sports={sports}
                 onNavigate={close}
               />
-            </div>
+            </Dropdown>
           </li>
         ))}
-        {plainTab('Sale', { onSale: 'true' })}
+        {LAST_TABS.map(([label, filter]) => plainTab(label, filter))}
       </ul>
       {open !== null && (
         <div

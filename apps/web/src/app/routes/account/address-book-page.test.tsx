@@ -193,7 +193,7 @@ describe('address book when the server fails', () => {
     renderApp('/tai-khoan/dia-chi')
 
     await screen.findByText(/Không tải được sổ địa chỉ/)
-    expect(screen.queryByText('Bạn chưa lưu địa chỉ nào.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bạn chưa lưu địa chỉ nào')).not.toBeInTheDocument()
   })
 
   it('FR-AUTH-06: says an address could not be deleted', async () => {

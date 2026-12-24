@@ -1,0 +1,50 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useSession } from '@/features/auth/index.ts'
+import { ApiError } from '@/lib/api-client.ts'
+import { fetchQuote, type Cart, type Quote, type ShippingMethod } from './cart-api.ts'
+import { cartKeys } from './cart-keys.ts'
+
+// Mã nhập ở giỏ phải còn khi sang trang thanh toán
+const STORAGE_KEY = 'stride.promo-code'
+const REJECTIONS: Record<string, string> = {
+  NOT_FOUND: 'Mã không tồn tại hoặc đã ngừng áp dụng.',
+  EXPIRED: 'Mã đã hết hạn.',
+  USED_UP: 'Mã đã hết lượt dùng.',
+}
+
+type QuoteResult = Quote & { rejected: string | null }
+
+/** Mã bị từ chối thì vẫn báo giá không mã, để tổng tiền luôn đúng với cách giao đang chọn. */
+async function load(
+  method: ShippingMethod,
+  code: string,
+  signal: AbortSignal,
+): Promise<QuoteResult> {
+  try {
+    return { ...(await fetchQuote(method, code, signal)), rejected: null }
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === 'PROMO_CODE_INVALID')) throw error
+    const reason = String(error.details[0]?.['reason'])
+    const rejected = REJECTIONS[reason] ?? 'Mã không dùng được.'
+    return { ...(await fetchQuote(method, '', signal)), rejected }
+  }
+}
+
+/** Tổng tiền do API tính theo cách giao và mã ưu đãi (FR-ORD-12, 13). */
+export function useQuote(cart: Cart | undefined, method: ShippingMethod = 'STANDARD') {
+  const { user } = useSession()
+  const [code, setCode] = useState(() => sessionStorage.getItem(STORAGE_KEY) ?? '')
+  const quote = useQuery({
+    queryKey: [...cartKeys.all, 'quote', method, code, cart?.subtotal],
+    queryFn: ({ signal }) => load(method, code, signal),
+    // Báo giá là của giỏ trên server: giỏ tạm đã có tổng từ lúc xem trước
+    enabled: user !== null && cart?.canCheckout === true,
+    placeholderData: keepPreviousData,
+  })
+  const applyCode = (value: string) => {
+    sessionStorage.setItem(STORAGE_KEY, value)
+    setCode(value)
+  }
+  return { ...quote, code, applyCode }
+}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { useSession } from '@/features/auth/index.ts'
 import { useCart } from '@/features/cart/api/use-cart.ts'
 import { useGuestItemCount } from '@/features/cart/stores/guest-cart.ts'

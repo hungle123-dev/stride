@@ -24,6 +24,7 @@ const card = (slug: string, name: string): ProductCardData => ({
   salePrice: null,
   discountPercent: null,
   colorwayCount: 1,
+  colorways: [],
   badges: [],
   isSoldOut: false,
   rating: null,
@@ -103,7 +104,7 @@ describe('favorites page and heart button', () => {
     fakeServer([])
     renderApp('/tai-khoan/yeu-thich')
 
-    expect(await screen.findByText(/Bạn chưa lưu sản phẩm nào/)).toBeVisible()
+    expect(await screen.findByText('Chưa có sản phẩm đã lưu')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Xem sản phẩm' })).toHaveAttribute('href', '/san-pham')
   })
 

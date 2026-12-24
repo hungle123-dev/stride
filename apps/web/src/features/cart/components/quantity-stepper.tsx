@@ -1,9 +1,7 @@
-import { Icon } from '@/components/ui/icon.tsx'
+import { IconButton } from '@/components/actions/icon-button.tsx'
+import { TextButton } from '@/components/actions/text-button.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { MAX_LINE_QUANTITY, type CartLine } from '@/features/cart/api/cart-api.ts'
-
-// Nút cao 44 px, đủ cho ngón tay
-const STEP =
-  'grid size-11 place-items-center rounded-full hover:bg-neutral-200 disabled:cursor-not-allowed disabled:text-neutral-400'
 
 interface QuantityProps {
   line: CartLine
@@ -13,40 +11,44 @@ interface QuantityProps {
   onRemove: () => void
 }
 
-/** Bớt, số lượng, thêm; còn 1 (hay không đặt được nữa) thì nút bớt thành nút xoá, như mock. */
+/** Bớt, số lượng, thêm và nút xoá; dòng không đặt được nữa thì chỉ còn nút xoá. */
 export function QuantityStepper({ line, label, busy, onChange, onRemove }: QuantityProps) {
   const orderable = line.issue === null || line.issue === 'INSUFFICIENT_STOCK'
   const max = Math.min(MAX_LINE_QUANTITY, line.maxQuantity)
-  const removing = !orderable || line.quantity <= 1
   return (
-    <div className="flex items-center rounded-full border border-neutral-300">
-      <button
-        type="button"
-        disabled={busy}
-        aria-label={removing ? `Xoá ${label}` : `Bớt ${label}`}
-        // Đang vượt số còn đặt được thì một lần bấm về đúng số đó
-        onClick={removing ? onRemove : () => onChange(Math.min(line.quantity - 1, max))}
-        className={STEP}
-      >
-        <Icon name={removing ? 'trash' : 'minus'} className="size-5" />
-      </button>
+    <div className="flex items-center gap-4">
       {orderable && (
-        <>
-          <p className="min-w-6 text-center font-medium" aria-live="polite">
+        <div className="flex items-center rounded-full border border-neutral-200">
+          <IconButton
+            label={`Bớt ${label}`}
+            disabled={busy || line.quantity <= 1}
+            // Đang vượt số còn đặt được thì một lần bấm về đúng số đó
+            onClick={() => onChange(Math.min(line.quantity - 1, max))}
+          >
+            <Icon name="minus" className="size-4" />
+          </IconButton>
+          <p className="min-w-6 text-center text-sm font-medium" aria-live="polite">
             <span className="sr-only">Số lượng </span>
             {line.quantity}
           </p>
-          <button
-            type="button"
+          <IconButton
+            label={`Thêm ${label}`}
             disabled={busy || line.quantity >= max}
-            aria-label={`Thêm ${label}`}
             onClick={() => onChange(line.quantity + 1)}
-            className={STEP}
           >
-            <Icon name="plus" className="size-5" />
-          </button>
-        </>
+            <Icon name="plus" className="size-4" />
+          </IconButton>
+        </div>
       )}
+      <TextButton
+        tone="muted"
+        className="text-sm"
+        aria-label={`Xoá ${label}`}
+        disabled={busy}
+        onClick={onRemove}
+      >
+        Xoá
+      </TextButton>
     </div>
   )
 }

@@ -61,9 +61,9 @@ describe('AppProvider', () => {
   it('REF-11: keeps a signed-in page when refreshing the session fails for now', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => unavailable())
 
-    const { router } = renderApp('/gio-hang')
+    const { router } = renderApp('/thanh-toan')
 
     expect(await screen.findByRole('button', { name: 'Tải lại' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/gio-hang')
+    expect(router.state.location.pathname).toBe('/thanh-toan')
   })
 })

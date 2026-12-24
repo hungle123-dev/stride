@@ -10,7 +10,7 @@ export function PromoBar() {
   return (
     <ul
       aria-label="Cam kết của Stride"
-      className="hidden min-w-0 gap-x-3 truncate text-neutral-600 md:flex"
+      className="hidden min-w-0 gap-x-3 truncate text-neutral-300 md:flex"
     >
       {PROMISES.map((text, index) => (
         <li key={text} className="flex gap-x-3">

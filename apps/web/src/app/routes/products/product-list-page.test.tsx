@@ -21,6 +21,7 @@ const card = (styleCode: string, extra: Partial<ProductCardData> = {}): ProductC
   salePrice: null,
   discountPercent: null,
   colorwayCount: 1,
+  colorways: [],
   badges: [],
   isSoldOut: false,
   rating: null,

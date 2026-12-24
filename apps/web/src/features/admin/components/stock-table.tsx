@@ -1,0 +1,53 @@
+import { Link } from 'react-router'
+import { DataTable } from '@/components/display/data-table.tsx'
+import { Tag } from '@/components/display/tag.tsx'
+import type { SkuRow } from '@/features/admin/api/admin-inventory-api.ts'
+import { StockEditor } from './stock-editor.tsx'
+
+/** Tồn từng size (WEB-15), sửa ngay trên dòng. */
+export function StockTable({ skus }: { skus: SkuRow[] }) {
+  return (
+    <DataTable
+      columns={[
+        { label: 'Sản phẩm' },
+        { label: 'Màu' },
+        { label: 'Size' },
+        { label: 'Đang có' },
+        { label: 'Tồn mới' },
+      ]}
+    >
+      {skus.map((sku) => (
+        <tr key={sku.id}>
+          <td>
+            <div className="flex items-center gap-3">
+              {sku.colorway.image && (
+                <img src={sku.colorway.image.url} alt="" className="size-11 rounded object-cover" />
+              )}
+              <Link
+                to={`/admin/san-pham/${sku.colorway.product.id}`}
+                className="font-medium hover:text-neutral-500"
+              >
+                {sku.colorway.product.name}
+              </Link>
+              {!sku.isActive && <Tag tone="plain">Đang ẩn</Tag>}
+            </div>
+          </td>
+          <td>
+            {sku.colorway.styleCode} · {sku.colorway.name}
+          </td>
+          <td>{sku.size}</td>
+          <td className="font-medium">
+            {sku.stock === 0 ? <Tag tone="danger">Hết hàng</Tag> : sku.stock}
+          </td>
+          <td>
+            <StockEditor
+              sku={sku}
+              label={`Tồn ${sku.colorway.styleCode} size ${sku.size}`}
+              hideLabel
+            />
+          </td>
+        </tr>
+      ))}
+    </DataTable>
+  )
+}

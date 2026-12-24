@@ -27,12 +27,12 @@ export interface FakeSku {
   unavailable?: boolean
 }
 
-/** BR-07 như cấu hình mặc định của API: 30.000 đ, miễn phí từ 2 triệu. */
+/** BR-07: giỏ tính phí giao tiêu chuẩn, mặc định miễn phí. */
 function totals(items: CartLine[]): Omit<Cart, 'items'> {
   // Như API: dòng ngừng bán hay hết hàng không tính vào tạm tính
   const counted = items.filter((line) => line.issue === null || line.issue === 'INSUFFICIENT_STOCK')
   const subtotal = counted.reduce((sum, line) => sum + line.lineTotal, 0)
-  const shippingFee = subtotal === 0 || subtotal >= 2_000_000 ? 0 : 30_000
+  const shippingFee = 0
   return {
     itemCount: items.reduce((sum, line) => sum + line.quantity, 0),
     subtotal,
@@ -106,7 +106,52 @@ function mergeInto(state: StoreState, body: unknown): Cart {
   return { ...cartOf(state), adjustments }
 }
 
+const READS = new Set(['/auth/refresh', '/checkout/quote', '/cart/preview'])
+const EXPRESS_FEE = 40_000
+/** Mã ưu đãi duy nhất server giả biết: giảm 10% tiền hàng (BR-24). */
+const PROMO = 'SALE10'
+
+function priceOf(state: StoreState, body: unknown) {
+  const { shippingMethod = 'STANDARD', promoCode } = (body ?? {}) as {
+    shippingMethod?: OrderDetail['shippingMethod']
+    promoCode?: string
+  }
+  const { subtotal } = cartOf(state)
+  const discount = promoCode === PROMO ? Math.floor(subtotal / 10) : 0
+  const shippingFee = shippingMethod === 'EXPRESS' ? EXPRESS_FEE : 0
+  return {
+    shippingMethod,
+    promoCode: promoCode ?? null,
+    subtotal,
+    discount,
+    shippingFee,
+    total: subtotal - discount + shippingFee,
+  }
+}
+
+function quoteRoute(state: StoreState, body: unknown): Response {
+  const { promoCode } = (body ?? {}) as { promoCode?: string }
+  if (promoCode !== undefined && promoCode !== PROMO)
+    return problem(422, 'PROMO_CODE_INVALID', [{ path: 'promoCode', reason: 'NOT_FOUND' }])
+  return json({
+    ...priceOf(state, body),
+    shippingOptions: [
+      { method: 'STANDARD', fee: 0, minDays: 2, maxDays: 4 },
+      { method: 'EXPRESS', fee: EXPRESS_FEE, minDays: 1, maxDays: 2 },
+    ],
+  })
+}
+
+function preview(state: StoreState, body: unknown): Response {
+  const { items } = body as { items: { skuId: string; quantity: number }[] }
+  const quantities = new Map(items.map((item) => [item.skuId, item.quantity]))
+  return json({ ...cartOf({ ...state, quantities }), missing: [] })
+}
+
 function cartRoute(state: StoreState, { method, path, body }: Request): Response | undefined {
+  if (path === '/cart/preview') return preview(state, body)
+  if (path === '/checkout/quote') return quoteRoute(state, body)
+  if (path === '/products/pairings') return json({ data: [] })
   if (path === '/cart' && method === 'GET') return json(cartOf(state))
   if (path === '/cart' && method === 'DELETE') {
     state.quantities.clear()
@@ -156,9 +201,7 @@ function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): 
     paymentMethod,
     paymentStatus: 'UNPAID',
     paymentDueAt: paymentMethod === 'ONLINE' ? '2026-12-22T08:15:00.000Z' : null,
-    subtotal: cart.subtotal,
-    shippingFee: cart.shippingFee,
-    total: cart.total,
+    ...priceOf(state, body),
     shippingAddress,
     note: note ?? null,
     items: cart.items.map((line) => ({ ...line, imageUrl: null })),
@@ -196,6 +239,9 @@ export function sampleOrder(n: number, overrides: Partial<OrderDetail> = {}): Or
     paymentStatus: 'UNPAID',
     paymentDueAt: null,
     subtotal: 1_200_000,
+    discount: 0,
+    promoCode: null,
+    shippingMethod: 'STANDARD',
     shippingFee: 30_000,
     total: 1_230_000,
     shippingAddress: {
@@ -210,6 +256,7 @@ export function sampleOrder(n: number, overrides: Partial<OrderDetail> = {}): Or
     items: [
       {
         skuId: `k${n}`,
+        productSlug: `giay-${n}`,
         productName: `Giày ${n}`,
         colorwayName: 'Đen',
         styleCode: `ST-${n}`,
@@ -329,6 +376,7 @@ export function fakeStore({
   return {
     requests,
     state,
-    writes: () => requests.filter((r) => r.method !== 'GET' && r.path !== '/auth/refresh'),
+    // Báo giá và xem trước giỏ dùng POST nhưng không ghi gì
+    writes: () => requests.filter((r) => r.method !== 'GET' && !READS.has(r.path)),
   }
 }

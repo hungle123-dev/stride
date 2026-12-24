@@ -48,6 +48,13 @@ server {
         try_files $uri =404;
     }
 
+    # Ảnh sản phẩm trong repo: tên theo mã phối màu nên có thể được thay, chỉ giữ một ngày
+    location /catalog/ {
+        add_header Cache-Control "public, max-age=86400";
+        add_header X-Content-Type-Options nosniff always;
+        try_files $uri =404;
+    }
+
     # Trang do React Router vẽ: đường dẫn không có file thì trả index.html; luôn hỏi lại bản mới.
     # Header bảo mật đặt ở đây chứ không ở cấp server: phản hồi của /api/ đã có header của helmet,
     # và Nginx không cộng add_header của server vào location đã có add_header riêng.

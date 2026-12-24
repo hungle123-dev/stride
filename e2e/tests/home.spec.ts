@@ -15,7 +15,7 @@ test.describe('khi bật giảm chuyển động', () => {
 
   test('NFR-11: không phần tử nào có transition, animation hay cuộn mượt', async ({ page }) => {
     await openHome(page)
-    const tile = page.getByRole('region', { name: 'Mua cho ai?' }).getByRole('listitem')
+    const tile = page.getByRole('region', { name: 'Chọn theo môn thể thao' }).getByRole('listitem')
     await tile.first().hover()
 
     const moving = await page.evaluate(() =>
@@ -78,7 +78,7 @@ test('FR-CAT-02: mọi link của trang chủ tới trang danh sách đều có 
     .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))
   // Link tới trang chi tiết (thẻ sản phẩm) đã có hành trình E2E-1 kiểm; ở đây chỉ xét trang danh sách
   const listings = [...new Set(hrefs.filter((href) => !href.startsWith('/san-pham/')))]
-  expect(listings.length).toBeGreaterThan(10)
+  expect(listings.length).toBeGreaterThan(5)
 
   for (const href of listings) {
     await page.goto(href)
