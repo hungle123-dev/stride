@@ -120,6 +120,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-06 | Hệ thống phải cho khách thêm, sửa, xoá tối đa 10 địa chỉ và đặt một địa chỉ mặc định. | US-11 |
 | FR-AUTH-07 | Hệ thống phải có hai vai trò `CUSTOMER` và `ADMIN`. Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
 | FR-AUTH-08 | Hệ thống phải cho người đã đăng nhập sửa họ tên của mình (1–100 ký tự); email và vai trò không sửa được. | US-05 |
+| FR-AUTH-09 | Hệ thống phải cho người đã đăng nhập đổi mật khẩu khi nhập đúng mật khẩu hiện tại; mật khẩu mới theo luật của FR-AUTH-01. Đổi xong, mọi phiên khác bị thu hồi. Thử sai quá 5 lần trong 15 phút thì bị chặn. | US-05 |
 
 ### 4.3. Giỏ hàng (CART)
 

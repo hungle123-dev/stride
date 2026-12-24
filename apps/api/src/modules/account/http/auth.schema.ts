@@ -34,3 +34,10 @@ export type LoginInput = z.output<typeof loginSchema>
 
 /** FR-AUTH-08: chỉ sửa được họ tên; gửi kèm email hay role → 400. */
 export const updateMeSchema = z.strictObject({ fullName })
+
+export const changePasswordSchema = z.strictObject({
+  currentPassword: loginSchema.shape.password,
+  newPassword,
+})
+
+export type ChangePasswordInput = z.output<typeof changePasswordSchema>

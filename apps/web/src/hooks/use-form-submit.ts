@@ -27,8 +27,10 @@ export function useFormSubmit<T>(onSave: (input: T) => Promise<unknown>) {
       await onSave(input)
       setErrors(NO_ERRORS)
       setSaved(true)
+      return true
     } catch (error) {
       setErrors(formErrorsFrom(error))
+      return false
     } finally {
       setSaving(false)
     }
