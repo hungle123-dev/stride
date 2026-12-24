@@ -6,8 +6,8 @@ import {
 import { expirePendingPayments, insertPayment } from '../repositories/payment.repository.ts'
 import { runInTransaction } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
-import { withPaymentUrl, type PlacedOrder } from './order-placement.service.ts'
 import { PAYMENT_TTL_MS } from './order.service.ts'
+import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 
 export interface RetryPaymentRequest {
   userId: string
@@ -20,9 +20,7 @@ export interface RetryPaymentRequest {
  * Thanh toán lại (FR-PAY-05): giao dịch đang chờ thành EXPIRED, mở giao dịch mới cùng số tiền.
  * Khoá đơn trước khi đụng tới giao dịch, như IPN và job quá hạn (04-database mục 3.6).
  */
-export function retryPayment(
-  request: RetryPaymentRequest,
-): Promise<Pick<PlacedOrder, 'order' | 'paymentUrl'>> {
+export function retryPayment(request: RetryPaymentRequest): Promise<OrderWithPaymentUrl> {
   return runInTransaction(async (tx) => {
     const found = await findOwnedOrderPaymentState(request.userId, request.code, tx)
     if (found === null) throw notFound('đơn hàng')

@@ -14,10 +14,9 @@ import { registerWorkerMetrics, startMetricsServer } from './utils/metrics.ts'
 import { prisma } from './utils/prisma.ts'
 import { createRedisConnection } from './utils/redis.ts'
 import { repeatEvery } from './utils/repeat.ts'
+import { onShutdown } from './utils/shutdown.ts'
 
 // Tiến trình thứ hai cạnh API (ADR-0011): chạy job nền, không nhận request HTTP.
-// Cùng thời hạn tắt êm với API (08-operations mục 6): job đang chạy có 10 giây để xong.
-const SHUTDOWN_TIMEOUT_MS = 10_000
 // Email trễ tối đa chừng này sau khi đơn đổi trạng thái
 const RELAY_INTERVAL_MS = 1_000
 const PURGE_INTERVAL_MS = 60 * 60 * 1_000
@@ -65,19 +64,7 @@ registerWorkerMetrics({ queueJobs: notificationQueueJobs, outboxLagSeconds: outb
 const metricsServer = startMetricsServer(config.WORKER_METRICS_PORT, config.METRICS_HOST)
 logger.info({ workers: workers.length, loops: loops.length }, 'worker ready')
 
-let shuttingDown = false
-
-async function shutdown(signal: NodeJS.Signals): Promise<void> {
-  if (shuttingDown) return
-  shuttingDown = true
-  logger.info({ signal }, 'worker shutting down')
-
-  const forceExit = setTimeout(() => {
-    logger.error('worker shutdown timed out, forcing exit')
-    process.exit(1)
-  }, SHUTDOWN_TIMEOUT_MS)
-  forceExit.unref()
-
+onShutdown(async () => {
   metricsServer.close()
   // Đợi lần relay đang chạy và job đang chạy xong; job chưa lấy vẫn nằm trong Redis.
   await Promise.all(loops.map((loop) => loop.stop()))
@@ -86,9 +73,4 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   closeMailer()
   await redis.quit()
   await prisma.$disconnect()
-  clearTimeout(forceExit)
-  process.exit(0)
-}
-
-process.on('SIGTERM', (signal) => void shutdown(signal))
-process.on('SIGINT', (signal) => void shutdown(signal))
+})

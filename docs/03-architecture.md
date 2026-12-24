@@ -136,7 +136,7 @@ apps/api/
 │   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts, http-metrics.ts
 │   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
 │   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
-│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), mailer.ts (SMTP, nodemailer), repeat.ts (vòng lặp của worker), metrics.ts (prom-client, máy chủ `/metrics`), vnpay-api.ts (gọi `querydr`), validate.ts (Zod → 400)
+│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), mailer.ts (SMTP, nodemailer), repeat.ts (vòng lặp của worker), metrics.ts (prom-client, máy chủ `/metrics`), vnpay-api.ts (gọi `querydr`), shutdown.ts (tắt êm, dùng chung cho API và worker), validate.ts (Zod → 400)
 └── tests/
     ├── unit/                    models/, services/ (repository giả lập khi cần)
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật

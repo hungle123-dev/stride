@@ -51,7 +51,8 @@ export interface Cart extends CartTotals {
   itemCount: number
 }
 
-const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
+/** Phí giao hàng theo cấu hình (BR-07); đặt hàng dùng chung để khớp số khách thấy ở giỏ. */
+export const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
 
 function toCartLine(row: CartLineRow): CartLine {
   const { quantity, sku } = row

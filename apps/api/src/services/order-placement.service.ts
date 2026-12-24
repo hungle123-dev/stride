@@ -1,12 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { config } from '../config.ts'
-import { orderTotals, priceLine, shippingRule, toCartLineInput } from '../models/cart.ts'
+import { orderTotals, priceLine, toCartLineInput } from '../models/cart.ts'
 import { bySkuId } from '../models/lock-order.ts'
-import { toMoney, type Money } from '../models/money.ts'
+import type { Money } from '../models/money.ts'
 import { orderCode } from '../models/order-code.ts'
-import type { OrderDetail } from '../models/order-detail.ts'
-import { vnpayPaymentUrl, type VnpayMerchant } from '../models/payment.ts'
-import { findOwnedAddress } from '../repositories/address.repository.ts'
+import { findOwnedAddress, type AddressRow } from '../repositories/address.repository.ts'
 import {
   deleteOrderedLines,
   findCartLines,
@@ -18,21 +15,15 @@ import {
   type NewOrderLine,
 } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
-import { findPendingPayment, insertPayment } from '../repositories/payment.repository.ts'
+import { insertPayment } from '../repositories/payment.repository.ts'
 import { decrementStock, findStocks } from '../repositories/sku.repository.ts'
 import { UniqueViolationError, type Db } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
 import { ordersPlaced } from '../utils/metrics.ts'
 import type { PlaceOrderInput } from '../validators/order.schema.ts'
-import { getOrderDetail, PAYMENT_TTL_MS } from './order.service.ts'
+import { SHIPPING_RULE } from './cart.service.ts'
+import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 import { withUserLock } from './user-lock.service.ts'
-
-const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
-const VNPAY: VnpayMerchant = {
-  paymentUrl: config.VNPAY_PAYMENT_URL,
-  tmnCode: config.VNPAY_TMN_CODE,
-  hashSecret: config.VNPAY_HASH_SECRET,
-}
 
 /** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
 const WRITE_ATTEMPTS = 3
@@ -46,10 +37,7 @@ export interface PlaceOrderRequest {
   clientIp: string | null
 }
 
-export interface PlacedOrder {
-  order: OrderDetail
-  /** Trang thanh toán VNPay cho đơn ONLINE còn giao dịch đang chờ; đơn COD thì null (FR-PAY-01). */
-  paymentUrl: string | null
+export interface PlacedOrder extends OrderWithPaymentUrl {
   /** true khi trả lại đơn đã tạo bằng cùng Idempotency-Key (200 thay vì 201). */
   replayed: boolean
 }
@@ -103,12 +91,7 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
 
   const lines = rows.map(toOrderLine)
   const totals = orderTotals(lines, SHIPPING_RULE)
-  if (totals.total !== input.expectedTotal) {
-    throw new AppError('PRICE_CHANGED', {
-      detail: 'Giá đã thay đổi. Hãy xem lại giỏ hàng.',
-      errors: [{ expectedTotal: input.expectedTotal, total: totals.total }],
-    })
-  }
+  assertExpectedTotal(input.expectedTotal, totals.total)
 
   await takeStock(lines, tx)
   const { id } = await insertOrder(
@@ -117,12 +100,7 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
       userId,
       paymentMethod: input.paymentMethod,
       ...totals,
-      shipRecipientName: address.recipientName,
-      shipPhone: address.phone,
-      shipProvince: address.province,
-      shipDistrict: address.district,
-      shipWard: address.ward,
-      shipStreet: address.street,
+      ...shippingSnapshot(address),
       note: input.note ?? null,
       idempotencyKey: request.idempotencyKey,
       requestHash: requestHash(input),
@@ -143,28 +121,6 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
   return id
 }
 
-/** Chi tiết đơn kèm URL VNPay của giao dịch đang chờ; đơn COD hay không còn giao dịch chờ thì null. */
-export async function withPaymentUrl(
-  orderId: string,
-  clientIp: string | null,
-  tx: Db,
-): Promise<Pick<PlacedOrder, 'order' | 'paymentUrl'>> {
-  const order = await getOrderDetail(orderId, tx)
-  const payment = order.paymentMethod === 'ONLINE' ? await findPendingPayment(orderId, tx) : null
-  if (payment === null) return { order, paymentUrl: null }
-  const request = {
-    paymentId: payment.id,
-    orderCode: order.code,
-    amount: toMoney(payment.amount),
-    createdAt: payment.createdAt,
-    // BR-14: hạn tính từ lúc đặt, không từ lúc mở giao dịch
-    expiresAt: new Date(order.createdAt.getTime() + PAYMENT_TTL_MS),
-    returnUrl: new URL(`/tai-khoan/don-hang/${order.code}`, config.WEB_ORIGIN).href,
-    clientIp,
-  }
-  return { order, paymentUrl: vnpayPaymentUrl(request, VNPAY) }
-}
-
 /** FR-ORD-07: giỏ rỗng hoặc có dòng ngừng bán thì không đặt được. */
 function assertOrderable(rows: CartLineRow[]): void {
   if (rows.length === 0) throw new AppError('CART_EMPTY', { detail: 'Giỏ hàng đang trống.' })
@@ -174,6 +130,27 @@ function assertOrderable(rows: CartLineRow[]): void {
       detail: 'Giỏ có sản phẩm đã ngừng bán. Hãy bỏ ra trước khi đặt.',
       errors: unavailable.map((row) => ({ skuId: row.sku.id })),
     })
+  }
+}
+
+/** FR-ORD-03: khách phải thấy đúng tổng tiền sẽ trả trước khi đơn được tạo (BR-06). */
+function assertExpectedTotal(expectedTotal: number, total: number): void {
+  if (total === expectedTotal) return
+  throw new AppError('PRICE_CHANGED', {
+    detail: 'Giá đã thay đổi. Hãy xem lại giỏ hàng.',
+    errors: [{ expectedTotal, total }],
+  })
+}
+
+/** Bản chụp địa chỉ lúc đặt: sửa sổ địa chỉ sau đó không đổi đơn. */
+function shippingSnapshot(address: AddressRow) {
+  return {
+    shipRecipientName: address.recipientName,
+    shipPhone: address.phone,
+    shipProvince: address.province,
+    shipDistrict: address.district,
+    shipWard: address.ward,
+    shipStreet: address.street,
   }
 }
 

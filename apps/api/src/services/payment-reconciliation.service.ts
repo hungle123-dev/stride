@@ -5,9 +5,10 @@ import {
   vnpayQuerydrRequest,
   vnpayQuerydrResponseValid,
   vnpayTxnRef,
-} from '../models/payment.ts'
+} from '../models/vnpay.ts'
 import { findStalePendingPayments, type StalePayment } from '../repositories/payment.repository.ts'
 import { postVnpayApi, serverIpv4 } from '../utils/vnpay-api.ts'
+import { VNPAY_MERCHANT } from './payment-link.service.ts'
 import { settlePayment } from './payment.service.ts'
 
 export type QueryVnpay = (body: Record<string, string>) => Promise<Record<string, string>>
@@ -57,18 +58,14 @@ async function reconcileOne(
   }
   let response: Record<string, string>
   try {
-    response = await query(vnpayQuerydrRequest(input, merchant()))
+    response = await query(vnpayQuerydrRequest(input, VNPAY_MERCHANT))
   } catch {
     return 'unreachable'
   }
   // BR-15: chỉ kết quả VNPay ký mới được đổi trạng thái thanh toán
-  if (!vnpayQuerydrResponseValid(response, vnpayTxnRef(payment.id), config.VNPAY_HASH_SECRET))
+  if (!vnpayQuerydrResponseValid(response, vnpayTxnRef(payment.id), VNPAY_MERCHANT.hashSecret))
     return 'rejected'
   const result = querydrResult(response)
   if (result === null) return 'unchanged'
   return (await settlePayment(payment.id, result)) === '00' ? 'settled' : 'unchanged'
-}
-
-function merchant() {
-  return { tmnCode: config.VNPAY_TMN_CODE, hashSecret: config.VNPAY_HASH_SECRET }
 }

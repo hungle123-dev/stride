@@ -263,8 +263,9 @@ Thanh toán online qua VNPay sandbox, email qua hàng đợi, metrics. Chưa dep
 | REF-07 | Web: giao diện dùng chung | 5 | `shared/ui/` có `Button` (bo góc), `TextField`, `Select`, `FormAlert`, `Tag`, `DataTable`, `LoadingMessage`, `NoticeText`; form dùng `readText`, `useFormSubmit`, `useFocusFirstError`; giao diện nhìn không đổi trừ nút bo góc |
 | REF-08 | Web: dọn tên và trang | 3 | Không còn hai thứ trùng tên; mỗi `.tsx` một component; trang nào cũng có `<title>`; một trang chi tiết đơn dùng chung cho khách và quản trị; không còn code chết |
 | REF-09 | Test và seed | 3 | Mọi test có mã ở đầu tên, `pnpm trace` chặn khi thiếu; factory một tham số; seed dùng kiểu của `models/` |
+| REF-10 | Dọn API lần hai | 2 | Giao thức VNPay tách khỏi luật thanh toán (`models/vnpay.ts`, `models/payment.ts`); phí giao hàng, cấu hình VNPay, tắt êm mỗi thứ khai một chỗ; không hàm nào ở `services/` quá 40 dòng; hành vi và test giữ nguyên |
 
-Tổng 54 điểm (46 điểm P0), chưa tính 30 điểm REF. Thứ tự: INF-15 → NTF-01 → REF-01 → REF-09 → NTF-02 (email cho luồng COD có sẵn), rồi PAY-01 → PAY-05, WEB-22, WEB-23, INF-16 → INF-19; các story P1 để cuối. M4 làm được 51 điểm, nên mốc này ở mức trên. Nếu vượt 150% ước lượng thì dời INF-20 sang M6; CART-03 và WEB-12 giữ lại vì Q5 đã chốt làm.
+Tổng 54 điểm (46 điểm P0), chưa tính 32 điểm REF. Thứ tự: INF-15 → NTF-01 → REF-01 → REF-09 → NTF-02 (email cho luồng COD có sẵn), rồi PAY-01 → PAY-05, WEB-22, WEB-23, INF-16 → INF-19; các story P1 để cuối. M4 làm được 51 điểm, nên mốc này ở mức trên. Nếu vượt 150% ước lượng thì dời INF-20 sang M6; CART-03 và WEB-12 giữ lại vì Q5 đã chốt làm.
 
 **Tốc độ thực tế M5:** 54/54 điểm (46/46 P0), cộng 30/30 điểm REF.
 - 17 story và 9 story REF, 33 PR: 25 PR story (NTF-01, NTF-02, PAY-01, PAY-03, PAY-04, WEB-22, INF-16 tách thành 2–3 PR để mỗi PR dưới 400 dòng), 5 PR REF, 1 backlog, 2 ADR (ADR-0012 cổng giả lập, bị ADR-0013 VNPay thay trước khi viết code cổng).

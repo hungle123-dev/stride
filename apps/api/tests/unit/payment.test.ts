@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toMoney } from '../../src/models/money.ts'
+import { awaitsPayment, canSettle, paymentDueAt } from '../../src/models/payment.ts'
 import {
-  awaitsPayment,
-  canSettle,
-  paymentDueAt,
   paymentIdFromTxnRef,
   vnpayDate,
   vnpayOutcome,
@@ -13,7 +11,7 @@ import {
   vnpaySignatureValid,
   vnpayTxnRef,
   type PaymentRequest,
-} from '../../src/models/payment.ts'
+} from '../../src/models/vnpay.ts'
 
 describe('awaitsPayment', () => {
   it.each([

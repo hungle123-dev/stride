@@ -51,5 +51,3 @@ export const cancelOrderSchema = z.strictObject({
     .optional()
     .transform((reason) => (reason === '' ? undefined : reason)),
 })
-
-export type CancelOrderInput = z.output<typeof cancelOrderSchema>
