@@ -1,3 +1,4 @@
+import { PAYMENT_TTL_MS } from '../config.ts'
 import { canRetryPayment } from '../models/payment.ts'
 import {
   findOwnedOrderPaymentState,
@@ -6,7 +7,6 @@ import {
 import { expirePendingPayments, insertPayment } from '../repositories/payment.repository.ts'
 import { runInTransaction } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
-import { PAYMENT_TTL_MS } from './order.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 
 export interface RetryPaymentRequest {
@@ -33,6 +33,6 @@ export function retryPayment(request: RetryPaymentRequest): Promise<OrderWithPay
     }
     await expirePendingPayments(order.id, tx)
     await insertPayment({ orderId: order.id, amount: order.total }, tx)
-    return withPaymentUrl(order.id, request.clientIp, tx)
+    return withPaymentUrl(order.id, request, tx)
   })
 }

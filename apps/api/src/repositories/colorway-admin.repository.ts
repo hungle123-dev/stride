@@ -30,8 +30,15 @@ export interface ColorwayForUpdate {
   salePrice: number | null
 }
 
-export async function productExists(id: string, db: Db = prisma): Promise<boolean> {
-  return (await db.product.count({ where: { id } })) > 0
+/** Khoá sản phẩm tới hết transaction, để hai phối màu thêm cùng lúc không trùng vị trí. */
+export async function lockProduct(id: string, db: Db = prisma): Promise<boolean> {
+  const rows = await db.$queryRaw<unknown[]>`
+    SELECT id FROM products WHERE id = ${id}::uuid FOR UPDATE`
+  return rows.length > 0
+}
+
+export async function lockColorway(id: string, db: Db = prisma): Promise<void> {
+  await db.$queryRaw`SELECT id FROM colorways WHERE id = ${id}::uuid FOR UPDATE`
 }
 
 export async function findColorwayForUpdate(

@@ -107,3 +107,20 @@ describe('Idempotency-Key on POST /api/v1/orders', () => {
     expect(a.body.code).not.toBe(b.body.code)
   })
 })
+
+describe('replaying an online order', () => {
+  it('BR-14: gives no payment link once the time to pay has passed', async () => {
+    const me = await customer()
+    const sku = await makeSku({ stock: 5 })
+    await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 1 })
+    const body = { ...me.body(PRICE), paymentMethod: 'ONLINE' }
+    const first = await me.order(body)
+    expect(first.body.paymentUrl).toEqual(expect.any(String))
+    const createdAt = new Date(Date.now() - 16 * 60_000)
+    await prisma.order.updateMany({ data: { createdAt } })
+
+    const again = await me.order(body)
+
+    expect([again.status, again.body.paymentUrl]).toEqual([200, null])
+  })
+})

@@ -169,3 +169,65 @@ describe('POST /api/v1/admin/colorways/:id/skus', () => {
     expect(unknown.status).toBe(404)
   })
 })
+
+describe('admin catalog writes at the same time', () => {
+  /** Chạy `request` trong lúc `write` còn giữ khoá và chưa commit. */
+  async function during(
+    write: (tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]) => Promise<unknown>,
+    send: () => request.Test,
+  ) {
+    let pending: Promise<request.Response> | undefined
+    await prisma.$transaction(async (tx) => {
+      await write(tx)
+      pending = send().then((response) => response)
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    })
+    return pending
+  }
+
+  it('FR-ADM-02: checks a sale price against the price being saved at that moment', async () => {
+    const staff = await admin()
+    const colorway = await makeColorway({ price: 3_290_000 })
+
+    const res = await during(
+      (tx) => tx.colorway.update({ where: { id: colorway.id }, data: { price: 1_000_000 } }),
+      () => staff.patch(`/admin/colorways/${colorway.id}`, { salePrice: 2_000_000 }),
+    )
+
+    expect(res?.status).toBe(400)
+  })
+
+  it('FR-ADM-01: two colorways added together take two positions', async () => {
+    const staff = await admin()
+    const product = await makeProduct()
+
+    const res = await during(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM products WHERE id = ${product.id}::uuid FOR UPDATE`
+        await makeColorwayIn(tx, product.id)
+      },
+      () => staff.post(`/admin/products/${product.id}/colorways`, colorwayBody),
+    )
+
+    expect(res?.status).toBe(201)
+    const rows = await prisma.colorway.findMany({ where: { productId: product.id } })
+    expect(rows.map((row) => row.position).toSorted()).toEqual([0, 1])
+  })
+
+  function makeColorwayIn(
+    tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+    productId: string,
+  ) {
+    const { images: _images, ...data } = colorwayBody
+    return tx.colorway.create({
+      data: {
+        ...data,
+        styleCode: 'FIRST-001',
+        colors: ['BLACK'],
+        releasedAt: new Date('2026-12-01T00:00:00Z'),
+        productId,
+        position: 0,
+      },
+    })
+  }
+})

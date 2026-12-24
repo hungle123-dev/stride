@@ -1,3 +1,4 @@
+import { PAYMENT_TTL_MS } from '../config.ts'
 import { toMoney, type Money } from '../models/money.ts'
 import { toOrderDetail, type OrderDetail } from '../models/order-detail.ts'
 import { allowedTransitions, type OrderStatus } from '../models/order-status.ts'
@@ -15,7 +16,6 @@ import {
 import { findDoubleChargedOrderIds, type ChargeRow } from '../repositories/payment.repository.ts'
 import { notFound } from '../utils/app-error.ts'
 import type { AdminOrderListQuery } from '../validators/order-admin.schema.ts'
-import { PAYMENT_TTL_MS } from './order.service.ts'
 
 interface Customer {
   email: string

@@ -1,11 +1,10 @@
-import { config } from '../config.ts'
+import { SHIPPING_RULE } from '../config.ts'
 import { planCartMerge, type GuestLine, type MergeAdjustment } from '../models/cart-merge.ts'
 import {
   cartTotals,
   MAX_CART_LINES,
   MAX_LINE_QUANTITY,
   priceLine,
-  shippingRule,
   toCartLineInput,
   type CartLineIssue,
   type CartTotals,
@@ -51,9 +50,6 @@ export interface Cart extends CartTotals {
   /** Tổng số món, cho biểu tượng giỏ trên header. */
   itemCount: number
 }
-
-/** Phí giao hàng theo cấu hình (BR-07); đặt hàng dùng chung để khớp số khách thấy ở giỏ. */
-export const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
 
 function toCartLine(row: CartLineRow): CartLine {
   const { quantity, sku } = row
