@@ -8,24 +8,24 @@ export function ShopByCategory() {
   const categories = useCategories().data ?? []
   if (categories.length === 0) return null
   return (
-    <section aria-labelledby="category-title" className="space-y-4">
-      <h2 id="category-title" className="text-2xl font-bold">
+    <section aria-labelledby="category-title">
+      <h2 id="category-title" className="mb-6 text-2xl font-medium">
         Mua theo loại hàng
       </h2>
-      <ul className="grid gap-4 sm:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-3">
         {categories.map((category) => (
           <li
             key={category.id}
-            className="relative flex min-h-36 flex-col justify-end gap-1 bg-neutral-100 p-6 hover:bg-neutral-200 motion-safe:transition-colors"
+            className="relative flex min-h-48 flex-col justify-end gap-2 bg-neutral-100 p-6 hover:bg-neutral-200 motion-safe:transition-colors"
           >
             <Link
               to={productListPath({ category: category.slug })}
-              className={`text-2xl font-black uppercase tracking-tight ${COVER_LINK}`}
+              className={`font-display-caps text-4xl ${COVER_LINK}`}
             >
               {category.name}
             </Link>
             {category.children.length > 0 && (
-              <p className="text-sm text-neutral-600">
+              <p className="text-sm text-neutral-500">
                 {category.children.map((child) => child.name).join(' · ')}
               </p>
             )}

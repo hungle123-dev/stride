@@ -11,23 +11,23 @@ const GENDER_IMAGES: Record<string, string> = {
 
 export function ShopByGender() {
   return (
-    <section aria-labelledby="gender-title" className="space-y-4">
-      <h2 id="gender-title" className="text-2xl font-bold">
+    <section aria-labelledby="gender-title">
+      <h2 id="gender-title" className="mb-6 text-2xl font-medium">
         Mua theo giới tính
       </h2>
-      <ul className="grid gap-4 sm:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-3">
         {GENDER_MENU.map(({ gender, label }) => (
-          <li key={gender} className="group relative overflow-hidden">
-            {/* Ảnh dưới màn hình đầu: tải lười. Phóng nhẹ khi rê chuột, chỉ khi không giảm chuyển động */}
+          <li key={gender} className="relative">
+            {/* Ảnh dưới màn hình đầu: tải lười */}
             <img
               src={GENDER_IMAGES[gender]}
               alt=""
               loading="lazy"
-              className="aspect-[4/5] w-full bg-neutral-100 object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"
+              className="aspect-[4/5] w-full bg-neutral-100 object-cover"
             />
             <Link
               to={productListPath({ gender })}
-              className={`absolute bottom-4 left-4 rounded-full bg-white px-5 py-2 font-medium ${COVER_LINK}`}
+              className={`absolute bottom-6 left-6 inline-flex h-10 items-center rounded-full bg-white px-5 font-medium hover:bg-neutral-300 ${COVER_LINK}`}
             >
               {label}
             </Link>

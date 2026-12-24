@@ -1,89 +1,126 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Icon } from '../../shared/ui/icon.tsx'
 import { ProductCard } from './product-card.tsx'
 import type { ProductCard as ProductCardData } from './products-api.ts'
 import { useProducts } from './use-products.ts'
 import { useRailScroll } from './use-rail-scroll.ts'
 
-const TRACK = 'flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2'
-const ITEM = 'w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%]'
+// Thanh cuộn ẩn: đã có nút mũi tên trên màn rộng, còn màn hẹp thì vuốt
+const TRACK =
+  'flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+const ITEM = 'w-[72%] shrink-0 snap-start sm:w-[44%] md:w-[31%] lg:w-[calc((100%-1.5rem)/3)]'
 const ARROW =
-  'grid size-10 place-items-center rounded-full bg-neutral-100 hover:bg-neutral-200 disabled:opacity-40 motion-safe:transition-colors'
+  'grid size-12 place-items-center rounded-full bg-neutral-100 not-disabled:hover:bg-neutral-200 disabled:text-neutral-300 motion-safe:transition-colors'
 
-// Khung giữ chỗ cùng kích thước với thẻ thật (ảnh vuông, tên, hai dòng phụ, giá), để thẻ tải xong
-// không đẩy phần dưới đi chỗ khác (NFR-07)
-function RailSkeleton() {
+interface RailProps {
+  id: string
+  title: string
+  query: string
+  moreHref: string
+}
+
+/** Băng chuyền sản phẩm cuộn ngang (WEB-20). Lỗi hoặc không có sản phẩm thì ẩn, trang vẫn hiện phần khác. */
+export function ProductRail({ id, title, query, moreHref }: RailProps) {
+  const products = useProducts(query)
+  if (products.isError || products.data?.data.length === 0) return null
+  const header = { id, title, moreHref }
   return (
-    <ul aria-hidden="true" className={TRACK}>
-      {[1, 2, 3, 4].map((key) => (
-        <li key={key} className={`${ITEM} flex flex-col gap-2`}>
-          <div className="aspect-square bg-neutral-100" />
-          <div className="h-6 w-3/4 bg-neutral-100" />
-          <div className="h-5 w-1/2 bg-neutral-100" />
-          <div className="h-5 w-1/3 bg-neutral-100" />
-          <div className="h-6 w-1/4 bg-neutral-100" />
-        </li>
-      ))}
-    </ul>
+    <section aria-labelledby={id}>
+      {products.data ? (
+        <RailTrack header={header} cards={products.data.data} />
+      ) : (
+        <>
+          <RailHeader {...header} />
+          <RailSkeleton />
+        </>
+      )}
+    </section>
   )
 }
 
-function RailTrack({ title, cards }: { title: string; cards: ProductCardData[] }) {
+type HeaderProps = Omit<RailProps, 'query'>
+
+/** Tiêu đề bên trái; "Xem tất cả" và nút mũi tên (khi đã có thẻ) bên phải, như các cửa hàng lớn. */
+function RailHeader({ id, title, moreHref, children }: HeaderProps & { children?: ReactNode }) {
+  return (
+    <div className="mb-6 flex items-center justify-between gap-4">
+      <h2 id={id} className="text-2xl font-medium">
+        {title}
+      </h2>
+      <div className="flex items-center gap-3">
+        {/* Ba băng chuyền cùng có "Xem tất cả": tên đầy đủ để trình đọc màn hình phân biệt */}
+        <Link
+          to={moreHref}
+          aria-label={`Xem tất cả ${title.toLowerCase()}`}
+          className="font-medium hover:text-neutral-500"
+        >
+          Xem tất cả
+        </Link>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function RailTrack({ header, cards }: { header: HeaderProps; cards: ProductCardData[] }) {
   const rail = useRailScroll()
   return (
-    <div className="space-y-3">
-      <div className="hidden justify-end gap-2 md:flex">
-        <button
-          type="button"
-          aria-label={`${title}: xem trước`}
-          className={ARROW}
-          disabled={rail.atStart}
-          onClick={() => rail.scroll(-1)}
-        >
-          <span aria-hidden="true">←</span>
-        </button>
-        <button
-          type="button"
-          aria-label={`${title}: xem tiếp`}
-          className={ARROW}
-          disabled={rail.atEnd}
-          onClick={() => rail.scroll(1)}
-        >
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
+    <>
+      <RailHeader {...header}>
+        <div className="hidden gap-3 md:flex">
+          <button
+            type="button"
+            aria-label={`${header.title}: xem trước`}
+            className={ARROW}
+            disabled={rail.atStart}
+            onClick={() => rail.scroll(-1)}
+          >
+            <Icon name="chevron-left" />
+          </button>
+          <button
+            type="button"
+            aria-label={`${header.title}: xem tiếp`}
+            className={ARROW}
+            disabled={rail.atEnd}
+            onClick={() => rail.scroll(1)}
+          >
+            <Icon name="chevron-right" />
+          </button>
+        </div>
+      </RailHeader>
       {/* tabIndex: vùng cuộn nhận focus thì cuộn được bằng phím mũi tên */}
-      <ul ref={rail.ref} tabIndex={0} aria-label={title} className={TRACK} onScroll={rail.update}>
+      <ul
+        ref={rail.ref}
+        tabIndex={0}
+        aria-label={header.title}
+        className={TRACK}
+        onScroll={rail.update}
+      >
         {cards.map((card) => (
           <li key={card.styleCode} className={ITEM}>
             <ProductCard card={card} />
           </li>
         ))}
       </ul>
-    </div>
+    </>
   )
 }
 
-/** Băng chuyền sản phẩm cuộn ngang (WEB-20). Lỗi hoặc không có sản phẩm thì ẩn, trang vẫn hiện phần khác. */
-export function ProductRail(props: { id: string; title: string; query: string; moreHref: string }) {
-  const { id, title, query, moreHref } = props
-  const products = useProducts(query)
-  if (products.isError || products.data?.data.length === 0) return null
+// Khung giữ chỗ cùng kích thước với thẻ thật (ảnh vuông, nhãn, tên, hai dòng phụ, giá), để thẻ tải
+// xong không đẩy phần dưới đi chỗ khác (NFR-07)
+function RailSkeleton() {
   return (
-    <section aria-labelledby={id} className="space-y-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id={id} className="text-2xl font-bold">
-          {title}
-        </h2>
-        {/* Ba băng chuyền cùng có "Xem tất cả": tên đầy đủ để trình đọc màn hình phân biệt */}
-        <Link
-          to={moreHref}
-          aria-label={`Xem tất cả ${title.toLowerCase()}`}
-          className="text-sm font-medium underline"
-        >
-          Xem tất cả
-        </Link>
-      </div>
-      {products.data ? <RailTrack title={title} cards={products.data.data} /> : <RailSkeleton />}
-    </section>
+    <ul aria-hidden="true" className={TRACK}>
+      {[1, 2, 3].map((key) => (
+        <li key={key} className={`${ITEM} space-y-2`}>
+          <div className="aspect-square bg-neutral-100" />
+          <div className="h-5 w-3/4 bg-neutral-100" />
+          <div className="h-5 w-1/2 bg-neutral-100" />
+          <div className="h-5 w-1/3 bg-neutral-100" />
+          <div className="h-6 w-1/4 bg-neutral-100" />
+        </li>
+      ))}
+    </ul>
   )
 }

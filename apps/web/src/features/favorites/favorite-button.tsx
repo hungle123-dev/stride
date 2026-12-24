@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router'
 import { messageFor } from '../../shared/message-for.ts'
+import { Icon } from '../../shared/ui/icon.tsx'
 import { NoticeText } from '../../shared/ui/notice-text.tsx'
 import { loginPath, useSession } from '../auth/index.ts'
 import { useFavoriteSlugs, useToggleFavorite } from './use-favorites.ts'
@@ -38,20 +39,12 @@ export function FavoriteButton({ slug, productName }: { slug: string; productNam
         aria-label={`Yêu thích ${productName}`}
         disabled={isPending}
         onClick={onClick}
-        className="rounded-full bg-white p-2 shadow-sm hover:bg-neutral-100 disabled:opacity-50"
+        className="grid size-11 place-items-center rounded-full bg-white hover:bg-neutral-200 disabled:opacity-50 motion-safe:transition-colors"
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
-          <path
-            d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"
-            fill={pressed ? 'currentColor' : 'none'}
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <Icon name="heart" filled={pressed} className="size-5.5" />
       </button>
       {toggle.isError && (
-        <div className="max-w-56 bg-white px-2 py-1 text-right shadow-sm">
+        <div className="max-w-56 rounded-xl bg-white px-3 py-2 text-right shadow-float">
           <NoticeText
             notice={{
               tone: 'error',

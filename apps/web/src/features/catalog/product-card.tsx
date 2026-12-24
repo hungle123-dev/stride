@@ -6,9 +6,14 @@ import { FavoriteButton } from '../favorites/index.ts'
 import { productDetailPath } from './catalog-links.ts'
 import type { ProductCard as ProductCardData } from './products-api.ts'
 
+/**
+ * Thẻ sản phẩm (FR-CAT-09): ảnh vuông trên nền xám, chữ dưới ảnh. Hết hàng thì ghi trên ảnh, nên
+ * nhãn chữ chỉ còn "Mới", "Sale". Chữ 14 px ở màn hẹp, 16 px từ `lg`.
+ */
 export function ProductCard({ card }: { card: ProductCardData }) {
+  const badges = card.badges.filter((badge) => badge !== 'SOLD_OUT')
   return (
-    <article className="group relative flex flex-col gap-2">
+    <article className="relative text-sm lg:text-base">
       <div className="relative aspect-square overflow-hidden bg-neutral-100">
         {card.image && (
           <img
@@ -18,40 +23,51 @@ export function ProductCard({ card }: { card: ProductCardData }) {
             className={`size-full object-cover ${card.isSoldOut ? 'opacity-50' : ''}`}
           />
         )}
+        {card.isSoldOut && (
+          <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-xs font-medium">
+            Hết hàng
+          </span>
+        )}
         {/* Nổi trên liên kết phủ thẻ, để bấm tim không mở trang chi tiết */}
-        <div className="absolute right-2 top-2 z-10">
+        <div className="absolute top-2 right-2 z-10">
           <FavoriteButton slug={card.productSlug} productName={card.name} />
         </div>
-        {card.badges.length > 0 && (
-          <ul className="absolute left-2 top-2 flex gap-1 text-xs font-semibold">
-            {card.badges.map((badge) => (
-              <li key={badge} className="bg-white px-2 py-1">
-                {labelOf(BADGE_LABELS, badge)}
-              </li>
+      </div>
+      <div className="pt-3">
+        {badges.length > 0 && (
+          <ul className="flex gap-2 font-medium text-accent">
+            {badges.map((badge) => (
+              <li key={badge}>{labelOf(BADGE_LABELS, badge)}</li>
             ))}
           </ul>
         )}
-      </div>
-      <h3 className="font-medium">
-        {/* Liên kết phủ cả thẻ để bấm đâu cũng mở được, nhưng chỉ một điểm dừng khi Tab */}
-        <Link
-          to={productDetailPath(card.productSlug, card.styleCode)}
-          className="after:absolute after:inset-0"
-        >
-          {card.name}
-        </Link>
-      </h3>
-      <p className="text-sm text-neutral-600">{card.subtitle}</p>
-      <p className="text-sm text-neutral-600">
-        {card.colorwayName}
-        {card.colorwayCount > 1 && <> · {card.colorwayCount} màu</>}
-      </p>
-      <Price price={card.price} salePrice={card.salePrice} discountPercent={card.discountPercent} />
-      {card.rating && (
-        <p className="text-sm text-neutral-600">
-          <RatingSummary average={card.rating.average} count={card.rating.count} />
+        <h3 className="font-medium">
+          {/* Liên kết phủ cả thẻ để bấm đâu cũng mở được, nhưng chỉ một điểm dừng khi Tab */}
+          <Link
+            to={productDetailPath(card.productSlug, card.styleCode)}
+            className="after:absolute after:inset-0"
+          >
+            {card.name}
+          </Link>
+        </h3>
+        <p className="text-neutral-500">{card.subtitle}</p>
+        <p className="text-neutral-500">
+          {card.colorwayName}
+          {card.colorwayCount > 1 && <> · {card.colorwayCount} màu</>}
         </p>
-      )}
+        <div className="pt-2">
+          <Price
+            price={card.price}
+            salePrice={card.salePrice}
+            discountPercent={card.discountPercent}
+          />
+        </div>
+        {card.rating && (
+          <p className="pt-1 text-xs text-neutral-500">
+            <RatingSummary average={card.rating.average} count={card.rating.count} />
+          </p>
+        )}
+      </div>
     </article>
   )
 }
