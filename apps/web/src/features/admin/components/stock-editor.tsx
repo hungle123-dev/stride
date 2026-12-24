@@ -1,0 +1,82 @@
+import { useId, useState, type FormEvent } from 'react'
+import { Button } from '@/components/ui/button.tsx'
+import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
+import type { AdminSku } from '@/features/admin/api/admin-products-api.ts'
+import { stockConflict, useSetStock } from '@/features/admin/api/use-inventory.ts'
+import { formErrorsFrom } from '@/utils/form-errors.ts'
+
+function noticeFor(error: unknown): Notice {
+  const current = stockConflict(error)
+  if (current) {
+    return {
+      tone: 'error',
+      text: `Tồn vừa đổi thành ${current.stock} (người khác sửa hoặc có đơn mới). Kiểm tra rồi lưu lại.`,
+    }
+  }
+  const errors = formErrorsFrom(error)
+  return { tone: 'error', text: errors.fields['stock'] ?? errors.form ?? 'Không lưu được tồn kho.' }
+}
+
+/** Sửa tồn một size (WEB-15, FR-ADM-03): gửi kèm `version` đang thấy; cũ thì hiện số mới. */
+export function StockEditor({
+  sku,
+  label,
+  hideLabel = false,
+}: {
+  sku: AdminSku
+  label: string
+  hideLabel?: boolean
+}) {
+  const save = useSetStock()
+  const [value, setValue] = useState(String(sku.stock))
+  const [notice, setNotice] = useState<Notice>(null)
+  const id = useId()
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    try {
+      // Ô trống gửi NaN để API báo lỗi ở ô `stock`, không lặng lẽ thành 0
+      const saved = await save.mutateAsync({
+        sku,
+        stock: value === '' ? Number.NaN : Number(value),
+      })
+      setValue(String(saved.stock))
+      setNotice({ tone: 'success', text: 'Đã lưu.' })
+    } catch (error) {
+      const current = stockConflict(error)
+      if (current) setValue(String(current.stock))
+      setNotice(noticeFor(error))
+    }
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-wrap items-center gap-2">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-sm'}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        min={0}
+        max={100_000}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        aria-invalid={notice?.tone === 'error' ? true : undefined}
+        aria-describedby={notice ? `${id}-notice` : undefined}
+        className="w-24 rounded border border-neutral-300 px-2 py-1 text-sm aria-invalid:border-red-600"
+      />
+      <Button
+        type="submit"
+        variant="secondary"
+        size="sm"
+        aria-label={`Lưu ${label.toLowerCase()}`}
+        disabled={save.isPending}
+      >
+        Lưu
+      </Button>
+      <div className="w-full">
+        <NoticeText id={`${id}-notice`} notice={notice} />
+      </div>
+    </form>
+  )
+}

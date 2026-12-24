@@ -1,0 +1,64 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { OrderStatus } from '@/features/orders/index.ts'
+import { ApiError } from '@/lib/api-client.ts'
+import {
+  fetchAdminOrder,
+  fetchAdminOrders,
+  transitionOrder,
+  type AdminOrderDetail,
+  type AdminOrderFilters,
+} from './admin-orders-api.ts'
+
+/** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
+const adminOrderKeys = {
+  all: ['me', 'admin', 'orders'] as const,
+  lists: () => [...adminOrderKeys.all, 'list'] as const,
+  list: (filters: AdminOrderFilters) => [...adminOrderKeys.lists(), filters] as const,
+  detail: (code: string) => [...adminOrderKeys.all, 'detail', code] as const,
+}
+
+export function useAdminOrders(filters: AdminOrderFilters) {
+  return useQuery({
+    queryKey: adminOrderKeys.list(filters),
+    queryFn: ({ signal }) => fetchAdminOrders(filters, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAdminOrder(code: string) {
+  return useQuery({
+    queryKey: adminOrderKeys.detail(code),
+    queryFn: ({ signal }) => fetchAdminOrder(code, signal),
+  })
+}
+
+/** 409 nghĩa là đơn đã đổi từ lúc trang tải (FR-ADM-07): dữ liệu trên màn hình không còn đúng. */
+export const isStaleOrder = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.code === 'VERSION_CONFLICT' || error.code === 'INVALID_TRANSITION')
+
+/**
+ * Chuyển trạng thái kèm `version` đang thấy. Thành công thì đặt chi tiết mới vào cache; bị 409
+ * thì tải lại đơn để nhân viên thấy trạng thái thật trước khi bấm lại.
+ */
+export function useTransitionOrder(order: AdminOrderDetail) {
+  const queryClient = useQueryClient()
+  const refreshList = () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() })
+  return useMutation({
+    mutationFn: ({ to, reason }: { to: OrderStatus; reason?: string }) =>
+      transitionOrder(order.code, {
+        to,
+        version: order.version,
+        ...(reason !== undefined && { reason }),
+      }),
+    onSuccess: (next) => {
+      queryClient.setQueryData(adminOrderKeys.detail(next.code), next)
+      void refreshList()
+    },
+    onError: (error) => {
+      if (!isStaleOrder(error)) return
+      void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(order.code) })
+      void refreshList()
+    },
+  })
+}

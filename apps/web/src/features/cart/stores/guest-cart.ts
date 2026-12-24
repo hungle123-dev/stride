@@ -1,0 +1,77 @@
+import { useSyncExternalStore } from 'react'
+import { MAX_CART_LINES, MAX_LINE_QUANTITY } from '@/features/cart/api/cart-api.ts'
+
+/** Một dòng của giỏ tạm: chỉ SKU và số lượng, giá và tồn kho do server tính lúc gộp (FR-CART-06). */
+export interface GuestLine {
+  skuId: string
+  quantity: number
+}
+
+// Giỏ tạm của khách chưa đăng nhập, giữ qua lần tải lại (US-12). Đổi dạng dữ liệu thì đổi khoá.
+const STORAGE_KEY = 'stride.guest-cart.v1'
+const listeners = new Set<() => void>()
+let cached: { raw: string | null; lines: GuestLine[] } = { raw: null, lines: [] }
+
+function isLine(value: unknown): value is GuestLine {
+  if (typeof value !== 'object' || value === null) return false
+  const { skuId, quantity } = value as Record<string, unknown>
+  return typeof skuId === 'string' && Number.isInteger(quantity)
+}
+
+/** Dữ liệu hỏng (sửa tay, bản cũ) thì coi như giỏ trống, không làm vỡ trang. */
+export function readGuestCart(): GuestLine[] {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  // useSyncExternalStore cần cùng một mảng khi dữ liệu không đổi
+  if (raw === cached.raw) return cached.lines
+  let lines: GuestLine[] = []
+  try {
+    const parsed: unknown = raw === null ? [] : JSON.parse(raw)
+    if (Array.isArray(parsed)) lines = parsed.filter(isLine).slice(0, MAX_CART_LINES)
+  } catch {
+    lines = []
+  }
+  cached = { raw, lines }
+  return lines
+}
+
+function write(lines: GuestLine[]): void {
+  if (lines.length === 0) localStorage.removeItem(STORAGE_KEY)
+  else localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
+  for (const listener of listeners) listener()
+}
+
+export type GuestAddResult = 'ADDED' | 'LINE_LIMIT' | 'CART_FULL'
+
+/** Thêm một đôi, cùng giới hạn với giỏ server (BR-10); tồn kho được kiểm lúc gộp. */
+export function addToGuestCart(skuId: string): GuestAddResult {
+  const lines = readGuestCart()
+  const line = lines.find((item) => item.skuId === skuId)
+  if (line !== undefined && line.quantity >= MAX_LINE_QUANTITY) return 'LINE_LIMIT'
+  if (line === undefined && lines.length >= MAX_CART_LINES) return 'CART_FULL'
+  write(
+    line === undefined
+      ? [...lines, { skuId, quantity: 1 }]
+      : lines.map((item) => (item === line ? { skuId, quantity: item.quantity + 1 } : item)),
+  )
+  return 'ADDED'
+}
+
+export function clearGuestCart(): void {
+  write([])
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  // Tab khác thêm vào giỏ tạm thì tab này cũng thấy
+  window.addEventListener('storage', listener)
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('storage', listener)
+  }
+}
+
+/** Tổng số món trong giỏ tạm, cho biểu tượng giỏ trên header. */
+export function useGuestItemCount(): number {
+  const lines = useSyncExternalStore(subscribe, readGuestCart)
+  return lines.reduce((sum, line) => sum + line.quantity, 0)
+}

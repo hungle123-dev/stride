@@ -1,4 +1,4 @@
-// Phần của reviews/ mà tính năng khác được dùng (ADR-0009). Import từ ngoài chỉ qua file này.
+// API công khai của tính năng (ADR-0016): trang ở app/ và tính năng khác chỉ import qua file này.
 import { lazy } from 'react'
 
 /**
@@ -6,5 +6,5 @@ import { lazy } from 'react'
  * tính vào JS tải ngay.
  */
 export const ReviewSection = lazy(async () => ({
-  default: (await import('./review-section.tsx')).ReviewSection,
+  default: (await import('./components/review-section.tsx')).ReviewSection,
 }))

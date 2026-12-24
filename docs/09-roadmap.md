@@ -397,11 +397,12 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
-| UI-01 | Token, font, `shared/ui` | 3 | ADR-0015; token trong `index.css`; Inter và Barlow Condensed tự host; nút viên thuốc 34/46/58 px, ô nhập 56 px (48 px ở quản trị); trang sau đăng nhập tải riêng, JS tải ngay dưới ngân sách |
+| UI-01 | Token, font, `components/ui` | 3 | ADR-0015; token trong `index.css`; Inter và Barlow Condensed tự host; nút viên thuốc 34/46/58 px, ô nhập 56 px (48 px ở quản trị); trang sau đăng nhập tải riêng, JS tải ngay dưới ngân sách |
 | UI-02 | Khung trang | 3 | Header: dải tiện ích, logo, menu giữa, ô tìm kiếm viên thuốc, tim, giỏ; mega menu kín bề ngang; menu mobile; footer nhiều cột; dùng được bằng bàn phím; bỏ dải "Bản demo" và số thẻ test VNPay ở trang thanh toán của WEB-26 (chủ dự án chốt 2026-12-24: trang trông như cửa hàng thật) |
 | UI-03 | Thẻ sản phẩm, trang chủ | 3 | Thẻ: ảnh vuông nền xám, nhãn màu nhấn, giá sale có % giảm màu xanh; trang chủ: banner chữ lớn, băng chuyền, ô danh mục |
 | UI-04 | Danh sách sản phẩm | 3 | Thanh công cụ dính (tiêu đề kèm số lượng, ẩn bộ lọc, sắp xếp); bộ lọc dạng mục mở rộng; chip bộ lọc đang chọn; lưới 3 cột |
 | UI-05 | Chi tiết sản phẩm | 3 | Ảnh lớn kèm ảnh nhỏ; cột mua dính; ô phối màu bằng ảnh; lưới size; nút thêm vào giỏ 58 px; đánh giá |
+| UI-09 | Cấu trúc web theo Bulletproof React | 3 | ADR-0016 thay ADR-0009 (chủ dự án chốt 2026-12-24); trang về `app/routes/`, phần dùng chung tách `components/ui`, `hooks`, `lib`, `utils`, `types`, `testing`; tính năng chia `api/`, `components/`, `hooks/`, `stores/`, `utils/`, giữ `index.ts`; import `@/`; luật mới ở dependency-cruiser |
 | UI-06 | Giỏ, thanh toán, đặt hàng thành công | 3 | Bố cục hai cột với tóm tắt đơn; header rút gọn ở thanh toán; đặt hàng thành công có mã đơn lớn |
 | UI-07 | Đăng nhập, tài khoản, 404 | 3 | Form một cột giữa trang; menu tài khoản bên trái; đơn của tôi, chi tiết đơn, sổ địa chỉ, yêu thích, 404 theo mock |
 | UI-08 | Trang quản trị | 5 | Menu trái 240 px, nền `neutral-50`, khung trắng viền 1 px; bảng, form, trang đơn theo mock; mật độ `compact` |

@@ -1,0 +1,60 @@
+import { Link } from 'react-router'
+import { GENDER_MENU, productListPath } from '@/features/catalog/index.ts'
+
+// Tính một lần khi tải trang; render thuần, không đọc đồng hồ (react/purity).
+const YEAR = new Date().getFullYear()
+
+// Chỉ trỏ tới trang có thật; chưa có trang trợ giúp hay điều khoản thì không đặt liên kết giả.
+// Tên khác với menu tài khoản trên header, để mỗi tên liên kết chỉ dẫn tới một chỗ
+const COLUMNS = [
+  {
+    title: 'Mua sắm',
+    links: [
+      { to: productListPath({ sort: 'newest' }), label: 'Hàng mới' },
+      ...GENDER_MENU.map(({ gender, label }) => ({
+        to: productListPath({ gender }),
+        label: `Hàng ${label.toLowerCase()}`,
+      })),
+      { to: productListPath({ onSale: 'true' }), label: 'Đang giảm giá' },
+    ],
+  },
+  {
+    title: 'Tài khoản',
+    links: [
+      { to: '/tai-khoan/don-hang', label: 'Tra cứu đơn hàng' },
+      { to: '/tai-khoan/yeu-thich', label: 'Sản phẩm đã lưu' },
+      { to: '/tai-khoan/dia-chi', label: 'Địa chỉ giao hàng' },
+    ],
+  },
+]
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-neutral-200 px-6 pt-9 pb-6 lg:px-12">
+      <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-4">
+        {COLUMNS.map(({ title, links }) => (
+          <nav key={title} aria-label={title}>
+            <h2 className="mb-4 font-medium">{title}</h2>
+            <ul className="space-y-3 text-sm font-medium text-neutral-500">
+              {links.map(({ to, label }) => (
+                <li key={to}>
+                  <Link to={to} className="hover:text-ink">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+        <div className="space-y-3 lg:col-span-2 lg:text-right">
+          <p className="font-display-caps text-4xl">Stride</p>
+          <p className="text-sm text-neutral-500 lg:ml-auto lg:max-w-xs">
+            Đồ thể thao chính hãng cho chạy bộ, tập luyện và sân bóng. Thanh toán khi nhận hàng hoặc
+            qua VNPay.
+          </p>
+        </div>
+      </div>
+      <p className="mt-15 text-xs text-neutral-500">© {YEAR} Stride · Việt Nam · VND</p>
+    </footer>
+  )
+}

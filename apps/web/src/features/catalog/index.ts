@@ -1,13 +1,31 @@
-// Phần của catalog/ mà tính năng khác được dùng (ADR-0009). Import từ ngoài chỉ qua file này.
+// API công khai của tính năng (ADR-0016): trang ở app/ và tính năng khác chỉ import qua file này.
+export { ActiveFilters } from './components/active-filters.tsx'
+export { ColorwayPicker } from './components/colorway-picker.tsx'
+export { FilterSidebar, type SetParams } from './components/filter-sidebar.tsx'
+export { ProductCard } from './components/product-card.tsx'
+export { ProductGallery } from './components/product-gallery.tsx'
+export { ProductRail } from './components/product-rail.tsx'
+export { ShopByCategory } from './components/shop-by-category.tsx'
+export { ShopByGender } from './components/shop-by-gender.tsx'
+export { ShopBySport } from './components/shop-by-sport.tsx'
+export { SizeGrid } from './components/size-grid.tsx'
+export { SizeGuide } from './components/size-guide.tsx'
+export { useCategories } from './api/use-categories.ts'
+export { useFacets, useProduct, useProducts } from './api/use-products.ts'
+export { useSports } from './api/use-sports.ts'
+export type { CategoryNode } from './api/categories-api.ts'
+export type { ProductDetail, StockStatus } from './api/products-api.ts'
+export type { Sport } from './api/sports-api.ts'
 export {
   GENDER_MENU,
   productDetailPath,
   productListPath,
   type MenuGender,
-} from './catalog-links.ts'
-export { ProductCard } from './product-card.tsx'
-export type { ProductCard as ProductCardData, ProductDetail, StockStatus } from './products-api.ts'
-export type { CategoryNode } from './categories-api.ts'
-export type { Sport } from './sports-api.ts'
-export { useCategories } from './use-categories.ts'
-export { useSports } from './use-sports.ts'
+} from './utils/catalog-links.ts'
+export {
+  apiQuery,
+  clearFilters,
+  facetQuery,
+  toggleValue,
+  type MultiKey,
+} from './utils/listing-params.ts'

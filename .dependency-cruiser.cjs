@@ -157,20 +157,20 @@ module.exports = {
       from: { path: `${API}(app|server)\\.ts$` },
       to: { path: `${API}(queues/|utils/(redis|mailer)\\.ts)`, reachable: true },
     },
-    // Web chia theo tính năng (ADR-0009): app/ lắp ráp, features/<x>/ là nghiệp vụ, shared/ dùng chung.
+    // Web theo Bulletproof React (ADR-0016): phụ thuộc một chiều, phần dùng chung → features/ → app/.
     {
       name: 'web-shared-is-leaf',
       severity: 'error',
       comment:
-        'shared/ dùng được cho mọi tính năng nên không được biết tới tính năng nào hay khung app/.',
-      from: { path: `${WEB}shared/` },
-      to: { path: `${WEB}(features|app)/` },
+        'components/, hooks/, lib/, utils/ dùng được cho mọi tính năng nên không được biết tới tính năng nào hay app/.',
+      from: { path: `${WEB}(components|hooks|lib|utils)/` },
+      to: { path: `${WEB}(features|app|testing)/` },
     },
     {
-      name: 'web-only-entry-imports-app',
+      name: 'web-features-no-app',
       severity: 'error',
-      comment: 'app/ lắp các tính năng lại; tính năng hay shared/ import app/ là phụ thuộc ngược.',
-      from: { path: `${WEB}(features|shared)/` },
+      comment: 'app/ lắp các tính năng thành trang; tính năng import app/ là phụ thuộc ngược.',
+      from: { path: `${WEB}features/` },
       to: { path: `${WEB}app/` },
     },
     {
@@ -188,33 +188,36 @@ module.exports = {
       name: 'web-app-features-through-index',
       severity: 'error',
       comment:
-        'app/ cũng chỉ dùng tính năng qua index.ts; riêng router.tsx import thẳng các trang để tải riêng trang quản trị (lazy).',
-      from: { path: `${WEB}app/`, pathNot: `${WEB}app/router\\.tsx$` },
+        'Trang và khung trang ở app/ cũng chỉ dùng tính năng qua index.ts; test được lấy kiểu dữ liệu bên trong để dựng dữ liệu giả.',
+      from: { path: `${WEB}app/`, pathNot: '\\.test\\.tsx?$' },
       to: {
         path: `${WEB}features/[^/]+/`,
         pathNot: `${WEB}features/[^/]+/index\\.ts$`,
       },
     },
     {
-      name: 'web-components-no-pages',
+      name: 'web-testing-only-in-tests',
       severity: 'error',
-      comment: 'Component dùng lại được ở nhiều trang, nên không được phụ thuộc vào một trang.',
-      from: { path: `${WEB}(features|shared)/.+\\.tsx$`, pathNot: '(-page|\\.test)\\.tsx$' },
-      to: { path: '-page\\.tsx$' },
+      comment: 'testing/ (render, dữ liệu giả) chỉ dành cho test, không lọt vào bundle.',
+      from: { path: WEB, pathNot: [`${WEB}testing/`, '\\.test\\.tsx?$'] },
+      to: { path: `${WEB}testing/` },
     },
     {
       name: 'web-data-no-ui',
       severity: 'error',
       comment:
-        'Gọi API (*-api.ts), hook (use-*.ts) và câu báo lỗi (*-errors.ts) không phụ thuộc component hay trang.',
-      from: { path: `${WEB}(features|shared)/.*(-api|-errors|/use-[^/]+)\\.ts$` },
+        'Gọi API, hook dữ liệu, store và tiện ích (api/, stores/, utils/, hooks/, lib/) không phụ thuộc component hay trang.',
+      from: {
+        path: `${WEB}(features/[^/]+/(api|stores|utils)|hooks|lib|utils)/`,
+        pathNot: '\\.test\\.tsx?$',
+      },
       to: { path: '\\.tsx$' },
     },
     {
       name: 'web-api-no-hooks',
       severity: 'error',
       comment: 'Lớp gọi API nằm dưới hook: *-api.ts không import use-*.ts hay *-errors.ts.',
-      from: { path: `${WEB}(features|shared)/.*-api\\.ts$` },
+      from: { path: `${WEB}.*-api\\.ts$` },
       to: { path: '(/use-[^/]+|-errors)\\.ts$' },
     },
     {
@@ -229,6 +232,8 @@ module.exports = {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: ['/dist/', '/coverage/'] },
     tsPreCompilationDeps: true,
+    // Để hiểu `@/` của web (ADR-0016); import tương đối của api không bị ảnh hưởng
+    tsConfig: { fileName: 'apps/web/tsconfig.app.json' },
     combinedDependencies: true,
     enhancedResolveOptions: {
       exportsFields: ['exports'],

@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-23 | [ADR-0002](adr/0002-mvc-service.md), [ADR-0008](adr/0008-tang-repository.md), [ADR-0009](adr/0009-frontend-chia-theo-tinh-nang.md) |
+| Đã duyệt | 2026-12-24 | [ADR-0002](adr/0002-mvc-service.md), [ADR-0008](adr/0008-tang-repository.md), [ADR-0016](adr/0016-frontend-theo-bulletproof-react.md) |
 
 Tài liệu này chốt **cách viết code**, để mọi file đọc như do một người viết. Những phần đã có chỗ riêng thì chỉ dẫn link, không chép lại:
 
@@ -163,7 +163,8 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 
 ### 3.1. File và export
 
-- Vai trò của file nhận theo hậu tố, như 03 mục 3.2: `*-page.tsx`, `use-*.ts`, `*-api.ts`, `*-errors.ts`, còn lại là component.
+- Vai trò của file nhận theo thư mục, như 03 mục 3.2: trang ở `app/routes/`, trong tính năng có `api/`, `components/`, `hooks/`, `stores/`, `utils/`. Hậu tố vẫn giữ: `*-page.tsx`, `use-*.ts`, `*-api.ts`, `*-errors.ts`.
+- Import trong cùng thư mục dùng `./`; còn lại dùng `@/` (từ `src/`), không viết `../`.
 - Mỗi file `.tsx` export đúng một component, trùng tên file: `cart-line-row.tsx` → `CartLineRow`. Component con chỉ file đó dùng thì để trong file và không export.
 - Trang tên `<X>Page`, có JSDoc ghi route và story, và luôn có `<title>`:
   ```tsx
@@ -175,18 +176,18 @@ export const deleteAddress: RequestHandler = async (req, res) => {
         …
   ```
   Tiêu đề trang quản trị viết theo dạng `<Tên> | Quản trị Stride`.
-- Dùng một tính năng từ bên ngoài chỉ qua `index.ts` của nó. `app/` cũng theo luật này; riêng `router.tsx` import thẳng các trang.
+- Dùng một tính năng từ bên ngoài chỉ qua `index.ts` của nó; `app/` cũng theo luật này. Trang cần nhiều tính năng thì ghép chúng ở `app/routes/`, không để tính năng này gọi tính năng kia chỉ để dựng trang.
 
 ### 3.2. Component
 
 - Props: tối đa 3 thì khai ngay trong chữ ký; từ 4 trở lên thì khai `interface <Component>Props` ngay trên component. Luôn destructure props trong chữ ký, không viết `props.x`.
 - Prop nhận sự kiện tên `on<Sự kiện>`: `onSelect`, `onSave`, `onCancel`.
 - Kiểu con của phản hồi API dùng tên đã export trong `*-api.ts` (`Colorway`, `SizeOption`). Không dẫn xuất lại `ProductDetail['colorways'][number]` ở từng file.
-- **Giao diện dùng chung nằm ở `shared/ui/`.** Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
+- **Giao diện dùng chung nằm ở `components/ui/`.** Tính năng không viết lại class Tailwind của các thành phần này; `className` truyền vào chỉ để đặt vị trí (`mt-4`, `md:hidden`, `self-center`).
   - `Button`, và `ButtonLink` cho liên kết trông như nút. Biến thể: `primary`, `secondary`, `danger`, `link`, `danger-link`. Cỡ: `sm` (34 px), `md` (mặc định, 46 px; 40 px ở trang quản trị), `block` (58 px, nút chính kín bề ngang). Mọi nút dạng viên thuốc (`rounded-full`), ở cả trang khách lẫn trang quản trị; mỗi màn hình chỉ một nút `primary`. `Button` mặc định `type="button"`; nút gửi form ghi rõ `type="submit"`.
-  - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `shared/ui/field-class.ts`.
+  - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `components/ui/field-class.ts`.
   - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
-  - `Tag` (tông `neutral`, `dark`, `warning`, `info`, `success`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`.
+  - `Tag` (tông `neutral`, `dark`, `warning`, `info`, `success`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập).
 
   Nút chỉ có biểu tượng hay nằm trong menu (mũi tên băng chuyền, mục menu tài khoản) không phải nút theo biến thể, nên viết tại chỗ. Class chỉ dùng ở một chỗ thì viết tại chỗ; chuỗi class dùng nhiều lần trong một file thì đặt thành hằng `UPPER_SNAKE_CASE` ở đầu file.
 - Nhánh hiển thị của một query đi theo thứ tự `isPending` → `isError` → rỗng → có dữ liệu:
@@ -195,13 +196,13 @@ export const deleteAddress: RequestHandler = async (req, res) => {
   if (orders.isError) return <ErrorMessage what="đơn hàng" error={orders.error} />
   if (orders.data.meta.total === 0) return <p>Bạn chưa có đơn hàng nào.</p>
   ```
-  Trang chi tiết gặp `400` hoặc `404` thì hiện `<NotFoundPage />`; kiểm bằng `isNotFound(error)` của `shared/api-client.ts`.
+  Trang chi tiết gặp `400` hoặc `404` thì hiện `<NotFoundPage />`; kiểm bằng `isNotFound(error)` của `lib/api-client.ts`.
 - Kết quả của một thao tác (đã lưu, lỗi) dùng kiểu `Notice = { tone, text } | null` và component `NoticeText`: lỗi có `role="alert"`, thành công có `aria-live="polite"`. Kết quả cần thêm liên kết (như "Xem giỏ hàng") vẫn dùng kiểu `Notice`, chỉ phần hiển thị viết tại chỗ.
 
 ### 3.3. Dữ liệu
 
-- `*-api.ts` chỉ gọi `apiRequest` của `shared/api-client.ts`. Hàm GET tên `fetch<X>`; các hàm khác dùng cùng động từ với service ở API: `createAddress`, `setCartItem`, `placeOrder`. Tham số `signal?: AbortSignal` đứng cuối và được truyền tiếp dạng `{ signal }`.
-- Kiểu phản hồi khai trong `*-api.ts`, trùng tên với kiểu ở API. Phản hồi có phân trang dùng `Paged<T>` của `shared/`.
+- `*-api.ts` chỉ gọi `apiRequest` của `lib/api-client.ts`. Hàm GET tên `fetch<X>`; các hàm khác dùng cùng động từ với service ở API: `createAddress`, `setCartItem`, `placeOrder`. Tham số `signal?: AbortSignal` đứng cuối và được truyền tiếp dạng `{ signal }`.
+- Kiểu phản hồi khai trong `*-api.ts`, trùng tên với kiểu ở API; kiểu mà nhiều tính năng cùng trả về thì khai ở `types/api.ts`. Phản hồi có phân trang dùng `Paged<T>` của `lib/api-client.ts`.
 - Hook đọc tên `use<X>`. Hook ghi có hai dạng:
   - chỉ một thao tác: `use<Động từ><X>`, trả về `useMutation` (`usePlaceOrder`);
   - nhóm nhiều thao tác: `use<X>Mutations`, trả về object (`useCartMutations`, `useProductMutations`).
@@ -219,8 +220,8 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 
 ### 3.4. Form
 
-- Mặc định là form không điều khiển, đọc bằng `FormData` và `readText(data, name)` (`shared/form-data.ts`; mật khẩu thì đọc nguyên, không bỏ khoảng trắng). Chỉ dùng state điều khiển khi giao diện phải phản ứng theo từng lần gõ, như danh sách ảnh hay ô tồn kho.
-- Gửi form bằng mutation (dùng `isPending`), hoặc bằng `useFormSubmit(onSave)` (`shared/use-form-submit.ts`) khi `onSave` do trang truyền vào. Hook trả `formRef`, `errors`, `setErrors`, `saving`, `saved`, `submit`. Không tự giữ `saving`/`saved` bằng `useState`.
+- Mặc định là form không điều khiển, đọc bằng `FormData` và `readText(data, name)` (`utils/form-data.ts`; mật khẩu thì đọc nguyên, không bỏ khoảng trắng). Chỉ dùng state điều khiển khi giao diện phải phản ứng theo từng lần gõ, như danh sách ảnh hay ô tồn kho.
+- Gửi form bằng mutation (dùng `isPending`), hoặc bằng `useFormSubmit(onSave)` (`hooks/use-form-submit.ts`) khi `onSave` do trang truyền vào. Hook trả `formRef`, `errors`, `setErrors`, `saving`, `saved`, `submit`. Không tự giữ `saving`/`saved` bằng `useState`.
 - Form có `noValidate`. Trình duyệt chỉ kiểm trước những gì chắc chắn sai; lỗi từ API đổi bằng `formErrorsFrom`, rồi focus tới ô lỗi đầu tiên bằng `useFocusFirstError`.
 - Câu báo lỗi theo `code` nằm ở `*-errors.ts`, viết bằng `messageFor(error, { CODE: … }, fallback)`. Số trong câu lấy từ hằng, không ghi cứng.
 
@@ -237,7 +238,7 @@ Token khai một lần trong `src/index.css` (ADR-0015); component dùng tên to
 - **Chữ.** Inter cho mọi chữ (400, 500, 700; 500 cho tiêu đề và nhãn). Barlow Condensed chỉ cho tiêu đề quảng cáo viết hoa, qua utility `font-display-caps` (line-height 1, để dấu chồng như Ố, Ể không bị cắt). Cỡ: thân 16/14/12, tiêu đề 28/24/20.
 - **Khoảng cách và lưới.** Lề trang `px-6` (24 px), từ `lg` là `px-12` (48 px); khung nội dung `max-w-[1440px]`. Khoảng giữa thẻ sản phẩm `gap-3`.
 - **Bo góc.** `rounded` (4 px) ô size; `rounded-lg` ô nhập, ảnh; `rounded-xl` thẻ, khung; `rounded-3xl` popover; `rounded-full` nút, chip. Một bóng duy nhất `shadow-float` cho thứ nổi trên trang (menu, thông báo nhanh).
-- **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `shared/ui/` đọc biến `--field-height`, `--button-height`, `--control-text`, nên tính năng không truyền cỡ.
+- **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `components/ui/` đọc biến `--field-height`, `--button-height`, `--control-text`, nên tính năng không truyền cỡ.
 - **Chuyển động.** Chỉ CSS, luôn trong `motion-safe:` (ADR-0010): 150 ms cho màu khi rê chuột, 250 ms cho menu và phần mở rộng.
 
 ## 4. Test
@@ -248,7 +249,7 @@ Phần gốc ở [07. Test plan](07-test-plan.md) mục 3. Bổ sung:
 - `describe` của test endpoint ghi `'<METHOD> /api/v1/<path>'`, tham số đường dẫn viết như Express (`:code`). Unit test ghi tên hàm hoặc tên module.
 - Factory có dạng `make<X>(overrides = {})`, chỉ một tham số. Khoá ngoại nằm trong `overrides` (`makeAddress({ userId })`); thiếu thì factory tự tạo bản ghi cha. Bảng nối cũng có factory riêng (`linkSport`).
 - Integration test chỉ gọi `prisma` trực tiếp khi đang kiểm ràng buộc của database, trong các file `*-constraints.int.test.ts`.
-- Ở web, server giả nằm ở `src/test/fake-<vùng>.ts`, builder tên `sample<X>(n, overrides)`.
+- Ở web, server giả nằm ở `src/testing/mocks/fake-<vùng>.ts`, builder tên `sample<X>(n, overrides)`.
 
 ## 5. Kiểm tra tự động
 

@@ -12,12 +12,13 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0006](0006-monorepo-pnpm.md) | Monorepo pnpm workspace | Chấp nhận |
 | [0007](0007-xac-thuc-jwt-refresh-token.md) | JWT ngắn hạn + refresh token xoay vòng | Chấp nhận |
 | [0008](0008-tang-repository.md) | Tách tầng Repository khỏi Service | Chấp nhận |
-| [0009](0009-frontend-chia-theo-tinh-nang.md) | Frontend chia theo tính năng | Chấp nhận |
+| [0009](0009-frontend-chia-theo-tinh-nang.md) | Frontend chia theo tính năng | Thay thế bởi 0016 |
 | [0010](0010-khong-dung-thu-vien-hieu-ung.md) | Không dùng thư viện hiệu ứng ở trang khách | Chấp nhận |
 | [0011](0011-outbox-va-hang-doi-bullmq.md) | Outbox trong PostgreSQL, hàng đợi BullMQ trên Redis | Chấp nhận |
 | [0012](0012-cong-thanh-toan-gia-lap.md) | Cổng thanh toán giả lập, URL và webhook ký HMAC | Thay thế bởi 0013 |
 | [0013](0013-vnpay-sandbox.md) | Thanh toán online qua VNPay (sandbox) | Chấp nhận |
 | [0014](0014-deploy-vps-docker-compose.md) | Deploy lên một VPS bằng Docker Compose, sau Cloudflare và Nginx | Chấp nhận |
 | [0015](0015-giao-dien-stride-mono.md) | Token giao diện Stride Mono, font tự host qua Fontsource | Chấp nhận |
+| [0016](0016-frontend-theo-bulletproof-react.md) | Cấu trúc frontend theo Bulletproof React | Chấp nhận |
 
 **Dự kiến:** chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).

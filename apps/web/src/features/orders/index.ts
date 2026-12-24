@@ -1,4 +1,16 @@
-// Phần của orders/ mà tính năng khác được dùng (ADR-0009). Import từ ngoài chỉ qua file này.
-export { OrderDetailView } from './order-detail-view.tsx'
-export type { OrderDetail, OrderStatus } from './orders-api.ts'
-export { OrderStatusBadge } from './order-status-badge.tsx'
+// API công khai của tính năng (ADR-0016): trang ở app/ và tính năng khác chỉ import qua file này.
+export { CancelOrder } from './components/cancel-order.tsx'
+export { OnlinePayment } from './components/online-payment.tsx'
+export { OrderDetailView } from './components/order-detail-view.tsx'
+export { OrderItems } from './components/order-items.tsx'
+export { OrderStatusBadge } from './components/order-status-badge.tsx'
+export { ShippingAddress } from './components/shipping-address.tsx'
+export { useOrder, useOrders, usePlaceOrder } from './api/use-orders.ts'
+export type { OrderDetail, OrderStatus, OrderSummary, PlaceOrderInput } from './api/orders-api.ts'
+export { checkoutErrorMessage } from './utils/checkout-errors.ts'
+export {
+  awaitsOnlinePayment,
+  PAYMENT_METHOD_LABELS,
+  paymentStateLabel,
+  type ReturnState,
+} from './utils/payment-labels.ts'
