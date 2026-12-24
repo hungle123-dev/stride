@@ -9,7 +9,7 @@ import {
   hasFavorite,
   insertFavorite,
 } from '../repositories/favorite.repository.ts'
-import { findVisibleProductId } from '../repositories/product.repository.ts'
+import { findVisibleProductId } from '../repositories/product-detail.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
 import { withUserLock } from './user-lock.service.ts'
 

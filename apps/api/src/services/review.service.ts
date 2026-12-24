@@ -7,7 +7,10 @@ import {
   type ProductRating,
   type StarCount,
 } from '../models/review.ts'
-import { findProductIdBySlug, findVisibleProductId } from '../repositories/product.repository.ts'
+import {
+  findProductIdBySlug,
+  findVisibleProductId,
+} from '../repositories/product-detail.repository.ts'
 import {
   adjustProductRating,
   countVisibleByStars,
