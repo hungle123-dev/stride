@@ -19,8 +19,8 @@ export const putCartItem: RequestHandler = async (req, res) => {
 }
 
 export const mergeCart: RequestHandler = async (req, res) => {
-  const { items } = parseInput(mergeCartSchema, req.body)
-  res.json(await cartService.mergeCart(authOf(req).userId, items))
+  const { items, mergeId } = parseInput(mergeCartSchema, req.body)
+  res.json(await cartService.mergeCart(authOf(req).userId, items, mergeId))
 }
 
 export const deleteCartItem: RequestHandler = async (req, res) => {

@@ -48,9 +48,12 @@ export function setCartItem(skuId: string, quantity: number): Promise<Cart> {
   })
 }
 
-/** Gộp giỏ tạm vào giỏ server (FR-CART-06); gửi lại thì cộng thêm lần nữa. */
-export function mergeCart(items: readonly { skuId: string; quantity: number }[]): Promise<Cart> {
-  return apiRequest<Cart>('/cart/merge', { method: 'POST', body: { items } })
+/** Gộp giỏ tạm vào giỏ server (FR-CART-06); gửi lại cùng `mergeId` thì không cộng thêm. */
+export function mergeCart(
+  items: readonly { skuId: string; quantity: number }[],
+  mergeId: string,
+): Promise<Cart> {
+  return apiRequest<Cart>('/cart/merge', { method: 'POST', body: { items, mergeId } })
 }
 
 export function deleteCartItem(skuId: string): Promise<void> {

@@ -34,7 +34,12 @@ export function useAddToCart(skuId: string | null) {
     if (skuId === null) return setNotice(failure('Hãy chọn size trước khi thêm vào giỏ.'))
     if (user === null) return setNotice(GUEST_NOTICES[addToGuestCart(skuId)])
 
-    const current = cart.data?.items.find((line) => line.skuId === skuId)?.quantity ?? 0
+    // Giỏ tải lỗi thì không biết đang có mấy đôi: ghi đè có thể làm giảm số đã chọn
+    if (cart.data === undefined) {
+      void cart.refetch()
+      return setNotice(failure(cartErrorMessage(null)))
+    }
+    const current = cart.data.items.find((line) => line.skuId === skuId)?.quantity ?? 0
     if (current >= MAX_LINE_QUANTITY) return setNotice(LINE_LIMIT)
     setNotice(null)
     setQuantity.mutate(

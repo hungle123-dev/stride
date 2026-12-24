@@ -13,6 +13,7 @@ import {
 import { toMoney, type Money } from '../models/money.ts'
 import { stockStatus, type StockStatus } from '../models/stock-status.ts'
 import {
+  claimCartMerge,
   deleteCartLine,
   deleteCartLines,
   findCartLines,
@@ -137,14 +138,19 @@ export interface MergedCart extends Cart {
 }
 
 /**
- * FR-CART-06: gộp giỏ tạm của trình duyệt vào giỏ server lúc khách đăng nhập. Gửi lại thì cộng
- * thêm lần nữa (vẫn trong giới hạn 5 và 20 dòng), nên web gọi một lần rồi xoá giỏ tạm (WEB-12).
+ * FR-CART-06: gộp giỏ tạm của trình duyệt vào giỏ server lúc khách đăng nhập. Gửi lại cùng
+ * `mergeId` (mất phản hồi) thì chỉ trả giỏ; không có `mergeId` thì lần nào cũng cộng.
  * Khoá dòng user như setCartItem, để gộp cùng lúc với thêm vào giỏ không vượt 20 dòng.
  */
-export async function mergeCart(userId: string, items: readonly GuestLine[]): Promise<MergedCart> {
+export async function mergeCart(
+  userId: string,
+  items: readonly GuestLine[],
+  mergeId?: string,
+): Promise<MergedCart> {
   for (const item of items) assertQuantity(item.quantity)
   const adjustments = await withUserLock(userId, async (tx) => {
     const cartId = await upsertCart(userId, tx)
+    if (mergeId !== undefined && !(await claimCartMerge(cartId, mergeId, tx))) return []
     const skuIds = items.map((item) => item.skuId)
     const [current, skus] = await Promise.all([
       findCartQuantities(cartId, tx),

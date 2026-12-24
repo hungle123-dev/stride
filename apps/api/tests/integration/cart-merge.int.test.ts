@@ -19,11 +19,11 @@ async function customer() {
   const token = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, new Date())
   return {
     user,
-    merge: (items: unknown) =>
+    merge: (items: unknown, mergeId?: string) =>
       request(app)
         .post('/api/v1/cart/merge')
         .set('Authorization', `Bearer ${token}`)
-        .send({ items }),
+        .send({ items, ...(mergeId !== undefined && { mergeId }) }),
   }
 }
 
@@ -54,6 +54,21 @@ describe('POST /api/v1/cart/merge', () => {
         { skuId: fresh.id, quantity: 2 },
       ].toSorted((a, b) => a.skuId.localeCompare(b.skuId)),
     )
+  })
+
+  it('FR-CART-06: a merge sent again with the same mergeId adds nothing', async () => {
+    const me = await customer()
+    const sku = await makeSku({ stock: 10 })
+    const mergeId = randomUUID()
+    const items = [{ skuId: sku.id, quantity: 2 }]
+
+    const [first, second] = await Promise.all([me.merge(items, mergeId), me.merge(items, mergeId)])
+    const third = await me.merge(items, mergeId)
+
+    expect([first.status, second.status, third.status]).toEqual([200, 200, 200])
+    expect(third.body).toMatchObject({ itemCount: 2, adjustments: [] })
+    await me.merge(items, randomUUID())
+    expect(await lines(me.user.id)).toEqual([{ skuId: sku.id, quantity: 4 }])
   })
 
   it('FR-CART-06, BR-10, BR-13: says why a line went in only partly or not at all', async () => {

@@ -9,6 +9,8 @@ export interface GuestLine {
 
 // Giỏ tạm của khách chưa đăng nhập, giữ qua lần tải lại (US-12). Đổi dạng dữ liệu thì đổi khoá.
 const STORAGE_KEY = 'stride.guest-cart.v1'
+/** Mã của lần gộp đang chờ; giỏ tạm đổi nội dung thì là lần gộp khác (`merge-guest-cart.ts`). */
+export const MERGE_ID_KEY = 'stride.guest-cart.merge-id'
 const listeners = new Set<() => void>()
 let cached: { raw: string | null; lines: GuestLine[] } = { raw: null, lines: [] }
 
@@ -57,10 +59,13 @@ export function useGuestItemCount(): number {
 function isLine(value: unknown): value is GuestLine {
   if (typeof value !== 'object' || value === null) return false
   const { skuId, quantity } = value as Record<string, unknown>
-  return typeof skuId === 'string' && Number.isInteger(quantity)
+  // BR-10: số lượng ngoài 1–5 làm server từ chối cả lần gộp
+  const count = Number.isInteger(quantity) ? (quantity as number) : 0
+  return typeof skuId === 'string' && count >= 1 && count <= MAX_LINE_QUANTITY
 }
 
 function write(lines: GuestLine[]): void {
+  localStorage.removeItem(MERGE_ID_KEY)
   if (lines.length === 0) localStorage.removeItem(STORAGE_KEY)
   else localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
   for (const listener of listeners) listener()
