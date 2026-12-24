@@ -36,3 +36,13 @@ export function apiQuery(params: URLSearchParams, keys: readonly string[] = LIST
 }
 
 export const facetQuery = (params: URLSearchParams) => apiQuery(params, FILTER_KEYS)
+
+/** Bỏ mọi bộ lọc, giữ từ khoá tìm kiếm và cách sắp xếp. */
+export function clearFilters(params: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams()
+  for (const key of ['q', 'sort']) {
+    const value = params.get(key)
+    if (value) next.set(key, value)
+  }
+  return next
+}

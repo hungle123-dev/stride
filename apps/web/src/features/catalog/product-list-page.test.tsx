@@ -142,4 +142,27 @@ describe('ProductListPage', () => {
     await user.click(products().getByRole('checkbox', { name: /Đang giảm giá/ }))
     expect(router.state.location.search).toBe('?maxPrice=2000000&onSale=true')
   })
+
+  it('FR-CAT-03: keeps both ends of the price range', async () => {
+    const { user, router } = setup('/san-pham')
+    await products().findByRole('link', { name: 'Giày ALL-1' })
+
+    await user.type(products().getByLabelText('Giá từ'), '500000')
+    await user.type(products().getByLabelText('Giá đến'), '2000000')
+    await user.click(products().getByRole('button', { name: 'Áp dụng' }))
+
+    expect(router.state.location.search).toBe('?minPrice=500000&maxPrice=2000000')
+  })
+
+  it('FR-CAT-03: removes one chosen filter from its chip, or all of them but the search', async () => {
+    const { user, router } = setup('/san-pham?q=ao&color=BLACK,WHITE&onSale=true')
+    await products().findByRole('link', { name: /^Giày / })
+    const chips = () => within(products().getByRole('list', { name: 'Bộ lọc đang chọn' }))
+
+    await user.click(chips().getByRole('button', { name: 'Bỏ lọc Đen' }))
+    expect(router.state.location.search).toBe('?q=ao&onSale=true&color=WHITE')
+
+    await user.click(products().getByRole('button', { name: 'Xoá bộ lọc' }))
+    expect(router.state.location.search).toBe('?q=ao')
+  })
 })
