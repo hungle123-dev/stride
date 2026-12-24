@@ -20,8 +20,9 @@ ls:
     .test.ts: exists:0
     .int.test.ts: exists:0
 
-  # exists:0 không được thư mục con kế thừa, nên khai báo lại cho từng thư mục không phải tầng có hậu tố
-  apps/api/src: &plain-api-dir
+  # exists:0 không được thư mục con kế thừa, nên khai báo lại cho từng thư mục (03 mục 3.2).
+  # Gốc src/ và index.ts của module: không có file mang hậu tố tầng.
+  apps/api/src:
     .dir: kebab-case
     .ts: kebab-case
     .d.ts: kebab-case
@@ -32,78 +33,145 @@ ls:
     .schema.ts: exists:0
     .job.ts: exists:0
     .queue.ts: exists:0
-    .test.ts: exists:0
-    .int.test.ts: exists:0
-  apps/api/src/models: *plain-api-dir
-  apps/api/src/middlewares: *plain-api-dir
-  apps/api/src/utils: *plain-api-dir
-  apps/api/src/types: *plain-api-dir
-
-  apps/api/src/routes:
-    .ts: regex:index
-    .routes.ts: kebab-case
+  apps/api/src/modules/*:
+    .dir: kebab-case
+    .ts: kebab-case
+    .d.ts: kebab-case
+    .routes.ts: exists:0
     .controller.ts: exists:0
     .service.ts: exists:0
     .repository.ts: exists:0
     .schema.ts: exists:0
     .job.ts: exists:0
     .queue.ts: exists:0
-  apps/api/src/controllers:
-    .ts: exists:0
+
+  apps/api/src/modules/*/http:
+    .dir: kebab-case
+    .ts: kebab-case
+    .d.ts: kebab-case
+    .routes.ts: kebab-case
     .controller.ts: kebab-case
-    .routes.ts: exists:0
     .service.ts: exists:0
     .repository.ts: exists:0
-    .schema.ts: exists:0
+    .schema.ts: kebab-case
     .job.ts: exists:0
     .queue.ts: exists:0
-  apps/api/src/services:
+  apps/api/src/modules/*/services:
+    .dir: kebab-case
     .ts: exists:0
+    .routes.ts: exists:0
+    .controller.ts: exists:0
     .service.ts: kebab-case
     .repository.ts: exists:0
-    .routes.ts: exists:0
-    .controller.ts: exists:0
     .schema.ts: exists:0
     .job.ts: exists:0
     .queue.ts: exists:0
-  apps/api/src/repositories:
+  apps/api/src/modules/*/repositories:
+    .dir: kebab-case
     .ts: exists:0
-    .repository.ts: kebab-case
     .routes.ts: exists:0
     .controller.ts: exists:0
     .service.ts: exists:0
+    .repository.ts: kebab-case
     .schema.ts: exists:0
     .job.ts: exists:0
     .queue.ts: exists:0
-  apps/api/src/validators:
+  apps/api/src/modules/*/jobs:
+    .dir: kebab-case
     .ts: exists:0
-    .schema.ts: kebab-case
     .routes.ts: exists:0
     .controller.ts: exists:0
     .service.ts: exists:0
     .repository.ts: exists:0
+    .schema.ts: exists:0
+    .job.ts: kebab-case
+    .queue.ts: exists:0
+  apps/api/src/modules/*/queues:
+    .dir: kebab-case
+    .ts: exists:0
+    .routes.ts: exists:0
+    .controller.ts: exists:0
+    .service.ts: exists:0
+    .repository.ts: exists:0
+    .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: kebab-case
+  apps/api/src/modules/*/models:
+    .dir: kebab-case
+    .ts: kebab-case
+    .d.ts: kebab-case
+    .routes.ts: exists:0
+    .controller.ts: exists:0
+    .service.ts: exists:0
+    .repository.ts: exists:0
+    .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
+  apps/api/src/modules/*/infra:
+    .dir: kebab-case
+    .ts: kebab-case
+    .d.ts: kebab-case
+    .routes.ts: exists:0
+    .controller.ts: exists:0
+    .service.ts: exists:0
+    .repository.ts: exists:0
+    .schema.ts: exists:0
     .job.ts: exists:0
     .queue.ts: exists:0
 
-  # Worker (ADR-0011): jobs/ nhận job và gọi service, queues/ bọc BullMQ
-  apps/api/src/jobs:
-    .ts: exists:0
-    .job.ts: kebab-case
-    .queue.ts: exists:0
-    .routes.ts: exists:0
-    .controller.ts: exists:0
+  apps/api/src/shared/http:
+    .dir: kebab-case
+    .ts: kebab-case
+    .d.ts: kebab-case
+    .routes.ts: kebab-case
+    .controller.ts: kebab-case
     .service.ts: exists:0
     .repository.ts: exists:0
-    .schema.ts: exists:0
-  apps/api/src/queues:
-    .ts: exists:0
-    .queue.ts: kebab-case
+    .schema.ts: kebab-case
     .job.ts: exists:0
+    .queue.ts: exists:0
+  apps/api/src/shared/services:
+    .dir: kebab-case
+    .ts: exists:0
+    .routes.ts: exists:0
+    .controller.ts: exists:0
+    .service.ts: kebab-case
+    .repository.ts: exists:0
+    .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
+  apps/api/src/shared/repositories:
+    .dir: kebab-case
+    .ts: exists:0
+    .routes.ts: exists:0
+    .controller.ts: exists:0
+    .service.ts: exists:0
+    .repository.ts: kebab-case
+    .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
+  apps/api/src/shared/models:
+    .dir: kebab-case
+    .ts: kebab-case
+    .d.ts: kebab-case
     .routes.ts: exists:0
     .controller.ts: exists:0
     .service.ts: exists:0
     .repository.ts: exists:0
     .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
+  apps/api/src/shared/infra:
+    .dir: kebab-case
+    .ts: kebab-case
+    .d.ts: kebab-case
+    .routes.ts: exists:0
+    .controller.ts: exists:0
+    .service.ts: exists:0
+    .repository.ts: exists:0
+    .schema.ts: exists:0
+    .job.ts: exists:0
+    .queue.ts: exists:0
 
   # Test: unit test trong tests/unit, integration test trong tests/integration (07-test-plan mục 3)
   apps/api/tests/unit:

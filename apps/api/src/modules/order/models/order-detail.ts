@@ -1,0 +1,107 @@
+import { toMoney, type Money } from '../../../shared/models/money.ts'
+import type { OrderStatus } from './order-status.ts'
+import { paymentDueAt, type PaymentMethod, type PaymentStatus } from './payment.ts'
+
+/** Địa chỉ giao chụp vào đơn lúc đặt (BR-11). */
+export interface ShippingAddress {
+  recipientName: string
+  phone: string
+  province: string
+  district: string
+  ward: string
+  street: string
+}
+
+export interface OrderDetail {
+  code: string
+  status: OrderStatus
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  /** Đơn online còn chờ trả: hạn trả (BR-14); đơn khác null */
+  paymentDueAt: Date | null
+  subtotal: Money
+  shippingFee: Money
+  total: Money
+  shippingAddress: ShippingAddress
+  note: string | null
+  items: OrderDetailItem[]
+  history: {
+    fromStatus: OrderStatus | null
+    toStatus: OrderStatus
+    reason: string | null
+    createdAt: Date
+  }[]
+  cancelledAt: Date | null
+  cancelReason: string | null
+  createdAt: Date
+}
+
+export interface OrderDetailItem {
+  skuId: string
+  productName: string
+  colorwayName: string
+  styleCode: string
+  size: string
+  imageUrl: string | null
+  unitPrice: Money
+  quantity: number
+  lineTotal: Money
+}
+
+/** Đơn như đọc từ database: các trường `ship*` là bản chụp địa chỉ, tiền là số nguyên VND. */
+export interface OrderDetailSource {
+  code: string
+  status: OrderStatus
+  paymentMethod: OrderDetail['paymentMethod']
+  paymentStatus: OrderDetail['paymentStatus']
+  subtotal: number
+  shippingFee: number
+  total: number
+  note: string | null
+  shipRecipientName: string
+  shipPhone: string
+  shipProvince: string
+  shipDistrict: string
+  shipWard: string
+  shipStreet: string
+  items: (Omit<OrderDetailItem, 'unitPrice' | 'lineTotal'> & {
+    unitPrice: number
+    lineTotal: number
+  })[]
+  history: OrderDetail['history']
+  cancelledAt: Date | null
+  cancelReason: string | null
+  createdAt: Date
+}
+
+/** Phản hồi chi tiết đơn, dùng chung cho trang của khách và của nhân viên. */
+export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): OrderDetail {
+  return {
+    code: row.code,
+    status: row.status,
+    paymentMethod: row.paymentMethod,
+    paymentStatus: row.paymentStatus,
+    paymentDueAt: paymentDueAt(row, paymentTtlMs),
+    subtotal: toMoney(row.subtotal),
+    shippingFee: toMoney(row.shippingFee),
+    total: toMoney(row.total),
+    shippingAddress: {
+      recipientName: row.shipRecipientName,
+      phone: row.shipPhone,
+      province: row.shipProvince,
+      district: row.shipDistrict,
+      ward: row.shipWard,
+      street: row.shipStreet,
+    },
+    note: row.note,
+    items: row.items.map((item) => ({
+      ...item,
+      unitPrice: toMoney(item.unitPrice),
+      lineTotal: toMoney(item.lineTotal),
+    })),
+    history: row.history,
+    cancelledAt: row.cancelledAt,
+    cancelReason: row.cancelReason,
+    createdAt: row.createdAt,
+  }
+}

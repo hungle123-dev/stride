@@ -1,10 +1,14 @@
 /**
- * Quy tắc phụ thuộc giữa các tầng: docs/03-architecture.md mục 3.1.
+ * Quy tắc phụ thuộc giữa module và giữa các tầng: docs/03-architecture.md mục 3.1.
  * Chạy bằng `pnpm boundaries`. Muốn nới một quy tắc thì sửa tài liệu trong cùng PR.
  * @type {import('dependency-cruiser').IConfiguration}
  */
 const API = '^apps/api/src/'
 const WEB = '^apps/web/src/'
+// Một module, hay shared/: hai nơi có cùng bộ thư mục con theo tầng
+const LAYER = `${API}(?:modules/[^/]+|shared)/`
+const MODULE = `${API}modules/([^/]+)/`
+const INDEX = `${API}modules/[^/]+/index\\.ts$`
 
 module.exports = {
   forbidden: [
@@ -16,32 +20,79 @@ module.exports = {
       from: { pathNot: `${API}generated/` },
       to: { circular: true },
     },
+    // Trong một module và trong shared/, thư mục nói tầng: http/ (routes, controller, schema),
+    // services/, repositories/, models/, jobs/, queues/, infra/ (ADR-0019).
+    {
+      name: 'module-only-through-index',
+      severity: 'error',
+      comment: 'Module khác chỉ được dùng qua index.ts của nó, để phần bên trong đổi tự do.',
+      from: { path: `${MODULE}` },
+      to: { path: `${API}modules/`, pathNot: [`${API}modules/$1/`, INDEX] },
+    },
+    {
+      name: 'root-modules-through-index',
+      severity: 'error',
+      comment: 'app.ts, routes.ts, worker.ts… cũng chỉ lắp module qua index.ts.',
+      from: { path: `${API}[^/]+\\.ts$` },
+      to: { path: `${API}modules/`, pathNot: INDEX },
+    },
+    {
+      name: 'shared-imports-no-module',
+      severity: 'error',
+      comment: 'shared/ là phần mọi module dùng chung nên không được biết module nào.',
+      from: { path: `${API}shared/` },
+      to: { path: `${API}modules/` },
+    },
+    {
+      name: 'index-no-repositories',
+      severity: 'error',
+      comment:
+        'Dữ liệu module chia cho bên ngoài phải do một service công bố, để chỉ service chạm repository.',
+      from: { path: INDEX },
+      to: { path: `${LAYER}repositories/` },
+    },
     {
       name: 'routes-only-wire',
       severity: 'error',
-      comment: 'routes/ chỉ nối URL với middleware và controller; không gọi service hay database.',
-      from: { path: `${API}routes/` },
-      to: { path: `${API}(services|repositories|models|utils/prisma|generated)/?` },
+      comment: 'routes chỉ nối URL với middleware và controller; không gọi service hay database.',
+      from: { path: `${LAYER}http/[^/]+\\.routes\\.ts$` },
+      to: {
+        path: [`${LAYER}(services|repositories|models|jobs|queues|infra)/`, `${API}generated/`],
+      },
     },
     {
-      name: 'controllers-no-database',
+      name: 'http-no-database',
       severity: 'error',
       comment:
         'Controller mỏng: đọc req, gọi service, trả res. Truy vấn database thuộc về repositories/.',
-      from: { path: `${API}controllers/` },
-      to: { path: `${API}(utils/prisma|generated/|routes/)` },
+      from: { path: `${LAYER}http/` },
+      to: { path: `${API}(shared/infra/prisma\\.ts|generated/)|${LAYER}repositories/` },
     },
     {
       name: 'services-no-http',
       severity: 'error',
-      comment: 'Service không biết HTTP, để test và tái dùng được (ADR-0002).',
-      from: { path: `${API}services/` },
+      comment:
+        'Service không biết HTTP, để test và tái dùng được (ADR-0002). Chỉ được lấy kiểu từ *.schema.ts.',
+      from: { path: `${LAYER}services/` },
+      to: { path: `${LAYER}http/(?![^/]+\\.schema\\.ts$)` },
+    },
+    {
+      name: 'services-schema-types-only',
+      severity: 'error',
+      comment: 'Service chỉ import kiểu của schema; kiểm đầu vào là việc của controller.',
+      from: { path: `${LAYER}services/` },
+      to: { path: `${LAYER}http/[^/]+\\.schema\\.ts$`, dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'services-no-express',
+      severity: 'error',
+      comment: 'Kể cả import kiểu: service không nhận Request, Response.',
+      from: { path: `${LAYER}services/` },
       to: {
         path: [
-          `${API}(routes|controllers|middlewares)/`,
-          '(^|/)node_modules/(express|pino-http|helmet)/',
+          '(^|/)node_modules/(@types/)?express(-serve-static-core)?/',
+          '(^|/)node_modules/(pino-http|helmet)/',
         ],
-        dependencyTypesNot: ['type-only'],
       },
     },
     {
@@ -49,104 +100,112 @@ module.exports = {
       severity: 'error',
       comment:
         'Service điều phối và giữ luật nghiệp vụ; truy vấn database nằm ở repositories/ (ADR-0008).',
-      from: { path: `${API}services/` },
-      to: { path: `${API}(utils/prisma|generated/)` },
+      from: { path: `${LAYER}services/` },
+      to: { path: `${API}(shared/infra/prisma\\.ts|generated/)` },
     },
     {
       name: 'only-services-use-repositories',
       severity: 'error',
       comment: 'Chỉ service gọi repository; controller và route đi qua service.',
-      from: { path: API, pathNot: `${API}(services|repositories)/` },
-      to: { path: `${API}repositories/` },
+      from: { path: API, pathNot: `${LAYER}(services|repositories)/` },
+      to: { path: `${LAYER}repositories/` },
     },
     {
       name: 'repositories-data-only',
       severity: 'error',
       comment:
         'Repository chỉ đọc ghi dữ liệu: không gọi service, không biết HTTP, không có luật nghiệp vụ.',
-      from: { path: `${API}repositories/` },
+      from: { path: `${LAYER}repositories/` },
       to: {
         path: [
-          `${API}(routes|controllers|middlewares|services|validators)/`,
+          `${LAYER}(http|services|jobs|queues)/`,
           '(^|/)node_modules/(@types/)?(express|pino-http|helmet)/',
         ],
       },
     },
     {
-      name: 'services-no-express-types',
-      severity: 'error',
-      comment: 'Kể cả import kiểu: service không nhận Request, Response.',
-      from: { path: `${API}services/` },
-      to: { path: '(^|/)node_modules/(@types/)?express(-serve-static-core)?/' },
-    },
-    {
       name: 'models-are-pure',
       severity: 'error',
-      comment: 'models/ là hàm thuần: không import tầng nào khác, không database, không HTTP.',
-      from: { path: `${API}models/` },
+      comment:
+        'models/ là hàm thuần: chỉ import models cùng module hay shared/models; của module khác thì chỉ lấy kiểu.',
+      from: { path: `${LAYER}models/` },
       to: {
-        pathNot: [`${API}models/`, '(^|/)node_modules/zod/'],
+        pathNot: [`${LAYER}models/`, INDEX, '(^|/)node_modules/zod/'],
         dependencyTypesNot: ['core'],
       },
     },
     {
-      name: 'generated-client-via-utils',
+      name: 'models-other-modules-types-only',
       severity: 'error',
-      comment: 'Prisma Client chỉ được tạo ở utils/prisma.ts và chỉ repositories/ dùng nó.',
-      from: { path: API, pathNot: `${API}(utils/prisma\\.ts|repositories/|generated/)` },
+      comment: 'Qua index.ts, models chỉ được lấy kiểu: lấy hàm sẽ kéo cả module vào.',
+      from: { path: `${LAYER}models/` },
+      to: { path: INDEX, dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'generated-client-via-prisma',
+      severity: 'error',
+      comment: 'Prisma Client chỉ được tạo ở shared/infra/prisma.ts và chỉ repositories/ dùng nó.',
+      from: {
+        path: API,
+        pathNot: [`${API}shared/infra/prisma\\.ts`, `${LAYER}repositories/`, `${API}generated/`],
+      },
       to: { path: `${API}generated/` },
     },
     {
-      name: 'only-app-imports-routes',
+      name: 'only-composition-imports-routes',
       severity: 'error',
-      comment: 'Router chỉ được lắp trong app.ts.',
-      from: { path: API, pathNot: `${API}(app\\.ts|routes/)` },
-      to: { path: `${API}routes/` },
+      comment: 'Router của module chỉ được công bố ở index.ts rồi lắp ở routes.ts hay app.ts.',
+      from: { path: API, pathNot: INDEX },
+      to: { path: `${LAYER}http/[^/]+\\.routes\\.ts$` },
     },
-    // Worker (ADR-0011): worker.ts lắp jobs/ vào queues/, giống app.ts lắp routes/.
+    // Worker (ADR-0011): worker.ts lắp jobs/ vào queues/, giống routes.ts lắp router.
     {
       name: 'queue-libraries-via-adapters',
       severity: 'error',
       comment:
-        'BullMQ và ioredis chỉ nằm ở queues/, utils/redis.ts và worker.ts; đổi hàng đợi thì chỉ sửa ở đó.',
-      from: { path: API, pathNot: `${API}(queues/|utils/redis\\.ts|worker\\.ts)` },
+        'BullMQ và ioredis chỉ nằm ở queues/, shared/infra/redis.ts và worker.ts; đổi hàng đợi thì chỉ sửa ở đó.',
+      from: {
+        path: API,
+        pathNot: [`${LAYER}queues/`, `${API}shared/infra/redis\\.ts`, `${API}worker\\.ts`],
+      },
       to: { path: '(^|/)node_modules/(bullmq|ioredis)/' },
     },
     {
       name: 'only-worker-imports-jobs',
       severity: 'error',
-      comment: 'Bộ xử lý job chỉ được lắp trong worker.ts.',
-      from: { path: API, pathNot: `${API}(worker\\.ts|jobs/)` },
-      to: { path: `${API}jobs/` },
+      comment: 'Bộ xử lý job chỉ được công bố ở index.ts rồi lắp trong worker.ts.',
+      from: { path: API, pathNot: [`${API}worker\\.ts`, INDEX, `${LAYER}jobs/`] },
+      to: { path: `${LAYER}jobs/` },
     },
     {
       name: 'jobs-are-thin',
       severity: 'error',
       comment:
         'jobs/ giống controller: đọc dữ liệu job, gọi service. Không biết HTTP, không chạm database.',
-      from: { path: `${API}jobs/` },
-      to: { path: `${API}(routes|controllers|middlewares|utils/prisma)` },
+      from: { path: `${LAYER}jobs/` },
+      to: { path: [`${LAYER}(http|repositories)/`, `${API}shared/infra/prisma\\.ts`] },
     },
     {
       name: 'queues-are-adapters',
       severity: 'error',
       comment: 'queues/ chỉ bọc BullMQ: không gọi service, repository hay HTTP.',
-      from: { path: `${API}queues/` },
-      to: { path: `${API}(routes|controllers|middlewares|services|repositories|jobs)/` },
+      from: { path: `${LAYER}queues/` },
+      to: { path: `${LAYER}(http|services|repositories|jobs)/` },
     },
     {
       name: 'only-services-use-queues',
       severity: 'error',
       comment:
-        'Đẩy job là một bước nghiệp vụ nên đi qua service; worker.ts dùng queues/ để lắp Worker.',
-      from: { path: API, pathNot: `${API}(services/|queues/|worker\\.ts)` },
-      to: { path: `${API}queues/` },
+        'Đẩy job là một bước nghiệp vụ nên đi qua service; index.ts công bố hàng đợi cho worker.ts.',
+      from: { path: API, pathNot: [`${LAYER}(services|queues)/`, INDEX, `${API}worker\\.ts`] },
+      to: { path: `${LAYER}queues/` },
     },
     {
       name: 'mail-library-via-mailer',
       severity: 'error',
-      comment: 'nodemailer chỉ nằm ở utils/mailer.ts; đổi cách gửi email thì chỉ sửa ở đó.',
-      from: { path: API, pathNot: `${API}utils/mailer\\.ts` },
+      comment:
+        'nodemailer chỉ nằm ở notification/infra/mailer.ts; đổi cách gửi email thì chỉ sửa ở đó.',
+      from: { path: API, pathNot: `${API}modules/notification/infra/mailer\\.ts` },
       to: { path: '(^|/)node_modules/nodemailer/' },
     },
     {
@@ -154,8 +213,8 @@ module.exports = {
       severity: 'error',
       comment:
         'FR-NTF-04: API không chạm Redis hay SMTP, kể cả gián tiếp, nên chúng hỏng thì đặt hàng vẫn chạy (ADR-0011).',
-      from: { path: `${API}(app|server)\\.ts$` },
-      to: { path: `${API}(queues/|utils/(redis|mailer)\\.ts)`, reachable: true },
+      from: { path: `${API}(app|server|routes)\\.ts$` },
+      to: { path: `${LAYER}(queues/|infra/(redis|mailer)\\.ts)`, reachable: true },
     },
     // Web theo Bulletproof React (ADR-0016): phụ thuộc một chiều, phần dùng chung → features/ → app/.
     {

@@ -1,6 +1,6 @@
 name: Mutation
 
-# INF-20 (07-test-plan mục 5): Stryker trên apps/api/src/models, điểm phải ≥ 80% (INF-23). Chạy mất vài
+# INF-20 (07-test-plan mục 5): Stryker trên models/ của mọi module và shared/, điểm phải ≥ 80% (INF-23). Chạy mất vài
 # phút nên chạy hằng tuần, không chạy trên PR và không chặn merge. Chạy tay ở tab Actions.
 on:
   schedule:

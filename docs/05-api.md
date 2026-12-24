@@ -248,7 +248,7 @@ Ví dụ một thẻ trong `GET /products`:
 | GET | `/api/v1/me/favorites/slugs` | 🔑 | Slug mọi sản phẩm yêu thích | FAV-03 |
 | PUT, DELETE | `/api/v1/me/favorites/{slug}` | 🔑 | Thêm, bỏ một sản phẩm → 204 | FAV-01 |
 
-`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`models/common-passwords.ts`). Thành công → 201:
+`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`modules/account/models/common-passwords.ts`). Thành công → 201:
 
 ```json
 {

@@ -1,20 +1,22 @@
 import type { Worker } from 'bullmq'
 import { config } from './config.ts'
-import { sendOrderEmailJob } from './jobs/notification.job.ts'
-import { outboxLagJob, purgeOutboxJob, relayOutboxJob } from './jobs/outbox.job.ts'
-import { expireOverdueOrdersJob, reconcilePaymentsJob } from './jobs/payment.job.ts'
 import {
+  closeMailer,
   closeNotificationQueue,
   createNotificationWorker,
   notificationQueueJobs,
-} from './queues/notification.queue.ts'
-import { logger } from './utils/logger.ts'
-import { closeMailer } from './utils/mailer.ts'
-import { registerWorkerMetrics, startMetricsServer } from './utils/metrics.ts'
-import { prisma } from './utils/prisma.ts'
-import { createRedisConnection } from './utils/redis.ts'
-import { repeatEvery } from './utils/repeat.ts'
-import { onShutdown } from './utils/shutdown.ts'
+  outboxLagJob,
+  purgeOutboxJob,
+  relayOutboxJob,
+  sendOrderEmailJob,
+} from './modules/notification/index.ts'
+import { expireOverdueOrdersJob, reconcilePaymentsJob } from './modules/order/index.ts'
+import { logger } from './shared/infra/logger.ts'
+import { registerWorkerMetrics, startMetricsServer } from './shared/infra/metrics.ts'
+import { prisma } from './shared/infra/prisma.ts'
+import { createRedisConnection } from './shared/infra/redis.ts'
+import { repeatEvery } from './shared/infra/repeat.ts'
+import { onShutdown } from './shared/infra/shutdown.ts'
 
 // Tiến trình thứ hai cạnh API (ADR-0011): chạy job nền, không nhận request HTTP.
 // Email trễ tối đa chừng này sau khi đơn đổi trạng thái

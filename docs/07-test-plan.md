@@ -125,9 +125,9 @@ Tài khoản smoke là khách thường `smoke@stride.huzgle.me`, không có đ�
 | Quy tắc phụ thuộc giữa các tầng (`dependency-cruiser`), tên và vị trí file (`ls-lint`) | 0 vi phạm |
 | Tiêu đề PR theo Conventional Commits | Đạt |
 | `pnpm audit --audit-level high` | 0 lỗ hổng |
-| *(Từ M5)* Mutation testing (Stryker) trên `models/` | Điểm ≥ 80% (≥ 70% tới INF-23), chạy hằng tuần, không chặn PR (workflow `mutation`) |
+| *(Từ M5)* Mutation testing (Stryker) trên các thư mục `models/` | Điểm ≥ 80% (≥ 70% tới INF-23), chạy hằng tuần, không chặn PR (workflow `mutation`) |
 
-Mutation testing: `pnpm --filter api test:mutation` (Stryker, `apps/api/stryker.config.mjs`) đột biến từng chỗ trong `models/` rồi chạy lại unit test (`vitest-unit.config.ts`, không có integration test để khỏi cần Docker). Đột biến còn sống nghĩa là có thay đổi sai mà không test nào thấy. Dưới 80% thì lệnh thoát lỗi. Báo cáo HTML nằm ở `apps/api/reports/mutation/`; trên CI là artifact `mutation-report`. Lần đo đầu (INF-20): **76,84%**. Thấp nhất là `payment.ts` (54%: phần ký `querydr` và đối soát chủ yếu do integration test phủ), `product-card.ts` (65%), `duration.ts` (73%), `order-email.ts` (79%); `order-detail.ts`, `page.ts`, `user.ts` chưa có unit test. INF-23 (M7) thêm unit test cho phần `querydr`, thanh toán lại, câu trả lời IPN của `payment.ts` (54% → 94%) và cho các file còn lại: điểm chung **89,93%**.
+Mutation testing: `pnpm --filter api test:mutation` (Stryker, `apps/api/stryker.config.mjs`) đột biến từng chỗ trong các thư mục `models/` rồi chạy lại unit test (`vitest-unit.config.ts`, không có integration test để khỏi cần Docker). Đột biến còn sống nghĩa là có thay đổi sai mà không test nào thấy. Dưới 80% thì lệnh thoát lỗi. Báo cáo HTML nằm ở `apps/api/reports/mutation/`; trên CI là artifact `mutation-report`. Lần đo đầu (INF-20): **76,84%**. Thấp nhất là `payment.ts` (54%: phần ký `querydr` và đối soát chủ yếu do integration test phủ), `product-card.ts` (65%), `duration.ts` (73%), `order-email.ts` (79%); `order-detail.ts`, `page.ts`, `user.ts` chưa có unit test. INF-23 (M7) thêm unit test cho phần `querydr`, thanh toán lại, câu trả lời IPN của `payment.ts` (54% → 94%) và cho các file còn lại: điểm chung **89,93%**.
 
 ## 6. Ma trận truy vết
 

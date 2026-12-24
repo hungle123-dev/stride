@@ -5,7 +5,7 @@ export default defineConfig({
     // NFR-08: services/, repositories/ và models/ phải có ≥ 80% dòng và nhánh; đo trên cả unit lẫn integration
     coverage: {
       provider: 'v8',
-      include: ['src/services/**', 'src/repositories/**', 'src/models/**'],
+      include: ['src/{modules/*,shared}/{services,repositories,models}/**'],
       reporter: ['text-summary', 'text'],
       thresholds: { lines: 80, branches: 80 },
     },

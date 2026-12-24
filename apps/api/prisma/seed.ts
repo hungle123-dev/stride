@@ -1,5 +1,5 @@
-import { logger } from '../src/utils/logger.ts'
-import { prisma } from '../src/utils/prisma.ts'
+import { logger } from '../src/shared/infra/logger.ts'
+import { prisma } from '../src/shared/infra/prisma.ts'
 import { seedAccounts, seedUsers } from './seed/accounts.ts'
 import { seedCatalog, type SeedScale } from './seed/catalog.ts'
 

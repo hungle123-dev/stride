@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { shippingRule } from './models/cart.ts'
-import { durationToMs } from './models/duration.ts'
-import type { VnpayMerchant } from './models/vnpay.ts'
+import { durationToMs } from './shared/models/duration.ts'
+import { shippingRule } from './shared/models/shipping.ts'
 
 // Giá trị mẫu trong .env.example; dùng ở production nghĩa là quên cấu hình secret thật.
 const SAMPLE_JWT_SECRET = 'dev-only-secret-change-me-dev-only-secret-change-me'
@@ -125,7 +124,7 @@ export const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
 
 export const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
 
-export const VNPAY_MERCHANT: VnpayMerchant = {
+export const VNPAY_MERCHANT = {
   paymentUrl: config.VNPAY_PAYMENT_URL,
   tmnCode: config.VNPAY_TMN_CODE,
   hashSecret: config.VNPAY_HASH_SECRET,

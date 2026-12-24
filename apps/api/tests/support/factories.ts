@@ -1,6 +1,6 @@
 import type { Prisma } from '../../src/generated/prisma/client.ts'
-import { ORDER_CODE_ALPHABET } from '../../src/models/order-code.ts'
-import { prisma } from '../../src/utils/prisma.ts'
+import { ORDER_CODE_ALPHABET } from '../../src/modules/order/models/order-code.ts'
+import { prisma } from '../../src/shared/infra/prisma.ts'
 
 // Factory tạo dữ liệu test tối thiểu; không phụ thuộc seed (07-test-plan mục 3).
 let sequence = 0

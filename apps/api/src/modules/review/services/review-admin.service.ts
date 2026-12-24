@@ -1,0 +1,49 @@
+import { notFound } from '../../../shared/infra/app-error.ts'
+import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import type { AdminReviewListQuery } from '../http/review-admin.schema.ts'
+import { ratingChange } from '../models/review.ts'
+import {
+  countAdminReviews,
+  findAdminReviews,
+  lockReviewById,
+  setReviewHidden,
+  type AdminReviewRow,
+} from '../repositories/review-admin.repository.ts'
+import { adjustProductRating } from '../repositories/review.repository.ts'
+
+export type AdminReview = Omit<AdminReviewRow, 'user'> & {
+  author: { fullName: string; email: string }
+}
+
+const toAdminReview = ({ user, ...review }: AdminReviewRow): AdminReview => ({
+  ...review,
+  author: user,
+})
+
+/** FR-REV-05: lọc theo sản phẩm và trạng thái, mới nhất trước. */
+export async function listAdminReviews({
+  page,
+  limit,
+  ...filters
+}: AdminReviewListQuery): Promise<Page<AdminReview>> {
+  const [total, rows] = await Promise.all([
+    countAdminReviews(filters),
+    findAdminReviews(filters, pageWindow({ page, limit })),
+  ])
+  return toPage(rows.map(toAdminReview), { page, limit }, total)
+}
+
+/**
+ * Ẩn hay hiện lại một đánh giá (BR-21). Điểm của sản phẩm đổi trong cùng transaction; đặt lại
+ * đúng trạng thái đang có thì không đổi gì, nên bấm hai lần không trừ điểm hai lần.
+ */
+export function setReviewVisibility(id: string, isHidden: boolean): Promise<AdminReview> {
+  return runInTransaction(async (tx) => {
+    const before = await lockReviewById(id, tx)
+    if (before === null) throw notFound('đánh giá')
+    const after = await setReviewHidden(id, isHidden, tx)
+    await adjustProductRating(before.productId, ratingChange(before, { ...before, isHidden }), tx)
+    return toAdminReview(after)
+  })
+}
