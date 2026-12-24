@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Navigate, useParams } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { Steps } from '@/components/display/steps.tsx'
@@ -6,6 +6,7 @@ import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 import {
+  OrderItems,
   OrderProgress,
   PAYMENT_METHOD_LABELS,
   useOrder,
@@ -25,6 +26,9 @@ export function OrderPlacedPage() {
   if (order.isPending) return <LoadingMessage what="đơn hàng" />
   if (order.isError) return <ErrorMessage what="đơn hàng" error={order.error} />
   const { status } = order.data
+  if (status === 'CANCELLED' || order.data.paymentMethod === 'ONLINE') {
+    return <Navigate replace to={`/tai-khoan/don-hang/${order.data.code}`} />
+  }
   return (
     <section className="mx-auto max-w-180 space-y-9 lg:pt-12">
       <title>Đặt hàng thành công | Stride</title>
@@ -33,14 +37,15 @@ export function OrderPlacedPage() {
         <span className="grid size-12 place-items-center rounded-full bg-success text-white">
           <Icon name="check" />
         </span>
-        <h1 className="pt-3 pb-2 font-display-caps text-5xl lg:text-7xl">Cảm ơn, đơn đã đặt</h1>
+        <h1 className="pt-1 text-3xl font-bold lg:text-4xl">Cảm ơn, đơn đã đặt</h1>
         <p className="text-lg lg:text-xl">
           Mã đơn <strong className="font-medium">{order.data.code}</strong>. Stride sẽ gửi email cho
           bạn mỗi khi đơn đổi trạng thái.
         </p>
       </div>
+      <OrderItems items={order.data.items} />
       <OrderFacts order={order.data} />
-      {status !== 'CANCELLED' && <OrderProgress status={status} />}
+      <OrderProgress status={status} />
       <div className="flex flex-wrap gap-3">
         <ButtonLink to={`/tai-khoan/don-hang/${order.data.code}`}>Xem đơn hàng</ButtonLink>
         <ButtonLink to={productListPath()} variant="secondary">

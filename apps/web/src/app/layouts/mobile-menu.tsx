@@ -36,14 +36,6 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
       >
         <Icon name="menu" />
       </IconButton>
-      {/* Lớp mờ phía sau: bấm ra ngoài thì đóng, như mọi ngăn kéo trên điện thoại */}
-      {open && (
-        <div
-          aria-hidden="true"
-          onClick={close}
-          className="fixed inset-0 z-30 bg-ink/36 backdrop-blur-xs"
-        />
-      )}
       {opened && (
         <Suspense fallback={null}>
           <MobileDrawer

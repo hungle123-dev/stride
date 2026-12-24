@@ -1,4 +1,6 @@
+import { useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
+import { IconButton } from '@/components/actions/icon-button.tsx'
 import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { Logo } from '@/components/display/logo.tsx'
@@ -23,14 +25,7 @@ export function AdminLayout() {
   return (
     <div data-density="compact" className="min-h-dvh bg-neutral-50 md:flex">
       <SkipLink />
-      <aside className="flex flex-col gap-6 bg-neutral-900 p-4 text-white md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:py-6">
-        <Link to="/admin" className="flex items-baseline gap-2 px-3">
-          <Logo />
-          <span className="text-xs font-medium text-neutral-400">Quản trị</span>
-        </Link>
-        <AdminNav />
-        <StaffFooter name={user.fullName} />
-      </aside>
+      <AdminSidebar name={user.fullName} />
       <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-12 md:py-9">
         <Outlet />
       </main>
@@ -38,8 +33,49 @@ export function AdminLayout() {
   )
 }
 
+function AdminSidebar({ name }: { name: string }) {
+  const [open, setOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  return (
+    <aside
+      className="bg-neutral-900 px-3 py-2 text-white md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:overflow-y-auto md:p-4 md:py-6"
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          setOpen(false)
+          toggle.current?.focus()
+        }
+      }}
+    >
+      <div className="flex items-center justify-between">
+        <Link to="/admin" className="flex items-baseline gap-2 px-3" onClick={() => setOpen(false)}>
+          <Logo />
+          <span className="text-xs font-medium text-neutral-400">Quản trị</span>
+        </Link>
+        <IconButton
+          tone="inverse"
+          ref={toggle}
+          aria-expanded={open}
+          aria-controls="admin-menu"
+          label={open ? 'Đóng menu quản trị' : 'Mở menu quản trị'}
+          className="md:hidden"
+          onClick={() => setOpen(!open)}
+        >
+          <Icon name={open ? 'close' : 'menu'} className="size-6" />
+        </IconButton>
+      </div>
+      <div
+        id="admin-menu"
+        className={`mt-3 space-y-3 md:mt-6 md:block md:space-y-6 ${open ? 'block' : 'hidden'}`}
+      >
+        <AdminNav onNavigate={() => setOpen(false)} />
+        <StaffFooter name={name} />
+      </div>
+    </aside>
+  )
+}
+
 /** Menu kèm số việc đang chờ: đơn chưa xác nhận (đen), size sắp hết (đỏ). Bằng 0 thì không hiện. */
-function AdminNav() {
+function AdminNav({ onNavigate }: { onNavigate: () => void }) {
   const { pending } = useOrderCounts()
   const lowStock = useLowStock(DEFAULT_THRESHOLD, 1).data?.meta.total
   const badges = {
@@ -48,13 +84,14 @@ function AdminNav() {
   }
   return (
     <nav aria-label="Quản trị">
-      <ul className="flex gap-1 overflow-x-auto md:flex-col">
+      <ul className="flex flex-col gap-1">
         {ADMIN_SECTIONS.map(({ to, label, icon, badge }) => {
           const { count = 0, unit, color } = badge ? badges[badge] : {}
           return (
             <li key={to}>
               <NavLink
                 to={to}
+                onClick={onNavigate}
                 end={to === '/admin'}
                 className={`${NAV_ITEM} aria-[current=page]:bg-neutral-700 aria-[current=page]:text-white aria-[current=page]:shadow-[inset_3px_0_var(--color-brand)]`}
               >
@@ -81,25 +118,25 @@ function AdminNav() {
 function StaffFooter({ name }: { name: string }) {
   const logout = useLogout()
   return (
-    <div className="space-y-3">
+    <div className="max-md:flex max-md:items-center max-md:justify-between md:space-y-3">
       <Link to="/" className={NAV_ITEM}>
         <Icon name="external" className="size-5" />
         Xem cửa hàng
       </Link>
-      <div className="flex items-center gap-3 border-t border-neutral-700 px-3 pt-4 text-sm">
+      <div className="flex min-w-0 items-center gap-3 border-neutral-700 px-3 text-sm md:border-t md:pt-4">
         <span
           aria-hidden="true"
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-700 text-xs font-medium"
+          className="hidden md:grid size-8 shrink-0 place-items-center rounded-full bg-neutral-700 text-xs font-medium"
         >
           {name.trim().charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0">
-          <span className="block truncate font-medium">{name}</span>
+          <span className="hidden md:block truncate font-medium">{name}</span>
           <TextButton
             tone="underline"
             disabled={logout.isPending}
             onClick={() => logout.mutate()}
-            className="text-xs text-neutral-400"
+            className="max-md:min-h-11 text-sm text-neutral-300"
           >
             Đăng xuất
           </TextButton>

@@ -16,15 +16,17 @@ export function ShopBySport() {
         {sports.map((sport) => (
           <li key={sport.id} className="relative aspect-4/5 overflow-hidden bg-ink text-white">
             <img
-              src={`/campaign/sport-${sport.slug}.webp`}
+              src={`/campaign/sport-${sport.slug === 'tap-gym' ? 'tap-luyen' : sport.slug}.webp`}
               alt=""
               loading="lazy"
               className="size-full object-cover opacity-85"
-              onError={(event) => event.currentTarget.remove()}
+              onError={(event) => {
+                event.currentTarget.hidden = true
+              }}
             />
             <Link
               to={productListPath({ sport: sport.slug })}
-              className="font-display-caps absolute inset-x-0 bottom-0 bg-linear-to-t from-black/50 to-transparent px-6 pt-12 pb-5 text-3xl after:absolute after:inset-0 lg:text-5xl"
+              className="font-display-caps absolute inset-0 flex items-end bg-linear-to-t from-black/50 to-transparent px-3 pb-4 text-2xl sm:px-6 sm:pb-5 sm:text-3xl lg:text-5xl"
             >
               {sport.name}
             </Link>

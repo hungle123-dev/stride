@@ -9,6 +9,8 @@ import {
   type AdminOrderDetail,
   type AdminOrderFilters,
 } from './admin-orders-api.ts'
+import { refreshInventory } from './inventory-cache.ts'
+import { adminProductKeys } from './use-admin-products.ts'
 
 /** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
 const adminOrderKeys = {
@@ -86,6 +88,10 @@ export function useTransitionOrder(order: AdminOrderDetail) {
       }),
     onSuccess: (next) => {
       queryClient.setQueryData(adminOrderKeys.detail(next.code), next)
+      if (next.status === 'CANCELLED') {
+        refreshInventory(queryClient)
+        void queryClient.invalidateQueries({ queryKey: adminProductKeys.details() })
+      }
       void refreshList()
     },
     onError: (error) => {

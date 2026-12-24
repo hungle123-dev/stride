@@ -27,6 +27,7 @@ export function useFavoriteSlugs() {
 export function useToggleFavorite() {
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey: favoriteKeys.all,
     mutationFn: setFavorite,
     onMutate: async ({ slug, favorite }) => {
       await queryClient.cancelQueries({ queryKey: favoriteKeys.slugs() })
@@ -34,11 +35,20 @@ export function useToggleFavorite() {
       queryClient.setQueryData<string[]>(favoriteKeys.slugs(), (slugs = []) =>
         favorite ? [slug, ...slugs.filter((s) => s !== slug)] : slugs.filter((s) => s !== slug),
       )
-      return { before }
+      return { wasSaved: before?.includes(slug) ?? false }
     },
-    onError: (_error, _input, context) => {
-      queryClient.setQueryData(favoriteKeys.slugs(), context?.before)
+    onError: (_error, { slug }, context) => {
+      if (!context) return
+      queryClient.setQueryData<string[]>(favoriteKeys.slugs(), (current) => {
+        if (!current || current.includes(slug) === context.wasSaved) return current
+        return context.wasSaved ? [slug, ...current] : current.filter((item) => item !== slug)
+      })
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: favoriteKeys.all }),
+    onSettled: () => {
+      // Không ghi đè lựa chọn của sản phẩm khác đang chờ phản hồi.
+      if (queryClient.isMutating({ mutationKey: favoriteKeys.all }) === 1) {
+        return queryClient.invalidateQueries({ queryKey: favoriteKeys.all })
+      }
+    },
   })
 }

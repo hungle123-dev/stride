@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Button } from '@/components/actions/button.tsx'
 import { Steps } from '@/components/display/steps.tsx'
@@ -6,6 +7,7 @@ import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { BackLink } from '@/components/navigation/back-link.tsx'
+import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
 import {
   CartLineRow,
   MergeNotice,
@@ -47,11 +49,9 @@ function EmptyCart() {
 function CartBody({ cart }: { cart: Cart }) {
   const { clear } = useCartMutations()
   const quote = useQuote(cart)
-  const clearAll = () => {
-    if (window.confirm('Xoá tất cả sản phẩm khỏi giỏ?')) clear.mutate()
-  }
+  const [confirming, setConfirming] = useState(false)
   return (
-    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_32rem] lg:gap-18">
+    <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_32rem] lg:gap-18">
       <div>
         <h1 className="text-4xl font-bold">Giỏ hàng ({cart.itemCount})</h1>
         <ul aria-label="Sản phẩm trong giỏ">
@@ -59,12 +59,22 @@ function CartBody({ cart }: { cart: Cart }) {
             <CartLineRow key={line.skuId} line={line} />
           ))}
         </ul>
-        <div className="flex items-center justify-between gap-4 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 py-5">
           <BackLink to={productListPath()} label="Tiếp tục mua sắm" />
-          <Button variant="link" onClick={clearAll} disabled={clear.isPending}>
+          <Button variant="link" onClick={() => setConfirming(true)} disabled={clear.isPending}>
             Xoá cả giỏ
           </Button>
         </div>
+        {confirming && (
+          <ConfirmDialog
+            title="Xoá cả giỏ hàng?"
+            description={`Bạn sẽ xoá ${cart.itemCount} sản phẩm khỏi giỏ hàng.`}
+            action="Xoá tất cả"
+            destructive
+            onClose={() => setConfirming(false)}
+            onConfirm={() => clear.mutate()}
+          />
+        )}
         <FormAlert message={clear.isError ? 'Không xoá được giỏ hàng. Hãy thử lại.' : undefined} />
       </div>
       <OrderSummary cart={cart} quote={quote}>

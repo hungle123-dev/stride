@@ -18,6 +18,7 @@ export interface OrderItem {
 
 /** 05-api mục 4.5: phản hồi của đặt hàng, xem đơn và huỷ đơn. */
 export interface OrderDetail {
+  refundStatus?: 'PENDING' | 'RECORDED' | null
   code: string
   status: OrderStatus
   paymentMethod: 'COD' | 'ONLINE'
@@ -56,6 +57,7 @@ export interface PlaceOrderInput {
   note?: string
   /** Tổng khách đang thấy; server tính lại và từ chối nếu khác (BR-06). */
   expectedTotal: number
+  expectedLines: { skuId: string; quantity: number; unitPrice: number }[]
   paymentMethod: OrderDetail['paymentMethod']
   shippingMethod: ShippingMethod
   promoCode?: string

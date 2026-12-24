@@ -5,7 +5,7 @@ import { Icon } from '@/components/display/icon.tsx'
 import type { Colorway } from '@/features/catalog/api/products-api.ts'
 
 // Khung chờ của trang chi tiết dùng cùng khung này để tải xong không nhảy
-export const IMAGE_BOX = '-mx-6 aspect-square bg-neutral-100 lg:mx-0 lg:aspect-[1.08]'
+export const IMAGE_BOX = 'aspect-square bg-neutral-100 lg:aspect-[1.08]'
 
 interface GalleryNavProps {
   images: Colorway['images']
@@ -28,7 +28,7 @@ export function ProductGallery({ colorway }: { colorway: Colorway }) {
         src={current.url}
         alt={current.alt}
         fetchPriority="high"
-        className={`${IMAGE_BOX} w-[calc(100%+3rem)] max-w-none object-contain lg:w-full`}
+        className={`${IMAGE_BOX} w-full object-contain`}
       />
       {images.length > 1 && <GalleryNav images={images} index={index} onSelect={setIndex} />}
     </section>

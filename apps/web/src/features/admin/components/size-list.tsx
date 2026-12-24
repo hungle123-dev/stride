@@ -21,7 +21,7 @@ export function SizeList({ colorway, save }: SizeListProps) {
         className="divide-y divide-neutral-200 rounded-xl border border-neutral-200"
       >
         {colorway.skus.map((sku) => (
-          <li key={sku.id} className="flex items-center justify-between gap-2 px-4 py-2">
+          <li key={sku.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
             <StockEditor sku={sku} label={`Tồn size ${sku.size}`} />
             <StockWarning stock={sku.stock} />
           </li>
@@ -69,7 +69,7 @@ function AddSizeForm({ colorway, save }: SizeListProps) {
           placeholder="42, 42.5, M, ONE_SIZE"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className="w-44"
+          className="min-w-0 max-w-44 flex-1"
         />
         <Button type="submit" variant="secondary" size="sm" disabled={save.createSku.isPending}>
           Thêm

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cartKeys } from '@/features/cart/index.ts'
+import { productKeys } from '@/features/catalog/index.ts'
 import { retryTransient } from '@/lib/api-client.ts'
 import {
   cancelOrder,
@@ -54,6 +55,7 @@ export function usePlaceOrder() {
       const { paymentUrl: _url, ...detail } = order
       queryClient.setQueryData(orderKeys.detail(order.code), detail)
       void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+      void queryClient.invalidateQueries({ queryKey: productKeys.all })
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
     },
   })
@@ -69,6 +71,7 @@ export function useCancelOrder(code: string) {
     mutationFn: (reason: string) => cancelOrder(code, reason),
     onSuccess: (order: OrderDetail) => {
       queryClient.setQueryData(orderKeys.detail(code), order)
+      void queryClient.invalidateQueries({ queryKey: productKeys.all })
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
     },
     onError: () => queryClient.invalidateQueries({ queryKey: orderKeys.detail(code) }),

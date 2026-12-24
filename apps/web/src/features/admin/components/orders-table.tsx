@@ -7,6 +7,17 @@ import { OrderStatusBadge } from '@/features/orders/index.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 
+const ORDER_COLUMNS = [
+  { label: 'Chọn', srOnly: true },
+  { label: 'Mã đơn' },
+  { label: 'Khách' },
+  { label: 'Đặt lúc', wideOnly: true },
+  { label: 'Số món', wideOnly: true },
+  { label: 'Tổng' },
+  { label: 'Thanh toán' },
+  { label: 'Trạng thái' },
+]
+
 interface OrdersTableProps {
   orders: AdminOrderSummary[]
   selected: ReadonlySet<string>
@@ -16,21 +27,10 @@ interface OrdersTableProps {
 /** Đơn của mọi khách (WEB-16); đơn cần hoàn tiền có nền cam nhạt, đơn chờ xác nhận chọn được. */
 export function OrdersTable({ orders, selected, onSelect }: OrdersTableProps) {
   return (
-    <DataTable
-      columns={[
-        { label: 'Chọn', srOnly: true },
-        { label: 'Mã đơn' },
-        { label: 'Khách' },
-        { label: 'Đặt lúc', wideOnly: true },
-        { label: 'Số món', wideOnly: true },
-        { label: 'Tổng' },
-        { label: 'Thanh toán' },
-        { label: 'Trạng thái' },
-      ]}
-    >
+    <DataTable mobileRows columns={ORDER_COLUMNS}>
       {orders.map((order) => (
         <tr key={order.code} className={order.needsRefund ? 'bg-accent/5' : ''}>
-          <td>
+          <td data-layout="actions">
             {order.status === 'PENDING' && (
               <Checkbox
                 look="small"
@@ -41,7 +41,7 @@ export function OrdersTable({ orders, selected, onSelect }: OrdersTableProps) {
               </Checkbox>
             )}
           </td>
-          <td>
+          <td data-layout="primary" data-title="Mã đơn">
             <Link
               to={`/admin/don-hang/${order.code}`}
               className="font-medium hover:text-neutral-500"
@@ -49,17 +49,27 @@ export function OrdersTable({ orders, selected, onSelect }: OrdersTableProps) {
               {order.code}
             </Link>
           </td>
-          <td>
+          <td data-layout="full" data-title="Khách">
             {order.customer.fullName}
             <span className="block text-xs text-neutral-500">{order.customer.email}</span>
           </td>
-          <td className="hidden sm:table-cell">{formatDateTime(order.createdAt)}</td>
-          <td className="hidden sm:table-cell">{order.itemCount}</td>
-          <td className="font-medium">{formatVnd(order.total)}</td>
-          <td className={order.needsRefund ? 'text-accent' : ''}>
+          <td data-title="Đặt lúc" className="hidden sm:table-cell">
+            {formatDateTime(order.createdAt)}
+          </td>
+          <td data-title="Số món" className="hidden sm:table-cell">
+            {order.itemCount}
+          </td>
+          <td data-title="Tổng" className="font-medium">
+            {formatVnd(order.total)}
+          </td>
+          <td
+            data-layout="full"
+            data-title="Thanh toán"
+            className={order.needsRefund ? 'text-accent' : ''}
+          >
             {PAYMENT_METHOD_SHORT[order.paymentMethod]} · <span>{adminPaymentLabel(order)}</span>
           </td>
-          <td>
+          <td data-layout="full" data-title="Trạng thái">
             <OrderStatusBadge status={order.status} />
           </td>
         </tr>

@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react'
-import { createBrowserRouter, type RouteObject } from 'react-router'
+import { createBrowserRouter, Outlet, ScrollRestoration, type RouteObject } from 'react-router'
 import { RequireLogin } from '@/features/auth/index.ts'
 import { SiteLayout } from './layouts/site-layout.tsx'
 import { HomePage } from './routes/home-page.tsx'
@@ -169,4 +169,14 @@ export const routes: RouteObject[] = [
   },
 ]
 
-export const router = createBrowserRouter(routes)
+export const router = createBrowserRouter([
+  {
+    element: (
+      <>
+        <ScrollRestoration />
+        <Outlet />
+      </>
+    ),
+    children: routes,
+  },
+])

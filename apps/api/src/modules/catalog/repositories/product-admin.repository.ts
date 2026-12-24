@@ -22,6 +22,14 @@ const SUMMARY_SELECT = {
   updatedAt: true,
   category: { select: { slug: true, name: true } },
   _count: { select: { colorways: true } },
+  colorways: {
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+    select: {
+      styleCode: true,
+      name: true,
+      images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
+    },
+  },
 } satisfies Prisma.ProductSelect
 
 const DETAIL_SELECT = {
@@ -78,7 +86,9 @@ async function searchWhere(q: string | undefined, db: Db): Promise<Prisma.Produc
   const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
   const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT id FROM products
-    WHERE unaccent(lower(name)) LIKE ${pattern} OR lower(slug) LIKE ${pattern}`
+    WHERE unaccent(lower(name)) LIKE ${pattern} OR lower(slug) LIKE ${pattern}
+      OR EXISTS (SELECT 1 FROM colorways c
+        WHERE c.product_id = products.id AND lower(c.style_code) LIKE ${pattern})`
   return { id: { in: rows.map((row) => row.id) } }
 }
 

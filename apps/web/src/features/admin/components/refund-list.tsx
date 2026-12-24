@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
+import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
 import type { AdminOrderDetail, AdminPayment } from '@/features/admin/api/admin-orders-api.ts'
 import { useRecordRefund } from '@/features/admin/api/use-admin-orders.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
@@ -9,11 +11,8 @@ import { messageFor } from '@/utils/message-for.ts'
 /** Các khoản đã thu qua VNPay và nút ghi nhận đã hoàn tay (BR-27). */
 export function RefundList({ order }: { order: AdminOrderDetail }) {
   const record = useRecordRefund(order.code)
+  const [selected, setSelected] = useState<AdminPayment | null>(null)
   if (order.payments.length === 0) return null
-  const confirm = (payment: AdminPayment) => {
-    const amount = formatVnd(payment.amount)
-    if (window.confirm(`Bạn đã hoàn ${amount} cho khách ở cổng VNPay?`)) record.mutate(payment.id)
-  }
   const failed = record.isError
     ? messageFor(
         record.error,
@@ -32,13 +31,29 @@ export function RefundList({ order }: { order: AdminOrderDetail }) {
             </p>
             {payment.refundedAt !== null && <p>Đã hoàn lúc {formatDateTime(payment.refundedAt)}</p>}
             {payment.needsRefund && (
-              <Button size="sm" disabled={record.isPending} onClick={() => confirm(payment)}>
+              <Button
+                size="sm"
+                disabled={record.isPending}
+                onClick={() => {
+                  record.reset()
+                  setSelected(payment)
+                }}
+              >
                 Ghi nhận đã hoàn
               </Button>
             )}
           </li>
         ))}
       </ul>
+      {selected && (
+        <ConfirmDialog
+          title="Ghi nhận đã hoàn tiền?"
+          description={`Chỉ xác nhận khi bạn đã hoàn ${formatVnd(selected.amount)} cho đơn ${order.code} qua VNPay (giao dịch ${selected.gatewayTransactionNo ?? selected.id}). Thao tác này không chuyển tiền cho khách.`}
+          action="Xác nhận đã hoàn"
+          onClose={() => setSelected(null)}
+          onConfirm={() => record.mutate(selected.id)}
+        />
+      )}
       <FormAlert message={failed} />
     </div>
   )

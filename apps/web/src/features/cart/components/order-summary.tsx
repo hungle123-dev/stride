@@ -3,6 +3,7 @@ import { useSession } from '@/features/auth/index.ts'
 import type { Cart } from '@/features/cart/api/cart-api.ts'
 import { useQuote } from '@/features/cart/api/use-quote.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
+import { sizeLabel } from '@/utils/size-label.ts'
 import { OrderTotals } from './order-totals.tsx'
 import { PromoCodeField } from './promo-code-field.tsx'
 
@@ -61,7 +62,7 @@ function SummaryLines({ cart }: { cart: Cart }) {
           <div className="min-w-0 flex-1">
             <p className="font-bold">{line.productName}</p>
             <p className="text-neutral-500">
-              {line.colorwayName} · Size {line.size}
+              {line.colorwayName} · {sizeLabel(line.size, 'Size ')}
             </p>
             <p className="text-neutral-500">Số lượng · {line.quantity}</p>
           </div>

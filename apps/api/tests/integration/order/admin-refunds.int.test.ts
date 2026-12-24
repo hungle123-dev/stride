@@ -52,12 +52,22 @@ describe('POST /api/v1/admin/orders/{code}/payments/{paymentId}/refund', () => {
     const staff = await admin()
     const { order, payments } = await paidOrder('CANCELLED')
     const id = payments[0]?.id ?? ''
+    const token = await signAccessToken({ userId: order.userId, role: 'CUSTOMER' }, new Date())
+    const detail = () =>
+      request(app)
+        .get('/api/v1/orders/' + order.code)
+        .set('Authorization', 'Bearer ' + token)
+    const before = await detail()
+    expect(before.body.refundStatus).toBe('PENDING')
+    expect(before.body).not.toHaveProperty('payments')
     expect(await queue(staff.get)).toEqual([order.code])
 
     const res = await staff.refund(order.code, id)
+    expect((await detail()).body.refundStatus).toBe('RECORDED')
 
     expect(res.status).toBe(200)
     expect(res.body.needsRefund).toBe(false)
+    expect(res.body.refundStatus).toBe('RECORDED')
     expect(res.body.payments).toEqual([
       expect.objectContaining({ id, needsRefund: false, refundedAt: expect.any(String) }),
     ])
@@ -75,6 +85,7 @@ describe('POST /api/v1/admin/orders/{code}/payments/{paymentId}/refund', () => {
     const res = await staff.refund(order.code, payments[1]?.id ?? '')
 
     expect(res.body.needsRefund).toBe(false)
+    expect(res.body.refundStatus).toBe('RECORDED')
     expect(await queue(staff.get)).toEqual([])
     const again = await staff.refund(order.code, payments[0]?.id ?? '')
     expect([again.status, again.body.code]).toEqual([409, 'REFUND_NOT_ALLOWED'])
@@ -84,7 +95,6 @@ describe('POST /api/v1/admin/orders/{code}/payments/{paymentId}/refund', () => {
     const staff = await admin()
     const { order, payments } = await paidOrder('CANCELLED')
     const id = payments[0]?.id ?? ''
-
     const results = await Promise.all([staff.refund(order.code, id), staff.refund(order.code, id)])
 
     expect(results.map((res) => res.status).toSorted()).toEqual([200, 409])

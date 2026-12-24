@@ -13,6 +13,7 @@ export function PromoCodeTable({ codes }: { codes: PromoCode[] }) {
     <div className="space-y-3">
       <FormAlert message={setActive.isError ? 'Không đổi được, hãy thử lại.' : undefined} />
       <DataTable
+        mobileRows
         columns={[
           { label: 'Mã' },
           { label: 'Giảm' },
@@ -24,16 +25,18 @@ export function PromoCodeTable({ codes }: { codes: PromoCode[] }) {
       >
         {codes.map((code) => (
           <tr key={code.id}>
-            <td className="font-medium">{code.code}</td>
-            <td>{code.percent}%</td>
-            <td>
+            <td data-layout="primary" data-title="Mã" className="font-medium">
+              {code.code}
+            </td>
+            <td data-title="Giảm">{code.percent}%</td>
+            <td data-title="Đã dùng">
               {code.usedCount}/{code.maxUses}
             </td>
-            <td>{formatDateTime(code.expiresAt)}</td>
-            <td>
+            <td data-title="Hết hạn">{formatDateTime(code.expiresAt)}</td>
+            <td data-layout="full" data-title="Trạng thái">
               <PromoState code={code} now={now} />
             </td>
-            <td className="text-right">
+            <td data-layout="actions" className="text-right">
               <Button
                 variant="secondary"
                 size="sm"

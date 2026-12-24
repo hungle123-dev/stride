@@ -65,12 +65,18 @@ export function ProductListPage() {
           <FilterSidebar
             params={params}
             facets={facets}
-            onToggle={(key, value) => setParams(toggleValue(params, key, value))}
+            onToggle={(key, value) =>
+              setParams(toggleValue(params, key, value), { preventScrollReset: true })
+            }
             onSet={set}
           />
         </FilterPanel>
         <div aria-busy={products.isFetching} className="min-w-0">
-          <ActiveFilters params={params} facets={facets} onChange={setParams} />
+          <ActiveFilters
+            params={params}
+            facets={facets}
+            onChange={(next) => setParams(next, { preventScrollReset: true })}
+          />
           {/* Thẻ sản phẩm dùng h3: cần một h2 để thứ bậc tiêu đề không nhảy cóc (NFR-06) */}
           <h2 className="sr-only">Danh sách sản phẩm</h2>
           <ProductResults products={products} params={params} onClearFilters={clear} />

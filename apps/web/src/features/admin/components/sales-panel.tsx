@@ -8,13 +8,32 @@ import { formatVnd } from '@/utils/format-vnd.ts'
 import { SalesChart } from './sales-chart.tsx'
 
 const METRICS = {
+  placed: {
+    label: 'Đơn đặt',
+    compact: 'Đơn đặt',
+    key: 'placedOrders',
+    previous: 'previousPlaced',
+    format: (value: number) => `${value} đơn`,
+    short: String,
+  },
   revenue: {
+    key: 'revenue',
+    previous: 'previousRevenue',
     label: 'Doanh số đã giao',
+    compact: 'Doanh số',
     format: formatVnd,
-    short: (value: number) => `${(value / 1_000_000).toLocaleString('vi-VN')}tr`,
+    short: (value: number) =>
+      value < 1000
+        ? String(value)
+        : value < 1_000_000
+          ? `${value / 1000}k`
+          : `${(value / 1_000_000).toLocaleString('vi-VN')}tr`,
   },
   orders: {
+    key: 'deliveredOrders',
+    previous: 'previousOrders',
     label: 'Số đơn đã giao',
+    compact: 'Đã giao',
     format: (value: number) => `${value} đơn`,
     short: (value: number) => String(value),
   },
@@ -32,17 +51,74 @@ interface SalesPanelProps {
 
 /** "Hiệu quả bán hàng" (FR-ADM-08, BR-25). */
 export function SalesPanel({ data, days, onDaysChange }: SalesPanelProps) {
-  const [metric, setMetric] = useState<Metric>('revenue')
-  const { label, format, short } = METRICS[metric]
-  const compared = metric === 'revenue' ? data.revenue : data.deliveredOrders
+  const [selection, setMetric] = useState<Metric>()
+  const metric = selection ?? (data.revenue.total || data.revenue.previous ? 'revenue' : 'placed')
+  const { label, format, short, key: totalKey, previous } = METRICS[metric]
+  const compared = data[totalKey]
   const points = data.series.map((day) => ({
     label: shortDay(day.date),
     value: day[metric],
-    previous: metric === 'revenue' ? day.previousRevenue : day.previousOrders,
+    previous: day[previous],
   }))
   return (
     <Card>
-      <div className="flex items-center justify-between gap-3">
+      <SalesControls
+        days={days}
+        onDaysChange={onDaysChange}
+        metric={metric}
+        setMetric={setMetric}
+      />
+      {days !== data.days && (
+        <p role="status" className="mt-2 text-sm">
+          Đang tải dữ liệu {days} ngày…
+        </p>
+      )}
+      <p className="mt-4 text-xs text-neutral-500">
+        {shortDay(data.from)} – {shortDay(data.to)} · So với {data.days} ngày trước
+      </p>
+      <p className="my-1 flex flex-wrap items-center gap-3 text-2xl sm:text-3xl font-bold">
+        {format(compared.total)}
+        {compared.changePercent !== null && (
+          <Tag tone={compared.changePercent < 0 ? 'danger' : 'positive'}>
+            {compared.changePercent > 0 && '+'}
+            {compared.changePercent}%
+          </Tag>
+        )}
+      </p>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600">
+        <span className="flex items-center gap-2">
+          <span className="w-5 border-t-2 border-dashed border-neutral-400" /> Kỳ trước{' '}
+          {format(compared.previous)}
+        </span>
+        {metric === 'placed' && <span>Bao gồm cả đơn đã hủy</span>}
+      </div>
+      <SalesChart
+        key={metric + data.days}
+        points={points}
+        title={label}
+        format={format}
+        short={short}
+      />
+      {compared.total === 0 && (
+        <p className="mt-3 text-sm text-neutral-600">
+          {metric === 'placed'
+            ? 'Chưa có đơn đặt trong kỳ này.'
+            : 'Chưa có đơn giao thành công trong kỳ này.'}
+        </p>
+      )}
+    </Card>
+  )
+}
+
+interface ControlsProps extends Omit<SalesPanelProps, 'data'> {
+  metric: Metric
+  setMetric: (metric: Metric) => void
+}
+function SalesControls({ metric, setMetric, days, onDaysChange }: ControlsProps) {
+  return (
+    <>
+      {' '}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">Hiệu quả bán hàng</h2>
         <InlineSelect
           label="Khoảng thời gian"
@@ -56,32 +132,20 @@ export function SalesPanel({ data, days, onDaysChange }: SalesPanelProps) {
           ))}
         </InlineSelect>
       </div>
-      <div className="mt-2 flex gap-5 border-b border-neutral-200">
+      <div className="mt-2 flex flex-wrap gap-x-3 sm:gap-x-4 border-b border-neutral-200">
         {(Object.keys(METRICS) as Metric[]).map((key) => (
           <ToggleButton
             key={key}
             look="underline"
+            aria-label={METRICS[key].label}
             pressed={metric === key}
             onClick={() => setMetric(key)}
           >
-            {METRICS[key].label}
+            <span className="sm:hidden text-xs">{METRICS[key].compact}</span>
+            <span className="hidden sm:inline">{METRICS[key].label}</span>
           </ToggleButton>
         ))}
       </div>
-      <p className="mt-4 text-xs text-neutral-500">
-        {shortDay(data.from)} – {shortDay(data.to)} · So với {data.days} ngày trước
-      </p>
-      <p className="my-1 flex items-center gap-3 text-3xl font-bold">
-        {format(compared.total)}
-        {compared.changePercent !== null && (
-          <Tag tone={compared.changePercent < 0 ? 'danger' : 'positive'}>
-            {compared.changePercent > 0 && '+'}
-            {compared.changePercent}%
-          </Tag>
-        )}
-      </p>
-      <p className="mb-3 text-xs text-neutral-500">- - - Kỳ trước {format(compared.previous)}</p>
-      <SalesChart points={points} title={label} format={format} short={short} />
-    </Card>
+    </>
   )
 }

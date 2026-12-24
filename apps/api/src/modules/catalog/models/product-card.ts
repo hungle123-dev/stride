@@ -11,9 +11,20 @@ const GENDER_LABELS: Record<Gender, string> = {
 }
 
 /** Một phối màu đang bán của sản phẩm, cho dãy ảnh nhỏ dưới thẻ. */
-export interface CardColorway {
+interface CardColorwayRow {
+  colorwayName: string
+  price: number
+  salePrice: number | null
+  isSoldOut: boolean
+  // PostgreSQL trả ngày trong json_agg dưới dạng chuỗi.
+  releasedAt: string
   styleCode: string
   image: { url: string; alt: string } | null
+}
+
+export interface CardColorway extends Omit<CardColorwayRow, 'releasedAt'> {
+  discountPercent: number | null
+  badges: Badge[]
 }
 
 /** Một dòng đọc từ database cho thẻ sản phẩm (mỗi thẻ là một Colorway). */
@@ -30,7 +41,7 @@ export interface ProductCardRow {
   imageUrl: string | null
   imageAlt: string | null
   colorwayCount: number
-  colorways: CardColorway[]
+  colorways: CardColorwayRow[]
   isSoldOut: boolean
   ratingCount: number
   ratingSum: number
@@ -70,7 +81,18 @@ export function toProductCard(row: ProductCardRow, now: Date): ProductCard {
     salePrice: row.salePrice,
     discountPercent: discountPercent(row),
     colorwayCount: row.colorwayCount,
-    colorways: row.colorways,
+    colorways: row.colorways.map(({ releasedAt, ...variant }) => ({
+      ...variant,
+      discountPercent: discountPercent(variant),
+      badges: colorwayBadges(
+        {
+          releasedAt: new Date(releasedAt),
+          salePrice: variant.salePrice,
+          soldOut: variant.isSoldOut,
+        },
+        now,
+      ),
+    })),
     badges: colorwayBadges({ ...row, soldOut: row.isSoldOut }, now),
     isSoldOut: row.isSoldOut,
     rating: productRating(row.ratingSum, row.ratingCount),

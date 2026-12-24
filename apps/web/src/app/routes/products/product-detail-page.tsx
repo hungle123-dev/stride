@@ -26,8 +26,8 @@ const NotFoundPage = lazy(async () => ({
 // Màn rộng: ảnh bên trái, cột mua bên phải (mock Studio). Màn hẹp: tên và giá, ảnh, rồi phần mua.
 // Khung chờ dùng cùng lưới để tải xong không nhảy
 const LAYOUT =
-  'mx-auto grid max-w-[1850px] items-start gap-x-18 gap-y-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:px-[calc(4vw-3rem)]'
-const GALLERY = 'min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1'
+  'mx-auto grid grid-cols-1 max-w-[1850px] items-start gap-x-18 gap-y-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:px-[calc(4vw-3rem)]'
+const GALLERY = 'max-lg:order-first min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1'
 
 /** Trang chi tiết (WEB-03): `/san-pham/{slug}?mau={styleCode}`. */
 export function ProductDetailPage() {
@@ -70,9 +70,13 @@ function ProductView({ product }: { product: ProductDetail }) {
   if (colorway === undefined) return null
 
   const selectColorway = (styleCode: string) => {
-    setSkuId(null)
+    const size = colorway.sizes.find((s) => s.skuId === skuId)?.size
+    const next = product.colorways.find((c) => c.styleCode === styleCode)
+    setSkuId(
+      next?.sizes.find((s) => s.size === size && s.stockStatus !== 'OUT_OF_STOCK')?.skuId ?? null,
+    )
     // replace: đổi phối màu không thêm mục lịch sử, Back vẫn về trang danh sách
-    setParams({ mau: styleCode }, { replace: true })
+    setParams({ mau: styleCode }, { replace: true, preventScrollReset: true })
   }
 
   return (

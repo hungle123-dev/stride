@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
-import { ProductCard, productDetailPath, productListPath } from '@/features/catalog/index.ts'
+import { ProductCard, productListPath } from '@/features/catalog/index.ts'
 import { useFavorites } from '@/features/favorites/index.ts'
 import { readPage } from '@/utils/url-params.ts'
 
@@ -48,15 +48,7 @@ function FavoriteList({ favorites, params, page }: ListProps) {
       >
         {favorites.data.data.map((card) => (
           <li key={card.productSlug}>
-            <ProductCard card={card} />
-            <ButtonLink
-              to={productDetailPath(card.productSlug, card.styleCode)}
-              variant="secondary"
-              className="mt-3 w-full"
-              aria-label={`${card.isSoldOut ? 'Xem màu khác' : 'Chọn size'} ${card.name}`}
-            >
-              {card.isSoldOut ? 'Xem màu khác' : 'Chọn size'}
-            </ButtonLink>
+            <ProductCard card={card} showSizeLink />
           </li>
         ))}
       </ul>

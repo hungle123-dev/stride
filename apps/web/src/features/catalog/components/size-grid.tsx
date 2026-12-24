@@ -2,6 +2,7 @@ import { TextButton } from '@/components/actions/text-button.tsx'
 import { ChoiceTile } from '@/components/forms/choice-tile.tsx'
 import type { SizeOption } from '@/features/catalog/api/products-api.ts'
 import { hasSizeGuide, isShoeSize, showSizeGuide } from '@/features/catalog/utils/size-guide.ts'
+import { sizeLabel } from '@/utils/size-label.ts'
 
 /** Lưới size (FR-CAT-07). Size hết hàng bị vô hiệu hoá; sắp hết thì ghi chú, không lộ số tồn. */
 export function SizeGrid({
@@ -22,12 +23,12 @@ export function SizeGrid({
         <TextButton
           tone="muted"
           onClick={showSizeGuide}
-          className="absolute -top-9 right-0 underline-offset-4 hover:underline max-lg:text-sm max-lg:underline"
+          className="absolute -top-11 right-0 min-h-11 underline-offset-4 hover:underline max-lg:text-sm max-lg:underline"
         >
           Hướng dẫn chọn size
         </TextButton>
       )}
-      <div className="grid grid-cols-4 gap-2">
+      <div className={sizes.length === 1 ? 'grid' : 'grid grid-cols-4 gap-2'}>
         {sizes.map((size) => {
           const soldOut = size.stockStatus === 'OUT_OF_STOCK'
           return (
@@ -41,14 +42,14 @@ export function SizeGrid({
               checked={size.skuId === selected}
               onChange={() => onSelect(size.skuId)}
             >
-              {size.size}
+              {sizeLabel(size.size)}
               {soldOut && <span className="sr-only"> (hết hàng)</span>}
             </ChoiceTile>
           )
         })}
       </div>
       <p className="text-sm font-medium text-accent not-empty:mt-3" aria-live="polite">
-        {chosen?.stockStatus === 'LOW_STOCK' && `Size ${chosen.size} sắp hết hàng`}
+        {chosen?.stockStatus === 'LOW_STOCK' && `${sizeLabel(chosen.size, 'Size ')} sắp hết hàng`}
       </p>
     </fieldset>
   )

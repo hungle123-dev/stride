@@ -1,6 +1,8 @@
 import type { ButtonHTMLAttributes } from 'react'
 
 const LOOKS = {
+  preview:
+    'grid size-11 place-items-center rounded-md border border-transparent bg-neutral-50 hover:border-neutral-400 aria-pressed:border-ink',
   /** Thẻ chọn một trong nhiều, như phối màu ở trang quản trị. */
   tab: 'inline-flex h-12 items-center gap-3 rounded-lg border border-neutral-200 pr-4 pl-2 text-sm font-medium hover:border-ink aria-pressed:border-[1.5px] aria-pressed:border-ink',
   /** Ảnh nhỏ chọn ảnh lớn. */

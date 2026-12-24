@@ -35,7 +35,7 @@ export function OrderDetailView({
   action,
 }: OrderDetailViewProps) {
   return (
-    <section className="space-y-9">
+    <section className="min-w-0 space-y-9 wrap-anywhere">
       <title>{title}</title>
       <OrderHeading order={order} back={back} paymentNote={paymentNote} action={action} />
       {children}
@@ -82,7 +82,7 @@ function OrderHeading({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-medium">Đơn {order.code}</h1>
+            <h1 className="text-2xl sm:text-3xl font-medium">Đơn {order.code}</h1>
             <OrderStatusBadge status={order.status} />
           </div>
           <p className="mt-1 text-sm text-neutral-500">

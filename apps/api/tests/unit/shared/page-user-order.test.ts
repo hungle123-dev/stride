@@ -76,6 +76,7 @@ describe('toOrderDetail', () => {
         lineTotal: 2_000_000,
       },
     ],
+    payments: [],
     history: [{ fromStatus: null, toStatus: 'PENDING', reason: null, createdAt: new Date(0) }],
     cancelledAt: null,
     cancelReason: null,

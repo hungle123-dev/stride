@@ -57,3 +57,12 @@ export async function findBestSellers(
     ORDER BY sold.quantity DESC, p.name, p.id
     LIMIT ${limit}`
 }
+
+/** Nhu cầu theo ngày đặt, kể cả đơn bị hủy. Không dùng để tính doanh số. */
+export async function findDailyPlacements(since: Date, db: Db = prisma) {
+  return db.$queryRaw<{ date: string; placed: number }[]>`
+    SELECT to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS date,
+      count(*)::int AS placed
+    FROM orders WHERE created_at >= ${since}
+    GROUP BY 1`
+}

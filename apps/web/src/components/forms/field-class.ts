@@ -2,7 +2,7 @@
 const BOX =
   'block rounded-lg border border-neutral-300 bg-white text-(length:--control-text) font-normal placeholder:text-neutral-500 hover:border-ink aria-invalid:border-[1.5px] aria-invalid:border-danger disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500 motion-safe:transition-colors'
 
-/** Cao 56 px ở trang khách, 48 px ở trang quản trị (`--field-height`, index.css). */
+/** Cao 52 px ở trang khách, 48 px ở trang quản trị (`--field-height`, index.css). */
 export const FIELD_CLASS = `${BOX} h-(--field-height) w-full px-4`
 
 /** Ô nhập nhỏ nằm trong bảng, cạnh nút (số tồn kho, giá): thấp hơn, chiều rộng do chỗ dùng đặt. */

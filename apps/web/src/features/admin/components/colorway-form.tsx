@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { Swatch } from '@/components/display/swatch.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
@@ -24,20 +24,28 @@ export function ColorwayForm({
   submitLabel: string
   onSave: (input: ColorwayInput) => Promise<unknown>
 }) {
+  const [changed, setChanged] = useState(false)
   const images = useImageRows(initial?.images ?? [])
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    setChanged(false)
     void submit(readInput(event.currentTarget, images.filled))
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-4">
+    <form
+      onChange={() => setChanged(true)}
+      ref={formRef}
+      noValidate
+      onSubmit={onSubmit}
+      className="space-y-4"
+    >
       <FormAlert message={errors.form} />
       <ColorwayFields initial={initial} errors={errors.fields} />
       <ColorPills chosen={initial?.colors ?? []} error={errors.fields['colors']} />
-      <ImageListField images={images} errors={errors.fields} />
+      <ImageListField images={images} errors={errors.fields} onChange={() => setChanged(true)} />
       <Checkbox name="isActive" look="small" defaultChecked={initial?.isActive ?? true}>
         Đang bán (bỏ chọn để ẩn phối màu này)
       </Checkbox>
@@ -45,7 +53,7 @@ export function ColorwayForm({
         <Button type="submit" disabled={saving}>
           {saving ? 'Đang lưu…' : submitLabel}
         </Button>
-        <NoticeText notice={saved ? SAVED : null} />
+        <NoticeText notice={saved && !changed ? SAVED : null} />
       </div>
     </form>
   )
@@ -68,7 +76,7 @@ function readInput(form: HTMLFormElement, images: ColorwayInput['images']): Colo
 
 function ColorwayFields({ initial, errors }: ColorwayFieldsProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <TextField
         name="styleCode"
         label="Mã style"

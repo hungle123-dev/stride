@@ -29,3 +29,5 @@ export {
   facetQuery,
   toggleValue,
 } from './utils/listing-params.ts'
+
+export { productKeys } from './api/use-products.ts'

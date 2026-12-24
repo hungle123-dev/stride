@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { Button } from '@/components/actions/button.tsx'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
@@ -37,15 +38,15 @@ export function AdminHomePage() {
           Thêm sản phẩm
         </ButtonLink>
       </PageHeading>
-      <div className="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
-        <div className="space-y-4">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
           <Loaded query={dashboard} what="số liệu bán hàng">
             {data && <SalesPanel data={data} days={days} onDaysChange={setDays} />}
           </Loaded>
           <LatestOrders />
         </div>
         {data && (
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <WorkQueue queue={data.queue} />
             <BestSellers items={data.bestSellers} days={data.days} />
           </div>
@@ -80,11 +81,20 @@ function Loaded({
   what,
   children,
 }: {
-  query: { isPending: boolean; error: Error | null; data: unknown }
+  query: { isPending: boolean; error: Error | null; data: unknown; refetch: () => Promise<unknown> }
   what: string
   children: ReactNode
 }) {
-  if (query.error && !query.data) return <ErrorMessage what={what} error={query.error} />
+  if (query.error)
+    return (
+      <div className="space-y-3">
+        <ErrorMessage what={what} error={query.error} />
+        <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
+          Thử lại
+        </Button>
+        {query.data !== undefined && children}
+      </div>
+    )
   return query.isPending ? <LoadingMessage what={what} /> : children
 }
 
@@ -94,37 +104,42 @@ function LatestOrders() {
   return (
     <Panel title="Đơn mới nhất" to="/admin/don-hang" all="Tất cả đơn">
       <Loaded query={query} what="đơn mới nhất">
-        <DataTable
-          columns={[
-            { label: 'Mã đơn' },
-            { label: 'Khách', wideOnly: true },
-            { label: 'Tổng' },
-            { label: 'Trạng thái' },
-          ]}
-        >
-          {orders.map((order) => (
-            <tr key={order.code}>
-              <td>
-                <Link
-                  to={`/admin/don-hang/${order.code}`}
-                  className="font-medium hover:text-neutral-500"
-                >
-                  {order.code}
-                </Link>
-              </td>
-              <td className="hidden sm:table-cell">{order.customer.fullName}</td>
-              <td>{formatVnd(order.total)}</td>
-              <td>
-                <OrderStatusBadge status={order.status} />
-                <span
-                  className={`block pt-1 text-xs ${order.needsRefund ? 'text-accent' : 'text-neutral-500'}`}
-                >
-                  {PAYMENT_METHOD_SHORT[order.paymentMethod]} · {adminPaymentLabel(order)}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </DataTable>
+        {query.data && orders.length === 0 ? (
+          <p className="py-6 text-sm text-neutral-600">Chưa có đơn hàng.</p>
+        ) : (
+          <DataTable
+            mobileRows
+            columns={[
+              { label: 'Mã đơn' },
+              { label: 'Khách', wideOnly: true },
+              { label: 'Tổng' },
+              { label: 'Trạng thái' },
+            ]}
+          >
+            {orders.map((order) => (
+              <tr key={order.code}>
+                <td data-layout="full" data-title="Mã đơn">
+                  <Link
+                    to={`/admin/don-hang/${order.code}`}
+                    className="font-medium hover:text-neutral-500"
+                  >
+                    {order.code}
+                  </Link>
+                </td>
+                <td className="hidden sm:table-cell">{order.customer.fullName}</td>
+                <td data-title="Tổng">{formatVnd(order.total)}</td>
+                <td data-title="Trạng thái">
+                  <OrderStatusBadge status={order.status} />
+                  <span
+                    className={`block pt-1 text-xs ${order.needsRefund ? 'text-accent' : 'text-neutral-500'}`}
+                  >
+                    {PAYMENT_METHOD_SHORT[order.paymentMethod]} · {adminPaymentLabel(order)}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </DataTable>
+        )}
       </Loaded>
     </Panel>
   )

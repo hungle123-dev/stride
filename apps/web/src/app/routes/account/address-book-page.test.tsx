@@ -149,17 +149,17 @@ describe('address book page', () => {
 
   it('WEB-07: deletes only after confirmation', async () => {
     const writes = fakeServer([sampleAddress(1, { isDefault: true }), sampleAddress(2)])
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     renderApp('/tai-khoan/dia-chi')
     const ui = userEvent.setup()
     const remove = async () => ui.click(await buttonIn('Người nhận 2', /^Xoá/))
 
     await remove()
+    await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Huỷ' }))
     expect(writes).toEqual([])
     await remove()
+    await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá địa chỉ' }))
 
     await vi.waitFor(() => expect(screen.queryByText(/Người nhận 2/)).toBeNull())
-    expect(confirm).toHaveBeenCalledTimes(2)
     expect(writes).toEqual([{ method: 'DELETE', path: '/me/addresses/a2', body: undefined }])
   })
 
@@ -197,12 +197,14 @@ describe('address book when the server fails', () => {
   })
 
   it('FR-AUTH-06: says an address could not be deleted', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     fakeServer([sampleAddress(1, { recipientName: 'An' })], { removeFails: true })
     renderApp('/tai-khoan/dia-chi')
     const card = await findCard('An')
 
     await userEvent.click(within(card).getByRole('button', { name: /Xoá/ }))
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá địa chỉ' }),
+    )
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Không làm được')
   })

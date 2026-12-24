@@ -3,6 +3,7 @@ import { Swatch } from '@/components/display/swatch.tsx'
 import { Checkbox } from '@/components/forms/checkbox.tsx'
 import { ChoiceTile } from '@/components/forms/choice-tile.tsx'
 import type { MultiKey } from '@/features/catalog/utils/listing-params.ts'
+import { sizeLabel } from '@/utils/size-label.ts'
 
 export interface FilterOption {
   value: string
@@ -89,7 +90,7 @@ function OptionFace({ look, option }: { look: FilterLook; option: FilterOption }
   if (look === 'size') {
     return (
       <span className="grid h-11 place-items-center rounded border border-neutral-200 text-sm peer-checked:border-[1.5px] peer-checked:border-ink peer-focus-visible:outline-2 peer-focus-visible:outline-focus hover:border-ink">
-        {option.label}
+        {sizeLabel(option.label)}
         <span className="sr-only"> {count}</span>
       </span>
     )

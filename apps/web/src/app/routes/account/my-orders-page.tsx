@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { OrderPhoto } from '@/components/display/order-photo.tsx'
 import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
@@ -74,15 +75,7 @@ function OrderCard({ order }: { order: OrderSummary }) {
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-4 text-sm">
-          {order.firstItem.imageUrl ? (
-            <img
-              src={order.firstItem.imageUrl}
-              alt=""
-              className="size-18 shrink-0 rounded-lg bg-neutral-100 object-cover"
-            />
-          ) : (
-            <div className="size-18 shrink-0 rounded-lg bg-neutral-100" aria-hidden="true" />
-          )}
+          <OrderPhoto url={order.firstItem.imageUrl} className="size-18 shrink-0 rounded-lg" />
           <p>
             {order.firstItem.productName}
             {order.itemCount > 1 && (

@@ -54,6 +54,7 @@ export function AdminReviewsPage() {
       ) : (
         <>
           <DataTable
+            mobileRows
             columns={[
               { label: 'Ngày', wideOnly: true },
               { label: 'Khách' },
@@ -145,24 +146,28 @@ function ReviewRow({ review, onNotice }: { review: AdminReview; onNotice: (n: No
   return (
     <tr>
       <td className="hidden text-neutral-500 sm:table-cell">{formatDateTime(review.createdAt)}</td>
-      <td>
+      <td data-layout="full" data-title="Khách">
         {author.fullName}
         <span className="block text-xs text-neutral-500">{author.email}</span>
       </td>
-      <td>
+      <td data-layout="full" data-title="Sản phẩm">
         <Link to={productDetailPath(product.slug)} className="font-medium hover:text-neutral-500">
           {product.name}
         </Link>
       </td>
-      <td className={`max-w-md ${review.isHidden ? 'text-neutral-500' : ''}`}>
+      <td
+        data-layout="full"
+        data-title="Đánh giá"
+        className={`max-w-md ${review.isHidden ? 'text-neutral-500' : ''}`}
+      >
         <Stars value={review.rating} />
         {/* Dạng chữ, không render HTML của khách */}
         {review.comment && <p className="whitespace-pre-line">{review.comment}</p>}
       </td>
-      <td>
+      <td data-layout="full" data-title="Trạng thái">
         {review.isHidden ? <Tag tone="plain">Đã ẩn</Tag> : <Tag tone="positive">Đang hiện</Tag>}
       </td>
-      <td className="text-right">
+      <td data-layout="actions" className="text-right">
         <Button
           variant="secondary"
           size="sm"

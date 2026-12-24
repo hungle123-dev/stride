@@ -12,6 +12,7 @@ export interface AdminProductSummary {
   updatedAt: string
   category: { slug: string; name: string }
   colorwayCount: number
+  previews?: { styleCode: string; name: string; url: string | null }[]
 }
 
 export interface AdminSku {
@@ -50,7 +51,7 @@ export interface AdminProduct {
 
 export interface ProductInput {
   name: string
-  slug: string
+  slug?: string
   description: string | null
   gender: Gender
   category: string

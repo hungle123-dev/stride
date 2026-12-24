@@ -25,7 +25,12 @@ interface RailProps {
 /** Băng chuyền sản phẩm cuộn ngang (WEB-20). Lỗi hoặc không có sản phẩm thì ẩn, trang vẫn hiện phần khác. */
 export function ProductRail({ id, title, query, moreHref, excludeSlug }: RailProps) {
   const products = useProducts(query)
-  const cards = products.data?.data.filter((card) => card.productSlug !== excludeSlug)
+  const seen = new Set<string>()
+  const cards = products.data?.data.filter(({ productSlug }) => {
+    if (productSlug === excludeSlug || seen.has(productSlug)) return false
+    seen.add(productSlug)
+    return true
+  })
   if (products.isError || cards?.length === 0) return null
   const header = { id, title, moreHref }
   return (

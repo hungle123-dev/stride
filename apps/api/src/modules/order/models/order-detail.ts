@@ -2,6 +2,7 @@ import { toMoney, type Money } from '../../../shared/models/money.ts'
 import type { ShippingMethod } from '../../../shared/models/shipping.ts'
 import type { OrderStatus } from './order-status.ts'
 import { paymentDueAt, type PaymentMethod, type PaymentStatus } from './payment.ts'
+import { refundableIds, type Charge } from './refund.ts'
 
 /** Địa chỉ giao chụp vào đơn lúc đặt (BR-11). */
 export interface ShippingAddress {
@@ -14,6 +15,7 @@ export interface ShippingAddress {
 }
 
 export interface OrderDetail {
+  refundStatus: 'PENDING' | 'RECORDED' | null
   code: string
   status: OrderStatus
   paymentMethod: PaymentMethod
@@ -57,6 +59,7 @@ export interface OrderDetailItem {
 
 /** Đơn như đọc từ database: các trường `ship*` là bản chụp địa chỉ, tiền là số nguyên VND. */
 export interface OrderDetailSource {
+  payments: Charge[]
   code: string
   status: OrderStatus
   paymentMethod: OrderDetail['paymentMethod']
@@ -88,6 +91,12 @@ export interface OrderDetailSource {
 /** Phản hồi chi tiết đơn, dùng chung cho trang của khách và của nhân viên. */
 export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): OrderDetail {
   return {
+    refundStatus:
+      refundableIds(row.status, row.payments).size > 0
+        ? 'PENDING'
+        : row.payments.some((p) => p.refundedAt !== null)
+          ? 'RECORDED'
+          : null,
     code: row.code,
     status: row.status,
     paymentMethod: row.paymentMethod,

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
+import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import type { AdminOrderFilters } from '@/features/admin/api/admin-orders-api.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -11,14 +13,24 @@ export function OrderFilterForm({
   filters: AdminOrderFilters
   onApply: (params: URLSearchParams) => void
 }) {
+  const [error, setError] = useState<string>()
   return (
     <form
       role="search"
+      onChange={() => setError(undefined)}
       aria-label="Lọc đơn hàng"
       className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
       onSubmit={(event) => {
         event.preventDefault()
-        onApply(filterParams(new FormData(event.currentTarget)))
+        const params = filterParams(new FormData(event.currentTarget))
+        const start = params.get('from'),
+          end = params.get('to')
+        if (start && end && start > end) {
+          setError('Ngày kết thúc phải từ ngày bắt đầu trở đi.')
+          return
+        }
+        setError(undefined)
+        onApply(params)
       }}
     >
       <TextField
@@ -37,6 +49,11 @@ export function OrderFilterForm({
       <Button type="submit" variant="secondary">
         Lọc
       </Button>
+      {error && (
+        <div className="col-span-full">
+          <FormAlert message={error} />
+        </div>
+      )}
     </form>
   )
 }

@@ -9,7 +9,7 @@ export function InlineSelect({
   return (
     <select
       aria-label={label}
-      className="h-11 min-w-44 cursor-pointer rounded-md border border-neutral-300 bg-white px-3 text-sm font-medium hover:border-ink"
+      className="h-11 min-w-0 max-w-full sm:min-w-44 cursor-pointer rounded-lg border border-neutral-300 bg-white px-3 text-sm font-medium hover:border-ink"
       {...select}
     >
       {children}

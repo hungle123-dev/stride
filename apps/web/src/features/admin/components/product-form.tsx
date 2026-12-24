@@ -1,6 +1,7 @@
-import { useRef, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { Card } from '@/components/display/card.tsx'
+import { Disclosure } from '@/components/display/disclosure.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { Checkbox } from '@/components/forms/checkbox.tsx'
@@ -9,7 +10,6 @@ import { Switch } from '@/components/forms/switch.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import type { AdminProduct, ProductInput } from '@/features/admin/api/admin-products-api.ts'
-import { slugify } from '@/features/admin/utils/slugify.ts'
 import { useCategories, useSports, type CategoryNode } from '@/features/catalog/index.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -43,19 +43,27 @@ export function ProductForm({
   onSave,
 }: ProductFormProps) {
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
+  const [changed, setChanged] = useState(false)
   const sportsLoaded = useSports().data !== undefined
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    setChanged(false)
     void submit(readInput(event.currentTarget, sportsLoaded))
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-6">
+    <form
+      onChange={() => setChanged(true)}
+      ref={formRef}
+      noValidate
+      onSubmit={onSubmit}
+      className="space-y-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         {heading}
         <div className="flex flex-wrap items-center gap-2">
-          <NoticeText notice={saved ? SAVED : null} />
+          <NoticeText notice={saved && !changed ? SAVED : null} />
           {actions}
           <Button type="submit" disabled={saving}>
             {saving ? 'Đang lưu…' : submitLabel}
@@ -76,10 +84,11 @@ export function ProductForm({
 
 function readInput(form: HTMLFormElement, sportsLoaded: boolean): ProductInput {
   const data = new FormData(form)
+  const slug = readText(data, 'slug')
   const description = readText(data, 'description')
   return {
     name: readText(data, 'name'),
-    slug: readText(data, 'slug'),
+    ...(slug && { slug }),
     description: description === '' ? null : description,
     // Ô chọn chỉ có các giá trị của GENDERS
     gender: readText(data, 'gender') as Gender,
@@ -91,34 +100,16 @@ function readInput(form: HTMLFormElement, sportsLoaded: boolean): ProductInput {
 }
 
 function InfoCard({ initial, errors }: { initial: AdminProduct | undefined; errors: FieldErrors }) {
-  const slugRef = useRef<HTMLInputElement>(null)
-  // Tạo mới: gợi ý slug theo tên cho tới khi nhân viên tự sửa slug
-  const suggestSlug = (name: string) => {
-    if (initial === undefined && slugRef.current && slugRef.current.dataset['edited'] !== 'true') {
-      slugRef.current.value = slugify(name)
-    }
-  }
-
   return (
     <Card className="space-y-4">
       <h2 className="font-medium">Thông tin sản phẩm</h2>
+      <TextField
+        name="name"
+        label="Tên sản phẩm"
+        defaultValue={initial?.name}
+        error={errors['name']}
+      />
       <div className="grid items-start gap-4 sm:grid-cols-2">
-        <TextField
-          name="name"
-          label="Tên sản phẩm"
-          defaultValue={initial?.name}
-          error={errors['name']}
-          onChange={(event) => suggestSlug(event.currentTarget.value)}
-        />
-        <TextField
-          ref={slugRef}
-          name="slug"
-          label="Slug"
-          hint="Phần cuối của đường dẫn: chữ thường không dấu, số, gạch ngang"
-          defaultValue={initial?.slug}
-          error={errors['slug']}
-          onChange={(event) => (event.currentTarget.dataset['edited'] = 'true')}
-        />
         <CategorySelect initial={initial} error={errors['category']} />
         <Select name="gender" label="Giới tính" defaultValue={initial?.gender ?? 'MEN'}>
           {GENDERS.map((gender) => (
@@ -135,23 +126,49 @@ function InfoCard({ initial, errors }: { initial: AdminProduct | undefined; erro
         rows={4}
         defaultValue={initial?.description ?? ''}
       />
+      <Disclosure title="Tùy chỉnh đường dẫn" open={Boolean(errors['slug'])}>
+        <TextField
+          name="slug"
+          label="Đường dẫn sản phẩm"
+          defaultValue={initial?.slug}
+          hint={
+            initial
+              ? 'Đổi đường dẫn có thể khiến liên kết cũ không mở được. Để trống để giữ nguyên.'
+              : 'Để trống để tự tạo theo tên sản phẩm.'
+          }
+          error={errors['slug']?.replace(/^Slug/, 'Đường dẫn')}
+        />
+      </Disclosure>
     </Card>
   )
 }
 
 function VisibilityCard({ initial }: { initial: AdminProduct | undefined }) {
+  const [active, setActive] = useState(initial?.isActive ?? false)
+  const canPublish =
+    initial?.colorways.some(
+      (color) => color.isActive && color.images.length > 0 && color.skus.length > 0,
+    ) ?? false
   return (
     <Card className="space-y-3 text-sm">
       <h2 className="text-base font-medium">Hiển thị</h2>
       <Switch
         name="isActive"
-        defaultChecked={initial?.isActive ?? true}
+        disabled={!initial?.isActive && !canPublish}
+        checked={active}
+        onChange={(event) => setActive(event.currentTarget.checked)}
         aria-describedby="is-active-hint"
       >
-        Đang bán
+        Hiển thị trên cửa hàng
       </Switch>
       <p id="is-active-hint" className="text-neutral-500">
-        Sản phẩm ẩn không hiện với khách, nhưng đơn cũ vẫn xem được.
+        {!initial
+          ? 'Sau khi tạo, thêm phối màu, ảnh, giá và size ở bước tiếp theo.'
+          : !canPublish
+            ? 'Cần ít nhất một phối màu đang bật có ảnh và size trước khi hiển thị.'
+            : !active
+              ? 'Sản phẩm được ẩn khỏi cửa hàng. Đơn đã đặt vẫn giữ thông tin sản phẩm.'
+              : 'Khách chỉ thấy những phối màu đang bật.'}
       </p>
     </Card>
   )

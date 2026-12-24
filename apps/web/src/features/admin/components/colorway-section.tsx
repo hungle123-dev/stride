@@ -10,11 +10,17 @@ import { ColorwayForm } from './colorway-form.tsx'
 import { SizeList } from './size-list.tsx'
 
 /** Phối màu của một sản phẩm ở trang sửa (WEB-15): mỗi lần sửa một phối màu, hoặc thêm phối màu mới. */
-export function ColorwaySection({ product }: { product: AdminProduct }) {
+export function ColorwaySection({
+  product,
+  current,
+  onSelect,
+}: {
+  product: AdminProduct
+  current: AdminColorway | undefined
+  onSelect: (id: string) => void
+}) {
   const save = useColorwayMutations(product.id)
-  const [selected, setSelected] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const current = product.colorways.find(({ id }) => id === selected) ?? product.colorways[0]
   return (
     <Card aria-labelledby="colorways-title" className="space-y-6">
       <div className="flex items-center justify-between gap-4">
@@ -32,7 +38,7 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
               <ColorwayTab
                 colorway={colorway}
                 pressed={colorway === current}
-                onClick={() => setSelected(colorway.id)}
+                onClick={() => onSelect(colorway.id)}
               />
             </li>
           ))}
@@ -43,9 +49,12 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
           submitLabel="Thêm phối màu"
           onSave={async (input) => {
             const { colorways } = await save.create.mutateAsync(input)
-            setSelected(
-              colorways.find((c) => c.styleCode === input.styleCode?.toUpperCase())?.id ?? null,
+            const created = colorways.find(
+              (c) =>
+                !product.colorways.some((previous) => previous.id === c.id) &&
+                (!input.styleCode || c.styleCode === input.styleCode.trim().toUpperCase()),
             )
+            if (created) onSelect(created.id)
             setAdding(false)
           }}
         />
@@ -67,7 +76,11 @@ interface TabProps {
 function ColorwayTab({ colorway, pressed, onClick }: TabProps) {
   return (
     <ToggleButton look="tab" pressed={pressed} onClick={onClick}>
-      <Swatch color={colorway.colors[0]} className="size-8 rounded" />
+      {colorway.images[0] ? (
+        <img src={colorway.images[0].url} alt="" className="size-10 rounded object-contain" />
+      ) : (
+        <Swatch color={colorway.colors[0]} className="size-8 rounded" />
+      )}
       {colorway.name} · {colorway.styleCode}
       {!colorway.isActive && <Tag tone="plain">Đang ẩn</Tag>}
     </ToggleButton>
@@ -81,7 +94,7 @@ function ColorwayCard({ colorway, save }: { colorway: AdminColorway; save: Save 
   return (
     <article
       aria-label={`${colorway.styleCode} · ${colorway.name}`}
-      className="grid items-start gap-9 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+      className="grid grid-cols-1 items-start gap-9 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
     >
       <ColorwayForm
         initial={colorway}

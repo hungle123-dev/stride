@@ -11,11 +11,22 @@ interface Column {
 }
 
 /** Bảng của trang quản trị: tiêu đề cột và kẻ dòng đặt ở đây, dòng do trang truyền vào. */
-export function DataTable({ columns, children }: { columns: Column[]; children: ReactNode }) {
+export function DataTable({
+  columns,
+  children,
+  mobileRows,
+}: {
+  columns: Column[]
+  children: ReactNode
+  mobileRows?: boolean
+}) {
   return (
     // Khung cuộn ngang: bảng nhiều cột không làm cả trang cuộn ngang ở màn hẹp
-    <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-      <table className="w-full border-collapse text-left text-sm [&_tbody_tr:not(:last-child)]:border-b [&_tbody_tr]:border-neutral-200 [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle">
+    <div className="relative overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+      <table
+        data-mobile-rows={mobileRows}
+        className="w-full border-collapse text-left text-sm [&_tbody_tr:not(:last-child)]:border-b [&_tbody_tr]:border-neutral-200 [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle"
+      >
         <thead>
           <tr className="border-b border-neutral-200 bg-neutral-50">
             {columns.map(({ label, wideOnly, srOnly }) => (

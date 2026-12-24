@@ -8,6 +8,7 @@ import { StockEditor } from './stock-editor.tsx'
 export function StockTable({ skus }: { skus: SkuRow[] }) {
   return (
     <DataTable
+      mobileRows
       columns={[
         { label: 'Sản phẩm' },
         { label: 'Màu' },
@@ -18,7 +19,7 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
     >
       {skus.map((sku) => (
         <tr key={sku.id}>
-          <td>
+          <td data-layout="full" data-title="Sản phẩm">
             <div className="flex items-center gap-3">
               {sku.colorway.image && (
                 <img src={sku.colorway.image.url} alt="" className="size-11 rounded object-cover" />
@@ -32,14 +33,14 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
               {!sku.isActive && <Tag tone="plain">Đang ẩn</Tag>}
             </div>
           </td>
-          <td>
+          <td data-title="Màu">
             {sku.colorway.styleCode} · {sku.colorway.name}
           </td>
-          <td>{sku.size}</td>
-          <td className="font-medium">
+          <td data-title="Size">{sku.size}</td>
+          <td data-title="Đang có" className="font-medium">
             {sku.stock === 0 ? <Tag tone="danger">Hết hàng</Tag> : sku.stock}
           </td>
-          <td>
+          <td data-layout="full" data-title="Tồn mới">
             <StockEditor
               sku={sku}
               label={`Tồn ${sku.colorway.styleCode} size ${sku.size}`}

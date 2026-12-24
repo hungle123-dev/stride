@@ -2,13 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ApiError } from '@/lib/api-client.ts'
 import { fetchLowStock, fetchSkus, setStock, type SkuFilters } from './admin-inventory-api.ts'
 import type { AdminProduct, AdminSku } from './admin-products-api.ts'
+import { lowStockKeys, refreshInventory } from './inventory-cache.ts'
 import { adminProductKeys } from './use-admin-products.ts'
-
-/** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
-const lowStockKeys = {
-  all: ['me', 'admin', 'low-stock'] as const,
-  list: (threshold: number, page: number) => [...lowStockKeys.all, threshold, page] as const,
-}
 
 export function useLowStock(threshold: number, page: number) {
   return useQuery({
@@ -37,7 +32,9 @@ const withSku = (product: AdminProduct, sku: AdminSku): AdminProduct => ({
   ...product,
   colorways: product.colorways.map((colorway) => ({
     ...colorway,
-    skus: colorway.skus.map((s) => (s.id === sku.id ? { ...s, ...sku } : s)),
+    skus: colorway.skus.map((s) =>
+      s.id === sku.id && sku.version >= s.version ? { ...s, ...sku } : s,
+    ),
   })),
 })
 
@@ -52,7 +49,7 @@ export function useSetStock() {
       { queryKey: adminProductKeys.details() },
       (product) => product && withSku(product, sku),
     )
-    void queryClient.invalidateQueries({ queryKey: lowStockKeys.all })
+    refreshInventory(queryClient)
   }
   return useMutation({
     mutationFn: ({ sku, stock }: { sku: AdminSku; stock: number }) =>
