@@ -123,6 +123,6 @@ describe('layout', () => {
     renderApp('/khong-co')
 
     expect(screen.getByRole('navigation', { name: 'Danh mục chính' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Lạc đường rồi' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
   })
 })

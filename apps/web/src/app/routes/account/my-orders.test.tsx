@@ -55,14 +55,14 @@ describe('MyOrdersPage', () => {
   it('FR-ORD-08: invites a shopper with no orders to start shopping', async () => {
     setup('/tai-khoan/don-hang')
 
-    expect(await main().findByText(/chưa có đơn hàng nào/)).toBeInTheDocument()
+    expect(await main().findByText('Chưa có đơn mua')).toBeInTheDocument()
   })
 
   it('FR-ORD-08: is reachable from the account menu', async () => {
     const { user, router } = setup('/')
 
     await user.click(await screen.findByText('Nguyễn An'))
-    await user.click(screen.getByRole('link', { name: 'Đơn hàng' }))
+    await user.click(screen.getByRole('link', { name: 'Đơn mua' }))
 
     expect(router.state.location.pathname).toBe('/tai-khoan/don-hang')
   })
@@ -166,7 +166,7 @@ describe('OrderDetailPage', () => {
   it("FR-ORD-09: shows not found for an order that is missing or someone else's", async () => {
     setup('/tai-khoan/don-hang/STR-261201-ZZZZZZ')
 
-    expect(await main().findByRole('heading', { name: 'Lạc đường rồi' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
   })
 })
 

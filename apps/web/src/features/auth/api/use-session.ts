@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import {
   onSessionChange,
@@ -6,7 +6,7 @@ import {
   retryTransient,
   type SessionUser,
 } from '@/lib/api-client.ts'
-import { logout } from './auth-api.ts'
+import { logout, updateName } from './auth-api.ts'
 
 export const sessionKeys = {
   all: ['session'] as const,
@@ -49,6 +49,25 @@ export function useSessionSync(): void {
   )
 }
 
+export const logoutKey = ['logout'] as const
+
 export function useLogout() {
-  return useMutation({ mutationFn: logout })
+  return useMutation({ mutationKey: logoutKey, mutationFn: logout })
+}
+
+/** Lần đăng xuất vừa rồi máy chủ không nhận: tải lại trang sẽ vào lại phiên cũ. */
+export function useLogoutFailed(): boolean {
+  const states = useMutationState({
+    filters: { mutationKey: logoutKey },
+    select: (mutation) => mutation.state.status,
+  })
+  return states.at(-1) === 'error'
+}
+
+export function useUpdateName() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: updateName,
+    onSuccess: (user) => queryClient.setQueryData(sessionKeys.all, user),
+  })
 }

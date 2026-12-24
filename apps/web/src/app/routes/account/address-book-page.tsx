@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
@@ -23,9 +24,9 @@ export function AddressBookPage() {
   const full = items.length >= MAX_ADDRESSES
   return (
     <section className="space-y-9">
-      <title>Sổ địa chỉ | Stride</title>
+      <title>Địa chỉ giao hàng | Stride</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display-caps text-5xl">Sổ địa chỉ</h1>
+        <h1 className="text-4xl font-bold">Địa chỉ giao hàng</h1>
         <Button
           disabled={(addresses.isError && !addresses.data) || full || editing === 'new'}
           aria-describedby={full ? 'address-limit' : undefined}
@@ -79,9 +80,7 @@ function AddressBookBody({ items, loading, editing, setEditing }: BodyProps) {
         />
       )}
       {items.length === 0 && editing !== 'new' && (
-        <p className="rounded-xl bg-neutral-100 px-6 py-15 text-center">
-          Bạn chưa lưu địa chỉ nào.
-        </p>
+        <EmptyState icon="pin" title="Bạn chưa lưu địa chỉ nào" />
       )}
       <ul className="grid gap-4 md:grid-cols-2">
         {items.map((address) =>

@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
@@ -14,15 +15,10 @@ export function FavoritesPage() {
   const favorites = useFavorites(page)
   return (
     <section className="space-y-9">
-      <title>Yêu thích | Stride</title>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="font-display-caps text-5xl">Yêu thích</h1>
-        {favorites.data && favorites.data.meta.total > 0 && (
-          <p className="text-sm text-neutral-500">
-            {favorites.data.meta.total} sản phẩm · tối đa 100
-          </p>
-        )}
-      </div>
+      <title>Đã lưu | Stride</title>
+      <h1 className="text-4xl font-bold">
+        Đã lưu{favorites.data && ` (${favorites.data.meta.total})`}
+      </h1>
       <FavoriteList favorites={favorites} params={params} page={page} />
     </section>
   )
@@ -39,17 +35,16 @@ function FavoriteList({ favorites, params, page }: ListProps) {
   if (favorites.isError) return <ErrorMessage what="danh sách yêu thích" error={favorites.error} />
   if (favorites.data.meta.total === 0) {
     return (
-      <div className="space-y-6 rounded-xl bg-neutral-100 px-6 py-15 text-center">
-        <p>Bạn chưa lưu sản phẩm nào. Bấm hình trái tim trên sản phẩm để lưu lại.</p>
+      <EmptyState title="Chưa có sản phẩm đã lưu">
         <ButtonLink to={productListPath()}>Xem sản phẩm</ButtonLink>
-      </div>
+      </EmptyState>
     )
   }
   return (
     <>
       <ul
         aria-label="Sản phẩm yêu thích"
-        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3"
+        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4"
       >
         {favorites.data.data.map((card) => (
           <li key={card.productSlug}>

@@ -40,7 +40,7 @@ test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày
   await page.getByRole('link', { name: 'Xem đơn hàng' }).click()
   await expect(page.getByRole('heading', { name: `Đơn ${code}` })).toBeVisible()
   await page.getByRole('link', { name: 'Tất cả đơn hàng' }).click()
-  await expect(page.getByRole('heading', { name: 'Đơn hàng' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Đơn mua' })).toBeVisible()
   await expect(page.getByText(code)).toBeVisible()
 })
 

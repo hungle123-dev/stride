@@ -146,7 +146,7 @@ describe('ProductDetailPage', () => {
   it('WEB-03: shows the not-found page when the API answers 404', async () => {
     setup('/san-pham/khong-co')
 
-    expect(await main().findByRole('heading', { name: 'Lạc đường rồi' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
   })
 
   it('WEB-03: goes back to the listing after changing colorway', async () => {

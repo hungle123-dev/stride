@@ -57,6 +57,10 @@ export const routes: RouteObject[] = [
             element: lazyPage(() => import('./layouts/account-layout.tsx'), 'AccountLayout'),
             children: [
               {
+                path: '/tai-khoan',
+                element: lazyPage(() => import('./routes/account/account-page.tsx'), 'AccountPage'),
+              },
+              {
                 path: '/tai-khoan/dia-chi',
                 element: lazyPage(
                   () => import('./routes/account/address-book-page.tsx'),
@@ -77,14 +81,11 @@ export const routes: RouteObject[] = [
                   'OrderDetailPage',
                 ),
               },
-              {
-                path: '/tai-khoan/yeu-thich',
-                element: lazyPage(
-                  () => import('./routes/account/favorites-page.tsx'),
-                  'FavoritesPage',
-                ),
-              },
             ],
+          },
+          {
+            path: '/tai-khoan/yeu-thich',
+            element: lazyPage(() => import('./routes/account/favorites-page.tsx'), 'FavoritesPage'),
           },
           {
             path: '/thanh-toan',
