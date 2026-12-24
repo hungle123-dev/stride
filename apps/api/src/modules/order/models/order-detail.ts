@@ -43,6 +43,8 @@ export interface OrderDetail {
 
 export interface OrderDetailItem {
   skuId: string
+  /** Slug hiện tại của sản phẩm, để web mở trang viết đánh giá */
+  productSlug: string
   productName: string
   colorwayName: string
   styleCode: string
@@ -72,9 +74,10 @@ export interface OrderDetailSource {
   shipDistrict: string
   shipWard: string
   shipStreet: string
-  items: (Omit<OrderDetailItem, 'unitPrice' | 'lineTotal'> & {
+  items: (Omit<OrderDetailItem, 'productSlug' | 'unitPrice' | 'lineTotal'> & {
     unitPrice: number
     lineTotal: number
+    sku: { colorway: { product: { slug: string } } }
   })[]
   history: OrderDetail['history']
   cancelledAt: Date | null
@@ -105,8 +108,9 @@ export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): Ord
       street: row.shipStreet,
     },
     note: row.note,
-    items: row.items.map((item) => ({
+    items: row.items.map(({ sku, ...item }) => ({
       ...item,
+      productSlug: sku.colorway.product.slug,
       unitPrice: toMoney(item.unitPrice),
       lineTotal: toMoney(item.lineTotal),
     })),

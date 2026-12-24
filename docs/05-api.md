@@ -450,7 +450,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "note": "Giao giờ hành chính",
   "items": [
     {
-      "skuId": "0190f0e0-…", "productName": "Pegasus 41", "colorwayName": "Đen",
+      "skuId": "0190f0e0-…", "productSlug": "pegasus-41", "productName": "Pegasus 41", "colorwayName": "Đen",
       "styleCode": "PG-001", "size": "42", "imageUrl": "https://…",
       "unitPrice": 2632000, "quantity": 2, "lineTotal": 5264000
     }
@@ -475,7 +475,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 - Giỏ rỗng → 422 `CART_EMPTY`. Có dòng ngừng bán → 422 `ITEM_UNAVAILABLE`, `errors: [{ skuId }]`. Địa chỉ không phải của khách → 404.
 - Thiếu hàng ở bất kỳ dòng nào → 409 `OUT_OF_STOCK`, `errors: [{ skuId, requested, available }]` liệt kê **mọi** dòng thiếu; không dòng nào bị trừ kho (BR-05).
 - Thành công thì tồn kho giảm, các dòng đã đặt rời khỏi giỏ và đơn có dòng lịch sử `→ PENDING`, tất cả trong một transaction.
-- `items` và `shippingAddress` là **bản chụp** lúc đặt (BR-11).
+- `items` và `shippingAddress` là **bản chụp** lúc đặt (BR-11). Riêng `items[].productSlug` là slug hiện tại của sản phẩm, để web mở trang viết đánh giá; có ở mọi phản hồi trả đơn.
 
 `GET /orders?page=1&limit=24` trả đơn của khách, mới nhất trước, theo định dạng phân trang chung:
 

@@ -65,6 +65,7 @@ describe('toOrderDetail', () => {
     items: [
       {
         skuId: 'k42',
+        sku: { colorway: { product: { slug: 'stride-pace' } } },
         productName: 'Stride Pace',
         colorwayName: 'Đen',
         styleCode: 'SP-001',

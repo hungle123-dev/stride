@@ -39,6 +39,8 @@ export const ORDER_DETAIL_SELECT = {
       unitPrice: true,
       quantity: true,
       lineTotal: true,
+      // Slug hiện tại, không chụp vào đơn: chỉ để mở trang sản phẩm
+      sku: { select: { colorway: { select: { product: { select: { slug: true } } } } } },
     },
   },
   history: {

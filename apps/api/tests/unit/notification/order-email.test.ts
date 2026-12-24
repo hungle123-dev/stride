@@ -32,6 +32,7 @@ const ORDER: OrderDetail = {
   items: [
     {
       skuId: 'sku-1',
+      productSlug: 'vapor',
       productName: 'Giày chạy Vapor',
       colorwayName: 'Đen',
       styleCode: 'VPR-001',

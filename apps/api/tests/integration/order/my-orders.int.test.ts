@@ -5,6 +5,7 @@ import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeOrder, makeUser } from '../../support/factories.ts'
+import { makeShopper } from '../../support/shopper.ts'
 
 const app = createApp()
 
@@ -119,5 +120,18 @@ describe('GET /api/v1/orders/{code}', () => {
     const me = await customer()
 
     expect((await me.get('/orders/STR-1')).status).toBe(400)
+  })
+})
+
+describe('GET /api/v1/orders/:code items', () => {
+  it('FR-ORD-09: links each line to the current slug of its product', async () => {
+    const me = await makeShopper(app)
+    const placed = await me.order({ expectedTotal: 1_000_000 })
+    await prisma.product.updateMany({ data: { slug: 'giay-doi-ten' } })
+
+    const res = await me.getOrder(placed.body.code)
+
+    expect(placed.body.items[0].productSlug).toMatch(/^san-pham-/)
+    expect(res.body.items[0].productSlug).toBe('giay-doi-ten')
   })
 })
