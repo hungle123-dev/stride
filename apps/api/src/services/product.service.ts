@@ -4,10 +4,10 @@ import { pageWindow, toPage, type Page } from '../models/page.ts'
 import { toProductCard, type ProductCard } from '../models/product-card.ts'
 import { categoryPath, toProductDetail, type ProductDetail } from '../models/product-detail.ts'
 import { findAllCategories } from '../repositories/category.repository.ts'
+import { findActiveProductBySlug } from '../repositories/product-detail.repository.ts'
 import {
   countByDimension,
   countProducts,
-  findActiveProductBySlug,
   findPriceRange,
   findProductCards,
 } from '../repositories/product.repository.ts'

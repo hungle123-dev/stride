@@ -1,27 +1,21 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { SHIPPING_RULE } from '../config.ts'
-import { orderTotals, priceLine, toCartLineInput } from '../models/cart.ts'
-import { bySkuId } from '../models/lock-order.ts'
-import type { Money } from '../models/money.ts'
+import { orderTotals, toCartLineInput } from '../models/cart.ts'
 import { orderCode } from '../models/order-code.ts'
-import { findOwnedAddress, type AddressRow } from '../repositories/address.repository.ts'
+import { findOwnedAddress } from '../repositories/address.repository.ts'
 import {
   deleteOrderedLines,
   findCartLines,
   type CartLineRow,
 } from '../repositories/cart.repository.ts'
-import {
-  findOrderByIdempotencyKey,
-  insertOrder,
-  type NewOrderLine,
-} from '../repositories/order.repository.ts'
+import { findOrderByIdempotencyKey, insertOrder } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import { insertPayment } from '../repositories/payment.repository.ts'
-import { decrementStock, findStocks } from '../repositories/sku.repository.ts'
 import { UniqueViolationError, type Db } from '../repositories/transaction.repository.ts'
 import { AppError, notFound } from '../utils/app-error.ts'
 import { ordersPlaced } from '../utils/metrics.ts'
 import type { PlaceOrderInput } from '../validators/order.schema.ts'
+import { shippingSnapshot, takeStock, toOrderLine } from './order-lines.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 import { withUserLock } from './user-lock.service.ts'
 
@@ -139,66 +133,6 @@ function assertExpectedTotal(expectedTotal: number, total: number): void {
   throw new AppError('PRICE_CHANGED', {
     detail: 'Giá đã thay đổi. Hãy xem lại giỏ hàng.',
     errors: [{ expectedTotal, total }],
-  })
-}
-
-/** Bản chụp địa chỉ lúc đặt: sửa sổ địa chỉ sau đó không đổi đơn. */
-function shippingSnapshot(address: AddressRow) {
-  return {
-    shipRecipientName: address.recipientName,
-    shipPhone: address.phone,
-    shipProvince: address.province,
-    shipDistrict: address.district,
-    shipWard: address.ward,
-    shipStreet: address.street,
-  }
-}
-
-/** Bản chụp một dòng lúc đặt (BR-11), giá do server tính (BR-06). */
-function toOrderLine(row: CartLineRow): NewOrderLine & { lineTotal: Money } {
-  const { sku, quantity } = row
-  const { unitPrice, lineTotal } = priceLine(toCartLineInput(row))
-  return {
-    skuId: sku.id,
-    productName: sku.colorway.product.name,
-    colorwayName: sku.colorway.name,
-    styleCode: sku.colorway.styleCode,
-    size: sku.size,
-    imageUrl: sku.colorway.images[0]?.url ?? null,
-    unitPrice,
-    quantity,
-    lineTotal,
-  }
-}
-
-/**
- * Trừ kho theo `sku_id` tăng dần (04-database mục 5): hai đơn chứa cùng các SKU luôn khoá
- * theo cùng một thứ tự nên không deadlock (TC-ORD-05). Thiếu dòng nào thì báo hết các dòng
- * thiếu, và lỗi làm transaction rollback những dòng đã trừ.
- */
-async function takeStock(lines: NewOrderLine[], tx: Db): Promise<void> {
-  const sorted = lines.toSorted(bySkuId)
-  const short: NewOrderLine[] = []
-  for (const line of sorted) {
-    if (!(await decrementStock(line.skuId, line.quantity, tx))) short.push(line)
-  }
-  if (short.length === 0) return
-  const stocks = await findStocks(
-    short.map((line) => line.skuId),
-    tx,
-  )
-  throw new AppError('OUT_OF_STOCK', {
-    detail: short
-      .map(
-        (line) =>
-          `Size ${line.size} của ${line.productName} (${line.colorwayName}) chỉ còn ${stocks.get(line.skuId) ?? 0}.`,
-      )
-      .join(' '),
-    errors: short.map((line) => ({
-      skuId: line.skuId,
-      requested: line.quantity,
-      available: stocks.get(line.skuId) ?? 0,
-    })),
   })
 }
 
