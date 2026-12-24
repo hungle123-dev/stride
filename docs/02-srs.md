@@ -132,7 +132,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-CART-05 | Hệ thống phải cho xoá một dòng và xoá cả giỏ. | US-06 |
 | FR-CART-06 | *(P1)* Khi khách đăng nhập, hệ thống phải gộp giỏ tạm (gửi từ trình duyệt) vào giỏ server. Cùng SKU thì cộng dồn, nhưng không vượt BR-10. | US-12 |
 | FR-CART-07 | Khách chưa đăng nhập phải xem được giỏ tạm với giá, tồn kho và tổng tiền hiện tại do server tính; hệ thống không lưu gì. | US-12 |
-| FR-CART-08 | *(P1)* Giỏ phải gợi ý sản phẩm phối cùng: còn hàng, khác danh mục, cùng môn thể thao với món trong giỏ, mặc định 2 món. | US-12 |
+| FR-CART-08 | *(P1)* Giỏ phải gợi ý sản phẩm phối cùng: còn hàng, khác danh mục, cùng môn thể thao với món trong giỏ, cùng giới tính với một món trong giỏ hoặc unisex (giỏ toàn unisex thì giới nào cũng được), mặc định 2 món. | US-12 |
 
 ### 4.4. Đặt hàng (ORD)
 

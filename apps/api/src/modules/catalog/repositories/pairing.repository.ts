@@ -4,8 +4,9 @@ import type { ProductCardRow } from '../models/product-card.ts'
 import { CARD_COLUMNS, FIRST_IMAGE } from './product.repository.ts'
 
 /**
- * Sản phẩm khác danh mục, cùng ít nhất một môn với các sản phẩm `slugs`, chung nhiều môn trước
- * rồi mới ra mắt trước. Thẻ là phối màu đang bán còn hàng đầu tiên, nên không gợi ý món đã hết.
+ * Sản phẩm khác danh mục, cùng ít nhất một môn với các sản phẩm `slugs` và cùng giới tính với một
+ * trong số đó (hoặc unisex; toàn unisex thì giới nào cũng được), chung nhiều môn trước rồi mới ra
+ * mắt trước. Thẻ là phối màu đang bán còn hàng đầu tiên, nên không gợi ý món đã hết.
  */
 export async function findPairingCards(
   slugs: string[],
@@ -13,7 +14,7 @@ export async function findPairingCards(
   db: Db = prisma,
 ): Promise<ProductCardRow[]> {
   return db.$queryRaw<ProductCardRow[]>`
-    WITH chosen AS (SELECT id, category_id FROM products WHERE slug = ANY(${slugs}::text[])),
+    WITH chosen AS (SELECT id, category_id, gender FROM products WHERE slug = ANY(${slugs}::text[])),
     matches AS (
       SELECT ps.product_id, count(DISTINCT ps.sport_id) AS shared
       FROM product_sports ps
@@ -34,6 +35,11 @@ export async function findPairingCards(
     JOIN categories cat ON cat.id = p.category_id
     ${FIRST_IMAGE}
     WHERE p.is_active AND p.category_id NOT IN (SELECT category_id FROM chosen)
+      AND (
+        p.gender = 'UNISEX'
+        OR p.gender IN (SELECT gender FROM chosen)
+        OR NOT EXISTS (SELECT 1 FROM chosen WHERE gender <> 'UNISEX')
+      )
     ORDER BY m.shared DESC, c.released_at DESC, p.id
     LIMIT ${limit}`
 }

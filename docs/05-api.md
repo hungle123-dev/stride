@@ -386,7 +386,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 `POST /cart/preview` (công khai) tính giỏ tạm của khách chưa đăng nhập (FR-CART-07). Body `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. 200 cùng dạng `GET /cart`, dòng theo thứ tự gửi lên, thêm `missing`: các `skuId` không còn tồn tại (web bỏ khỏi giỏ tạm). Sản phẩm ngừng bán vẫn trả về với `issue: "UNAVAILABLE"`. `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY`.
 
-`GET /products/pairings?for={slug},{slug}&limit=2` (công khai, FR-CART-08) → `{ "data": [thẻ sản phẩm như `GET /products`] }`: sản phẩm còn hàng, khác danh mục với các sản phẩm `for`, cùng ít nhất một môn; chung nhiều môn trước, rồi mới ra mắt trước. `for` tối đa 30 slug, `limit` 1–8 (mặc định 2); không gửi `for` thì `data` rỗng.
+`GET /products/pairings?for={slug},{slug}&limit=2` (công khai, FR-CART-08) → `{ "data": [thẻ sản phẩm như `GET /products`] }`: sản phẩm còn hàng, khác danh mục với các sản phẩm `for`, cùng ít nhất một môn, cùng giới tính với một sản phẩm `for` hoặc `UNISEX` (mọi sản phẩm `for` đều `UNISEX` thì giới nào cũng được); chung nhiều môn trước, rồi mới ra mắt trước. `for` tối đa 30 slug, `limit` 1–8 (mặc định 2); không gửi `for` thì `data` rỗng.
 
 ### 4.5. Đơn hàng
 

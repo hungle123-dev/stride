@@ -25,10 +25,11 @@ interface Seed {
   sportIds: string[]
   stock?: number
   isActive?: boolean
+  gender?: 'MEN' | 'WOMEN' | 'UNISEX'
 }
 
-async function product({ slug, categoryId, sportIds, stock = 5, isActive = true }: Seed) {
-  const { id } = await makeProduct({ slug, categoryId, isActive })
+async function product({ slug, categoryId, sportIds, stock = 5, isActive = true, gender }: Seed) {
+  const { id } = await makeProduct({ slug, categoryId, isActive, ...(gender && { gender }) })
   for (const sportId of sportIds) await linkSport({ productId: id, sportId })
   await makeSku({ colorwayId: (await makeColorway({ productId: id })).id, stock })
 }
@@ -66,5 +67,26 @@ describe('GET /api/v1/products/pairings', () => {
 
     expect(slugs(await pairings('for=shoe'))).toHaveLength(2)
     expect(slugs(await pairings(''))).toEqual([])
+  })
+
+  it('FR-CART-08: suggests only the gender of the chosen products, or unisex', async () => {
+    const [shoes, apparel] = [await makeCategory(), await makeCategory()]
+    const run = (await makeSport()).id
+    const shared = { sportIds: [run] }
+    await product({ ...shared, slug: 'men-shoe', categoryId: shoes.id, gender: 'MEN' })
+    await product({ ...shared, slug: 'unisex-shoe', categoryId: shoes.id, gender: 'UNISEX' })
+    for (const gender of ['MEN', 'WOMEN', 'UNISEX'] as const)
+      await product({
+        ...shared,
+        slug: `${gender.toLowerCase()}-top`,
+        categoryId: apparel.id,
+        gender,
+      })
+    const suggested = async (chosen: string) =>
+      slugs(await pairings(`for=${chosen}&limit=8`)).toSorted()
+
+    expect(await suggested('men-shoe')).toEqual(['men-top', 'unisex-top'])
+    expect(await suggested('men-shoe,unisex-shoe')).toEqual(['men-top', 'unisex-top'])
+    expect(await suggested('unisex-shoe')).toEqual(['men-top', 'unisex-top', 'women-top'])
   })
 })
