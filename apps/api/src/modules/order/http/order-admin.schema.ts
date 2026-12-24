@@ -1,0 +1,43 @@
+import { z } from 'zod'
+import { pagingShape } from '../../../shared/http/query.schema.ts'
+import { ADMIN_ORDER_SORTS } from '../models/admin-order-sort.ts'
+import { ORDER_STATUSES } from '../models/order-status.ts'
+import { orderCodeParamsSchema } from './order.schema.ts'
+
+const day = z.iso.date('Ngày phải có dạng YYYY-MM-DD')
+
+export const adminOrderListQuerySchema = z
+  .strictObject({
+    status: z.enum(ORDER_STATUSES).optional(),
+    from: day.optional(),
+    to: day.optional(),
+    /** Một phần mã đơn, email hoặc tên khách */
+    q: z.string().trim().max(100).optional(),
+    /** BR-17: chỉ đơn đã huỷ mà đã thu tiền, cần hoàn tay ở cổng */
+    needsRefund: z
+      .literal('true', 'chỉ nhận true')
+      .transform(() => true as const)
+      .optional(),
+    sort: z.enum(ADMIN_ORDER_SORTS).default('newest'),
+    ...pagingShape,
+  })
+  // Chuỗi YYYY-MM-DD so sánh theo thứ tự chữ cũng là thứ tự ngày
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    path: ['to'],
+    message: 'Ngày kết thúc phải từ ngày bắt đầu trở đi',
+  })
+
+export type AdminOrderListQuery = z.output<typeof adminOrderListQuerySchema>
+
+/** `version` là giá trị nhân viên đang thấy ở chi tiết đơn (FR-ADM-07). */
+export const transitionSchema = z.strictObject({
+  to: z.enum(ORDER_STATUSES),
+  reason: z.string().trim().min(1, 'Nhập lý do').max(500).optional(),
+  version: z.number().int().min(0),
+})
+
+export type TransitionInput = z.output<typeof transitionSchema>
+
+export const refundParamsSchema = orderCodeParamsSchema.extend({
+  paymentId: z.uuid('Mã giao dịch không hợp lệ'),
+})

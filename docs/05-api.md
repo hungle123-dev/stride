@@ -18,7 +18,7 @@ REST, JSON, tiền tố `/api/v1`. Từ M1, tài liệu chi tiết từng endpoi
 | Dạng phản hồi | Danh sách bọc trong `{ "data": [...] }`, có phân trang thì thêm `meta`. Một tài nguyên trả object trần, không bọc |
 | Phân trang | `?page=1&limit=24` (limit tối đa 48). Phản hồi: `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }` |
 | Lọc nhiều giá trị | Lặp tham số, giá trị cách nhau bằng dấu phẩy: `?color=BLACK,WHITE&size=42,42.5` |
-| Sắp xếp | `?sort=featured|newest|price_asc|price_desc` |
+| Sắp xếp | `?sort=featured|newest|price_asc|price_desc|bestselling` |
 | Xác thực | `Authorization: Bearer <accessToken>`; refresh token chỉ nằm trong cookie `stride_rt` (path `/api/v1/auth`) |
 | Idempotency | `POST /orders` **bắt buộc** header `Idempotency-Key` (UUID do client sinh mỗi lần mở trang thanh toán) |
 | Truy vết | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id` |
@@ -70,6 +70,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `NOT_FOUND` | 404 | |
 | `EMAIL_TAKEN` | 409 | FR-AUTH-01 |
 | `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN` | 409 | FR-ADM-02 |
+| `PROMO_CODE_TAKEN` | 409 | FR-ADM-11 |
 | `INSUFFICIENT_STOCK` | 409 | FR-CART-03 |
 | `OUT_OF_STOCK` | 409 | FR-ORD-02 |
 | `PRICE_CHANGED` | 409 | FR-ORD-03 |
@@ -80,6 +81,8 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
 | `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
+| `PROMO_CODE_INVALID` | 422 | FR-ORD-13, BR-24 |
+| `PROMO_CODE_INVALID` | 422 | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24) |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `FAVORITES_FULL` | 422 | FR-FAV-01, BR-22 |
 | `REVIEW_NOT_ALLOWED` | 403 | FR-REV-01, BR-19 |
@@ -134,7 +137,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 - `gender`, `color`: giá trị enum (`MEN`, `WOMEN`, `KIDS`, `UNISEX`; `BLACK`, `WHITE`…). `category`, `sport`: slug; `category` gồm cả danh mục con cháu. Slug không tồn tại cho kết quả rỗng, không phải lỗi.
 - `gender` lọc đúng giá trị: `gender=MEN` không gồm hàng `UNISEX` (PRD Q6).
 - `size` *(CAT-04)*: chỉ trả phối màu có ít nhất một SKU đúng size đó **còn hàng** (FR-CAT-04).
-- `sort` *(CAT-04)*: `featured` (mặc định: `featuredRank` tăng dần, chưa xếp hạng thì xuống cuối, rồi mới nhất), `newest`, `price_asc`, `price_desc` (theo giá bán). Hoà thì xếp theo `id` để phân trang không lặp hay sót.
+- `sort` *(CAT-04)*: `featured` (mặc định: `featuredRank` tăng dần, chưa xếp hạng thì xuống cuối, rồi mới nhất), `newest`, `price_asc`, `price_desc` (theo giá bán), `bestselling` (BR-26: số món đã giao trong 30 ngày, hoà thì như `featured`). Hoà thì xếp theo `id` để phân trang không lặp hay sót.
 - `q` *(CAT-05)*: 2–100 ký tự sau khi bỏ khoảng trắng thừa; khớp tên sản phẩm hoặc tên phối màu, không phân biệt hoa thường và dấu (`giay chay` khớp `Giày chạy`). `%` và `_` được so nguyên văn.
 - `minPrice`, `maxPrice`: số nguyên VND, so với giá bán (`salePrice` nếu có, BR-02). `onSale=true|false`.
 - Tham số lạ hoặc sai kiểu: 400 `VALIDATION_ERROR`, `errors[].path` là tên tham số (`limit`, `gender.0`).
@@ -225,11 +228,17 @@ Ví dụ một thẻ trong `GET /products`:
   "salePrice": 2632000,
   "discountPercent": 20,
   "colorwayCount": 4,
+  "colorways": [
+    { "styleCode": "SR2-001", "image": { "url": "/catalog/SR2-001.webp", "alt": "…" } },
+    { "styleCode": "SR2-002", "image": null }
+  ],
   "badges": ["SALE"],
   "isSoldOut": false,
   "rating": { "average": 4.3, "count": 12 }
 }
 ```
+
+`colorways`: mọi phối màu đang bán của sản phẩm theo `position`, mỗi phối màu kèm ảnh đầu (chưa có ảnh thì `null`), để hiện ảnh nhỏ các màu dưới thẻ.
 
 `rating` *(M7, FR-REV-03)*: điểm trung bình (một chữ số thập phân) và số đánh giá đang hiện, đọc từ số giữ sẵn trên sản phẩm; chưa có đánh giá thì `null`. Thẻ ở danh sách yêu thích cũng có trường này.
 
@@ -242,13 +251,14 @@ Ví dụ một thẻ trong `GET /products`:
 | POST | `/api/v1/auth/refresh` | 🔓 (cookie) | Xoay vòng token | AUTH-04 |
 | POST | `/api/v1/auth/logout` | 🔓 (cookie) | → 204 | AUTH-05 |
 | GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
+| PATCH | `/api/v1/me` | 🔑 | `{ "fullName" }` → người dùng như `GET /me` | AUTH-09 |
 | GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |
 | PATCH, DELETE | `/api/v1/me/addresses/{id}` | 🔑 | | AUTH-06 |
 | GET | `/api/v1/me/favorites` | 🔑 | Danh sách yêu thích, thẻ sản phẩm, phân trang | FAV-02 |
 | GET | `/api/v1/me/favorites/slugs` | 🔑 | Slug mọi sản phẩm yêu thích | FAV-03 |
 | PUT, DELETE | `/api/v1/me/favorites/{slug}` | 🔑 | Thêm, bỏ một sản phẩm → 204 | FAV-01 |
 
-`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`models/common-passwords.ts`). Thành công → 201:
+`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`modules/account/models/common-passwords.ts`). Thành công → 201:
 
 ```json
 {
@@ -311,6 +321,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | DELETE | `/api/v1/cart/items/{skuId}` | 🔑 | → 204 | CART-05 |
 | DELETE | `/api/v1/cart` | 🔑 | Xoá cả giỏ → 204 | CART-05 |
 | POST | `/api/v1/cart/merge` | 🔑 | *(P1)* Gộp giỏ tạm: `{ mergeId?, items: [{ skuId, quantity }] }`, trả giỏ và `adjustments` | CART-06 |
+| POST | `/api/v1/cart/preview` | | Giá giỏ tạm: `{ items: [{ skuId, quantity }] }`, không ghi gì | CART-07 |
 
 `GET /cart` (chưa có giỏ thì trả giỏ rỗng):
 
@@ -345,7 +356,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `unitPrice` là giá bán **hiện tại** (BR-02). `originalPrice` là giá gốc khi đang sale, không sale thì `null`.
 - `issue` là `UNAVAILABLE` (sản phẩm hoặc phối màu ngừng bán), `OUT_OF_STOCK`, `INSUFFICIENT_STOCK` hoặc `null`.
 - `maxQuantity` là số lượng tối đa đặt được lúc này (≤ 5); không có số tồn chính xác (FR-CAT-08).
-- `subtotal` bỏ các dòng `UNAVAILABLE` và `OUT_OF_STOCK`. `shippingFee` theo BR-07; giỏ rỗng thì 0. `canCheckout` chỉ `true` khi giỏ không rỗng và không dòng nào có `issue`.
+- `subtotal` bỏ các dòng `UNAVAILABLE` và `OUT_OF_STOCK`. `shippingFee` là phí giao tiêu chuẩn (BR-07), vì giỏ chưa chọn cách giao; giỏ rỗng thì 0. `canCheckout` chỉ `true` khi giỏ không rỗng và không dòng nào có `issue`.
 
 `PUT /cart/items/{skuId}` nhận `{ quantity }` (số nguyên) và trả lại cả giỏ như `GET /cart`. Gửi lại cùng số lượng cho cùng kết quả. Thêm vào giỏ **không giữ hàng** (BR-04): tồn kho chỉ được kiểm tra.
 
@@ -373,15 +384,39 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `adjustments` chỉ có các dòng vào một phần (`added` < `requested`) hoặc không vào được (`added` = 0). `reason`: `QUANTITY_LIMIT` (chạm 5 một dòng), `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `UNAVAILABLE` (ngừng bán hoặc SKU không tồn tại), `CART_FULL` (giỏ đã đủ 20 dòng). Gộp trọn vẹn thì `adjustments` rỗng.
 - Không có `mergeId` thì gửi lại cùng body sẽ cộng thêm lần nữa. Web xoá giỏ tạm sau khi gộp xong, hoặc khi server từ chối hẳn (400, 422). Dòng nào có `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY` cho cả request, không ghi gì. SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`.
 
+`POST /cart/preview` (công khai) tính giỏ tạm của khách chưa đăng nhập (FR-CART-07). Body `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. 200 cùng dạng `GET /cart`, dòng theo thứ tự gửi lên, thêm `missing`: các `skuId` không còn tồn tại (web bỏ khỏi giỏ tạm). Sản phẩm ngừng bán vẫn trả về với `issue: "UNAVAILABLE"`. `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY`.
+
+`GET /products/pairings?for={slug},{slug}&limit=2` (công khai, FR-CART-08) → `{ "data": [thẻ sản phẩm như `GET /products`] }`: sản phẩm còn hàng, khác danh mục với các sản phẩm `for`, cùng ít nhất một môn, cùng giới tính với một sản phẩm `for` hoặc `UNISEX` (mọi sản phẩm `for` đều `UNISEX` thì giới nào cũng được); chung nhiều môn trước, rồi mới ra mắt trước. `for` tối đa 30 slug, `limit` 1–8 (mặc định 2); không gửi `for` thì `data` rỗng.
+
 ### 4.5. Đơn hàng
 
 | Method | Path | | Mô tả | FR |
 |---|---|---|---|---|
-| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, paymentMethod? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
+| POST | `/api/v1/checkout/quote` | 🔑 | Báo giá giỏ hiện tại: `{ shippingMethod?, promoCode? }` | ORD-12, 13 |
+| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, paymentMethod?, shippingMethod?, promoCode? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
 | GET | `/api/v1/orders` | 🔑 | Đơn của tôi | ORD-08 |
 | GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
 | POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
 | POST | `/api/v1/orders/{code}/payments` | 🔑 | Thanh toán lại đơn online, không có body → 201 | PAY-05 |
+
+`POST /checkout/quote` tính tổng của đơn nếu đặt bây giờ, không ghi gì và không giữ hàng (FR-ORD-12). Body `{ shippingMethod?, promoCode? }` (`STANDARD` mặc định, hoặc `EXPRESS`; mã 3–20 chữ và số, không phân biệt hoa thường, chuỗi trống coi như không gửi); body trống cũng được. 200:
+
+```json
+{
+  "shippingMethod": "EXPRESS",
+  "promoCode": "SALE10",
+  "subtotal": 5264000,
+  "discount": 526400,
+  "shippingFee": 40000,
+  "total": 4777600,
+  "shippingOptions": [
+    { "method": "STANDARD", "fee": 0, "minDays": 2, "maxDays": 4 },
+    { "method": "EXPRESS", "fee": 40000, "minDays": 1, "maxDays": 2 }
+  ]
+}
+```
+
+Lỗi: `CART_EMPTY`, `ITEM_UNAVAILABLE` như khi đặt hàng; mã không dùng được → 422 `PROMO_CODE_INVALID`, `errors: [{ path: "promoCode", reason }]` với `reason` là `NOT_FOUND` (không có hoặc đã tắt), `EXPIRED` hoặc `USED_UP`. Thiếu hàng chỉ báo lúc đặt (`OUT_OF_STOCK`).
 
 `POST /orders` đặt **toàn bộ** giỏ thành một đơn, mặc định COD:
 
@@ -402,7 +437,10 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "paymentMethod": "COD",
   "paymentStatus": "UNPAID",
   "paymentDueAt": null,
+  "shippingMethod": "STANDARD",
   "subtotal": 5264000,
+  "promoCode": null,
+  "discount": 0,
   "shippingFee": 0,
   "total": 5264000,
   "shippingAddress": {
@@ -412,7 +450,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "note": "Giao giờ hành chính",
   "items": [
     {
-      "skuId": "0190f0e0-…", "productName": "Pegasus 41", "colorwayName": "Đen",
+      "skuId": "0190f0e0-…", "productSlug": "pegasus-41", "productName": "Pegasus 41", "colorwayName": "Đen",
       "styleCode": "PG-001", "size": "42", "imageUrl": "https://…",
       "unitPrice": 2632000, "quantity": 2, "lineTotal": 5264000
     }
@@ -437,7 +475,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 - Giỏ rỗng → 422 `CART_EMPTY`. Có dòng ngừng bán → 422 `ITEM_UNAVAILABLE`, `errors: [{ skuId }]`. Địa chỉ không phải của khách → 404.
 - Thiếu hàng ở bất kỳ dòng nào → 409 `OUT_OF_STOCK`, `errors: [{ skuId, requested, available }]` liệt kê **mọi** dòng thiếu; không dòng nào bị trừ kho (BR-05).
 - Thành công thì tồn kho giảm, các dòng đã đặt rời khỏi giỏ và đơn có dòng lịch sử `→ PENDING`, tất cả trong một transaction.
-- `items` và `shippingAddress` là **bản chụp** lúc đặt (BR-11).
+- `items` và `shippingAddress` là **bản chụp** lúc đặt (BR-11). Riêng `items[].productSlug` là slug hiện tại của sản phẩm, để web mở trang viết đánh giá; có ở mọi phản hồi trả đơn.
 
 `GET /orders?page=1&limit=24` trả đơn của khách, mới nhất trước, theo định dạng phân trang chung:
 
@@ -506,12 +544,16 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | PATCH | `/api/v1/admin/colorways/{id}` | 🛡️ | Sửa giá, tên, màu, ảnh | ADM-01, 02 |
 | POST | `/api/v1/admin/colorways/{id}/skus` | 🛡️ | Thêm size | ADM-01 |
 | PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
+| GET | `/api/v1/admin/skus` | 🛡️ | `?q, stock, page, limit` | ADM-10 |
 | GET | `/api/v1/admin/skus/low-stock` | 🛡️ | `?threshold=3` | ADM-04 |
-| GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund` | ADM-05 |
+| GET | `/api/v1/admin/dashboard` | 🛡️ | `?days=7\|14\|30` | ADM-08 |
+| GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund, sort` | ADM-05, 09 |
 | POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |
-| GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
+| GET, POST | `/api/v1/admin/promo-codes` | 🛡️ | `?page, limit` · `{ code, percent, maxUses, expiresAt, isActive? }` | ADM-11 |
+| PATCH | `/api/v1/admin/promo-codes/{id}` | 🛡️ | `{ percent?, maxUses?, expiresAt?, isActive? }` | ADM-11 |
+| GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `q` (một phần tên sản phẩm, không phân biệt dấu), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
 | PATCH | `/api/v1/admin/reviews/{id}` | 🛡️ | `{ isHidden }` | REV-05 |
 
 Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRole('ADMIN')` trước khi tới route con. Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
@@ -544,7 +586,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 - `PATCH /admin/colorways/{id}` nhận một phần các trường đó:
   - chỉ gửi một trong hai giá thì BR-02 được kiểm với giá còn lại đang lưu;
   - đổi giá không đổi đơn cũ (BR-11).
-- `images` là `[{ url, alt }]` (tối đa 10, `alt` bắt buộc):
+- `images` là `[{ url, alt }]` (tối đa 10, `alt` bắt buộc); `url` là `http(s)://…` hoặc file shop tự phục vụ `/catalog/<tên>.<đuôi>`:
   - thứ tự ảnh là thứ tự trong mảng;
   - gửi lên là thay cả danh sách;
   - bản 1 nhập URL, chưa có upload.
@@ -562,16 +604,33 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 - `version` đã cũ → 409 `VERSION_CONFLICT`, `errors: [{ stock, version }]` là số hiện tại ([ADR-0005](adr/0005-chong-ban-qua-ton-kho.md)):
   - cũ vì nhân viên khác vừa sửa;
   - hoặc vì một đơn vừa trừ kho, do trừ kho cũng tăng `version`.
+- `GET /admin/skus?q&stock&page&limit` (FR-ADM-10):
+  - `stock`: `all` (mặc định, gồm cả hàng đang ẩn), `low` (tồn ≤ 3) hoặc `out` (tồn 0); `low` và `out` chỉ tính hàng đang bán, khớp số ở trang tổng quan;
+  - `q` khớp một phần tên sản phẩm, tên phối màu hoặc mã style, không phân biệt dấu;
+  - ít nhất trước; mỗi dòng `{ id, size, stock, version, isActive, colorway: { id, styleCode, name, image: { url, alt } | null, product: { id, name } } }`.
 - `GET /admin/skus/low-stock?threshold&page&limit`:
   - SKU của sản phẩm và phối màu đang bán, có tồn ≤ `threshold` (mặc định 3);
   - ít nhất trước;
   - mỗi dòng `{ id, size, stock, version, colorway: { id, styleCode, name, product: { id, name } } }`.
 
+**Tổng quan.** `GET /admin/dashboard?days=7|14|30` (mặc định 7, FR-ADM-08) trả:
+
+- `days`, `from`, `to`: kỳ đang xem, `to` là hôm nay theo giờ Việt Nam;
+- `revenue` và `deliveredOrders`: `{ total, previous, changePercent }`; `previous` là kỳ liền trước cùng độ dài, `changePercent` làm tròn số nguyên, `null` khi `previous` bằng 0 (BR-25);
+- `series`: mỗi ngày của kỳ, cũ trước, `{ date, revenue, orders, previousRevenue, previousOrders }`;
+- `queue`: `{ pendingOrders, needsRefund, outOfStock, lowStock, newReviews }`; `lowStock` là tồn ≤ 3, gồm cả size đã hết; `newReviews` là đánh giá viết hôm nay;
+- `bestSellers`: tối đa 4 sản phẩm bán nhiều nhất trong kỳ, `{ productId, name, slug, category, image: { url, alt } | null, quantity }`.
+
+**Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
+- `GET /admin/promo-codes?page&limit`: mọi mã, mới tạo trước.
+- `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`.
+- `PATCH /admin/promo-codes/{id}` sửa một phần; gửi `code` → 400. Hạ `maxUses` xuống dưới `usedCount` là hết lượt. Đơn đã đặt giữ số tiền giảm cũ.
+
 **Đơn hàng.**
-- `GET /admin/orders?status&from&to&q&needsRefund&page&limit`:
-  - có đơn của mọi khách, mới nhất trước;
+- `GET /admin/orders?status&from&to&q&needsRefund&sort&page&limit`:
+  - có đơn của mọi khách; `sort`: `newest` (mặc định), `oldest`, `total_desc`, `total_asc`;
   - `from`, `to` là ngày `YYYY-MM-DD` theo giờ Việt Nam, có cả ngày `to`; `to` trước `from` → 400;
-  - `q` khớp một phần mã đơn hoặc email khách, không phân biệt hoa thường;
+  - `q` khớp một phần mã đơn, email hoặc tên khách, không phân biệt hoa thường; tên không phân biệt dấu;
   - `needsRefund=true`: chỉ đơn cần hoàn tay ở cổng: `CANCELLED` còn giữ tiền, hoặc bị thu hai lần (BR-17, BR-27); đè lên `status`; giá trị khác `true` → 400;
   - mỗi dòng `{ code, status, paymentMethod, paymentStatus, total, itemCount, customer: { email, fullName }, createdAt, needsRefund }`.
 - `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:

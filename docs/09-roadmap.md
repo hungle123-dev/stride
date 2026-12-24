@@ -428,6 +428,7 @@ Lỗi ở giai đoạn 1 tìm thấy khi đọc code: mỗi lỗi phải có tes
 | 1 | PAY-09 | Ghi nhận đã hoàn tiền (không hai lần); thu hai lần trên một đơn cũng vào hàng cần hoàn |
 | 1 | REF-12 | Hằng dùng chung về một chỗ; đặt tồn kho trả đúng số vừa ghi |
 | 1 | REF-13 | Chia repository đọc và ghi, bỏ `export` thừa; hành vi không đổi |
+| 1 | REF-15 | API chia theo module (ADR-0019): chỉ đổi chỗ file, hành vi và test giữ nguyên; `pnpm boundaries` chặn import chéo module không qua `index.ts`, service chạm module khác trái chiều, `shared/` import module |
 | 2 | UI-10 | `pnpm ui:guard` trong job `check`, kèm danh sách ngoại lệ hiện có |
 | 2 | UI-11 → UI-15 | `components/` chia sáu nhóm; token, font, logo mới; component `actions/`, `forms/`, `display/`, `navigation/`, `overlays/`, `feedback/`, thay hết chỗ viết tay tương ứng |
 | 3 | UI-16, UI-17 | Header, mega menu, tìm kiếm có gợi ý, footer; khung quản trị |

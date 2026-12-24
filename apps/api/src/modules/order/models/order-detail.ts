@@ -1,0 +1,122 @@
+import { toMoney, type Money } from '../../../shared/models/money.ts'
+import type { ShippingMethod } from '../../../shared/models/shipping.ts'
+import type { OrderStatus } from './order-status.ts'
+import { paymentDueAt, type PaymentMethod, type PaymentStatus } from './payment.ts'
+
+/** Địa chỉ giao chụp vào đơn lúc đặt (BR-11). */
+export interface ShippingAddress {
+  recipientName: string
+  phone: string
+  province: string
+  district: string
+  ward: string
+  street: string
+}
+
+export interface OrderDetail {
+  code: string
+  status: OrderStatus
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  /** Đơn online còn chờ trả: hạn trả (BR-14); đơn khác null */
+  paymentDueAt: Date | null
+  shippingMethod: ShippingMethod
+  subtotal: Money
+  /** Mã đã dùng (BR-24); null khi không dùng */
+  promoCode: string | null
+  discount: Money
+  shippingFee: Money
+  total: Money
+  shippingAddress: ShippingAddress
+  note: string | null
+  items: OrderDetailItem[]
+  history: {
+    fromStatus: OrderStatus | null
+    toStatus: OrderStatus
+    reason: string | null
+    createdAt: Date
+  }[]
+  cancelledAt: Date | null
+  cancelReason: string | null
+  createdAt: Date
+}
+
+export interface OrderDetailItem {
+  skuId: string
+  /** Slug hiện tại của sản phẩm, để web mở trang viết đánh giá */
+  productSlug: string
+  productName: string
+  colorwayName: string
+  styleCode: string
+  size: string
+  imageUrl: string | null
+  unitPrice: Money
+  quantity: number
+  lineTotal: Money
+}
+
+/** Đơn như đọc từ database: các trường `ship*` là bản chụp địa chỉ, tiền là số nguyên VND. */
+export interface OrderDetailSource {
+  code: string
+  status: OrderStatus
+  paymentMethod: OrderDetail['paymentMethod']
+  paymentStatus: OrderDetail['paymentStatus']
+  shippingMethod: ShippingMethod
+  subtotal: number
+  promoCode: string | null
+  discount: number
+  shippingFee: number
+  total: number
+  note: string | null
+  shipRecipientName: string
+  shipPhone: string
+  shipProvince: string
+  shipDistrict: string
+  shipWard: string
+  shipStreet: string
+  items: (Omit<OrderDetailItem, 'productSlug' | 'unitPrice' | 'lineTotal'> & {
+    unitPrice: number
+    lineTotal: number
+    sku: { colorway: { product: { slug: string } } }
+  })[]
+  history: OrderDetail['history']
+  cancelledAt: Date | null
+  cancelReason: string | null
+  createdAt: Date
+}
+
+/** Phản hồi chi tiết đơn, dùng chung cho trang của khách và của nhân viên. */
+export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): OrderDetail {
+  return {
+    code: row.code,
+    status: row.status,
+    paymentMethod: row.paymentMethod,
+    paymentStatus: row.paymentStatus,
+    paymentDueAt: paymentDueAt(row, paymentTtlMs),
+    shippingMethod: row.shippingMethod,
+    subtotal: toMoney(row.subtotal),
+    promoCode: row.promoCode,
+    discount: toMoney(row.discount),
+    shippingFee: toMoney(row.shippingFee),
+    total: toMoney(row.total),
+    shippingAddress: {
+      recipientName: row.shipRecipientName,
+      phone: row.shipPhone,
+      province: row.shipProvince,
+      district: row.shipDistrict,
+      ward: row.shipWard,
+      street: row.shipStreet,
+    },
+    note: row.note,
+    items: row.items.map(({ sku, ...item }) => ({
+      ...item,
+      productSlug: sku.colorway.product.slug,
+      unitPrice: toMoney(item.unitPrice),
+      lineTotal: toMoney(item.lineTotal),
+    })),
+    history: row.history,
+    cancelledAt: row.cancelledAt,
+    cancelReason: row.cancelReason,
+    createdAt: row.createdAt,
+  }
+}

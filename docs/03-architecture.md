@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-23 | [ADR-0001](adr/0001-technology-stack.md), [ADR-0002](adr/0002-mvc-service.md), [ADR-0006](adr/0006-monorepo-pnpm.md), [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md) |
+| Đã duyệt | 2026-12-23 | [ADR-0001](adr/0001-technology-stack.md), [ADR-0002](adr/0002-mvc-service.md), [ADR-0006](adr/0006-monorepo-pnpm.md), [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md), [ADR-0019](adr/0019-api-chia-theo-module.md) |
 
 Tài liệu này mô tả hệ thống **gồm những phần nào và chúng nói chuyện với nhau thế nào**, theo mô hình C4 (bài G3.06). Lý do của từng lựa chọn nằm trong ADR.
 
@@ -82,32 +82,48 @@ flowchart TB
 
 ### 3.1. Quy tắc phụ thuộc
 
-Mũi tên chỉ được đi **một chiều**:
+API chia theo **module nghiệp vụ**, trong mỗi module chia **tầng** ([ADR-0019](adr/0019-api-chia-theo-module.md)). `shared/` là phần mọi module dùng chung, chia thư mục giống module.
+
+**Giữa các module:**
+
+- Module khác (và `app.ts`, `routes.ts`, `worker.ts`) chỉ được import qua `modules/<module>/index.ts`.
+- `index.ts` không import `repositories/`; hàm dữ liệu cần chia ra ngoài thì một service công bố lại (`export { … } from '../repositories/…'`).
+- `shared/` không import module nào. Không có import vòng.
 
 ```
-routes → middlewares, controllers → services → repositories → utils/prisma
-                                          ↘           ↙
-                                            models
+notification → order → cart, catalog, account, payment
+dashboard → order, catalog, review
+cart, favorite, review → catalog
+```
+
+**Trong một module**, mũi tên chỉ đi một chiều:
+
+```
+http (routes → controllers) → services → repositories → shared/infra/prisma
+                                     ↘           ↙
+                                       models
 ```
 
 | Tầng | Được import | Không được import | Lý do |
 |---|---|---|---|
-| `routes/` | controllers, middlewares, validators | services, prisma | Route chỉ là bảng nối dây |
-| `controllers/` | services, validators (kiểu), utils | **prisma**, **repositories**, `models` có side effect | Controller mỏng: không có luật nghiệp vụ |
-| `services/` | repositories, models, validators (kiểu), utils, services khác | **express** (`Request`, `Response`), **prisma** | Điều phối và luật nghiệp vụ, không biết HTTP lẫn cách đọc bảng ([ADR-0008](adr/0008-tang-repository.md)) |
-| `repositories/` | utils/prisma, `generated/`, models (kiểu) | services, validators, express | Chỉ đọc ghi dữ liệu: mỗi hàm một truy vấn có tên, không có luật nghiệp vụ |
-| `models/` | không import tầng nào khác | prisma, express | Hàm thuần, unit test không cần database |
+| `http/*.routes.ts` | controllers, `shared/http` | services, repositories, models, infra | Route chỉ là bảng nối dây |
+| `http/*.controller.ts` | services, schema (`*.schema.ts`), `shared/` | **prisma**, **repositories** | Controller mỏng: không có luật nghiệp vụ |
+| `services/` | repositories, models, `infra/`, kiểu của schema, service khác, `index.ts` module khác | **express** (`Request`, `Response`), **prisma**, controller, route | Điều phối và luật nghiệp vụ, không biết HTTP lẫn cách đọc bảng ([ADR-0008](adr/0008-tang-repository.md)) |
+| `repositories/` | `shared/infra/prisma.ts`, `generated/`, models | services, `http/`, express | Chỉ đọc ghi dữ liệu: mỗi hàm một truy vấn có tên, không có luật nghiệp vụ |
+| `models/` | models cùng module, `shared/models`; của module khác chỉ lấy kiểu | mọi tầng khác | Hàm thuần, unit test không cần database |
 
-Ngoài bảng trên còn năm quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; chỉ `app.ts` được import `routes/`; ở web, các luật theo Bulletproof React ở cuối mục này (ADR-0016).
+Ngoài bảng trên: Prisma Client sinh ra (`generated/`) chỉ được import từ `shared/infra/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; router chỉ được công bố ở `index.ts`, rồi lắp ở `routes.ts` và `app.ts`; ở web, các luật theo Bulletproof React ở cuối mục này (ADR-0016).
 
-**Worker** ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) có hai tầng riêng. `worker.ts` lắp chúng lại, giống `app.ts` lắp routes:
+`routes.ts` chặn cả nhánh `/admin` (`authenticate`, `requireRole('ADMIN')`) trước khi gắn router của bất kỳ module nào; router quản trị của module (`*-admin.routes.ts`) không tự kiểm tra lại.
+
+**Worker** ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) có hai tầng riêng. `worker.ts` lắp chúng lại, giống `routes.ts` lắp router:
 
 | Tầng | Được import | Không được import | Lý do |
 |---|---|---|---|
-| `jobs/` | services, models, utils | routes, controllers, middlewares, repositories, prisma, `bullmq` | Giống controller: nhận dữ liệu job (không phải đối tượng `Job` của BullMQ), gọi service |
-| `queues/` | `bullmq`, utils, models (kiểu) | services, repositories, jobs, routes, controllers | Chỉ bọc BullMQ: tên hàng đợi, tạo `Queue`/`Worker`, tuỳ chọn thử lại |
+| `jobs/` | services, models, `shared/` | `http/`, repositories, prisma, `bullmq` | Giống controller: nhận dữ liệu job (không phải đối tượng `Job` của BullMQ), gọi service |
+| `queues/` | `bullmq`, `shared/infra`, kiểu của models | services, repositories, jobs, `http/` | Chỉ bọc BullMQ: tên hàng đợi, tạo `Queue`/`Worker`, tuỳ chọn thử lại |
 
-Chỉ `queues/`, `utils/redis.ts` và `worker.ts` được import `bullmq` và `ioredis`; chỉ `utils/mailer.ts` được import `nodemailer`; chỉ `worker.ts` được import `jobs/`; chỉ `services/` và `worker.ts` được import `queues/`. `app.ts` và `server.ts` không được với tới `queues/`, `utils/redis.ts` hay `utils/mailer.ts`, kể cả gián tiếp: Redis hay SMTP hỏng thì API vẫn chạy (FR-NTF-04).
+Chỉ `queues/`, `shared/infra/redis.ts` và `worker.ts` được import `bullmq` và `ioredis`; chỉ `notification/infra/mailer.ts` được import `nodemailer`; chỉ `worker.ts` (qua `index.ts`) dùng `jobs/`; chỉ `services/` và `worker.ts` được dùng `queues/`. `app.ts`, `server.ts` và `routes.ts` không được với tới `queues/`, `redis.ts` hay `mailer.ts`, kể cả gián tiếp: Redis hay SMTP hỏng thì API vẫn chạy (FR-NTF-04).
 
 Mọi quy tắc nằm trong `.dependency-cruiser.cjs`, được kiểm tra bằng `pnpm boundaries` trên CI (INF-05). Muốn nới một quy tắc thì sửa cả file đó và bảng này trong cùng PR.
 
@@ -125,21 +141,27 @@ apps/api/
 │   ├── server.ts                Đọc config, listen, tắt êm (graceful shutdown)
 │   ├── worker.ts                Tiến trình worker: lắp jobs/ vào queues/, tắt êm (ADR-0011)
 │   ├── config.ts                Đọc và kiểm tra biến môi trường bằng Zod, fail-fast
-│   ├── routes/                  index.ts, product.routes.ts, cart.routes.ts, order.routes.ts, auth.routes.ts, admin.routes.ts (mọi route /admin, chặn quyền một lần cho cả nhánh)
-│   ├── controllers/             product.controller.ts ...
-│   ├── services/                <tài nguyên>.service.ts; phía quản trị <tài nguyên>-admin.service.ts (product-admin, colorway-admin, order-admin…)
-│   ├── repositories/            product.repository.ts, sku.repository.ts (tồn kho), order.repository.ts ... (truy vấn Prisma, SQL)
-│   ├── models/                  hàm và kiểu miền thuần: money.ts, order-status.ts, pricing.ts, order-code.ts, page.ts, outbox-event.ts, order-email.ts…
-│   ├── jobs/                    *.job.ts: nhận dữ liệu job, gọi service; outbox.job.ts (relay, dọn outbox), notification.job.ts (gửi email), payment.job.ts (huỷ đơn quá hạn, đối soát VNPay)
-│   ├── queues/                  *.queue.ts: bọc BullMQ, tên hàng đợi, tuỳ chọn thử lại; notification.queue.ts
-│   ├── validators/              product.schema.ts, order.schema.ts ... (Zod)
-│   ├── middlewares/             authenticate.ts (kèm requireRole), ip-rate-limit.ts, require-same-origin.ts, error-handler.ts, request-id.ts, http-metrics.ts
-│   ├── types/                   express.d.ts: trường middleware gắn vào request (`req.requestId`, sau này `req.user`)
-│   ├── generated/               Prisma Client do `prisma generate` sinh ra; không commit
-│   └── utils/                   app-error.ts, logger.ts, prisma.ts, redis.ts (kết nối cho BullMQ), mailer.ts (SMTP, nodemailer), repeat.ts (vòng lặp của worker), metrics.ts (prom-client, máy chủ `/metrics`), vnpay-api.ts (gọi `querydr`), shutdown.ts (tắt êm, dùng chung cho API và worker), validate.ts (Zod → 400)
+│   ├── routes.ts                Lắp router của các module dưới /api/v1, chặn /admin một lần cho cả nhánh
+│   ├── modules/<module>/        index.ts (cửa duy nhất ra ngoài) và các thư mục cần dùng:
+│   │   ├── http/                *.routes.ts, *.controller.ts, *.schema.ts (Zod)
+│   │   ├── services/            <tài nguyên>.service.ts; phía quản trị <tài nguyên>-admin.service.ts
+│   │   ├── repositories/        *.repository.ts (truy vấn Prisma, SQL)
+│   │   ├── models/              hàm và kiểu miền thuần
+│   │   ├── jobs/                *.job.ts: nhận dữ liệu job, gọi service
+│   │   ├── queues/              *.queue.ts: bọc BullMQ
+│   │   └── infra/               phần nói chuyện với bên ngoài: password.ts, mailer.ts, vnpay-api.ts
+│   │       account (đăng nhập, phiên, hồ sơ, địa chỉ) · catalog (danh mục, môn, sản phẩm, phối màu, tồn kho) · cart ·
+│   │       order (đơn, thanh toán, hoàn tiền, outbox) · payment (cổng VNPay) · review · favorite · notification · dashboard (tổng quan quản trị) · health
+│   ├── shared/
+│   │   ├── http/                authenticate.ts (kèm requireRole), error-handler.ts, request-id.ts, validate.ts, query.schema.ts…
+│   │   ├── models/              money.ts, pricing.ts, shipping.ts, page.ts, role.ts, vietnam-day.ts…
+│   │   ├── repositories/        transaction.repository.ts, user-lock.repository.ts
+│   │   ├── services/            user-lock.service.ts
+│   │   └── infra/               prisma.ts, logger.ts, app-error.ts, redis.ts, metrics.ts, tokens.ts, shutdown.ts…
+│   └── generated/               Prisma Client do `prisma generate` sinh ra; không commit
 └── tests/
-    ├── unit/                    models/, services/ (repository giả lập khi cần)
-    └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
+    ├── unit/<module>/           *.test.ts: models và service có rẽ nhánh; shared/ cho phần dùng chung
+    └── integration/<module>/    *.int.test.ts: Supertest + PostgreSQL thật; app/ cho test cả ứng dụng
 
 apps/web/Dockerfile              Image Nginx: bản build của web cùng cấu hình ở infra/nginx (ADR-0014)
 apps/web/src/                    theo Bulletproof React (ADR-0016); import `@/` trỏ vào src/
@@ -257,7 +279,7 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 | Phân quyền | `requireRole('ADMIN')` ở route; kiểm tra quyền sở hữu (đơn của ai) trong service | [06. Bảo mật](06-security.md) |
 | Transaction | `prisma.$transaction(async (tx) => …)` **chỉ trong service**; service nhận `tx` khi cần gọi lồng | |
 | Log | pino JSON, mỗi request một `requestId` (lấy từ header `X-Request-Id` hoặc tự sinh), trả lại trong header phản hồi | [08. Vận hành](08-operations.md) |
-| Metrics | `utils/metrics.ts` giữ registry của `prom-client`; middleware `http-metrics.ts` đo thời gian theo route mẫu, `errorHandler` đếm lỗi theo mã, service đặt hàng đếm đơn mới. API và worker mỗi bên mở `/metrics` ở cổng riêng, không qua app Express | [08. Vận hành](08-operations.md#metrics-nfr-13) |
+| Metrics | `shared/infra/metrics.ts` giữ registry của `prom-client`; middleware `http-metrics.ts` đo thời gian theo route mẫu, `errorHandler` đếm lỗi theo mã, service đặt hàng đếm đơn mới. API và worker mỗi bên mở `/metrics` ở cổng riêng, không qua app Express | [08. Vận hành](08-operations.md#metrics-nfr-13) |
 | Cấu hình | `config.ts` đọc `process.env` qua Zod; thiếu biến bắt buộc thì không khởi động | 12-Factor (bài G6.03) |
 | Thời gian | Lưu UTC (`timestamptz`); hiển thị theo `Asia/Ho_Chi_Minh` ở web | |
 
@@ -265,7 +287,7 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 
 | Khi nào | Thay đổi | Phần không phải sửa |
 |---|---|---|
-| Có trên ~10 nhóm tính năng | Xếp lại thư mục theo module (`modules/order/…`), vẫn MVC + Service | Toàn bộ service và model |
+| Một module phải chạy riêng (tải, đội khác nhau) | Tách thành package hoặc dịch vụ theo đúng ranh giới `index.ts` hiện có (ADR-0019) | Các module còn lại |
 | M5: email | Hàng đợi BullMQ trên Redis, worker riêng; service đặt hàng ghi sự kiện vào bảng outbox ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) | Luồng đặt hàng |
 | M7: listing chậm | Thêm index trigram, cache Redis cho cây danh mục và trang danh sách | Controller, API contract |
 | M8: drop | Hàng đợi vào cửa, rate limit theo người dùng | Trừ kho có điều kiện |

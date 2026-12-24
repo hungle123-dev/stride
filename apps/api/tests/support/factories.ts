@@ -1,6 +1,6 @@
 import type { Prisma } from '../../src/generated/prisma/client.ts'
-import { ORDER_CODE_ALPHABET } from '../../src/models/order-code.ts'
-import { prisma } from '../../src/utils/prisma.ts'
+import { ORDER_CODE_ALPHABET } from '../../src/modules/order/models/order-code.ts'
+import { prisma } from '../../src/shared/infra/prisma.ts'
 
 // Factory tạo dữ liệu test tối thiểu; không phụ thuộc seed (07-test-plan mục 3).
 let sequence = 0
@@ -185,4 +185,17 @@ export async function makeFavorite(data: Partial<Prisma.FavoriteUncheckedCreateI
   const userId = data.userId ?? (await makeUser()).id
   const productId = data.productId ?? (await makeProduct()).id
   return prisma.favorite.create({ data: { ...data, userId, productId } })
+}
+
+/** Mã đang bật, giảm 10%, còn hạn một năm và còn nhiều lượt; đổi qua `data`. */
+export async function makePromoCode(data: Partial<Prisma.PromoCodeUncheckedCreateInput> = {}) {
+  return prisma.promoCode.create({
+    data: {
+      code: `TEST${next()}`,
+      percent: 10,
+      maxUses: 100,
+      expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+      ...data,
+    },
+  })
 }

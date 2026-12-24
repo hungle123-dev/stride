@@ -1,10 +1,10 @@
 import type { Server } from 'node:http'
 import { createApp } from './app.ts'
 import { config } from './config.ts'
-import { logger } from './utils/logger.ts'
-import { startMetricsServer } from './utils/metrics.ts'
-import { prisma } from './utils/prisma.ts'
-import { onShutdown } from './utils/shutdown.ts'
+import { logger } from './shared/infra/logger.ts'
+import { startMetricsServer } from './shared/infra/metrics.ts'
+import { prisma } from './shared/infra/prisma.ts'
+import { onShutdown } from './shared/infra/shutdown.ts'
 
 const server: Server = createApp().listen(config.PORT, () => {
   logger.info({ port: config.PORT }, `API listening on http://localhost:${config.PORT}`)

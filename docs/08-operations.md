@@ -29,8 +29,8 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `JWT_SECRET_PREVIOUS` | | (trống) | Khoá cũ, chỉ đặt trong lúc đổi khoá ([runbook](#đổi-jwt_secret)); không được trùng `JWT_SECRET` |
 | `ACCESS_TOKEN_TTL` | | `15m` | |
 | `REFRESH_TOKEN_TTL` | | `7d` | |
-| `SHIPPING_FEE` | | `30000` | BR-07 |
-| `FREE_SHIPPING_THRESHOLD` | | `2000000` | BR-07 |
+| `SHIPPING_FEE_STANDARD` | | `0` | BR-07 |
+| `SHIPPING_FEE_EXPRESS` | | `40000` | BR-07, BR-23 |
 | `LOG_LEVEL` | | `debug` | `info` ở staging |
 | `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*`. Trên VPS là `https://stride.huzgle.me`; sai thì đăng nhập, làm mới token bị 403 |
 | `TRUST_PROXY` | | `0` | Số reverse proxy đứng trước API; đặt khi triển khai sau proxy ([06](06-security.md#3-xác-thực)). Trên VPS là `1`: Nginx ghi đè `X-Forwarded-For` bằng IP khách lấy từ Cloudflare |

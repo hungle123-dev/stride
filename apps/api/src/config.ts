@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { shippingRule } from './models/cart.ts'
-import { durationToMs } from './models/duration.ts'
-import type { VnpayMerchant } from './models/vnpay.ts'
+import { durationToMs } from './shared/models/duration.ts'
+import { shippingFees } from './shared/models/shipping.ts'
 
 // Giá trị mẫu trong .env.example; dùng ở production nghĩa là quên cấu hình secret thật.
 const SAMPLE_JWT_SECRET = 'dev-only-secret-change-me-dev-only-secret-change-me'
@@ -31,8 +30,9 @@ const envSchema = z
     JWT_SECRET_PREVIOUS: z.preprocess((v) => (v === '' ? undefined : v), secretSchema.optional()),
     ACCESS_TOKEN_TTL: durationSchema.default('15m'),
     REFRESH_TOKEN_TTL: durationSchema.default('7d'),
-    SHIPPING_FEE: vndSchema.default(30_000),
-    FREE_SHIPPING_THRESHOLD: vndSchema.default(2_000_000),
+    // BR-07, BR-23: tên biến mới, nên SHIPPING_FEE cũ còn trong .env của máy chủ không ảnh hưởng
+    SHIPPING_FEE_STANDARD: vndSchema.default(0),
+    SHIPPING_FEE_EXPRESS: vndSchema.default(40_000),
     WEB_ORIGIN: z.url().default('http://localhost:5173'),
     // Số reverse proxy đứng trước API; sai số này thì req.ip là IP của proxy (06-security mục 3)
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
@@ -123,9 +123,9 @@ export const config: Config = loadOrExit()
 /** Hạn trả của đơn online, tính từ lúc đặt (BR-14). */
 export const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
 
-export const SHIPPING_RULE = shippingRule(config.SHIPPING_FEE, config.FREE_SHIPPING_THRESHOLD)
+export const SHIPPING_FEES = shippingFees(config.SHIPPING_FEE_STANDARD, config.SHIPPING_FEE_EXPRESS)
 
-export const VNPAY_MERCHANT: VnpayMerchant = {
+export const VNPAY_MERCHANT = {
   paymentUrl: config.VNPAY_PAYMENT_URL,
   tmnCode: config.VNPAY_TMN_CODE,
   hashSecret: config.VNPAY_HASH_SECRET,

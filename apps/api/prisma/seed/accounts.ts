@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../../src/generated/prisma/client.ts'
-import { isCommonPassword } from '../../src/models/common-passwords.ts'
-import type { Role } from '../../src/models/role.ts'
-import { hashPassword, verifyPassword } from '../../src/utils/password.ts'
+import { hashPassword, verifyPassword } from '../../src/modules/account/infra/password.ts'
+import { isCommonPassword } from '../../src/modules/account/models/common-passwords.ts'
+import type { Role } from '../../src/shared/models/role.ts'
 import { seedId } from './deterministic.ts'
 
 export interface SeedAccount {

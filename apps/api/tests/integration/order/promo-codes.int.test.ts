@@ -1,0 +1,127 @@
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { createApp } from '../../../src/app.ts'
+import { prisma } from '../../../src/shared/infra/prisma.ts'
+import { resetDatabase } from '../../support/database.ts'
+import { makePromoCode } from '../../support/factories.ts'
+import { makeShopper } from '../../support/shopper.ts'
+
+const app = createApp()
+const YESTERDAY = new Date(Date.now() - 24 * 60 * 60 * 1000)
+
+beforeEach(resetDatabase)
+afterAll(async () => {
+  await prisma.$disconnect()
+})
+
+async function usedCount(code: string) {
+  return (await prisma.promoCode.findUniqueOrThrow({ where: { code } })).usedCount
+}
+
+describe('POST /api/v1/checkout/quote with a promo code', () => {
+  it('FR-ORD-13, BR-24: discounts the goods but not the shipping fee, ignoring case', async () => {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'STRIDE15', percent: 15 })
+
+    const res = await me.quote({ promoCode: ' stride15 ', shippingMethod: 'EXPRESS' })
+
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({
+      promoCode: 'STRIDE15',
+      subtotal: 1_000_000,
+      discount: 150_000,
+      shippingFee: 40_000,
+      total: 890_000,
+    })
+    expect(await usedCount('STRIDE15')).toBe(0)
+  })
+
+  it('FR-ORD-13: reports no discount without a code', async () => {
+    const me = await makeShopper(app)
+
+    const res = await me.quote({})
+
+    expect(res.body).toMatchObject({ promoCode: null, discount: 0, total: 1_000_000 })
+  })
+
+  it.each([
+    ['NOT_FOUND', 'does not exist', null],
+    ['NOT_FOUND', 'is switched off', { isActive: false }],
+    ['EXPIRED', 'has expired', { expiresAt: YESTERDAY }],
+    ['USED_UP', 'has no uses left', { maxUses: 2, usedCount: 2 }],
+  ] as const)('BR-24: answers %s when the code %s', async (reason, _why, data) => {
+    const me = await makeShopper(app)
+    if (data !== null) await makePromoCode({ code: 'SALE10', ...data })
+
+    const res = await me.quote({ promoCode: 'SALE10' })
+
+    expect(res.status).toBe(422)
+    expect(res.body.code).toBe('PROMO_CODE_INVALID')
+    expect(res.body.errors).toEqual([{ path: 'promoCode', reason }])
+  })
+})
+
+describe('POST /api/v1/orders with a promo code', () => {
+  it('FR-ORD-13, BR-24: snapshots the code and discount, charges the total and counts one use', async () => {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'SALE10', percent: 10 })
+
+    const res = await me.order({
+      promoCode: 'sale10',
+      paymentMethod: 'ONLINE',
+      expectedTotal: 900_000,
+    })
+
+    expect(res.status).toBe(201)
+    expect(res.body).toMatchObject({ promoCode: 'SALE10', discount: 100_000, total: 900_000 })
+    expect((await prisma.payment.findFirstOrThrow()).amount).toBe(900_000)
+    expect(await usedCount('SALE10')).toBe(1)
+  })
+
+  it('BR-06: answers PRICE_CHANGED and keeps the use when the percent changed', async () => {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'SALE10', percent: 5 })
+
+    const res = await me.order({ promoCode: 'SALE10', expectedTotal: 900_000 })
+
+    expect(res.body.code).toBe('PRICE_CHANGED')
+    expect(await usedCount('SALE10')).toBe(0)
+  })
+
+  it('FR-ORD-04: a replay does not count a second use, another code is another request', async () => {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'SALE10' })
+    const body = { promoCode: 'SALE10', expectedTotal: 900_000 }
+    await me.order(body, 'promo-key-0001')
+
+    const replay = await me.order(body, 'promo-key-0001')
+    const other = await me.order({ expectedTotal: 900_000 }, 'promo-key-0001')
+
+    expect(replay.status).toBe(200)
+    expect(other.body.code).toBe('IDEMPOTENCY_KEY_REUSED')
+    expect(await usedCount('SALE10')).toBe(1)
+  })
+
+  it('BR-24: cancelling the order gives the use back once', async () => {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'SALE10', maxUses: 1 })
+    const order = await me.order({ promoCode: 'SALE10', expectedTotal: 900_000 })
+
+    await me.cancel(order.body.code)
+    await me.cancel(order.body.code)
+
+    expect(await usedCount('SALE10')).toBe(0)
+  })
+
+  it('BR-24: the last use goes to exactly one of five concurrent orders', async () => {
+    await makePromoCode({ code: 'ONLYONE', maxUses: 1 })
+    const shoppers = await Promise.all(Array.from({ length: 5 }, () => makeShopper(app)))
+
+    const results = await Promise.all(
+      shoppers.map((me) => me.order({ promoCode: 'ONLYONE', expectedTotal: 900_000 })),
+    )
+
+    expect(results.map((res) => res.status).toSorted()).toEqual([201, 422, 422, 422, 422])
+    expect(await usedCount('ONLYONE')).toBe(1)
+    expect(await prisma.order.count()).toBe(1)
+  })
+})

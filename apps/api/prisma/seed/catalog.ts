@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../../src/generated/prisma/client.ts'
-import { sizeOrder } from '../../src/models/size.ts'
+import { sizeOrder } from '../../src/modules/catalog/models/size.ts'
 import {
   CATEGORY_TREE,
   PALETTE,

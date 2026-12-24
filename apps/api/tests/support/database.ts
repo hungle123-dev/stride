@@ -1,4 +1,4 @@
-import { prisma } from '../../src/utils/prisma.ts'
+import { prisma } from '../../src/shared/infra/prisma.ts'
 
 /**
  * Xoá sạch dữ liệu mọi bảng, giữ schema (07-test-plan mục 3).

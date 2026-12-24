@@ -1,7 +1,7 @@
 // Dữ liệu gốc của seed: docs/04-database.md mục 7. Sửa ở đây rồi chạy lại `pnpm db:seed`.
 
-import type { ColorFamily, Gender } from '../../src/models/catalog.ts'
-import { APPAREL_SIZES } from '../../src/models/size.ts'
+import type { ColorFamily, Gender } from '../../src/modules/catalog/models/catalog.ts'
+import { APPAREL_SIZES } from '../../src/modules/catalog/models/size.ts'
 
 export type SizeSystem = 'shoe' | 'kids-shoe' | 'apparel' | 'sock' | 'one-size'
 

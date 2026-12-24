@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-24 | [ADR-0002](adr/0002-mvc-service.md), [ADR-0008](adr/0008-tang-repository.md), [ADR-0016](adr/0016-frontend-theo-bulletproof-react.md) |
+| Đã duyệt | 2026-12-24 | [ADR-0002](adr/0002-mvc-service.md), [ADR-0008](adr/0008-tang-repository.md), [ADR-0016](adr/0016-frontend-theo-bulletproof-react.md), [ADR-0019](adr/0019-api-chia-theo-module.md) |
 
 Tài liệu này chốt **cách viết code**, để mọi file đọc như do một người viết. Những phần đã có chỗ riêng thì chỉ dẫn link, không chép lại:
 
@@ -87,15 +87,23 @@ Câu log viết tiếng Anh vì log được tìm bằng grep và đọc lẫn v
 
 ## 2. API
 
+### 2.0. Module
+
+API chia theo module (`src/modules/<module>/`), trong module chia tầng ([03. Kiến trúc](03-architecture.md) mục 3).
+
+- Code mới vào module của nghiệp vụ nó. Chỉ đưa vào `shared/` thứ từ hai module dùng và không thuộc riêng module nào.
+- `index.ts` chỉ `export … from`, ghi đúng tên, không dùng `export *`; chỉ công bố thứ module khác đang dùng.
+- Cần dữ liệu của module khác thì gọi hàm nó công bố và truyền `tx`; không viết repository đọc hộ bảng của module khác nếu đã có hàm sẵn.
+
 ### 2.1. Tên theo tầng
 
 | Tầng | Mẫu tên | Ví dụ |
 |---|---|---|
-| `routes/` | `<nhóm>Router`; một file một nhóm URL | `orderRouter`, `adminRouter` |
-| `controllers/` | `<httpMethod><Tài nguyên>`, đúng method của route; hành động con lấy theo danh từ con của URL | `getOrders`, `postOrder`, `patchAddress`, `deleteCartItem`, `postCancellation` |
+| `http/*.routes.ts` | `<nhóm>Router`, quản trị `<nhóm>AdminRouter`; một file một nhóm URL | `orderRouter`, `orderAdminRouter` |
+| `http/*.controller.ts` | `<httpMethod><Tài nguyên>`, đúng method của route; hành động con lấy theo danh từ con của URL | `getOrders`, `postOrder`, `patchAddress`, `deleteCartItem`, `postCancellation` |
 | `services/` | `list<Nhiều>`, `get<Một>`, `create`, `update`, `delete`; `set<X>` cho ghi đè idempotent; thao tác nghiệp vụ không phải CRUD dùng động từ của nghiệp vụ. Không dùng `add`, `remove`, `clear` | `listAddresses`, `getCart`, `createColorway`, `setCartItem`, `setStock`, `placeOrder`, `cancelOrder`, `transitionOrder` |
 | `repositories/` | `find`, `findAll`, `count`, `insert`, `update<X>ById`, `delete`, `upsert`; `findOwned<X>` cho truy vấn lọc theo chủ; ghi có điều kiện đặt tên theo tác dụng và điều kiện | `findOwnedAddress`, `countLowStock`, `setStockIfVersion`, `revokeIfActive`, `decrementStock`, `lockUser` |
-| `validators/` | body: `<động từ><Tài nguyên>Schema`; query: `<tài nguyên>ListQuerySchema`; params: `<tài nguyên><Khoá>ParamsSchema`. Kiểu `z.output` bỏ đuôi `Schema`, thêm `Input`, `Query`, `Params` | `createAddressSchema` → `CreateAddressInput`; `productListQuerySchema` → `ProductListQuery` |
+| `http/*.schema.ts` | body: `<động từ><Tài nguyên>Schema`; query: `<tài nguyên>ListQuerySchema`; params: `<tài nguyên><Khoá>ParamsSchema`. Kiểu `z.output` bỏ đuôi `Schema`, thêm `Input`, `Query`, `Params` | `createAddressSchema` → `CreateAddressInput`; `productListQuerySchema` → `ProductListQuery` |
 | `models/` | đổi dạng: `to<X>`; điều kiện: `can<X>`, `is<X>`; phép tính: danh từ | `toProductCard`, `canTransition`, `orderTotals`, `shippingFee` |
 
 **Phạm vi dữ liệu.** Khi một tài nguyên có cả hai phía, đặt tiền tố `My` cho dữ liệu của người gọi và `Admin` cho dữ liệu của mọi khách: `listMyOrders`, `listAdminOrders`. Tài nguyên chỉ có một phía thì không thêm tiền tố: `getCart`.
@@ -118,9 +126,9 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 |---|---|---|
 | Kết quả đọc | `repositories/` | `<X>Row = Prisma.<Model>GetPayload<{ select: typeof <X>_SELECT }>`; `SELECT` viết `as const satisfies Prisma.<Model>Select`. Chỉ viết `interface` bằng tay cho kết quả của `$queryRaw` |
 | Dữ liệu ghi | `repositories/` | `New<X>` khi tạo, `<X>Changes = Changes<New<X>>` khi sửa một phần; trước khi đưa vào `data` của Prisma thì bỏ khoá `undefined` bằng `definedOnly` |
-| Đầu vào đã kiểm | `validators/` | `<X>Input`, `<X>Query`, `<X>Params` (mục 2.1) |
+| Đầu vào đã kiểm | `http/*.schema.ts` | `<X>Input`, `<X>Query`, `<X>Params` (mục 2.1) |
 | Phản hồi | `services/` | Tên theo tài nguyên: `OrderDetail`, `Cart`, `AdminProductDetail`. Hàm đổi dạng `to<X>(row)` nằm trong service, hoặc ở `models/` khi là hàm thuần dùng chung. Phản hồi giống hệt `Row` thì dùng alias: `export type Address = AddressRow` |
-| Kiểu miền dùng chung | `models/` | `OrderStatus`, `Role`, `Money`, `Gender`, `ColorFamily`… chỉ khai một lần; `utils/`, `repositories/`, seed và test import từ đây |
+| Kiểu miền dùng chung | `models/` | `OrderStatus`, `Role`, `Money`, `Gender`, `ColorFamily`… chỉ khai một lần, trong `models/` của module sở hữu hoặc `shared/models/`; seed và test import từ đây |
 
 ### 2.3. Repository
 
@@ -146,7 +154,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 
 ### 2.6. Lỗi
 
-- Mã lỗi và HTTP status khai ở `utils/app-error.ts` (bảng `ERROR_STATUS`, mỗi mã một status), giải thích ở [05. API](05-api.md) mục 3. Thêm mã mới thì sửa cả hai chỗ.
+- Mã lỗi và HTTP status khai ở `shared/infra/app-error.ts` (bảng `ERROR_STATUS`, mỗi mã một status), giải thích ở [05. API](05-api.md) mục 3. Thêm mã mới thì sửa cả hai chỗ.
 - Ném bằng `throw new AppError(code, { detail, errors })`. Hai trường hợp hay gặp đã có helper:
   - `notFound('đơn hàng')` → `404 NOT_FOUND`, `detail` là "Không tìm thấy đơn hàng.";
   - `fieldError('category', 'Danh mục không tồn tại')` → `400 VALIDATION_ERROR` gắn với đúng ô. `message` hiện dưới ô nên viết ngắn, không dấu chấm; `detail` là chính câu đó thêm dấu chấm. Lỗi của một ô mà có mã riêng thì truyền mã ở tham số thứ ba: `fieldError('slug', 'Slug đã được dùng', 'SLUG_TAKEN')`.

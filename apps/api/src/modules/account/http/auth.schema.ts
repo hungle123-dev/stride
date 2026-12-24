@@ -1,0 +1,36 @@
+import { z } from 'zod'
+import { isCommonPassword } from '../models/common-passwords.ts'
+
+const email = z.string().trim().max(254).pipe(z.email('Email không hợp lệ'))
+
+/** FR-AUTH-01: 8–72 ký tự, không nằm trong danh sách mật khẩu phổ biến (06-security mục 3). */
+const newPassword = z
+  .string()
+  .min(8, 'Mật khẩu cần ít nhất 8 ký tự')
+  .max(72, 'Mật khẩu tối đa 72 ký tự')
+  .refine((password) => !isCommonPassword(password), 'Mật khẩu này quá phổ biến, dễ bị đoán')
+
+const fullName = z.string().trim().min(1, 'Nhập họ tên').max(100)
+
+/** strictObject: gửi kèm `role` hay trường lạ khác → 400 (TC-SEC-03, FR-AUTH-07). */
+export const registerSchema = z.strictObject({
+  email,
+  password: newPassword,
+  fullName,
+})
+
+export type RegisterInput = z.output<typeof registerSchema>
+
+/**
+ * Đăng nhập không kiểm độ mạnh mật khẩu, chỉ chặn chuỗi quá dài để không phải băm dữ liệu lớn.
+ * Mật khẩu dài hơn 72 ký tự không thể khớp vì đăng ký đã giới hạn 72.
+ */
+export const loginSchema = z.strictObject({
+  email,
+  password: z.string().min(1, 'Nhập mật khẩu').max(72, 'Mật khẩu tối đa 72 ký tự'),
+})
+
+export type LoginInput = z.output<typeof loginSchema>
+
+/** FR-AUTH-08: chỉ sửa được họ tên; gửi kèm email hay role → 400. */
+export const updateMeSchema = z.strictObject({ fullName })

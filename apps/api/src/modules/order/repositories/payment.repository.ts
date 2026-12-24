@@ -1,0 +1,148 @@
+import { prisma } from '../../../shared/infra/prisma.ts'
+import type { Db } from '../../../shared/repositories/transaction.repository.ts'
+import type { GatewayOutcome } from '../../payment/index.ts'
+import type { PaymentTransactionStatus, RecheckWindow } from '../models/payment.ts'
+
+/** Giao dịch mới ở trạng thái PENDING (FR-PAY-01). */
+export async function insertPayment(
+  payment: { orderId: string; amount: number },
+  db: Db = prisma,
+): Promise<{ id: string }> {
+  return db.payment.create({ data: payment, select: { id: true } })
+}
+
+/** Giao dịch đang chờ của đơn; tối đa một (`payments_one_pending_per_order`). */
+export async function findPendingPayment(
+  orderId: string,
+  db: Db = prisma,
+): Promise<{ id: string; amount: number; createdAt: Date } | null> {
+  return db.payment.findFirst({
+    where: { orderId, status: 'PENDING' },
+    select: { id: true, amount: true, createdAt: true },
+  })
+}
+
+export interface PaymentForSettlement {
+  id: string
+  orderId: string
+  amount: number
+  status: PaymentTransactionStatus
+}
+
+/**
+ * Khoá giao dịch tới hết transaction, sau khi đã khoá đơn của nó. IPN trùng tới cùng lúc thì
+ * lần sau chờ lần trước xong rồi mới đọc, nên thấy trạng thái đã đổi (FR-PAY-03).
+ */
+export async function lockPaymentForSettlement(
+  id: string,
+  db: Db = prisma,
+): Promise<PaymentForSettlement | null> {
+  const rows = await db.$queryRaw<PaymentForSettlement[]>`
+    SELECT id, order_id AS "orderId", amount, status::text AS status
+    FROM payments
+    WHERE id = ${id}::uuid
+    FOR UPDATE
+  `
+  return rows[0] ?? null
+}
+
+export async function updatePaymentSettled(
+  settlement: { id: string; status: GatewayOutcome; gatewayTransactionNo: string | null },
+  db: Db = prisma,
+): Promise<void> {
+  const { id, ...data } = settlement
+  await db.payment.update({ where: { id }, data })
+}
+
+/** Đơn của giao dịch, chưa khoá gì: để khoá đơn trước giao dịch (04-database mục 3.6). */
+export async function findPaymentOrderId(id: string, db: Db = prisma): Promise<string | null> {
+  const payment = await db.payment.findUnique({ where: { id }, select: { orderId: true } })
+  return payment?.orderId ?? null
+}
+
+/** SRS mục 3.2: giao dịch đang chờ của đơn hết hạn cùng đơn. */
+export async function expirePendingPayments(orderId: string, db: Db = prisma): Promise<void> {
+  await db.payment.updateMany({
+    where: { orderId, status: 'PENDING' },
+    data: { status: 'EXPIRED' },
+  })
+}
+
+export interface PaymentToReconcile {
+  id: string
+  createdAt: Date
+  order: { code: string }
+}
+
+/**
+ * Giao dịch cần hỏi VNPay (FR-PAY-06), tạo trước `createdBefore`: đang chờ, hoặc đã hết hạn và
+ * tới lượt theo `expired`. Lâu chưa hỏi nhất đi trước, để giao dịch không bao giờ có kết quả
+ * không chiếm hết lượt.
+ */
+export async function findPaymentsToReconcile(
+  { createdBefore, expired }: { createdBefore: Date; expired: RecheckWindow[] },
+  limit: number,
+  db: Db = prisma,
+): Promise<PaymentToReconcile[]> {
+  const dueExpired = expired.map(({ createdAfter, createdUpTo, checkedBefore }) => ({
+    status: 'EXPIRED' as const,
+    createdAt: { gt: createdAfter, lte: createdUpTo },
+    OR: [{ lastCheckedAt: null }, { lastCheckedAt: { lte: checkedBefore } }],
+  }))
+  return db.payment.findMany({
+    where: { createdAt: { lt: createdBefore }, OR: [{ status: 'PENDING' }, ...dueExpired] },
+    orderBy: [
+      { lastCheckedAt: { sort: 'asc', nulls: 'first' } },
+      { createdAt: 'asc' },
+      { id: 'asc' },
+    ],
+    take: limit,
+    select: { id: true, createdAt: true, order: { select: { code: true } } },
+  })
+}
+
+export async function markPaymentChecked(id: string, at: Date, db: Db = prisma): Promise<void> {
+  await db.payment.update({ where: { id }, data: { lastCheckedAt: at } })
+}
+
+export interface ChargeRow {
+  id: string
+  amount: number
+  gatewayTransactionNo: string | null
+  createdAt: Date
+  refundedAt: Date | null
+}
+
+export const CHARGE_SELECT = {
+  id: true,
+  amount: true,
+  gatewayTransactionNo: true,
+  createdAt: true,
+  refundedAt: true,
+} as const
+
+/** Giao dịch đã thu được tiền của đơn, cũ trước. */
+export async function findCharges(orderId: string, db: Db = prisma): Promise<ChargeRow[]> {
+  return db.payment.findMany({
+    where: { orderId, status: 'SUCCEEDED' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: CHARGE_SELECT,
+  })
+}
+
+export async function markPaymentRefunded(
+  { id, at, byUserId }: { id: string; at: Date; byUserId: string },
+  db: Db = prisma,
+): Promise<void> {
+  await db.payment.update({ where: { id }, data: { refundedAt: at, refundedById: byUserId } })
+}
+
+/** Đơn đang giữ từ hai khoản thu trở lên: khách bị trừ tiền hai lần. */
+export async function findDoubleChargedOrderIds(db: Db = prisma): Promise<string[]> {
+  const rows = await db.payment.groupBy({
+    by: ['orderId'],
+    where: { status: 'SUCCEEDED', refundedAt: null },
+    having: { orderId: { _count: { gt: 1 } } },
+  })
+  return rows.map((row) => row.orderId)
+}

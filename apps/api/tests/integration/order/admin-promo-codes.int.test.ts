@@ -1,0 +1,84 @@
+import request from 'supertest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createApp } from '../../../src/app.ts'
+import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
+import { resetDatabase } from '../../support/database.ts'
+import { makePromoCode, makeUser } from '../../support/factories.ts'
+
+const app = createApp()
+
+beforeEach(resetDatabase)
+
+const PATH = '/api/v1/admin/promo-codes'
+
+const input = {
+  code: ' tet2027 ',
+  percent: 15,
+  maxUses: 50,
+  expiresAt: '2027-02-01T00:00:00+07:00',
+}
+
+async function asAdmin() {
+  const admin = await makeUser({ role: 'ADMIN' })
+  const token = await signAccessToken({ userId: admin.id, role: 'ADMIN' }, new Date())
+  const bearer = `Bearer ${token}`
+  return {
+    list: () => request(app).get(PATH).set('Authorization', bearer),
+    create: (body: object) => request(app).post(PATH).set('Authorization', bearer).send(body),
+    update: (id: string, body: object) =>
+      request(app).patch(`${PATH}/${id}`).set('Authorization', bearer).send(body),
+  }
+}
+
+describe('/api/v1/admin/promo-codes', () => {
+  it('FR-ADM-11: creates a code in upper case and lists it', async () => {
+    const admin = await asAdmin()
+
+    const created = await admin.create(input)
+
+    expect(created.status).toBe(201)
+    expect(created.body).toMatchObject({
+      code: 'TET2027',
+      percent: 15,
+      maxUses: 50,
+      usedCount: 0,
+      isActive: true,
+      expiresAt: '2027-01-31T17:00:00.000Z',
+    })
+    expect((await admin.list()).body.data).toEqual([created.body])
+  })
+
+  it('FR-ADM-11: refuses a code that already exists', async () => {
+    const admin = await asAdmin()
+    await makePromoCode({ code: 'TET2027' })
+
+    const res = await admin.create(input)
+
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('PROMO_CODE_TAKEN')
+  })
+
+  it('FR-ADM-11: refuses a discount above 90 percent (BR-24)', async () => {
+    const admin = await asAdmin()
+
+    expect((await admin.create({ ...input, percent: 91 })).status).toBe(400)
+  })
+
+  it('FR-ADM-11: switches a code off without touching the rest', async () => {
+    const admin = await asAdmin()
+    const promo = await makePromoCode({ percent: 20 })
+
+    const res = await admin.update(promo.id, { isActive: false })
+
+    expect(res.body).toMatchObject({ code: promo.code, percent: 20, isActive: false })
+  })
+
+  it('FR-ADM-11: keeps the code itself unchangeable', async () => {
+    const admin = await asAdmin()
+    const promo = await makePromoCode()
+
+    expect((await admin.update(promo.id, { code: 'OTHER' })).status).toBe(400)
+    const missing = '01890000-0000-7000-8000-000000000000'
+    expect((await admin.update(missing, { isActive: false })).status).toBe(404)
+  })
+})

@@ -108,7 +108,7 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 - A1. Danh mục có khoảng 200 sản phẩm, 600 phối màu, 8.000 SKU ở bản 1; tối đa gấp 3 lần sau một năm. (Dùng để chọn cách tìm kiếm và đặt index.)
 - A2. Khách mua trên điện thoại khoảng 70%.
 - A3. Mỗi khách mua tối đa 5 cái cùng một SKU trong một đơn là đủ. Giới hạn này cũng hạn chế gom hàng.
-- A4. Phí giao hàng cố định 30.000₫, miễn phí cho đơn từ 2.000.000₫ trở lên.
+- A4. Giao tiêu chuẩn miễn phí; giao nhanh 40.000₫ (đổi 2026-12-24, trước đó là 30.000₫, miễn phí từ 2.000.000₫).
 
 ## 10. Câu hỏi mở
 

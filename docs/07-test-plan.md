@@ -43,7 +43,7 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 | TC-ORD-06 | Cùng `Idempotency-Key` gửi 10 lần song song / đúng 1 đơn; mọi phản hồi trả cùng `code` | **NFR-03**, FR-ORD-04 |
 | TC-ORD-07 | Cùng key, body khác / 409 `IDEMPOTENCY_KEY_REUSED` | FR-ORD-04 |
 | TC-ORD-08 | Thiếu header `Idempotency-Key` / 400 | FR-ORD-04 |
-| TC-ORD-09 | Tạm tính 1.999.999₫ → phí ship 30.000₫; tạm tính 2.000.000₫ → 0₫ | BR-07 |
+| TC-ORD-09 | Cùng giỏ / báo giá và đặt với giao tiêu chuẩn → phí 0₫; giao nhanh → 40.000₫; `expectedTotal` của cách khác → `PRICE_CHANGED` | BR-07, BR-23 |
 | TC-ORD-10 | Sửa giá sản phẩm sau khi đặt / xem đơn cũ / vẫn hiện giá lúc đặt | BR-11 |
 
 ### 4.2. Trạng thái đơn
@@ -125,9 +125,9 @@ Tài khoản smoke là khách thường `smoke@stride.huzgle.me`, không có đ�
 | Quy tắc phụ thuộc giữa các tầng (`dependency-cruiser`), tên và vị trí file (`ls-lint`) | 0 vi phạm |
 | Tiêu đề PR theo Conventional Commits | Đạt |
 | `pnpm audit --audit-level high` | 0 lỗ hổng |
-| *(Từ M5)* Mutation testing (Stryker) trên `models/` | Điểm ≥ 80% (≥ 70% tới INF-23), chạy hằng tuần, không chặn PR (workflow `mutation`) |
+| *(Từ M5)* Mutation testing (Stryker) trên các thư mục `models/` | Điểm ≥ 80% (≥ 70% tới INF-23), chạy hằng tuần, không chặn PR (workflow `mutation`) |
 
-Mutation testing: `pnpm --filter api test:mutation` (Stryker, `apps/api/stryker.config.mjs`) đột biến từng chỗ trong `models/` rồi chạy lại unit test (`vitest-unit.config.ts`, không có integration test để khỏi cần Docker). Đột biến còn sống nghĩa là có thay đổi sai mà không test nào thấy. Dưới 80% thì lệnh thoát lỗi. Báo cáo HTML nằm ở `apps/api/reports/mutation/`; trên CI là artifact `mutation-report`. Lần đo đầu (INF-20): **76,84%**. Thấp nhất là `payment.ts` (54%: phần ký `querydr` và đối soát chủ yếu do integration test phủ), `product-card.ts` (65%), `duration.ts` (73%), `order-email.ts` (79%); `order-detail.ts`, `page.ts`, `user.ts` chưa có unit test. INF-23 (M7) thêm unit test cho phần `querydr`, thanh toán lại, câu trả lời IPN của `payment.ts` (54% → 94%) và cho các file còn lại: điểm chung **89,93%**.
+Mutation testing: `pnpm --filter api test:mutation` (Stryker, `apps/api/stryker.config.mjs`) đột biến từng chỗ trong các thư mục `models/` rồi chạy lại unit test (`vitest-unit.config.ts`, không có integration test để khỏi cần Docker). Đột biến còn sống nghĩa là có thay đổi sai mà không test nào thấy. Dưới 80% thì lệnh thoát lỗi. Báo cáo HTML nằm ở `apps/api/reports/mutation/`; trên CI là artifact `mutation-report`. Lần đo đầu (INF-20): **76,84%**. Thấp nhất là `payment.ts` (54%: phần ký `querydr` và đối soát chủ yếu do integration test phủ), `product-card.ts` (65%), `duration.ts` (73%), `order-email.ts` (79%); `order-detail.ts`, `page.ts`, `user.ts` chưa có unit test. INF-23 (M7) thêm unit test cho phần `querydr`, thanh toán lại, câu trả lời IPN của `payment.ts` (54% → 94%) và cho các file còn lại: điểm chung **89,93%**.
 
 ## 6. Ma trận truy vết
 
@@ -154,7 +154,7 @@ Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không
 | FR-ADM-07 | TC-ST-04 | Đã viết (`admin-transitions.int.test.ts`; web: `admin-orders.test.tsx`) |
 | BR-12 | TC-ST-06 | Đã viết (`admin-transitions.int.test.ts`) |
 | BR-05 | TC-ORD-02 | Đã viết |
-| BR-07 | TC-ORD-09 | Đã viết (`models/cart.test.ts`, `cart.int.test.ts`) |
+| BR-07 | TC-ORD-09 | Đã viết (`cart/cart.test.ts`, `cart.int.test.ts`, `checkout-quote.int.test.ts`) |
 | BR-08, BR-09 | TC-ST-02, 03 | Đã viết |
 | NFR-02 | TC-ORD-04, 05 | Đã viết |
 | NFR-03 | TC-ORD-06 | Đã viết |
