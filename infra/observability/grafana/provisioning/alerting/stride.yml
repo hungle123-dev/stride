@@ -102,3 +102,26 @@ groups:
         annotations:
           summary: Số job thất bại của hàng đợi email tăng trong 15 phút qua.
           runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#hàng-đợi-email-bị-nghẽn
+      # INF-30: bản sao lưu mới nhất quá 26 giờ, hoặc chưa có bản nào (không có số liệu)
+      - uid: backup-stale
+        title: Database quá một ngày chưa được sao lưu
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: backup_age_seconds }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [93600] }
+        noDataState: Alerting
+        execErrState: Error
+        for: 30m
+        annotations:
+          summary: Bản sao lưu database mới nhất đã quá 26 giờ, hoặc chưa có bản nào.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#khôi-phục-từ-backup

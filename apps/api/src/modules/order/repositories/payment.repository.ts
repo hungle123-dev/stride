@@ -101,8 +101,19 @@ export async function findPaymentsToReconcile(
   })
 }
 
-export async function markPaymentChecked(id: string, at: Date, db: Db = prisma): Promise<void> {
-  await db.payment.update({ where: { id }, data: { lastCheckedAt: at } })
+/**
+ * Giành lượt hỏi VNPay cho một giao dịch: true nếu chưa ai hỏi sau `notSince`. Điều kiện nằm
+ * trong câu UPDATE, nên hai worker cùng chạy thì chỉ một bên được hỏi.
+ */
+export async function claimPaymentCheck(
+  { id, at, notSince }: { id: string; at: Date; notSince: Date },
+  db: Db = prisma,
+): Promise<boolean> {
+  const { count } = await db.payment.updateMany({
+    where: { id, OR: [{ lastCheckedAt: null }, { lastCheckedAt: { lte: notSince } }] },
+    data: { lastCheckedAt: at },
+  })
+  return count === 1
 }
 
 export interface ChargeRow {

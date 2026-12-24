@@ -41,6 +41,8 @@ const envSchema = z
     METRICS_HOST: z.string().min(1).default('127.0.0.1'),
     METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9464),
     WORKER_METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9465),
+    // INF-30: thư mục bản sao lưu, để worker báo tuổi bản mới nhất; không đặt thì không báo
+    BACKUP_DIR: z.string().min(1).optional(),
     // Chỉ worker dùng ba biến dưới (ADR-0011); API không kết nối Redis hay SMTP
     REDIS_URL: z
       .url({ protocol: /^rediss?$/, error: 'phải là URL redis:// hoặc rediss://' })

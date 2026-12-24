@@ -67,6 +67,18 @@ export async function updateReplacedBy(
   await db.refreshToken.update({ where: { id }, data: { replacedById } })
 }
 
+/**
+ * Token hết hạn không dùng được nữa (cookie cũng đã hết hạn) nên xoá được. Token đã thu hồi mà
+ * còn hạn thì giữ: cần nó để phát hiện dùng lại.
+ */
+export async function deleteRefreshTokensExpiredBefore(
+  before: Date,
+  db: Db = prisma,
+): Promise<number> {
+  const { count } = await db.refreshToken.deleteMany({ where: { expiresAt: { lt: before } } })
+  return count
+}
+
 /** Thu hồi mọi token còn hiệu lực của một family (ADR-0007). */
 export async function revokeFamily(familyId: string, now: Date, db: Db = prisma): Promise<number> {
   const { count } = await db.refreshToken.updateMany({
