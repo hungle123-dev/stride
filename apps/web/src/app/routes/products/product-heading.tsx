@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Price } from '@/components/display/price.tsx'
 import { Breadcrumb } from '@/components/navigation/breadcrumb.tsx'
 import { productListPath, type Colorway, type ProductDetail } from '@/features/catalog/index.ts'
+import { FavoriteButton } from '@/features/favorites/index.ts'
 import { RatingLine } from '@/features/reviews/index.ts'
 import { BADGE_LABELS, GENDER_LABELS, labelOf } from '@/utils/labels.ts'
 
@@ -15,26 +16,31 @@ export function ProductHeading({
 }) {
   return (
     <div>
+      <div className="flex items-start justify-between gap-4 text-sm">
+        <ProductKind product={product} />
+        <FavoriteButton slug={product.slug} productName={product.name} look="text" />
+      </div>
       {colorway.badges.length > 0 && (
-        <p className="flex gap-2 font-medium text-accent">
+        <p className="mt-2 flex gap-2 text-sm font-medium text-accent">
           {colorway.badges.map((badge) => (
             <span key={badge}>{labelOf(BADGE_LABELS, badge)}</span>
           ))}
         </p>
       )}
-      <h1 className="text-2xl font-medium">{product.name}</h1>
-      <ProductKind product={product} />
-      {/* Chiều cao cố định: điểm đánh giá tải sau, hiện ra không đẩy giá xuống (CLS) */}
-      <p className="my-2 h-5 text-sm text-neutral-500">
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">{product.name}</h1>
+      <div className="mt-2 text-lg">
+        <Price
+          price={colorway.price}
+          salePrice={colorway.salePrice}
+          discountPercent={colorway.discountPercent}
+        />
+      </div>
+      {/* Chiều cao cố định: điểm đánh giá tải sau, hiện ra không đẩy phần dưới xuống (CLS) */}
+      <p className="mt-2 h-5 text-sm text-neutral-500">
         <Suspense fallback={null}>
           <RatingLine slug={product.slug} />
         </Suspense>
       </p>
-      <Price
-        price={colorway.price}
-        salePrice={colorway.salePrice}
-        discountPercent={colorway.discountPercent}
-      />
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router'
-import { Button } from '@/components/actions/button.tsx'
 import { IconButton } from '@/components/actions/icon-button.tsx'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { loginPath, useSession } from '@/features/auth/index.ts'
@@ -24,15 +24,14 @@ export function FavoriteButton({
 }: {
   slug: string
   productName: string
-  /** `round` trên ảnh sản phẩm, `outline` có viền trong giỏ, `wide` ở trang chi tiết. */
-  look?: 'round' | 'outline' | 'wide'
+  /** `round` trên ảnh sản phẩm, `outline` có viền trong giỏ, `text` cạnh tên ở trang chi tiết. */
+  look?: 'round' | 'outline' | 'text'
 }) {
   const { user, isPending } = useSession()
   const slugs = useFavoriteSlugs()
   const toggle = useToggleFavorite()
   const navigate = useNavigate()
   const location = useLocation()
-  const wide = look === 'wide'
   const pressed = slugs.data?.has(slug) ?? false
 
   const onClick = () => {
@@ -47,18 +46,12 @@ export function FavoriteButton({
   const toggleProps = { 'aria-pressed': pressed, 'aria-label': label, disabled: isPending, onClick }
   const heart = <Icon name="heart" filled={pressed} className="size-5.5" />
   return (
-    <div className={`flex flex-col gap-1 ${wide ? 'items-stretch' : 'items-end'}`}>
-      {wide ? (
-        // Màn hẹp: nút tròn cạnh "Thêm vào giỏ"; màn rộng: nút kín bề ngang, có chữ
-        <Button
-          variant="secondary"
-          size="block"
-          {...toggleProps}
-          className="gap-2 max-lg:w-14.5 max-lg:px-0"
-        >
-          <span className="max-lg:hidden">{pressed ? 'Đã lưu' : 'Yêu thích'}</span>
+    <div className="flex flex-col items-end gap-1">
+      {look === 'text' ? (
+        <TextButton {...toggleProps} className="flex shrink-0 items-center gap-2">
+          {pressed ? 'Đã lưu' : 'Lưu'}
           {heart}
-        </Button>
+        </TextButton>
       ) : (
         <IconButton {...toggleProps} label={label} tone={look === 'outline' ? 'outline' : 'white'}>
           {heart}

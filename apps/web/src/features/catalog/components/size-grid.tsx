@@ -27,7 +27,7 @@ export function SizeGrid({
           Hướng dẫn chọn size
         </TextButton>
       )}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-4 gap-2">
         {sizes.map((size) => {
           const soldOut = size.stockStatus === 'OUT_OF_STOCK'
           return (

@@ -15,7 +15,7 @@ export function ColorwayPicker({
   return (
     <fieldset aria-label="Phối màu">
       <p className="mb-3">
-        <span className="font-medium">Màu:</span> {current?.name}
+        <span className="font-medium">Màu ·</span> {current?.name}
       </p>
       <div className="flex flex-wrap gap-2">
         {colorways.map((colorway) => (
@@ -32,10 +32,10 @@ export function ColorwayPicker({
               <img
                 src={colorway.images[0].url}
                 alt=""
-                className="size-17.5 bg-neutral-100 object-cover"
+                className="size-17 bg-neutral-100 object-cover"
               />
             ) : (
-              <span className="block size-17.5 bg-neutral-100" aria-hidden="true" />
+              <span className="block size-17 bg-neutral-100" aria-hidden="true" />
             )}
             <span className="sr-only">{colorway.name}</span>
           </ChoiceTile>

@@ -8,9 +8,9 @@ const LOOKS = {
   bare: 'relative block cursor-pointer',
   stacked: 'relative flex cursor-pointer flex-col items-center gap-1 text-xs',
   /** Ô size ở trang chi tiết. */
-  box: `relative grid h-12 cursor-pointer place-items-center rounded border border-neutral-200 hover:border-ink has-checked:border-[1.5px] has-disabled:cursor-not-allowed has-disabled:bg-neutral-100 has-disabled:text-neutral-400 has-disabled:hover:border-neutral-200 ${TILE}`,
+  box: `relative grid h-12 cursor-pointer place-items-center rounded-md border border-neutral-300 text-sm font-medium hover:border-ink has-checked:bg-ink has-checked:text-white has-disabled:cursor-not-allowed has-disabled:border-neutral-200 has-disabled:text-neutral-400 has-disabled:line-through ${TILE}`,
   /** Ảnh chọn phối màu. */
-  thumb: `relative cursor-pointer overflow-hidden rounded border-[1.5px] border-transparent hover:border-neutral-300 ${TILE}`,
+  thumb: `relative cursor-pointer overflow-hidden border-b-2 border-transparent hover:border-neutral-400 ${TILE}`,
 } as const
 
 interface ChoiceTileProps extends InputHTMLAttributes<HTMLInputElement> {

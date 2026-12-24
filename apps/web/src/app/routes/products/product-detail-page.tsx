@@ -2,6 +2,7 @@ import { lazy, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { StickyBar } from '@/components/display/sticky-bar.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { Breadcrumb } from '@/components/navigation/breadcrumb.tsx'
 import { AddToCart } from '@/features/cart/index.ts'
 import {
   ColorwayPicker,
@@ -13,7 +14,6 @@ import {
   useProduct,
   type ProductDetail,
 } from '@/features/catalog/index.ts'
-import { FavoriteButton } from '@/features/favorites/index.ts'
 import { isNotFound } from '@/lib/api-client.ts'
 import { ProductHeading } from './product-heading.tsx'
 import { ProductInfo } from './product-info.tsx'
@@ -23,10 +23,10 @@ const NotFoundPage = lazy(async () => ({
   default: (await import('@/app/routes/not-found-page.tsx')).NotFoundPage,
 }))
 
-// Màn rộng: ảnh bên trái, cột mua 456 px bên phải. Màn hẹp: tên và giá, ảnh, rồi phần mua.
+// Màn rộng: ảnh bên trái, cột mua bên phải (mock Studio). Màn hẹp: tên và giá, ảnh, rồi phần mua.
 // Khung chờ dùng cùng lưới để tải xong không nhảy
 const LAYOUT =
-  'mx-auto grid max-w-[1240px] items-start gap-x-15 gap-y-6 lg:grid-cols-[minmax(0,1fr)_28.5rem] lg:grid-rows-[auto_1fr]'
+  'mx-auto grid max-w-[1850px] items-start gap-x-18 gap-y-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:px-[calc(4vw-3rem)]'
 const GALLERY = 'min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1'
 
 /** Trang chi tiết (WEB-03): `/san-pham/{slug}?mau={styleCode}`. */
@@ -77,6 +77,14 @@ function ProductView({ product }: { product: ProductDetail }) {
 
   return (
     <>
+      <Breadcrumb
+        items={[
+          { label: 'Trang chủ', to: '/' },
+          { label: 'Sản phẩm', to: productListPath() },
+          { label: product.name },
+        ]}
+        className="mb-5 text-sm lg:px-[calc(4vw-3rem)]"
+      />
       <article className={LAYOUT}>
         <title>{`${product.name} | Stride`}</title>
         <div className="lg:col-start-2">
@@ -85,19 +93,18 @@ function ProductView({ product }: { product: ProductDetail }) {
         <div className={GALLERY}>
           <ProductGallery key={colorway.styleCode} colorway={colorway} />
         </div>
-        <div className="space-y-9 lg:col-start-2">
+        <div className="space-y-5 lg:col-start-2">
           <ColorwayPicker
             colorways={product.colorways}
             selected={colorway.styleCode}
             onSelect={selectColorway}
           />
-          <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
-          <StickyBar className="flex gap-2 lg:flex-col">
-            <div className="flex-1">
-              {/* key: đổi size thì bỏ thông báo của size trước */}
-              <AddToCart key={skuId ?? 'none'} skuId={skuId} />
-            </div>
-            <FavoriteButton slug={product.slug} productName={product.name} look="wide" />
+          <div className="border-t border-neutral-200 pt-5">
+            <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
+          </div>
+          <StickyBar>
+            {/* key: đổi size thì bỏ thông báo của size trước */}
+            <AddToCart key={skuId ?? 'none'} skuId={skuId} />
           </StickyBar>
           <ProductInfo product={product} colorway={colorway} />
         </div>

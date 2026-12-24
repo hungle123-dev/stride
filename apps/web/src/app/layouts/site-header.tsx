@@ -40,23 +40,28 @@ export function SiteHeader() {
         <div className="hidden lg:block">
           <MegaMenu categories={categories} sports={sports} />
         </div>
-        <IconButton
-          label="Mở ô tìm kiếm"
-          aria-expanded={searchOpen}
-          aria-controls="header-search"
-          onClick={() => setSearchOpen((open) => !open)}
-        >
-          <Icon name="search" />
-        </IconButton>
-        <Link to="/tai-khoan/don-hang" className={`hidden md:grid ${ICON_LINK}`}>
-          <Icon name="user" />
-          <span className="sr-only">Tài khoản của tôi</span>
-        </Link>
-        <Link to="/tai-khoan/yeu-thich" className={`hidden md:grid ${ICON_LINK}`}>
-          <Icon name="heart" />
-          <span className="sr-only">Yêu thích</span>
-        </Link>
-        <CartLink />
+        <div className="flex items-center justify-end gap-x-1 lg:flex-1">
+          <IconButton
+            label="Mở ô tìm kiếm"
+            aria-expanded={searchOpen}
+            aria-controls="header-search"
+            onClick={() => setSearchOpen((open) => !open)}
+          >
+            <Icon name="search" />
+          </IconButton>
+          <Link to="/tai-khoan/don-hang" className={`hidden md:grid ${ICON_LINK}`}>
+            <Icon name="user" />
+            <span className="sr-only">Tài khoản của tôi</span>
+          </Link>
+          <Link to="/tai-khoan/yeu-thich" className={`hidden md:grid ${ICON_LINK}`}>
+            <Icon name="heart" />
+            <span className="sr-only">Yêu thích</span>
+          </Link>
+          <CartLink />
+          <div className="lg:hidden">
+            <MobileMenu categories={categories} />
+          </div>
+        </div>
         {/* order-last: ô tìm kiếm mở ra ở hàng dưới, kín bề ngang */}
         <div
           id="header-search"
@@ -65,9 +70,6 @@ export function SiteHeader() {
           <div className="w-full max-w-xl">
             <HeaderSearch />
           </div>
-        </div>
-        <div className="lg:hidden">
-          <MobileMenu categories={categories} />
         </div>
       </div>
     </header>

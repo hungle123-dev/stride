@@ -5,7 +5,7 @@ const LOOKS = {
   tab: 'inline-flex h-12 items-center gap-3 rounded-lg border border-neutral-200 pr-4 pl-2 text-sm font-medium hover:border-ink aria-pressed:border-[1.5px] aria-pressed:border-ink',
   /** Ảnh nhỏ chọn ảnh lớn. */
   thumb:
-    'block size-15 overflow-hidden rounded bg-neutral-100 opacity-60 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:outline-[1.5px] aria-pressed:outline-ink',
+    'block size-19 overflow-hidden border-b-2 border-transparent bg-neutral-100 aria-pressed:border-ink',
 } as const
 
 interface ToggleButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
