@@ -53,6 +53,21 @@ const ORDER_BY: Record<ProductSort, Sql> = {
   newest: Prisma.sql`c.released_at DESC, c.id`,
   price_asc: Prisma.sql`${SELLING_PRICE} ASC, c.id`,
   price_desc: Prisma.sql`${SELLING_PRICE} DESC, c.id`,
+  // `sales` chỉ được nối khi sắp theo bán chạy; hoà thì như sắp xếp nổi bật
+  bestselling: Prisma.sql`COALESCE(sales.sold, 0) DESC, c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id`,
+}
+
+/** BR-26: số món của từng phối màu trong các đơn giao từ `since`. */
+function salesJoin(since: Date): Sql {
+  return Prisma.sql`LEFT JOIN (
+    SELECT k.colorway_id, sum(oi.quantity) AS sold
+    FROM order_status_history h
+    JOIN orders o ON o.id = h.order_id AND o.status = 'DELIVERED'
+    JOIN order_items oi ON oi.order_id = o.id
+    JOIN skus k ON k.id = oi.sku_id
+    WHERE h.to_status = 'DELIVERED' AND h.created_at >= ${since}
+    GROUP BY k.colorway_id
+  ) sales ON sales.colorway_id = c.id`
 }
 
 /**
@@ -173,10 +188,16 @@ export const FIRST_IMAGE = Prisma.sql`LEFT JOIN LATERAL (
   WHERE i.colorway_id = c.id ORDER BY i.position LIMIT 1
 ) img ON true`
 
+export interface CardOrder {
+  sort: ProductSort
+  /** Mốc đầu của cửa sổ bán chạy (BR-26) */
+  soldSince: Date
+}
+
 /** Một trang dữ liệu thẻ sản phẩm; ảnh là ảnh đầu tiên của phối màu. */
 export async function findProductCards(
   filters: ProductFilters,
-  sort: ProductSort,
+  { sort, soldSince }: CardOrder,
   { skip, take }: PageWindow,
   db: Db = prisma,
 ): Promise<ProductCardRow[]> {
@@ -186,6 +207,7 @@ export async function findProductCards(
     JOIN products p ON p.id = c.product_id
     JOIN categories cat ON cat.id = p.category_id
     ${FIRST_IMAGE}
+    ${sort === 'bestselling' ? salesJoin(soldSince) : Prisma.empty}
     WHERE ${filterSql(filters)}
     ORDER BY ${ORDER_BY[sort]}
     LIMIT ${take} OFFSET ${skip}`

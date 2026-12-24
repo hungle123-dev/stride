@@ -18,7 +18,7 @@ REST, JSON, tiền tố `/api/v1`. Từ M1, tài liệu chi tiết từng endpoi
 | Dạng phản hồi | Danh sách bọc trong `{ "data": [...] }`, có phân trang thì thêm `meta`. Một tài nguyên trả object trần, không bọc |
 | Phân trang | `?page=1&limit=24` (limit tối đa 48). Phản hồi: `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }` |
 | Lọc nhiều giá trị | Lặp tham số, giá trị cách nhau bằng dấu phẩy: `?color=BLACK,WHITE&size=42,42.5` |
-| Sắp xếp | `?sort=featured|newest|price_asc|price_desc` |
+| Sắp xếp | `?sort=featured|newest|price_asc|price_desc|bestselling` |
 | Xác thực | `Authorization: Bearer <accessToken>`; refresh token chỉ nằm trong cookie `stride_rt` (path `/api/v1/auth`) |
 | Idempotency | `POST /orders` **bắt buộc** header `Idempotency-Key` (UUID do client sinh mỗi lần mở trang thanh toán) |
 | Truy vết | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id` |
@@ -136,7 +136,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 - `gender`, `color`: giá trị enum (`MEN`, `WOMEN`, `KIDS`, `UNISEX`; `BLACK`, `WHITE`…). `category`, `sport`: slug; `category` gồm cả danh mục con cháu. Slug không tồn tại cho kết quả rỗng, không phải lỗi.
 - `gender` lọc đúng giá trị: `gender=MEN` không gồm hàng `UNISEX` (PRD Q6).
 - `size` *(CAT-04)*: chỉ trả phối màu có ít nhất một SKU đúng size đó **còn hàng** (FR-CAT-04).
-- `sort` *(CAT-04)*: `featured` (mặc định: `featuredRank` tăng dần, chưa xếp hạng thì xuống cuối, rồi mới nhất), `newest`, `price_asc`, `price_desc` (theo giá bán). Hoà thì xếp theo `id` để phân trang không lặp hay sót.
+- `sort` *(CAT-04)*: `featured` (mặc định: `featuredRank` tăng dần, chưa xếp hạng thì xuống cuối, rồi mới nhất), `newest`, `price_asc`, `price_desc` (theo giá bán), `bestselling` (BR-26: số món đã giao trong 30 ngày, hoà thì như `featured`). Hoà thì xếp theo `id` để phân trang không lặp hay sót.
 - `q` *(CAT-05)*: 2–100 ký tự sau khi bỏ khoảng trắng thừa; khớp tên sản phẩm hoặc tên phối màu, không phân biệt hoa thường và dấu (`giay chay` khớp `Giày chạy`). `%` và `_` được so nguyên văn.
 - `minPrice`, `maxPrice`: số nguyên VND, so với giá bán (`salePrice` nếu có, BR-02). `onSale=true|false`.
 - Tham số lạ hoặc sai kiểu: 400 `VALIDATION_ERROR`, `errors[].path` là tên tham số (`limit`, `gender.0`).

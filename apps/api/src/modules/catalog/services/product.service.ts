@@ -1,7 +1,7 @@
 import { notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import type { ProductListQuery } from '../http/product.schema.ts'
-import type { ProductFilters } from '../models/catalog.ts'
+import { BESTSELLER_DAYS, type ProductFilters } from '../models/catalog.ts'
 import { rollUpCategoryCounts, type CategoryFacet, type FacetCount } from '../models/facets.ts'
 import { toProductCard, type ProductCard } from '../models/product-card.ts'
 import { categoryPath, toProductDetail, type ProductDetail } from '../models/product-detail.ts'
@@ -26,14 +26,17 @@ export {
   findFavoriteCards,
 } from '../repositories/favorite-card.repository.ts'
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
 /** Danh sách thẻ sản phẩm, mỗi thẻ là một Colorway (FR-CAT-02 → 05, 09). */
 export async function listProducts(
   { page, limit, sort, ...filters }: ProductListQuery,
   now: Date,
 ): Promise<Page<ProductCard>> {
+  const soldSince = new Date(now.getTime() - BESTSELLER_DAYS * DAY_MS)
   const [total, rows] = await Promise.all([
     countProducts(filters),
-    findProductCards(filters, sort, pageWindow({ page, limit })),
+    findProductCards(filters, { sort, soldSince }, pageWindow({ page, limit })),
   ])
   return toPage(
     rows.map((row) => toProductCard(row, now)),

@@ -53,6 +53,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ l�
 | BR-22 | Danh sách yêu thích của một khách có tối đa 100 sản phẩm. Sản phẩm ngừng bán (BR-13) vẫn nằm trong danh sách nhưng không hiện với khách, và hiện lại khi bán tiếp. |
 | BR-23 | Có hai cách giao: tiêu chuẩn (`STANDARD`, 2–4 ngày, mặc định) và nhanh (`EXPRESS`, 1–2 ngày). Đơn lưu cách giao đã chọn. |
 | BR-24 | Mã giảm giá giảm **1–90% tiền hàng** (không giảm phí giao), làm tròn xuống đồng. Một đơn một mã. Mã có hạn dùng, giới hạn lượt và bật hoặc tắt được. Đơn huỷ thì trả lại lượt. |
+| BR-26 | Bán chạy của một phối màu là số món trong các đơn **`DELIVERED`** được giao trong 30 ngày gần nhất. |
 | BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
 
 ### 3.1. Máy trạng thái đơn hàng
@@ -100,7 +101,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-CAT-02 | Khi khách mở một danh mục, hệ thống phải trả về các Colorway đang bán thuộc danh mục đó **và mọi danh mục con** của nó. | US-01 |
 | FR-CAT-03 | Hệ thống phải cho lọc theo: giới tính, danh mục, môn, size, màu, khoảng giá (theo giá bán, BR-02), chỉ hàng sale. Các bộ lọc khác loại kết hợp bằng **VÀ**; nhiều giá trị trong cùng một bộ lọc kết hợp bằng **HOẶC**. | US-02 |
 | FR-CAT-04 | Khi khách lọc theo size, hệ thống phải chỉ trả về Colorway có **ít nhất một SKU đúng size đó còn hàng**. | US-02 |
-| FR-CAT-05 | Hệ thống phải cho sắp xếp theo: nổi bật (mặc định), mới nhất, giá tăng, giá giảm; phân trang mặc định 24, tối đa 48 mục mỗi trang, kèm tổng số kết quả. | US-02 |
+| FR-CAT-05 | Hệ thống phải cho sắp xếp theo: nổi bật (mặc định), mới nhất, giá tăng, giá giảm, bán chạy (BR-26); phân trang mặc định 24, tối đa 48 mục mỗi trang, kèm tổng số kết quả. | US-02 |
 | FR-CAT-06 | Khi khách tìm với từ khoá dài 2–100 ký tự, hệ thống phải trả về Colorway có tên sản phẩm hoặc tên phối màu chứa từ khoá, không phân biệt hoa thường và dấu. | US-03 |
 | FR-CAT-07 | Hệ thống phải trả về chi tiết sản phẩm gồm: mô tả, mọi phối màu đang bán (giá, ảnh theo thứ tự), mọi size của từng phối màu với trạng thái `IN_STOCK`, `LOW_STOCK` (1–3 cái) hoặc `OUT_OF_STOCK`. | US-04 |
 | FR-CAT-08 | Hệ thống **không** được trả số tồn kho chính xác cho khách, chỉ trả trạng thái như ở FR-CAT-07. | US-04 |
