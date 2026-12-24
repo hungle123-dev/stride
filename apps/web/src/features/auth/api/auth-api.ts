@@ -34,6 +34,17 @@ export async function changePassword(input: ChangePasswordInput): Promise<void> 
   setSession(await apiRequest<SessionResponse>('/me/password', { method: 'POST', body: input }))
 }
 
+/** Luôn thành công dù email có tài khoản hay không (FR-AUTH-11). */
+export function forgotPassword(email: string): Promise<void> {
+  return apiRequest<void>('/auth/forgot-password', { method: 'POST', body: { email } })
+}
+
+/** Đặt mật khẩu mới bằng token trong link; mọi phiên bị thu hồi nên xoá phiên trên máy này. */
+export async function resetPassword(input: { token: string; newPassword: string }): Promise<void> {
+  await apiRequest<void>('/auth/reset-password', { method: 'POST', body: input })
+  setSession(null)
+}
+
 /** Đổi họ tên (FR-AUTH-08). */
 export function updateName(fullName: string): Promise<SessionUser> {
   return apiRequest<SessionUser>('/me', { method: 'PATCH', body: { fullName } })

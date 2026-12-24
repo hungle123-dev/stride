@@ -45,6 +45,20 @@ export const routes: RouteObject[] = [
         element: lazyPage(() => import('./routes/auth/login-page.tsx'), 'LoginPage'),
       },
       {
+        path: '/quen-mat-khau',
+        element: lazyPage(
+          () => import('./routes/auth/forgot-password-page.tsx'),
+          'ForgotPasswordPage',
+        ),
+      },
+      {
+        path: '/dat-lai-mat-khau',
+        element: lazyPage(
+          () => import('./routes/auth/reset-password-page.tsx'),
+          'ResetPasswordPage',
+        ),
+      },
+      {
         path: '/dang-ky',
         element: lazyPage(() => import('./routes/auth/register-page.tsx'), 'RegisterPage'),
       },

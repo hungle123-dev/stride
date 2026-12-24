@@ -55,6 +55,9 @@ export function LoginPage() {
         autoComplete="current-password"
         error={form.errors.fields['password']}
       />
+      <Link to="/quen-mat-khau" className="block text-sm underline">
+        Quên mật khẩu?
+      </Link>
     </AuthFormShell>
   )
 }
