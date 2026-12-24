@@ -16,15 +16,18 @@ function setup() {
 
 const nav = () => screen.getByRole('navigation', { name: 'Danh mục chính' })
 
+const tab = (name: string) => within(nav()).getByRole('link', { name })
+const toggle = (name: string) => within(nav()).getByRole('button', { name: `Mở menu ${name}` })
+
 describe('mega menu', () => {
-  it('FR-CAT-01: opens a gender panel with category and sport links', async () => {
-    const user = setup()
-    const men = within(nav()).getByRole('button', { name: 'Nam' })
+  it('FR-CAT-01 (UX-03): hovering a tab opens its panel, clicking the tab opens the listing', async () => {
+    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+    const { router } = renderApp('/')
+    const user = userEvent.setup()
 
-    await user.click(men)
+    await user.hover(tab('Nam'))
 
-    expect(men).toHaveAttribute('aria-expanded', 'true')
-    expect(await within(nav()).findByRole('link', { name: 'Giày' })).toHaveAttribute(
+    expect(await within(nav()).findByRole('link', { name: 'Tất cả giày' })).toHaveAttribute(
       'href',
       '/san-pham?gender=MEN&category=giay',
     )
@@ -32,20 +35,37 @@ describe('mega menu', () => {
       'href',
       '/san-pham?gender=MEN&sport=yoga',
     )
-    expect(within(nav()).getByRole('link', { name: 'Sale' })).toHaveAttribute(
+
+    await user.click(tab('Nam'))
+    expect(router.state.location.search).toBe('?gender=MEN')
+    expect(within(nav()).queryByRole('link', { name: 'Yoga' })).not.toBeInTheDocument()
+  })
+
+  it('FR-CAT-01 (UX-03): new arrivals and sale have panels too', async () => {
+    const user = setup()
+
+    await user.hover(tab('Mới & Nổi bật'))
+    expect(await within(nav()).findByRole('link', { name: 'Cho nữ' })).toHaveAttribute(
       'href',
-      '/san-pham?onSale=true',
+      '/san-pham?sort=newest&gender=WOMEN',
     )
+
+    await user.hover(tab('Sale'))
+    expect(await within(nav()).findByRole('link', { name: 'Quần áo' })).toHaveAttribute(
+      'href',
+      '/san-pham?onSale=true&category=quan-ao',
+    )
+    expect(document.getElementById('mega-new')).not.toBeVisible()
   })
 
   it('NFR-06: works with the keyboard and closes on Escape with focus restored', async () => {
     const user = setup()
-    const women = within(nav()).getByRole('button', { name: 'Nữ' })
-    await within(nav()).findByRole('link', { name: 'Sale' })
+    const women = toggle('Nữ')
 
     women.focus()
     await user.keyboard('{Enter}')
     expect(women).toHaveAttribute('aria-expanded', 'true')
+    await within(nav()).findByRole('link', { name: 'Hàng mới về' })
 
     await user.tab()
     expect(document.activeElement).toHaveAttribute('href', '/san-pham?gender=WOMEN&sort=newest')
@@ -57,7 +77,7 @@ describe('mega menu', () => {
 
   it('NFR-06: closes when focus leaves the menu', async () => {
     const user = setup()
-    const kids = within(nav()).getByRole('button', { name: 'Trẻ em' })
+    const kids = toggle('Trẻ em')
     await user.click(kids)
     expect(kids).toHaveAttribute('aria-expanded', 'true')
 
@@ -65,19 +85,6 @@ describe('mega menu', () => {
     await user.tab({ shift: true })
 
     expect(kids).toHaveAttribute('aria-expanded', 'false')
-  })
-
-  it('FR-CAT-01: shows only one panel at a time', async () => {
-    const user = setup()
-    await user.click(within(nav()).getByRole('button', { name: 'Nam' }))
-    await user.click(within(nav()).getByRole('button', { name: 'Nữ' }))
-
-    expect(within(nav()).getByRole('button', { name: 'Nam' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    )
-    expect(document.getElementById('mega-MEN')).not.toBeVisible()
-    expect(document.getElementById('mega-WOMEN')).toBeVisible()
   })
 })
 

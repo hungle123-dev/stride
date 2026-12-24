@@ -18,8 +18,7 @@ export function LoginPage() {
   return (
     <AuthFormShell
       title="Đăng nhập"
-      heading="Đăng nhập để thanh toán và theo dõi đơn hàng."
-      intro="Giỏ hàng bạn đã chọn vẫn được giữ sau khi đăng nhập."
+      {...greetingFor(form.asked)}
       formRef={form.formRef}
       formError={form.errors.form}
       onSubmit={form.onSubmit}
@@ -50,6 +49,26 @@ export function LoginPage() {
       />
     </AuthFormShell>
   )
+}
+
+/** Tiêu đề theo việc khách đang làm dở, để hiểu vì sao phải đăng nhập lúc này. */
+function greetingFor(asked: string): { heading: string; intro: string } {
+  if (asked.startsWith('/thanh-toan')) {
+    return {
+      heading: 'Đăng nhập để đặt hàng',
+      intro: 'Xong bước này bạn quay lại thanh toán ngay.',
+    }
+  }
+  if (asked.startsWith('/tai-khoan/yeu-thich')) {
+    return {
+      heading: 'Đăng nhập để xem Yêu thích',
+      intro: 'Sản phẩm đã lưu đi theo tài khoản của bạn.',
+    }
+  }
+  return {
+    heading: 'Đăng nhập',
+    intro: 'Theo dõi đơn, lưu địa chỉ và giữ danh sách yêu thích.',
+  }
 }
 
 function readLogin(data: FormData) {

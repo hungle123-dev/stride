@@ -115,7 +115,7 @@ function CheckoutBody({ cart, addresses, place, error, setError }: BodyProps) {
         </section>
         <PlaceOrderForm busy={place.isPending} total={cart.total} error={error} onSubmit={submit} />
       </div>
-      <CartSummary cart={cart} className="lg:sticky lg:top-6" />
+      <CartSummary cart={cart} className="lg:sticky lg:top-[calc(var(--sticky-top)+1.5rem)]" />
     </div>
   )
 }

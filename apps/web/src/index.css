@@ -44,6 +44,11 @@
     --control-text: 0.875rem;
   }
 
+  /* Nhảy tới neo (#gender-title) hay Tab tới một ô: chừa chỗ cho header dính. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+
   body {
     @apply bg-white font-sans text-ink antialiased;
   }

@@ -1,12 +1,19 @@
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useSyncExternalStore } from 'react'
 
 /** Nút trong toast: `to` là sang trang khác, `onClick` là làm ngay (hoàn tác). */
 export type ToastAction = { label: string } & ({ to: string } | { onClick: () => void })
 
+export interface ToastProduct {
+  name: string
+  variant: string
+  price: number
+  imageUrl: string | undefined
+}
+
 export interface ToastOptions {
   tone?: 'success' | 'error'
-  /** Phần dưới câu báo, ví dụ sản phẩm vừa thêm vào giỏ. */
-  detail?: ReactNode
+  /** Sản phẩm câu báo nói tới, để khách kiểm lại đúng màu, đúng size. */
+  product?: ToastProduct
   actions?: readonly ToastAction[]
   /** Thao tác vừa rồi bấm bằng bàn phím: đưa focus tới nút đầu tiên, vì toast nằm xa chỗ đang đứng. */
   focus?: boolean

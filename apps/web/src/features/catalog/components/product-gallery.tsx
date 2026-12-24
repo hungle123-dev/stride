@@ -26,7 +26,7 @@ export function ProductGallery({ colorway }: { colorway: Colorway }) {
   return (
     <section
       aria-label={`Ảnh ${colorway.name}`}
-      className="flex gap-3 lg:sticky lg:top-6 lg:items-start"
+      className="flex gap-3 lg:sticky lg:top-[calc(var(--sticky-top)+1.5rem)] lg:items-start"
     >
       {hasMany && <Thumbnails images={images} index={index} onSelect={setIndex} />}
       <div className="relative min-w-0 flex-1">

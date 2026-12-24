@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { productListPath } from '@/features/catalog/index.ts'
+import { productListPath, ShopByCategory } from '@/features/catalog/index.ts'
 import { HomeRail } from './home/home-rail.tsx'
 
 const HomeSections = lazy(async () => ({
@@ -11,12 +11,13 @@ const HomeSections = lazy(async () => ({
 const ON_DARK =
   'inline-flex h-11.5 items-center rounded-full px-6 font-medium motion-safe:transition-colors'
 
-/** Trang chủ (WEB-04, UI-03): banner, hai băng chuyền sản phẩm, bộ sưu tập, ô dẫn vào nhóm hàng, cam kết. */
+/** Trang chủ (WEB-04, UI-03): banner, danh mục, hàng mới, rồi các phần dẫn vào nhóm hàng. */
 export function HomePage() {
   return (
     <div className="space-y-15 lg:space-y-21">
       <title>Stride: đồ thể thao</title>
       <Hero />
+      <ShopByCategory />
       <HomeRail kind="new" />
       <Suspense fallback={null}>
         <HomeSections />
@@ -37,7 +38,7 @@ function Hero() {
       className="-mx-6 -mt-6 flex min-h-[28rem] flex-col items-center justify-end gap-4 bg-neutral-800 px-6 pt-24 pb-15 text-center text-white lg:-mx-12 lg:min-h-[36rem] lg:pb-21"
     >
       <p className="font-medium">Hàng mới mỗi tuần</p>
-      <h1 id="hero-title" className="font-display-caps text-6xl md:text-8xl">
+      <h1 id="hero-title" className="font-display-caps text-6xl leading-[1.2] md:text-8xl">
         Chạy xa hơn mỗi ngày
       </h1>
       <p className="max-w-xl text-neutral-300">

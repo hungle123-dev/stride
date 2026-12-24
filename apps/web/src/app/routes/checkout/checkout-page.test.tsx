@@ -53,7 +53,7 @@ async function placeOrder(user: ReturnType<typeof userEvent.setup>) {
 describe('CheckoutPage', () => {
   it('UI-06: shows the slim checkout header, without the main menu or footer', async () => {
     setup()
-    const banner = screen.getByRole('banner')
+    const banner = await screen.findByRole('banner')
 
     expect(within(banner).getByText('Thanh toán an toàn · COD hoặc VNPay')).toBeInTheDocument()
     expect(within(banner).getByRole('link', { name: /Giỏ hàng/ })).toHaveAttribute(

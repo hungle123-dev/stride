@@ -1,90 +1,69 @@
-import {
-  lazy,
-  Suspense,
-  useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-  type MouseEvent,
-} from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import {
-  GENDER_MENU,
-  productListPath,
-  type CategoryNode,
-  type MenuGender,
-  type Sport,
-} from '@/features/catalog/index.ts'
+import { Icon } from '@/components/ui/icon.tsx'
+import { productListPath, type CategoryNode, type Sport } from '@/features/catalog/index.ts'
+import { MENU_TABS } from './menu-tabs.ts'
+import { useMegaMenu } from './use-mega-menu.ts'
 
-// Bảng chỉ hiện khi rê chuột hay bấm; tải ngay sau lần vẽ đầu nên lúc cần đã có
-const GenderPanel = lazy(async () => ({
-  default: (await import('./gender-panel.tsx')).GenderPanel,
-}))
-
-// Gạch chân 2 px khi mở, rê chuột hay đang xem mục đó: không đổi cỡ chữ nên thanh không nhảy
-const TAB =
-  'flex h-15 items-center border-b-2 border-transparent px-3 text-neutral-500 hover:border-ink hover:text-ink aria-expanded:border-ink aria-expanded:text-ink data-active:border-ink data-active:text-ink'
+const loadPanel = async () => ({ default: (await import('./menu-panel.tsx')).MenuPanel })
+const MenuPanel = lazy(loadPanel)
 
 /**
- * Menu chính trên màn hình rộng (WEB-01). Theo mẫu "disclosure navigation" của WAI-ARIA:
- * mỗi mục là một nút mở bảng liên kết; Esc đóng và trả focus về nút; focus rời menu thì đóng.
- * Có chuột thì rê vào là mở, rời ra là đóng.
+ * Menu chính trên màn hình rộng (WEB-01). Mục nào cũng là liên kết: chuột bấm là đi, rê vào là mở
+ * bảng. Bàn phím mở bảng bằng nút mũi tên cạnh mục, chỉ hiện khi Tab tới (mẫu "disclosure
+ * navigation" của WAI-ARIA); Esc đóng và trả focus về nút; focus rời menu thì đóng.
  */
 export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; sports: Sport[] }) {
-  const { open, setOpen, close, navProps, buttonProps } = useMenu()
+  const { open, close, hover, navProps, toggleProps } = useMegaMenu()
   const browsing = useBrowsingParams()
-
-  /** Mục không có bảng: "Mới & Nổi bật", "Sale". */
-  const plainTab = (label: string, filter: Record<string, string>) => (
-    <li onMouseEnter={close}>
-      <Link
-        to={productListPath(filter)}
-        data-active={browsing.toString() === new URLSearchParams(filter).toString() || undefined}
-        className={TAB}
-      >
-        {label}
-      </Link>
-    </li>
-  )
+  // Tải sẵn sau lần vẽ đầu; tải hỏng thì lúc mở bảng sẽ thử lại
+  useEffect(() => void loadPanel().catch(() => undefined), [])
 
   return (
     <nav aria-label="Danh mục chính" {...navProps}>
       <ul className="flex font-medium">
-        {plainTab('Mới & Nổi bật', { sort: 'newest' })}
-        {GENDER_MENU.map(({ gender, label }) => (
-          <li key={gender} onMouseEnter={() => setOpen(gender)}>
+        {MENU_TABS.map((tab) => (
+          <li key={tab.id} onMouseEnter={() => hover(tab.id)} className="flex items-center">
+            <Link
+              to={productListPath(tab.filter)}
+              onClick={close}
+              className="group/tab flex h-15 items-center px-3"
+            >
+              {/* Gạch chân ôm sát chữ; viền trong suốt giữ chỗ sẵn nên thanh không nhảy */}
+              <span
+                data-active={open === tab.id || isBrowsing(browsing, tab.filter) || undefined}
+                className="border-b-2 border-transparent pt-1 pb-0.5 group-hover/tab:border-ink data-active:border-ink"
+              >
+                {tab.label}
+              </span>
+            </Link>
             <button
               type="button"
-              aria-controls={`mega-${gender}`}
-              data-active={browsing.get('gender') === gender || undefined}
-              className={TAB}
-              {...buttonProps(gender)}
+              aria-controls={`mega-${tab.id}`}
+              aria-label={`Mở menu ${tab.label}`}
+              className="sr-only rounded-full focus-visible:not-sr-only"
+              {...toggleProps(tab.id)}
             >
-              {label}
+              <Icon name="chevron-down" className="size-5" />
             </button>
             <div
-              id={`mega-${gender}`}
-              hidden={open !== gender}
-              className="absolute inset-x-0 top-full z-20 -mt-px bg-white"
+              id={`mega-${tab.id}`}
+              hidden={open !== tab.id}
+              className="absolute inset-x-0 top-full z-20 bg-white"
             >
-              <Suspense fallback={null}>
-                <GenderPanel
-                  gender={gender}
-                  label={label}
-                  categories={categories}
-                  sports={sports}
-                  onNavigate={close}
-                />
-              </Suspense>
+              {open === tab.id && (
+                <Suspense fallback={null}>
+                  <MenuPanel tab={tab} categories={categories} sports={sports} onNavigate={close} />
+                </Suspense>
+              )}
             </div>
           </li>
         ))}
-        {plainTab('Sale', { onSale: 'true' })}
       </ul>
       {open !== null && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-full z-10 h-dvh bg-ink/36 backdrop-blur-xs"
+          className="pointer-events-none absolute inset-x-0 top-full z-10 h-dvh bg-ink/36 starting:opacity-0 motion-safe:transition-opacity"
         />
       )}
     </nav>
@@ -98,33 +77,8 @@ function useBrowsingParams(): URLSearchParams {
   return pathname === productListPath() ? params : new URLSearchParams()
 }
 
-/** Bảng nào đang mở, và mọi cách mở, đóng nó bằng chuột hay bàn phím. */
-function useMenu() {
-  const [open, setOpen] = useState<MenuGender | null>(null)
-  const buttons = useRef(new Map<MenuGender, HTMLButtonElement>())
-  const close = () => setOpen(null)
-
-  const navProps = {
-    onKeyDown: (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || open === null) return
-      buttons.current.get(open)?.focus()
-      close()
-    },
-    onBlur: (event: FocusEvent<HTMLElement>) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) close()
-    },
-    onMouseLeave: close,
-  }
-  const buttonProps = (gender: MenuGender) => ({
-    ref: (node: HTMLButtonElement | null) => {
-      if (node) buttons.current.set(gender, node)
-    },
-    'aria-expanded': open === gender,
-    onClick: (event: MouseEvent) => {
-      // detail = 0 là bấm bằng bàn phím. Chuột đã mở bảng lúc rê vào, bấm thêm không được đóng mất
-      const byKeyboard = event.detail === 0
-      setOpen(byKeyboard && open === gender ? null : gender)
-    },
-  })
-  return { open, setOpen, close, navProps, buttonProps }
+/** Đang xem đúng một giới tính thì gạch chân mục đó, kể cả khi lọc thêm; hai mục kia thì phải khớp hẳn. */
+function isBrowsing(params: URLSearchParams, filter: Record<string, string>): boolean {
+  if (filter['gender'] !== undefined) return params.get('gender') === filter['gender']
+  return params.toString() === new URLSearchParams(filter).toString()
 }

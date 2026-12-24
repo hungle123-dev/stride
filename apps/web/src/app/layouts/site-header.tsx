@@ -15,7 +15,9 @@ const ICON_LINK =
 
 /**
  * Header hai tầng: dải tiện ích xám (cam kết, tài khoản) và thanh chính (logo, menu giữa, tìm kiếm,
- * tim, giỏ, tài khoản). Màn hẹp chỉ còn logo, tìm kiếm, giỏ, menu; phần còn lại nằm trong menu.
+ * tim, giỏ). Màn hẹp chỉ còn logo, tìm kiếm, giỏ, menu; phần còn lại nằm trong menu.
+ * Dính khi cuộn: dải xám trôi đi (`-top-9`), thanh chính ẩn lúc cuộn xuống, hiện lúc cuộn lên hoặc
+ * khi bàn phím đang đứng ở trong (`useHideOnScroll` ở SiteLayout).
  */
 export function SiteHeader() {
   // Lỗi tải danh mục không chặn trang: menu vẫn có Nam, Nữ, Trẻ em, Sale và liên kết "Tất cả"
@@ -25,7 +27,7 @@ export function SiteHeader() {
 
   return (
     // z-20: bảng mega menu nằm trên thanh công cụ dính của trang danh sách
-    <header className="relative z-20 bg-white">
+    <header className="sticky top-0 z-20 bg-white group-data-header-hidden/site:not-focus-within:-translate-y-full motion-safe:transition-transform motion-safe:duration-300 md:-top-9">
       <div className="hidden h-9 items-center justify-between gap-4 bg-neutral-100 px-6 text-xs font-medium md:flex lg:px-12">
         <PromoBar />
         <AccountMenu />
@@ -61,10 +63,6 @@ export function SiteHeader() {
           <span className="sr-only">Yêu thích</span>
         </Link>
         <CartLink />
-        <Link to="/tai-khoan/don-hang" className={`hidden md:grid ${ICON_LINK}`}>
-          <Icon name="user" />
-          <span className="sr-only">Tài khoản của tôi</span>
-        </Link>
         <div className="lg:hidden">
           <MobileMenu categories={categories} />
         </div>

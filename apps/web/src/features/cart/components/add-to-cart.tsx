@@ -2,7 +2,15 @@ import type { MouseEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
 import { useAddToCart } from '@/features/cart/hooks/use-add-to-cart.ts'
 import { toast } from '@/lib/toast.ts'
-import { AddedProduct, type AddedColorway } from './added-product.tsx'
+
+/** Phần của phối màu cần để nhắc lại món vừa thêm. */
+interface AddedColorway {
+  name: string
+  price: number
+  salePrice: number | null
+  images: readonly { url: string }[]
+  sizes: readonly { skuId: string; size: string }[]
+}
 
 interface AddToCartProps {
   product: { name: string; colorway: AddedColorway }
@@ -23,7 +31,12 @@ export function AddToCart({ product, skuId, onSizeMissing }: AddToCartProps) {
     const size = colorway.sizes.find((option) => option.skuId === skuId)?.size ?? ''
     add(skuId, () =>
       toast('Đã thêm vào giỏ', {
-        detail: <AddedProduct name={name} colorway={colorway} size={size} />,
+        product: {
+          name,
+          variant: `${colorway.name} · Size ${size}`,
+          price: colorway.salePrice ?? colorway.price,
+          imageUrl: colorway.images[0]?.url,
+        },
         actions: [
           { label: 'Xem giỏ hàng', to: '/gio-hang' },
           { label: 'Thanh toán', to: '/thanh-toan' },

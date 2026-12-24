@@ -1,10 +1,5 @@
 import { Link } from 'react-router'
-import {
-  productListPath,
-  ShopByCategory,
-  ShopByGender,
-  ShopBySport,
-} from '@/features/catalog/index.ts'
+import { productListPath, ShopByGender, ShopBySport } from '@/features/catalog/index.ts'
 import { HomeRail } from './home-rail.tsx'
 
 const COLLECTIONS = [
@@ -41,12 +36,11 @@ const PROMISES = [
 export function HomeSections() {
   return (
     <>
+      <ShopByGender />
       <Collections />
       <ShopBySport />
       <HomeRail kind="sale" />
-      <ShopByGender />
       <Promises />
-      <ShopByCategory />
     </>
   )
 }

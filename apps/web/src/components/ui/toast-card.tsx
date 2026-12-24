@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router'
-import { dismissToast, type ToastAction, type ToastItem } from '@/lib/toast.ts'
+import { dismissToast, type ToastAction, type ToastItem, type ToastProduct } from '@/lib/toast.ts'
+import { formatVnd } from '@/utils/format-vnd.ts'
 import { buttonClass } from './button-class.ts'
 import { Icon } from './icon.tsx'
 
@@ -12,7 +13,7 @@ const EXIT_MS = 200
 
 /** Một toast: tự đóng, nhưng ngừng đếm khi khách đang rê chuột hay đứng focus ở trong. */
 export function ToastCard({ item }: { item: ToastItem }) {
-  const { id, text, tone = 'success', detail, actions = [], focus = false } = item
+  const { id, text, tone = 'success', product, actions = [], focus = false } = item
   const [held, setHeld] = useState(false)
   const { closing, close } = useAutoClose(
     id,
@@ -52,7 +53,7 @@ export function ToastCard({ item }: { item: ToastItem }) {
           <span className="sr-only">Đóng thông báo</span>
         </button>
       </div>
-      {detail}
+      {product && <ProductLine product={product} />}
       {actions.length > 0 && (
         <div className="flex gap-2">
           {actions.map((action, index) => (
@@ -66,6 +67,22 @@ export function ToastCard({ item }: { item: ToastItem }) {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+function ProductLine({ product }: { product: ToastProduct }) {
+  const { name, variant, price, imageUrl } = product
+  return (
+    <div className="flex gap-3 text-sm">
+      {imageUrl && (
+        <img src={imageUrl} alt="" className="size-18 rounded-lg bg-neutral-100 object-cover" />
+      )}
+      <div>
+        <p className="font-medium">{name}</p>
+        <p className="text-neutral-500">{variant}</p>
+        <p className="font-medium">{formatVnd(price)}</p>
+      </div>
     </div>
   )
 }

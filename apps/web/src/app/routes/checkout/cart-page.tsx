@@ -91,7 +91,10 @@ function CartBody({ cart }: { cart: Cart }) {
 function PaySummary({ cart }: { cart: Cart }) {
   const { user } = useSession()
   return (
-    <aside aria-labelledby="cart-summary-title" className="space-y-6 lg:sticky lg:top-6 lg:pt-21">
+    <aside
+      aria-labelledby="cart-summary-title"
+      className="space-y-6 lg:sticky lg:top-[calc(var(--sticky-top)+1.5rem)] lg:pt-21"
+    >
       <h2 id="cart-summary-title" className="text-2xl font-medium">
         Tóm tắt đơn
       </h2>

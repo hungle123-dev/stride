@@ -28,6 +28,12 @@ export function MobileDrawer({ categories, open, onClose, onNavigate }: MobileDr
   useEffect(() => {
     if (open) closeButton.current?.focus()
   }, [open])
+  useEffect(() => {
+    if (!open) return
+    // Vuốt trong menu không được làm trang phía sau trôi theo
+    document.body.style.overflow = 'hidden'
+    return () => void document.body.style.removeProperty('overflow')
+  }, [open])
 
   return (
     <div

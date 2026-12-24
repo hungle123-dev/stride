@@ -136,7 +136,7 @@ describe('HomePage', () => {
     renderApp('/')
 
     const tiles = within(await main().findByRole('region', { name: 'Danh mục phổ biến' }))
-    expect(tiles.getByRole('link', { name: 'Bóng rổ' })).toHaveAttribute(
+    expect(await tiles.findByRole('link', { name: 'Bóng rổ' })).toHaveAttribute(
       'href',
       '/san-pham?category=giay-bong-ro',
     )
@@ -152,11 +152,11 @@ describe('HomePage', () => {
 
     expect(main().getByRole('link', { name: 'Xem hàng mới' })).toBeInTheDocument()
     expect(main().queryByRole('heading', { name: 'Mua theo môn thể thao' })).not.toBeInTheDocument()
-    expect(main().queryByRole('heading', { name: 'Danh mục phổ biến' })).not.toBeInTheDocument()
     expect(await main().findByRole('heading', { name: 'Mua cho ai?' })).toBeInTheDocument()
     await vi.waitFor(() =>
       expect(main().queryByRole('heading', { name: 'Hàng mới về' })).not.toBeInTheDocument(),
     )
+    expect(main().queryByRole('heading', { name: 'Danh mục phổ biến' })).not.toBeInTheDocument()
   })
 })
 

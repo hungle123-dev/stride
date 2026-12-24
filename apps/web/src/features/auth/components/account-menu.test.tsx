@@ -30,6 +30,24 @@ describe('account menu', () => {
     )
   })
 
+  it('WEB-06 (UX-03): closes on a click outside and on Escape', async () => {
+    fakeApi({ ...catalog, '/auth/refresh': { accessToken: 'token', user } })
+    renderApp('/')
+    const ui = userEvent.setup()
+    const name = await screen.findByText('Nguyễn An')
+    const menu = name.closest('details')
+
+    await ui.click(name)
+    expect(menu).toHaveAttribute('open')
+    await ui.click(screen.getByRole('main'))
+    expect(menu).not.toHaveAttribute('open')
+
+    await ui.click(name)
+    await ui.keyboard('{Escape}')
+    expect(menu).not.toHaveAttribute('open')
+    expect(screen.queryByRole('link', { name: 'Tham gia' })).not.toBeInTheDocument()
+  })
+
   it('WEB-06: restores the session from the cookie after a reload, then signs out', async () => {
     const fetchMock = fakeApi({
       ...catalog,

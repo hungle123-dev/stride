@@ -1,7 +1,6 @@
 import type { FormEvent, ReactNode, RefObject } from 'react'
 import { Button } from '@/components/ui/button.tsx'
 import { FormAlert } from '@/components/ui/form-alert.tsx'
-import { Logo } from '@/components/ui/logo.tsx'
 
 interface AuthFormShellProps {
   title: string
@@ -34,9 +33,6 @@ export function AuthFormShell({
   return (
     <section className="mx-auto max-w-115 space-y-6 py-6 lg:py-15">
       <title>{`${title} | Stride`}</title>
-      <div aria-hidden="true">
-        <Logo className="h-7" />
-      </div>
       <div className="space-y-2">
         <h1 className="text-3xl font-medium">{heading}</h1>
         <p className="text-neutral-500">{intro}</p>
