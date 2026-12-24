@@ -135,3 +135,19 @@ describe('CartPage', () => {
     expect(router.state.location.search).toBe(`?tiep=${encodeURIComponent('/gio-hang')}`)
   })
 })
+
+describe('Cart page when clearing fails', () => {
+  it('FR-CART-05: says the cart could not be cleared', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { user } = setup({
+      skus: [sku('a')],
+      cart: { a: 1 },
+      override: ({ path, method }) =>
+        path === '/cart' && method === 'DELETE' ? problem(500, 'INTERNAL_ERROR') : undefined,
+    })
+
+    await user.click(await main().findByRole('button', { name: 'Xoá cả giỏ' }))
+
+    expect(await main().findByRole('alert')).toBeInTheDocument()
+  })
+})

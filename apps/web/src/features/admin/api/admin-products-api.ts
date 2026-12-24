@@ -54,7 +54,8 @@ export interface ProductInput {
   description: string | null
   gender: Gender
   category: string
-  sports: string[]
+  /** Bỏ trống: giữ nguyên khi sửa, không môn nào khi tạo. */
+  sports?: string[]
   isActive?: boolean
 }
 

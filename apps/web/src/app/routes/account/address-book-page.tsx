@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { FormAlert } from '@/components/ui/form-alert.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import {
   AddressCard,
@@ -26,7 +27,7 @@ export function AddressBookPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display-caps text-5xl">Sổ địa chỉ</h1>
         <Button
-          disabled={full || editing === 'new'}
+          disabled={(addresses.isError && !addresses.data) || full || editing === 'new'}
           aria-describedby={full ? 'address-limit' : undefined}
           onClick={() => setEditing('new')}
         >
@@ -39,12 +40,15 @@ export function AddressBookPage() {
         </p>
       )}
       {addresses.error && <ErrorMessage what="sổ địa chỉ" error={addresses.error} />}
-      <AddressBookBody
-        items={items}
-        loading={addresses.isPending}
-        editing={editing}
-        setEditing={setEditing}
-      />
+      {/* Tải lỗi mà chưa có dữ liệu thì không vẽ sổ: sổ rỗng ở đây là sai sự thật */}
+      {(addresses.data || addresses.isPending) && (
+        <AddressBookBody
+          items={items}
+          loading={addresses.isPending}
+          editing={editing}
+          setEditing={setEditing}
+        />
+      )}
     </section>
   )
 }
@@ -60,10 +64,13 @@ function AddressBookBody({ items, loading, editing, setEditing }: BodyProps) {
   const { create, update, remove } = useAddressMutations()
   const close = () => setEditing(null)
   const busy = update.isPending || remove.isPending
+  // Lỗi khi đang sửa thì form tự hiện; ở đây chỉ còn xoá và đặt mặc định
+  const failed = remove.isError || (update.isError && editing === null)
 
   if (loading) return <LoadingMessage what="sổ địa chỉ" />
   return (
     <>
+      <FormAlert message={failed ? 'Không làm được. Hãy thử lại.' : undefined} />
       {editing === 'new' && (
         <AddressForm
           allowDefault

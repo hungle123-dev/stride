@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { DataTable } from '@/components/ui/data-table.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Icon } from '@/components/ui/icon.tsx'
+import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import {
   adminPaymentLabel,
   DEFAULT_THRESHOLD,
@@ -127,59 +129,79 @@ function Panel({
   )
 }
 
+/** Bảng rỗng chỉ được hiện khi đã tải xong: đang tải và tải lỗi phải nói khác đi. */
+function Loaded({
+  query,
+  what,
+  children,
+}: {
+  query: { isPending: boolean; error: Error | null; data: unknown }
+  what: string
+  children: ReactNode
+}) {
+  if (query.error && !query.data) return <ErrorMessage what={what} error={query.error} />
+  return query.isPending ? <LoadingMessage what={what} /> : children
+}
+
 function LatestOrders() {
-  const orders = useLatestOrders().data?.data.slice(0, ROWS) ?? []
+  const query = useLatestOrders()
+  const orders = query.data?.data.slice(0, ROWS) ?? []
   return (
     <Panel title="Đơn mới nhất" to="/admin/don-hang" all="Tất cả đơn">
-      <DataTable
-        columns={[
-          { label: 'Mã đơn' },
-          { label: 'Khách', wideOnly: true },
-          { label: 'Tổng' },
-          { label: 'Trạng thái' },
-        ]}
-      >
-        {orders.map((order) => (
-          <tr key={order.code}>
-            <td>
-              <Link
-                to={`/admin/don-hang/${order.code}`}
-                className="font-medium hover:text-neutral-500"
-              >
-                {order.code}
-              </Link>
-            </td>
-            <td className="hidden sm:table-cell">{order.customer.fullName}</td>
-            <td>{formatVnd(order.total)}</td>
-            <td>
-              <OrderStatusBadge status={order.status} />
-              <span
-                className={`block pt-1 text-xs ${needsRefund(order) ? 'text-accent' : 'text-neutral-500'}`}
-              >
-                {PAYMENT_METHOD_SHORT[order.paymentMethod]} · {adminPaymentLabel(order)}
-              </span>
-            </td>
-          </tr>
-        ))}
-      </DataTable>
+      <Loaded query={query} what="đơn mới nhất">
+        <DataTable
+          columns={[
+            { label: 'Mã đơn' },
+            { label: 'Khách', wideOnly: true },
+            { label: 'Tổng' },
+            { label: 'Trạng thái' },
+          ]}
+        >
+          {orders.map((order) => (
+            <tr key={order.code}>
+              <td>
+                <Link
+                  to={`/admin/don-hang/${order.code}`}
+                  className="font-medium hover:text-neutral-500"
+                >
+                  {order.code}
+                </Link>
+              </td>
+              <td className="hidden sm:table-cell">{order.customer.fullName}</td>
+              <td>{formatVnd(order.total)}</td>
+              <td>
+                <OrderStatusBadge status={order.status} />
+                <span
+                  className={`block pt-1 text-xs ${needsRefund(order) ? 'text-accent' : 'text-neutral-500'}`}
+                >
+                  {PAYMENT_METHOD_SHORT[order.paymentMethod]} · {adminPaymentLabel(order)}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+      </Loaded>
     </Panel>
   )
 }
 
 function LowStock() {
-  const rows = useLowStock(DEFAULT_THRESHOLD, 1).data?.data.slice(0, ROWS) ?? []
+  const query = useLowStock(DEFAULT_THRESHOLD, 1)
+  const rows = query.data?.data.slice(0, ROWS) ?? []
   return (
     <Panel title="Sắp hết hàng" to="/admin/ton-kho" all="Tất cả">
-      <DataTable columns={[{ label: 'Size' }, { label: 'Tồn' }]}>
-        {rows.map((sku) => (
-          <tr key={sku.id}>
-            <td>
-              {sku.colorway.product.name} · {sku.colorway.name} · {sku.size}
-            </td>
-            <td className={`font-medium ${sku.stock === 0 ? 'text-danger' : ''}`}>{sku.stock}</td>
-          </tr>
-        ))}
-      </DataTable>
+      <Loaded query={query} what="size sắp hết">
+        <DataTable columns={[{ label: 'Size' }, { label: 'Tồn' }]}>
+          {rows.map((sku) => (
+            <tr key={sku.id}>
+              <td>
+                {sku.colorway.product.name} · {sku.colorway.name} · {sku.size}
+              </td>
+              <td className={`font-medium ${sku.stock === 0 ? 'text-danger' : ''}`}>{sku.stock}</td>
+            </tr>
+          ))}
+        </DataTable>
+      </Loaded>
     </Panel>
   )
 }

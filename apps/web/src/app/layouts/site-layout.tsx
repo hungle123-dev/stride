@@ -1,10 +1,14 @@
-import { Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { Outlet, useMatch } from 'react-router'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { SkipLink } from '@/components/ui/skip-link.tsx'
 import { CheckoutHeader } from './checkout-header.tsx'
-import { SiteFooter } from './site-footer.tsx'
 import { SiteHeader } from './site-header.tsx'
+
+// Footer luôn nằm dưới màn hình đầu tiên nên tải sau, bớt JS phải tải ngay
+const SiteFooter = lazy(() =>
+  import('./site-footer.tsx').then((module) => ({ default: module.SiteFooter })),
+)
 
 export function SiteLayout() {
   // Trang thanh toán dùng header rút gọn, không footer (mock UI-06), giống các cửa hàng lớn
@@ -24,7 +28,11 @@ export function SiteLayout() {
           <Outlet />
         </Suspense>
       </main>
-      {!checkout && <SiteFooter />}
+      {!checkout && (
+        <Suspense fallback={null}>
+          <SiteFooter />
+        </Suspense>
+      )}
     </div>
   )
 }

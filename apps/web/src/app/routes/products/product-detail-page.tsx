@@ -39,7 +39,8 @@ export function ProductDetailPage() {
     if (isNotFound(product.error)) return <NotFoundPage />
     return <ErrorMessage what="sản phẩm" error={product.error} />
   }
-  return <ProductView product={product.data} />
+  // key: sang sản phẩm khác thì dựng lại, không giữ size hay chữ đánh giá của sản phẩm trước
+  return <ProductView key={product.data.slug} product={product.data} />
 }
 
 function DetailSkeleton() {

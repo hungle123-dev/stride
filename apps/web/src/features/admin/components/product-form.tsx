@@ -43,10 +43,11 @@ export function ProductForm({
   onSave,
 }: ProductFormProps) {
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
+  const sportsLoaded = useSports().data !== undefined
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    void submit(readInput(event.currentTarget))
+    void submit(readInput(event.currentTarget, sportsLoaded))
   }
 
   return (
@@ -73,7 +74,7 @@ export function ProductForm({
   )
 }
 
-function readInput(form: HTMLFormElement): ProductInput {
+function readInput(form: HTMLFormElement, sportsLoaded: boolean): ProductInput {
   const data = new FormData(form)
   const description = readText(data, 'description')
   return {
@@ -83,7 +84,8 @@ function readInput(form: HTMLFormElement): ProductInput {
     // Ô chọn chỉ có các giá trị của GENDERS
     gender: readText(data, 'gender') as Gender,
     category: readText(data, 'category'),
-    sports: data.getAll('sports').map(String),
+    // Chưa có danh sách môn thì không có ô nào để tích: gửi [] là xoá hết môn của sản phẩm
+    ...(sportsLoaded && { sports: data.getAll('sports').map(String) }),
     isActive: data.get('isActive') === 'on',
   }
 }

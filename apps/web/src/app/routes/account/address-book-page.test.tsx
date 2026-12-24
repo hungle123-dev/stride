@@ -14,7 +14,10 @@ afterEach(() => {
 })
 
 /** Server giả có sổ địa chỉ trong bộ nhớ; ghi lại các request ghi để test kiểm tra. */
-function fakeServer(initial: Address[], { signedIn = true, createFails = '' } = {}) {
+function fakeServer(
+  initial: Address[],
+  { signedIn = true, createFails = '', readFails = false, removeFails = false } = {},
+) {
   let items = [...initial]
   const writes: Request[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -28,6 +31,8 @@ function fakeServer(initial: Address[], { signedIn = true, createFails = '' } = 
         ? json({ accessToken: 't', user: SIGNED_IN_USER })
         : problem(401, 'UNAUTHENTICATED')
     if (method !== 'GET') writes.push(request)
+    if (readFails && method === 'GET') return problem(500, 'INTERNAL_ERROR')
+    if (removeFails && method === 'DELETE') return problem(500, 'INTERNAL_ERROR')
     if (path === '/me/addresses' && method === 'GET') return json({ data: items })
     if (path === '/me/addresses' && method === 'POST') {
       if (createFails) return problem(422, createFails)
@@ -179,5 +184,26 @@ describe('address book page', () => {
     await ui.click(screen.getByRole('button', { name: 'Lưu địa chỉ' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('đã đủ 10 địa chỉ')
+  })
+})
+
+describe('address book when the server fails', () => {
+  it('FR-AUTH-06: does not claim the book is empty when it cannot be loaded', async () => {
+    fakeServer([], { readFails: true })
+    renderApp('/tai-khoan/dia-chi')
+
+    await screen.findByText(/Không tải được sổ địa chỉ/)
+    expect(screen.queryByText('Bạn chưa lưu địa chỉ nào.')).not.toBeInTheDocument()
+  })
+
+  it('FR-AUTH-06: says an address could not be deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    fakeServer([sampleAddress(1, { recipientName: 'An' })], { removeFails: true })
+    renderApp('/tai-khoan/dia-chi')
+    const card = await findCard('An')
+
+    await userEvent.click(within(card).getByRole('button', { name: /Xoá/ }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không làm được')
   })
 })

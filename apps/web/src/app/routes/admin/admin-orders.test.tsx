@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
 import { sampleAdminOrder } from '@/testing/mocks/fake-admin-orders.ts'
 import { fakeAdmin } from '@/testing/mocks/fake-admin.ts'
+import { problem } from '@/testing/mocks/fake-http.ts'
 import { renderApp } from '@/testing/render.tsx'
 
 afterEach(() => {
@@ -126,5 +127,17 @@ describe('admin orders', () => {
       { to: 'CONFIRMED', version: 0 },
       { to: 'SHIPPING', version: 1 },
     ])
+  })
+})
+
+describe('admin overview when a list fails', () => {
+  it('FR-ADM-05: says the latest orders could not be loaded instead of showing none', async () => {
+    fakeAdmin({
+      override: ({ path }) =>
+        path.startsWith('/admin/orders') ? problem(500, 'INTERNAL_ERROR') : undefined,
+    })
+    renderApp('/admin')
+
+    expect(await screen.findByText(/Không tải được đơn mới nhất/)).toBeInTheDocument()
   })
 })

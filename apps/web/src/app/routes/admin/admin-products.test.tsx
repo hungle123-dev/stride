@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
 import { fakeAdmin, sampleProduct } from '@/testing/mocks/fake-admin.ts'
+import { problem } from '@/testing/mocks/fake-http.ts'
 import { renderApp } from '@/testing/render.tsx'
 
 afterEach(() => {
@@ -88,5 +89,41 @@ describe('admin product form', () => {
       path: '/admin/products/p1',
       body: { isActive: false, slug: 'san-pham-1' },
     })
+  })
+})
+
+describe('admin product form when something fails', () => {
+  const product = () => sampleProduct(1, { name: 'Pegasus 41' })
+  const save = async () => {
+    const ui = userEvent.setup()
+    await ui.click(await screen.findByRole('button', { name: 'Lưu thay đổi' }))
+  }
+
+  it('FR-ADM-01: keeps the sports when the list of sports cannot be loaded', async () => {
+    const server = fakeAdmin({
+      products: [product()],
+      override: ({ path }) => (path === '/sports' ? problem(500, 'INTERNAL_ERROR') : undefined),
+    })
+    renderApp('/admin/san-pham/p1')
+
+    await save()
+
+    await screen.findByText('Đã lưu.')
+    expect(server.writes()[0]?.body).not.toHaveProperty('sports')
+  })
+
+  it('FR-ADM-02: shows an API error for a field the form does not mark', async () => {
+    fakeAdmin({
+      products: [product()],
+      override: ({ method }) =>
+        method === 'PATCH'
+          ? problem(400, 'VALIDATION_ERROR', [{ path: 'description', message: 'Mô tả quá dài' }])
+          : undefined,
+    })
+    renderApp('/admin/san-pham/p1')
+
+    await save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mô tả quá dài')
   })
 })

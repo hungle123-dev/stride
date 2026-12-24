@@ -1,4 +1,4 @@
-import { useId, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button.tsx'
 import { Disclosure } from '@/components/ui/disclosure.tsx'
 import { FIELD_CLASS } from '@/components/ui/field-class.ts'
@@ -107,10 +107,16 @@ function PriceForm({
   open,
 }: Pick<SidebarProps, 'params' | 'onSet'> & { open: boolean }) {
   const id = useId()
+  const [reversed, setReversed] = useState(false)
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    onSet({ minPrice: readText(form, 'minPrice'), maxPrice: readText(form, 'maxPrice') })
+    const minPrice = readText(form, 'minPrice')
+    const maxPrice = readText(form, 'maxPrice')
+    // API từ chối khoảng giá ngược bằng 400, làm cả danh sách thành trang lỗi: chặn ngay ở form
+    const wrong = minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)
+    setReversed(wrong)
+    if (!wrong) onSet({ minPrice, maxPrice })
   }
   const field = (name: 'minPrice' | 'maxPrice', label: string, placeholder: string) => (
     <div>
@@ -125,6 +131,8 @@ function PriceForm({
         step={1000}
         placeholder={placeholder}
         defaultValue={params.get(name) ?? ''}
+        aria-invalid={reversed || undefined}
+        aria-describedby={reversed ? `${id}-error` : undefined}
         className={FIELD_CLASS}
       />
     </div>
@@ -136,6 +144,11 @@ function PriceForm({
           {field('minPrice', 'Giá từ', 'Từ')}
           {field('maxPrice', 'Giá đến', 'Đến')}
         </div>
+        {reversed && (
+          <p id={`${id}-error`} role="alert" className="text-sm text-danger">
+            Giá từ phải nhỏ hơn hoặc bằng giá đến.
+          </p>
+        )}
         <Button type="submit" variant="secondary" size="sm">
           Áp dụng
         </Button>
