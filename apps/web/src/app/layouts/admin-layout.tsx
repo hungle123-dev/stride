@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { Logo } from '@/components/display/logo.tsx'
 import { SkipLink } from '@/components/navigation/skip-link.tsx'
@@ -94,14 +95,14 @@ function StaffFooter({ name }: { name: string }) {
         </span>
         <span className="min-w-0">
           <span className="block truncate font-medium">{name}</span>
-          <button
-            type="button"
+          <TextButton
+            tone="muted"
             disabled={logout.isPending}
             onClick={() => logout.mutate()}
-            className="text-xs text-neutral-500 hover:text-ink"
+            className="text-xs"
           >
             Đăng xuất
-          </button>
+          </TextButton>
         </span>
       </div>
     </div>

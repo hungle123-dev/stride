@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import { Button } from '@/components/actions/button.tsx'
-import { FIELD_CLASS } from '@/components/forms/field-class.ts'
+import { Select } from '@/components/forms/select.tsx'
+import { TextField } from '@/components/forms/text-field.tsx'
 import type { AdminOrderFilters } from '@/features/admin/api/admin-orders-api.ts'
 import { readText } from '@/utils/form-data.ts'
 import { ORDER_STATUS_LABELS } from '@/utils/labels.ts'
@@ -23,31 +23,23 @@ export function OrderFilterForm({
         onApply(filterParams(new FormData(event.currentTarget)))
       }}
     >
-      <Field label="Mã đơn hoặc email">
-        <input
-          type="search"
-          name="q"
-          defaultValue={filters.q}
-          placeholder="STR-… hoặc email khách"
-          className={FIELD_CLASS}
-        />
-      </Field>
-      <Field label="Trạng thái">
-        <select name="status" defaultValue={filters.status} className={FIELD_CLASS}>
-          <option value="">Tất cả</option>
-          {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Từ ngày">
-        <input type="date" name="from" defaultValue={filters.from} className={FIELD_CLASS} />
-      </Field>
-      <Field label="Đến ngày">
-        <input type="date" name="to" defaultValue={filters.to} className={FIELD_CLASS} />
-      </Field>
+      <TextField
+        label="Mã đơn hoặc email"
+        type="search"
+        name="q"
+        defaultValue={filters.q}
+        placeholder="STR-… hoặc email khách"
+      />
+      <Select label="Trạng thái" name="status" defaultValue={filters.status}>
+        <option value="">Tất cả</option>
+        {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </Select>
+      <TextField label="Từ ngày" type="date" name="from" defaultValue={filters.from} />
+      <TextField label="Đến ngày" type="date" name="to" defaultValue={filters.to} />
       {/* Đang xem đơn cần hoàn tiền thì lọc thêm vẫn ở trong nhóm đó */}
       <input type="hidden" name="needsRefund" value={filters.needsRefund} />
       <Button type="submit" variant="secondary">
@@ -65,13 +57,4 @@ function filterParams(data: FormData): URLSearchParams {
     if (value !== '') params.set(key, value)
   }
   return params
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="space-y-1 text-sm">
-      <span className="block font-medium">{label}</span>
-      {children}
-    </label>
-  )
 }

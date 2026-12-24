@@ -8,7 +8,8 @@ import { Tag } from '@/components/display/tag.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
-import { FIELD_CLASS } from '@/components/forms/field-class.ts'
+import { Select } from '@/components/forms/select.tsx'
+import { TextField } from '@/components/forms/text-field.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import {
   useAdminReviews,
@@ -89,7 +90,6 @@ function FilterForm({
   filters: AdminReviewFilters
   onApply: (params: URLSearchParams) => void
 }) {
-  const field = FIELD_CLASS
   return (
     <form
       role="search"
@@ -107,24 +107,18 @@ function FilterForm({
         onApply(next)
       }}
     >
-      <label className="space-y-1 text-sm">
-        <span className="block font-medium">Slug sản phẩm</span>
-        <input
-          type="search"
-          name="product"
-          placeholder="ví dụ: stride-pace-runner-2"
-          defaultValue={filters.product}
-          className={field}
-        />
-      </label>
-      <label className="space-y-1 text-sm">
-        <span className="block font-medium">Trạng thái</span>
-        <select name="status" defaultValue={filters.status} className={field}>
-          <option value="">Tất cả</option>
-          <option value="VISIBLE">Đang hiện</option>
-          <option value="HIDDEN">Đã ẩn</option>
-        </select>
-      </label>
+      <TextField
+        label="Slug sản phẩm"
+        type="search"
+        name="product"
+        placeholder="ví dụ: stride-pace-runner-2"
+        defaultValue={filters.product}
+      />
+      <Select label="Trạng thái" name="status" defaultValue={filters.status}>
+        <option value="">Tất cả</option>
+        <option value="VISIBLE">Đang hiện</option>
+        <option value="HIDDEN">Đã ẩn</option>
+      </Select>
       <Button type="submit" variant="secondary">
         Lọc
       </Button>

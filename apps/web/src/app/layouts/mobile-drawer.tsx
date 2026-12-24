@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { IconButton } from '@/components/actions/icon-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import {
   GENDER_MENU,
@@ -9,7 +10,6 @@ import {
 } from '@/features/catalog/index.ts'
 import { MobileAccountLinks } from './mobile-account-links.tsx'
 
-const ICON_BUTTON = 'grid size-11 place-items-center rounded-full hover:bg-neutral-200'
 const TOP_LINK = 'block py-3 text-2xl font-medium'
 
 interface MobileDrawerProps {
@@ -43,15 +43,9 @@ export function MobileDrawer({ categories, open, onClose, onNavigate }: MobileDr
       }`}
     >
       <div className="mb-4 flex justify-end">
-        <button
-          type="button"
-          ref={closeButton}
-          onClick={onClose}
-          className={`${ICON_BUTTON} bg-neutral-100`}
-        >
+        <IconButton ref={closeButton} label="Đóng" tone="soft" onClick={onClose}>
           <Icon name="close" />
-          <span className="sr-only">Đóng</span>
-        </button>
+        </IconButton>
       </div>
       <MenuLinks categories={categories} onNavigate={onNavigate} />
       <MobileAccountLinks onNavigate={onNavigate} />

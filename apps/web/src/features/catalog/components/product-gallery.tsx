@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { IconButton } from '@/components/actions/icon-button.tsx'
+import { ToggleButton } from '@/components/actions/toggle-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import type { Colorway } from '@/features/catalog/api/products-api.ts'
 
 // Khung chờ của trang chi tiết dùng cùng khung này để tải xong không nhảy
 export const IMAGE_BOX = '-mx-6 aspect-square bg-neutral-100 lg:mx-0 lg:aspect-4/5 lg:rounded-lg'
-const ARROW = 'grid size-9 place-items-center rounded-full bg-white hover:bg-neutral-200'
 
 interface GalleryNavProps {
   images: Colorway['images']
@@ -48,15 +49,14 @@ function Thumbnails({ images, index, onSelect }: GalleryNavProps) {
     <ul className="hidden shrink-0 flex-col gap-2 lg:flex">
       {images.map((image, position) => (
         <li key={image.url}>
-          <button
-            type="button"
+          <ToggleButton
+            look="thumb"
             aria-label={`Xem ảnh ${position + 1}`}
-            aria-pressed={position === index}
+            pressed={position === index}
             onClick={() => onSelect(position)}
-            className="block size-15 overflow-hidden rounded bg-neutral-100 opacity-60 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:outline-[1.5px] aria-pressed:outline-ink"
           >
             <img src={image.url} alt="" loading="lazy" className="size-full object-cover" />
-          </button>
+          </ToggleButton>
         </li>
       ))}
     </ul>
@@ -80,12 +80,12 @@ function ImageControls({ images, index, onSelect }: GalleryNavProps) {
         ))}
       </p>
       <div className="absolute right-0 bottom-6 flex gap-2 lg:right-6">
-        <button type="button" aria-label="Ảnh trước" className={ARROW} onClick={() => step(-1)}>
+        <IconButton label="Ảnh trước" tone="white" size="sm" onClick={() => step(-1)}>
           <Icon name="chevron-left" className="size-5" />
-        </button>
-        <button type="button" aria-label="Ảnh sau" className={ARROW} onClick={() => step(1)}>
+        </IconButton>
+        <IconButton label="Ảnh sau" tone="white" size="sm" onClick={() => step(1)}>
           <Icon name="chevron-right" className="size-5" />
-        </button>
+        </IconButton>
       </div>
     </>
   )

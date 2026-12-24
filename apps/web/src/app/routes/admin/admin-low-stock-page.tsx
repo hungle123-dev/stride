@@ -3,7 +3,7 @@ import { Button } from '@/components/actions/button.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
-import { INLINE_FIELD_CLASS } from '@/components/forms/field-class.ts'
+import { TextInput } from '@/components/forms/text-input.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import { DEFAULT_THRESHOLD, LowStockTable, useLowStock } from '@/features/admin/index.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -77,14 +77,15 @@ function ThresholdForm({
         <label htmlFor="low-stock-threshold" className="text-sm font-medium">
           Ngưỡng: còn ≤
         </label>
-        <input
+        <TextInput
+          look="inline"
           id="low-stock-threshold"
           name="threshold"
           type="number"
           min={0}
           max={1000}
           defaultValue={threshold}
-          className={`${INLINE_FIELD_CLASS} w-20`}
+          className="w-20"
         />
       </div>
       <Button type="submit" variant="secondary" size="sm">

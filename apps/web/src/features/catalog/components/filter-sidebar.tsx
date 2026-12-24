@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { Disclosure } from '@/components/display/disclosure.tsx'
-import { FIELD_CLASS } from '@/components/forms/field-class.ts'
+import { Checkbox } from '@/components/forms/checkbox.tsx'
+import { TextInput } from '@/components/forms/text-input.tsx'
 import type { ProductFacets } from '@/features/catalog/api/products-api.ts'
 import { selectedValues, type MultiKey } from '@/features/catalog/utils/listing-params.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -43,15 +44,9 @@ export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps)
     <aside aria-label="Bộ lọc">
       {before.map(show)}
       <Disclosure title="Ưu đãi" count={onSale ? 1 : 0}>
-        <label className="flex cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            checked={onSale}
-            onChange={() => onSet({ onSale: onSale ? '' : 'true' })}
-            className="size-5 accent-ink"
-          />
+        <Checkbox checked={onSale} onChange={() => onSet({ onSale: onSale ? '' : 'true' })}>
           Đang giảm giá <span className="text-neutral-500">({facets?.onSale ?? 0})</span>
-        </label>
+        </Checkbox>
       </Disclosure>
       {after.map(show)}
       <PriceForm key={params.toString()} params={params} onSet={onSet} open={hasPrice} />
@@ -119,23 +114,17 @@ function PriceForm({
     if (!wrong) onSet({ minPrice, maxPrice })
   }
   const field = (name: 'minPrice' | 'maxPrice', label: string, placeholder: string) => (
-    <div>
-      <label htmlFor={`${id}-${name}`} className="sr-only">
-        {label}
-      </label>
-      <input
-        id={`${id}-${name}`}
-        name={name}
-        type="number"
-        min={0}
-        step={1000}
-        placeholder={placeholder}
-        defaultValue={params.get(name) ?? ''}
-        aria-invalid={reversed || undefined}
-        aria-describedby={reversed ? `${id}-error` : undefined}
-        className={FIELD_CLASS}
-      />
-    </div>
+    <TextInput
+      aria-label={label}
+      name={name}
+      type="number"
+      min={0}
+      step={1000}
+      placeholder={placeholder}
+      defaultValue={params.get(name) ?? ''}
+      aria-invalid={reversed || undefined}
+      aria-describedby={reversed ? `${id}-error` : undefined}
+    />
   )
   return (
     <Disclosure title="Khoảng giá (VND)" open={open}>

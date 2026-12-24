@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
-import { TEXTAREA_CLASS } from '@/components/forms/field-class.ts'
+import { Textarea } from '@/components/forms/textarea.tsx'
 import { useCancelOrder } from '@/features/orders/api/use-orders.ts'
 import { cancelErrorMessage } from '@/features/orders/utils/order-errors.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -36,15 +36,7 @@ export function CancelOrder({ code, asking = false }: { code: string; asking?: b
           Hàng sẽ được trả lại kho và không thể khôi phục đơn.
         </p>
       </div>
-      <label className="block text-sm font-medium">
-        Lý do (không bắt buộc)
-        <textarea
-          name="reason"
-          maxLength={REASON_MAX}
-          rows={2}
-          className={`mt-2 ${TEXTAREA_CLASS}`}
-        />
-      </label>
+      <Textarea label="Lý do (không bắt buộc)" name="reason" maxLength={REASON_MAX} rows={2} />
       <NoticeText
         notice={cancel.isError ? { tone: 'error', text: cancelErrorMessage(cancel.error) } : null}
       />

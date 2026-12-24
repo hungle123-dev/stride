@@ -1,0 +1,19 @@
+import type { ButtonHTMLAttributes } from 'react'
+
+const LOOKS = {
+  /** Thẻ chọn một trong nhiều, như phối màu ở trang quản trị. */
+  tab: 'inline-flex h-12 items-center gap-3 rounded-lg border border-neutral-200 pr-4 pl-2 text-sm font-medium hover:border-ink aria-pressed:border-[1.5px] aria-pressed:border-ink',
+  /** Ảnh nhỏ chọn ảnh lớn. */
+  thumb:
+    'block size-15 overflow-hidden rounded bg-neutral-100 opacity-60 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:outline-[1.5px] aria-pressed:outline-ink',
+} as const
+
+interface ToggleButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  pressed: boolean
+  look: keyof typeof LOOKS
+}
+
+/** Nút giữ trạng thái chọn (`aria-pressed`). */
+export function ToggleButton({ pressed, look, ...button }: ToggleButtonProps) {
+  return <button type="button" aria-pressed={pressed} className={LOOKS[look]} {...button} />
+}

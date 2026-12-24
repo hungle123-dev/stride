@@ -1,7 +1,8 @@
 import { useId, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
-import { LABEL_CLASS, TEXTAREA_CLASS } from '@/components/forms/field-class.ts'
+import { ChoiceCard } from '@/components/forms/choice-card.tsx'
+import { Textarea } from '@/components/forms/textarea.tsx'
 import type { PlaceOrderInput } from '@/features/orders/api/orders-api.ts'
 import { PAYMENT_METHOD_LABELS } from '@/features/orders/utils/payment-labels.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -44,10 +45,12 @@ export function PlaceOrderForm({ busy, error, onSubmit }: PlaceOrderFormProps) {
       </section>
       <section className="space-y-6 pt-9">
         <h2 className={STEP_TITLE}>3. Xem lại và đặt hàng</h2>
-        <label className={`${LABEL_CLASS} space-y-2`}>
-          <span className="block">Ghi chú cho đơn hàng (không bắt buộc)</span>
-          <textarea name="note" maxLength={NOTE_MAX} rows={3} className={TEXTAREA_CLASS} />
-        </label>
+        <Textarea
+          label="Ghi chú cho đơn hàng (không bắt buộc)"
+          name="note"
+          maxLength={NOTE_MAX}
+          rows={3}
+        />
         <NoticeText notice={error === null ? null : { tone: 'error', text: error }} />
         <Button type="submit" size="block" disabled={busy} className="lg:max-w-100">
           {busy ? 'Đang đặt hàng…' : 'Đặt hàng'}
@@ -61,16 +64,13 @@ export function PlaceOrderForm({ busy, error, onSubmit }: PlaceOrderFormProps) {
 function PaymentOption({ method }: { method: PaymentMethod }) {
   const id = useId()
   return (
-    <label className="flex cursor-pointer gap-4 rounded-lg border border-neutral-300 p-6 hover:border-ink has-checked:border-[1.5px] has-checked:border-ink">
-      <input
-        type="radio"
-        name="paymentMethod"
-        value={method}
-        defaultChecked={method === 'COD'}
-        aria-labelledby={`${id}-name`}
-        aria-describedby={`${id}-hint`}
-        className="mt-1 size-4 accent-ink"
-      />
+    <ChoiceCard
+      name="paymentMethod"
+      value={method}
+      defaultChecked={method === 'COD'}
+      aria-labelledby={`${id}-name`}
+      aria-describedby={`${id}-hint`}
+    >
       <span>
         <span id={`${id}-name`} className="block font-medium">
           {PAYMENT_METHOD_LABELS[method]}
@@ -79,6 +79,6 @@ function PaymentOption({ method }: { method: PaymentMethod }) {
           {HINTS[method]}
         </span>
       </span>
-    </label>
+    </ChoiceCard>
   )
 }

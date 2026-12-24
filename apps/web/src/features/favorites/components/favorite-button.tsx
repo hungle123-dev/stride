@@ -1,19 +1,11 @@
 import { useLocation, useNavigate } from 'react-router'
-import { buttonClass } from '@/components/actions/button-class.ts'
+import { Button } from '@/components/actions/button.tsx'
+import { IconButton } from '@/components/actions/icon-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { loginPath, useSession } from '@/features/auth/index.ts'
 import { useFavoriteSlugs, useToggleFavorite } from '@/features/favorites/api/use-favorites.ts'
 import { messageFor } from '@/utils/message-for.ts'
-
-const ROUND =
-  'grid size-11 place-items-center rounded-full bg-white hover:bg-neutral-200 disabled:opacity-50 motion-safe:transition-colors'
-const LOOKS = {
-  round: ROUND,
-  outline: `${ROUND} border border-neutral-300 hover:border-ink`,
-  // Màn hẹp: nút tròn cạnh "Thêm vào giỏ"; màn rộng: nút viên thuốc kín bề ngang, có chữ
-  wide: `${buttonClass({ variant: 'secondary', size: 'block' })} gap-2 max-lg:w-14.5 max-lg:px-0`,
-}
 
 const ERRORS = {
   FAVORITES_FULL: 'Danh sách yêu thích đã đủ 100 sản phẩm. Hãy bỏ bớt trước khi thêm.',
@@ -33,7 +25,7 @@ export function FavoriteButton({
   slug: string
   productName: string
   /** `round` trên ảnh sản phẩm, `outline` có viền trong giỏ, `wide` ở trang chi tiết. */
-  look?: keyof typeof LOOKS
+  look?: 'round' | 'outline' | 'wide'
 }) {
   const { user, isPending } = useSession()
   const slugs = useFavoriteSlugs()
@@ -51,19 +43,27 @@ export function FavoriteButton({
     toggle.mutate({ slug, favorite: !pressed })
   }
 
+  const label = `Yêu thích ${productName}`
+  const toggleProps = { 'aria-pressed': pressed, 'aria-label': label, disabled: isPending, onClick }
+  const heart = <Icon name="heart" filled={pressed} className="size-5.5" />
   return (
     <div className={`flex flex-col gap-1 ${wide ? 'items-stretch' : 'items-end'}`}>
-      <button
-        type="button"
-        aria-pressed={pressed}
-        aria-label={`Yêu thích ${productName}`}
-        disabled={isPending}
-        onClick={onClick}
-        className={LOOKS[look]}
-      >
-        {wide && <span className="max-lg:hidden">{pressed ? 'Đã lưu' : 'Yêu thích'}</span>}
-        <Icon name="heart" filled={pressed} className="size-5.5" />
-      </button>
+      {wide ? (
+        // Màn hẹp: nút tròn cạnh "Thêm vào giỏ"; màn rộng: nút kín bề ngang, có chữ
+        <Button
+          variant="secondary"
+          size="block"
+          {...toggleProps}
+          className="gap-2 max-lg:w-14.5 max-lg:px-0"
+        >
+          <span className="max-lg:hidden">{pressed ? 'Đã lưu' : 'Yêu thích'}</span>
+          {heart}
+        </Button>
+      ) : (
+        <IconButton {...toggleProps} label={label} tone={look === 'outline' ? 'outline' : 'white'}>
+          {heart}
+        </IconButton>
+      )}
       {toggle.isError && (
         <div className="max-w-56 rounded-xl bg-white px-3 py-2 text-right shadow-float">
           <NoticeText

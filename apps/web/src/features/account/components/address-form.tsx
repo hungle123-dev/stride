@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
+import { Checkbox } from '@/components/forms/checkbox.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import type { Address, AddressFields } from '@/features/account/api/addresses-api.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
@@ -85,10 +86,9 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
         ))}
       </div>
       {allowDefault && (
-        <label className="flex items-center gap-3 text-sm">
-          <input type="checkbox" name="isDefault" className="size-4 accent-ink" /> Đặt làm địa chỉ
-          mặc định
-        </label>
+        <Checkbox name="isDefault" look="small">
+          Đặt làm địa chỉ mặc định
+        </Checkbox>
       )}
       <div className="flex gap-3">
         <Button type="submit" disabled={saving}>

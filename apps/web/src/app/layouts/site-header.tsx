@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { IconButton } from '@/components/actions/icon-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { Logo } from '@/components/display/logo.tsx'
 import { AccountMenu } from '@/features/auth/index.ts'
@@ -39,16 +40,15 @@ export function SiteHeader() {
         <div className="hidden lg:block">
           <MegaMenu categories={categories} sports={sports} />
         </div>
-        <button
-          type="button"
+        <IconButton
+          label="Mở ô tìm kiếm"
           aria-expanded={searchOpen}
           aria-controls="header-search"
           onClick={() => setSearchOpen((open) => !open)}
-          className={`grid ${ICON_LINK} md:hidden`}
+          className="md:hidden"
         >
           <Icon name="search" />
-          <span className="sr-only">Mở ô tìm kiếm</span>
-        </button>
+        </IconButton>
         {/* order-last: ở màn hẹp ô tìm kiếm rơi xuống hàng dưới, kín bề ngang */}
         <div
           id="header-search"

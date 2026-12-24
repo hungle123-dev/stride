@@ -1,4 +1,6 @@
 import { Disclosure } from '@/components/display/disclosure.tsx'
+import { Checkbox } from '@/components/forms/checkbox.tsx'
+import { ChoiceTile } from '@/components/forms/choice-tile.tsx'
 import type { MultiKey } from '@/features/catalog/utils/listing-params.ts'
 import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 
@@ -21,17 +23,6 @@ interface FilterGroupProps {
   /** Gập sẵn những nhóm ít dùng; nhóm đang có lựa chọn thì luôn mở. */
   collapsed?: boolean
 }
-
-// Ô tích thật nằm trong nhãn. Với size và màu nó trong suốt và phủ kín ô hiển thị (không thu về
-// 1 px kiểu `sr-only`), để bấm vào đâu trên ô cũng trúng chính nó; phần hiện ra đổi theo `peer`
-const LABELS: Record<FilterLook, string> = {
-  list: 'flex cursor-pointer items-center gap-3',
-  text: 'relative block cursor-pointer',
-  size: 'relative block cursor-pointer',
-  color: 'relative flex cursor-pointer flex-col items-center gap-1 text-xs',
-}
-
-const HIDDEN_INPUT = 'peer absolute inset-0 size-full cursor-pointer appearance-none opacity-0'
 
 const LAYOUTS: Record<FilterLook, string> = {
   list: 'space-y-3',
@@ -59,16 +50,25 @@ export function FilterGroup({
         <ul className={LAYOUTS[look]}>
           {all.map((option) => (
             <li key={option.value}>
-              <label className={LABELS[look]}>
-                <input
-                  type="checkbox"
+              {look === 'list' ? (
+                <Checkbox
                   name={name}
                   checked={selected.includes(option.value)}
                   onChange={() => onToggle(name, option.value)}
-                  className={look === 'list' ? 'size-5 accent-ink' : HIDDEN_INPUT}
-                />
-                <OptionFace look={look} option={option} />
-              </label>
+                >
+                  <OptionFace look={look} option={option} />
+                </Checkbox>
+              ) : (
+                <ChoiceTile
+                  type="checkbox"
+                  look={look === 'color' ? 'stacked' : 'bare'}
+                  name={name}
+                  checked={selected.includes(option.value)}
+                  onChange={() => onToggle(name, option.value)}
+                >
+                  <OptionFace look={look} option={option} />
+                </ChoiceTile>
+              )}
             </li>
           ))}
         </ul>

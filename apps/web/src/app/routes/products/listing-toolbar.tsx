@@ -1,3 +1,5 @@
+import { Button } from '@/components/actions/button.tsx'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { SortSelect, type SortSelectProps } from './sort-select.tsx'
 
@@ -38,26 +40,26 @@ export function ListingToolbar({
           {total === undefined ? '\u00a0' : `${total} kết quả`}
         </p>
       </div>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         aria-expanded={filtersOpen}
         aria-controls="filter-panel"
         onClick={onOpenFilters}
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-300 px-4 text-sm font-medium hover:border-ink md:hidden"
+        className="gap-2 md:hidden"
       >
         Lọc & sắp xếp{filterCount > 0 && ` (${filterCount})`}
         <Icon name="filter" className="size-5" />
-      </button>
+      </Button>
       <div className="hidden items-center gap-6 md:flex">
-        <button
-          type="button"
+        <TextButton
           aria-controls="filter-panel"
           onClick={onToggleFilters}
-          className="inline-flex h-11 items-center gap-2 font-medium hover:text-neutral-500"
+          className="inline-flex h-11 items-center gap-2"
         >
           {filtersHidden ? 'Hiện bộ lọc' : 'Ẩn bộ lọc'}
           <Icon name="filter" className="size-5" />
-        </button>
+        </TextButton>
         <SortSelect {...sort} />
       </div>
     </div>

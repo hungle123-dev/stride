@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '@/components/display/icon.tsx'
+import { TextInput } from '@/components/forms/text-input.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 import { readText } from '@/utils/form-data.ts'
 
@@ -29,7 +30,8 @@ export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }
         <Icon name="search" />
         <span className="sr-only">{label}</span>
         {/* key: đổi từ khoá trên URL (Back, bấm liên kết) thì ô hiện đúng từ khoá mới */}
-        <input
+        <TextInput
+          look="bare"
           key={current}
           name="q"
           type="search"
@@ -37,7 +39,7 @@ export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }
           defaultValue={current}
           placeholder="Tìm kiếm"
           aria-describedby={tooShort ? hintId : undefined}
-          className="w-full bg-transparent font-medium placeholder:text-neutral-500 focus-visible:outline-none md:w-36"
+          className="w-full md:w-36"
         />
       </label>
       {tooShort && (

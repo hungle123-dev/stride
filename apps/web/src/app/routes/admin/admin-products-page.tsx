@@ -5,7 +5,7 @@ import { Icon } from '@/components/display/icon.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
-import { FIELD_CLASS } from '@/components/forms/field-class.ts'
+import { TextField } from '@/components/forms/text-field.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import { ProductsTable, useAdminProducts } from '@/features/admin/index.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -70,16 +70,13 @@ function SearchForm({
         setParams(withParam(params, 'q', value))
       }}
     >
-      <label htmlFor="admin-product-q" className="sr-only">
-        Tìm theo tên hoặc slug
-      </label>
-      <input
-        id="admin-product-q"
+      <TextField
+        label="Tìm theo tên hoặc slug"
+        hideLabel
         name="q"
         type="search"
         defaultValue={q}
         placeholder="Tìm theo tên hoặc slug"
-        className={FIELD_CLASS}
       />
       <Button type="submit" variant="secondary">
         Tìm

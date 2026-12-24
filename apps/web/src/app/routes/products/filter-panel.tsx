@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Button } from '@/components/actions/button.tsx'
+import { IconButton } from '@/components/actions/icon-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 
 interface FilterPanelProps {
@@ -47,15 +48,9 @@ export function FilterPanel({
       {open && (
         <div className="flex items-center justify-between px-6 py-3 md:hidden">
           <p className="text-xl font-medium">Lọc & sắp xếp</p>
-          <button
-            type="button"
-            ref={closeButton}
-            onClick={onClose}
-            className="grid size-11 place-items-center rounded-full bg-neutral-100 hover:bg-neutral-200"
-          >
+          <IconButton ref={closeButton} label="Đóng bộ lọc" tone="soft" onClick={onClose}>
             <Icon name="close" className="size-5" />
-            <span className="sr-only">Đóng bộ lọc</span>
-          </button>
+          </IconButton>
         </div>
       )}
       <div className="max-md:flex-1 max-md:overflow-y-auto max-md:px-6 max-md:py-4">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
+import { ToggleButton } from '@/components/actions/toggle-button.tsx'
 import { CARD_CLASS } from '@/components/display/card-class.ts'
 import { Tag } from '@/components/display/tag.tsx'
 import type { AdminColorway, AdminProduct } from '@/features/admin/api/admin-products-api.ts'
@@ -7,9 +8,6 @@ import { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts
 import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 import { ColorwayForm } from './colorway-form.tsx'
 import { SizeList } from './size-list.tsx'
-
-const TAB =
-  'inline-flex h-12 items-center gap-3 rounded-lg border border-neutral-200 pr-4 pl-2 text-sm font-medium hover:border-ink aria-pressed:border-[1.5px] aria-pressed:border-ink'
 
 /** Phối màu của một sản phẩm ở trang sửa (WEB-15): mỗi lần sửa một phối màu, hoặc thêm phối màu mới. */
 export function ColorwaySection({ product }: { product: AdminProduct }) {
@@ -66,7 +64,7 @@ interface TabProps {
 
 function ColorwayTab({ colorway, pressed, onClick }: TabProps) {
   return (
-    <button type="button" aria-pressed={pressed} onClick={onClick} className={TAB}>
+    <ToggleButton look="tab" pressed={pressed} onClick={onClick}>
       <span
         aria-hidden="true"
         className="size-8 rounded border border-neutral-200"
@@ -74,7 +72,7 @@ function ColorwayTab({ colorway, pressed, onClick }: TabProps) {
       />
       {colorway.name} · {colorway.styleCode}
       {!colorway.isActive && <Tag tone="plain">Đang ẩn</Tag>}
-    </button>
+    </ToggleButton>
   )
 }
 

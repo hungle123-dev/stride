@@ -1,9 +1,7 @@
 import { Button } from '@/components/actions/button.tsx'
-import { INLINE_FIELD_CLASS } from '@/components/forms/field-class.ts'
+import { IconButton } from '@/components/actions/icon-button.tsx'
+import { TextInput } from '@/components/forms/text-input.tsx'
 import type { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
-
-const ROUND =
-  'grid size-9 place-items-center rounded-full border border-neutral-300 hover:border-ink disabled:opacity-30'
 
 type Images = ReturnType<typeof useImageRows>
 
@@ -48,46 +46,49 @@ function ImageRow({ images, index, error }: ImageRowProps) {
   return (
     <li className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <TextInput
+          look="inline"
           aria-label={`URL ảnh ${n}`}
           value={row.url}
           onChange={(event) => update(index, { url: event.currentTarget.value })}
           placeholder="https://…"
-          className={`${INLINE_FIELD_CLASS} min-w-0 flex-1`}
+          className="min-w-0 flex-1"
         />
-        <input
+        <TextInput
+          look="inline"
           aria-label={`Mô tả ảnh ${n} (alt)`}
           value={row.alt}
           onChange={(event) => update(index, { alt: event.currentTarget.value })}
           placeholder="Mô tả ảnh"
-          className={`${INLINE_FIELD_CLASS} min-w-0 flex-1`}
+          className="min-w-0 flex-1"
         />
-        <button
-          type="button"
+        <IconButton
+          size="sm"
+          tone="outline"
           disabled={index === 0}
           onClick={() => move(index, -1)}
-          aria-label={`Đưa ảnh ${n} lên`}
-          className={ROUND}
+          label={`Đưa ảnh ${n} lên`}
         >
           ↑
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          size="sm"
+          tone="outline"
           disabled={index === rows.length - 1}
           onClick={() => move(index, 1)}
-          aria-label={`Đưa ảnh ${n} xuống`}
-          className={ROUND}
+          label={`Đưa ảnh ${n} xuống`}
         >
           ↓
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          size="sm"
+          tone="outline"
           onClick={() => remove(index)}
-          aria-label={`Xoá ảnh ${n}`}
-          className={`${ROUND} text-danger`}
+          label={`Xoá ảnh ${n}`}
+          className="text-danger"
         >
           ✕
-        </button>
+        </IconButton>
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
     </li>

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
-import { INLINE_FIELD_CLASS } from '@/components/forms/field-class.ts'
+import { TextInput } from '@/components/forms/text-input.tsx'
 import { DEFAULT_THRESHOLD } from '@/features/admin/api/admin-inventory-api.ts'
 import type { AdminColorway } from '@/features/admin/api/admin-products-api.ts'
 import type { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'
@@ -60,7 +60,8 @@ function AddSizeForm({ colorway, save }: SizeListProps) {
         <label htmlFor={inputId} className="text-sm">
           Thêm size
         </label>
-        <input
+        <TextInput
+          look="inline"
           id={inputId}
           name="size"
           value={size}
@@ -68,7 +69,7 @@ function AddSizeForm({ colorway, save }: SizeListProps) {
           placeholder="42, 42.5, M, ONE_SIZE"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`${INLINE_FIELD_CLASS} w-44`}
+          className="w-44"
         />
         <Button type="submit" variant="secondary" size="sm" disabled={save.createSku.isPending}>
           Thêm

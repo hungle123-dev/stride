@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
-import { INLINE_FIELD_CLASS } from '@/components/forms/field-class.ts'
+import { TextInput } from '@/components/forms/text-input.tsx'
 import type { AdminSku } from '@/features/admin/api/admin-products-api.ts'
 import { stockConflict, useSetStock } from '@/features/admin/api/use-inventory.ts'
 import { formErrorsFrom } from '@/utils/form-errors.ts'
@@ -23,7 +23,8 @@ export function StockEditor({
       <label htmlFor={id} className={hideLabel ? 'sr-only' : 'w-28 text-sm'}>
         {label}
       </label>
-      <input
+      <TextInput
+        look="inline"
         id={id}
         type="number"
         min={0}
@@ -32,7 +33,7 @@ export function StockEditor({
         onChange={(event) => setValue(event.target.value)}
         aria-invalid={notice?.tone === 'error' ? true : undefined}
         aria-describedby={notice ? `${id}-notice` : undefined}
-        className={`${INLINE_FIELD_CLASS} w-24`}
+        className="w-24"
       />
       <Button
         type="submit"

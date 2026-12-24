@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { useLogout, useSession } from '@/features/auth/api/use-session.ts'
 import { ACCOUNT_LINKS } from '@/features/auth/utils/account-links.ts'
@@ -31,14 +32,14 @@ export function AccountNav() {
           </li>
         ))}
       </ul>
-      <button
-        type="button"
+      <TextButton
+        tone="muted"
         disabled={logout.isPending}
         onClick={() => logout.mutate()}
-        className="h-11 px-4 font-medium text-neutral-500 hover:text-ink"
+        className="h-11 px-4"
       >
         Đăng xuất
-      </button>
+      </TextButton>
     </nav>
   )
 }
