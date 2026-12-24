@@ -1,6 +1,6 @@
 import { useRef, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/actions/button.tsx'
-import { CARD_CLASS } from '@/components/display/card-class.ts'
+import { Card } from '@/components/display/card.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { Checkbox } from '@/components/forms/checkbox.tsx'
@@ -100,7 +100,7 @@ function InfoCard({ initial, errors }: { initial: AdminProduct | undefined; erro
   }
 
   return (
-    <section className={`${CARD_CLASS} space-y-4`}>
+    <Card className="space-y-4">
       <h2 className="font-medium">Thông tin sản phẩm</h2>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <TextField
@@ -135,13 +135,13 @@ function InfoCard({ initial, errors }: { initial: AdminProduct | undefined; erro
         rows={4}
         defaultValue={initial?.description ?? ''}
       />
-    </section>
+    </Card>
   )
 }
 
 function VisibilityCard({ initial }: { initial: AdminProduct | undefined }) {
   return (
-    <section className={`${CARD_CLASS} space-y-3 text-sm`}>
+    <Card className="space-y-3 text-sm">
       <h2 className="text-base font-medium">Hiển thị</h2>
       <Switch
         name="isActive"
@@ -153,7 +153,7 @@ function VisibilityCard({ initial }: { initial: AdminProduct | undefined }) {
       <p id="is-active-hint" className="text-neutral-500">
         Sản phẩm ẩn không hiện với khách, nhưng đơn cũ vẫn xem được.
       </p>
-    </section>
+    </Card>
   )
 }
 

@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import { Link } from 'react-router'
 import { Price } from '@/components/display/price.tsx'
+import { Breadcrumb } from '@/components/navigation/breadcrumb.tsx'
 import { productListPath, type Colorway, type ProductDetail } from '@/features/catalog/index.ts'
 import { RatingLine } from '@/features/reviews/index.ts'
 import { BADGE_LABELS, GENDER_LABELS, labelOf } from '@/utils/labels.ts'
@@ -41,19 +41,14 @@ export function ProductHeading({
 
 /** Loại hàng dưới tên sản phẩm: "Giày · Chạy bộ · Nam", mỗi danh mục dẫn về trang danh sách. */
 function ProductKind({ product }: { product: ProductDetail }) {
+  const categories = product.categoryPath.map((category) => ({
+    label: category.name,
+    to: productListPath({ category: category.slug }),
+  }))
   return (
-    <nav aria-label="Đường dẫn" className="text-neutral-500">
-      <ol className="flex flex-wrap">
-        {product.categoryPath.map((category) => (
-          <li key={category.slug}>
-            <Link to={productListPath({ category: category.slug })} className="hover:text-ink">
-              {category.name}
-            </Link>
-            <span aria-hidden="true">&nbsp;·&nbsp;</span>
-          </li>
-        ))}
-        <li>{labelOf(GENDER_LABELS, product.gender)}</li>
-      </ol>
-    </nav>
+    <Breadcrumb
+      items={[...categories, { label: labelOf(GENDER_LABELS, product.gender) }]}
+      separator="·"
+    />
   )
 }

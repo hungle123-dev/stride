@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { ToggleButton } from '@/components/actions/toggle-button.tsx'
-import { CARD_CLASS } from '@/components/display/card-class.ts'
+import { Card } from '@/components/display/card.tsx'
+import { Swatch } from '@/components/display/swatch.tsx'
 import { Tag } from '@/components/display/tag.tsx'
 import type { AdminColorway, AdminProduct } from '@/features/admin/api/admin-products-api.ts'
 import { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'
-import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 import { ColorwayForm } from './colorway-form.tsx'
 import { SizeList } from './size-list.tsx'
 
@@ -16,7 +16,7 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
   const [adding, setAdding] = useState(false)
   const current = product.colorways.find(({ id }) => id === selected) ?? product.colorways[0]
   return (
-    <section aria-labelledby="colorways-title" className={`${CARD_CLASS} space-y-6`}>
+    <Card aria-labelledby="colorways-title" className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 id="colorways-title" className="font-medium">
           Phối màu
@@ -52,7 +52,7 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
       ) : (
         <p className="text-sm">Chưa có phối màu nào.</p>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -65,11 +65,7 @@ interface TabProps {
 function ColorwayTab({ colorway, pressed, onClick }: TabProps) {
   return (
     <ToggleButton look="tab" pressed={pressed} onClick={onClick}>
-      <span
-        aria-hidden="true"
-        className="size-8 rounded border border-neutral-200"
-        style={{ background: COLOR_SWATCHES[colorway.colors[0] ?? ''] ?? '#e5e5e5' }}
-      />
+      <Swatch color={colorway.colors[0]} className="size-8 rounded" />
       {colorway.name} · {colorway.styleCode}
       {!colorway.isActive && <Tag tone="plain">Đang ẩn</Tag>}
     </ToggleButton>

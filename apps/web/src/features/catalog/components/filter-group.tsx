@@ -1,8 +1,8 @@
 import { Disclosure } from '@/components/display/disclosure.tsx'
+import { Swatch } from '@/components/display/swatch.tsx'
 import { Checkbox } from '@/components/forms/checkbox.tsx'
 import { ChoiceTile } from '@/components/forms/choice-tile.tsx'
 import type { MultiKey } from '@/features/catalog/utils/listing-params.ts'
-import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 
 export interface FilterOption {
   value: string
@@ -97,10 +97,9 @@ function OptionFace({ look, option }: { look: FilterLook; option: FilterOption }
   if (look === 'color') {
     return (
       <>
-        <span
-          aria-hidden="true"
-          className="size-7 rounded-full border border-neutral-300 peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-focus"
-          style={{ background: COLOR_SWATCHES[option.value] ?? '#e5e5e5' }}
+        <Swatch
+          color={option.value}
+          className="size-7 rounded-full peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-focus"
         />
         <span>
           {option.label} <span className="sr-only">{count}</span>

@@ -5,27 +5,8 @@
   "app/layouts/mobile-drawer.tsx": {
     "button": 1
   },
-  "app/routes/admin/admin-order-page.tsx": {
-    "class-import": 1
-  },
-  "app/routes/admin/admin-product-page.tsx": {
-    "class-import": 1
-  },
-  "features/admin/components/colorway-section.tsx": {
-    "color": 1,
-    "class-import": 1
-  },
-  "features/admin/components/product-form.tsx": {
-    "class-import": 1
-  },
   "features/auth/components/account-menu.tsx": {
     "button": 1,
     "details": 1
-  },
-  "features/catalog/components/filter-group.tsx": {
-    "color": 1
-  },
-  "features/catalog/components/size-table.tsx": {
-    "table": 1
   }
 }

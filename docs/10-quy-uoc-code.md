@@ -197,7 +197,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
   - `TextField`, `Select`, `Textarea`: ô có nhãn, lỗi gắn qua `aria-describedby`; `hideLabel` khi nhãn chỉ cho trình đọc màn hình. Ô không kèm nhãn dựng sẵn dùng `TextInput` (`look`: `field`, `inline` cho ô trong bảng, `bare`), tự đặt `label` hoặc `aria-label`.
   - `Checkbox`, `Radio`, `Switch`, `ChoiceCard` (thẻ chọn một), `ChoiceTile` (ô chọn vẽ bằng hình), `RatingInput`, `InlineSelect`, `PasswordInput`.
   - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
-  - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `CARD_CLASS` (thẻ ở trang quản trị).
+  - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `Card` (khung ở trang quản trị), `Swatch` (ô màu), `Table` (bảng nhỏ), `Breadcrumb`.
 
   Ngoài `components/` không viết tay nút, ô nhập, ô chọn, bảng, hộp thoại, mã màu hex hay import hằng class: `pnpm ui:guard` chặn trên CI ([ADR-0017](adr/0017-he-component-studio.md)). Chỗ viết từ trước nằm trong `scripts/ui-guard/exceptions.json`; sửa bớt thì chạy `pnpm ui:guard --update`, danh sách chỉ được ngắn đi.
 

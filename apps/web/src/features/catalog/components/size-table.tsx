@@ -1,3 +1,5 @@
+import { Table } from '@/components/display/table.tsx'
+
 // Bảng quy đổi tham khảo, dùng chung cho mọi sản phẩm cùng loại.
 const SHOE_ROWS = [
   ['39', '6.5', '24.5'],
@@ -19,32 +21,9 @@ const APPAREL_ROWS = [
 
 /** Giày theo EU/US/cm, quần áo theo số đo. */
 export function SizeTable({ kind }: { kind: 'shoe' | 'apparel' }) {
-  const [headers, rows] =
+  const [headers, rows]: [string[], string[][]] =
     kind === 'shoe'
       ? [['EU', 'US', 'Chiều dài chân (cm)'], SHOE_ROWS]
       : [['Size', 'Vòng ngực (cm)', 'Vòng eo (cm)'], APPAREL_ROWS]
-  return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr>
-          {headers.map((header) => (
-            <th key={header} scope="col" className="border-b border-neutral-200 py-2 font-medium">
-              {header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row[0]}>
-            {row.map((cell, index) => (
-              <td key={index} className="border-b border-neutral-100 py-2">
-                {cell}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
+  return <Table headers={headers} rows={rows} />
 }

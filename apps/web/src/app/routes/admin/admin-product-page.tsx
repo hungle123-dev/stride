@@ -1,7 +1,7 @@
 import { useParams } from 'react-router'
 import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
-import { CARD_CLASS } from '@/components/display/card-class.ts'
+import { Card } from '@/components/display/card.tsx'
 import { Tag } from '@/components/display/tag.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
@@ -72,7 +72,7 @@ function StockSummary({ product }: { product: AdminProduct }) {
   const soldOut = stocks.filter((stock) => stock === 0).length
   const low = stocks.filter((stock) => stock > 0 && stock <= DEFAULT_THRESHOLD).length
   return (
-    <section className={`${CARD_CLASS} space-y-1 text-sm`}>
+    <Card className="space-y-1 text-sm">
       <h2 className="mb-2 text-base font-medium">Tóm tắt</h2>
       <p>
         {product.colorways.length} phối màu · {stocks.length} size
@@ -83,6 +83,6 @@ function StockSummary({ product }: { product: AdminProduct }) {
           {soldOut} size hết hàng, {low} size sắp hết
         </p>
       )}
-    </section>
+    </Card>
   )
 }

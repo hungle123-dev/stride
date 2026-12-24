@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
+import { Swatch } from '@/components/display/swatch.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { Checkbox } from '@/components/forms/checkbox.tsx'
@@ -7,7 +8,6 @@ import { TextField } from '@/components/forms/text-field.tsx'
 import type { AdminColorway, ColorwayInput } from '@/features/admin/api/admin-products-api.ts'
 import { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
-import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 import { readText } from '@/utils/form-data.ts'
 import { COLOR_LABELS } from '@/utils/labels.ts'
 import { ImageListField } from './image-list-field.tsx'
@@ -115,11 +115,7 @@ function ColorPills({ chosen, error }: { chosen: string[]; error: string | undef
             value={value}
             defaultChecked={chosen.includes(value)}
           >
-            <span
-              aria-hidden="true"
-              className="size-3.5 rounded-full border border-neutral-300"
-              style={{ background: COLOR_SWATCHES[value] }}
-            />
+            <Swatch color={value} className="size-3.5 rounded-full" />
             {label}
           </Checkbox>
         ))}
