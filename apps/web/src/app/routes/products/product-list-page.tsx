@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { ListingTabs } from '@/app/routes/products/listing-tabs.tsx'
 import {
   activeFilterCount,
   ActiveFilters,
@@ -50,7 +51,8 @@ export function ProductListPage() {
         onToggleFilters={() => setFiltersHidden((hidden) => !hidden)}
         sort={sort}
       />
-      <div className={`grid gap-9 ${filtersHidden ? '' : 'md:grid-cols-[15rem_1fr]'}`}>
+      <ListingTabs params={params} />
+      <div className={`grid gap-8 ${filtersHidden ? '' : 'md:grid-cols-[12.5rem_1fr]'}`}>
         <FilterPanel
           id="filter-panel"
           open={filtersOpen}

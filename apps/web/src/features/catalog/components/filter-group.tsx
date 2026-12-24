@@ -27,7 +27,7 @@ interface FilterGroupProps {
 const LAYOUTS: Record<FilterLook, string> = {
   list: 'space-y-3',
   text: 'space-y-2',
-  size: 'grid grid-cols-4 gap-2 md:grid-cols-3',
+  size: 'grid grid-cols-4 gap-1.5 md:grid-cols-3',
   color: 'grid grid-cols-3 gap-x-2 gap-y-4',
 }
 

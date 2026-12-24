@@ -18,7 +18,7 @@ export function ProductResults({ products, params, onClearFilters }: ProductResu
   if (cards.length === 0) return <NoResults onClearFilters={onClearFilters} />
   return (
     <>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-9 lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-3.5 gap-y-8 lg:grid-cols-3">
         {cards.map((card) => (
           <li key={card.styleCode}>
             <ProductCard card={card} />

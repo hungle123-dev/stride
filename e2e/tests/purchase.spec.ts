@@ -50,7 +50,7 @@ async function filterRunningShoes(page: Page): Promise<void> {
   await expect(page).toHaveURL(/gender=MEN/)
   const filters = page.getByRole('complementary', { name: 'Bộ lọc' })
   const running = filters
-    .getByRole('group', { name: 'Danh mục' })
+    .getByRole('group', { name: 'Loại sản phẩm' })
     .getByRole('checkbox', { name: /^Chạy bộ/ })
   await running.click()
   await expect(page).toHaveURL(/category=giay-chay-bo/)

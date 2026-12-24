@@ -1,17 +1,18 @@
 import type { ReactNode, SelectHTMLAttributes } from 'react'
 
-/** Ô chọn không viền, nhãn đứng cùng dòng (sắp xếp ở trang danh sách). */
+/** Ô chọn gọn trên thanh công cụ; nhãn chỉ cho trình đọc màn hình (sắp xếp ở trang danh sách). */
 export function InlineSelect({
   label,
   children,
   ...select
 }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; children: ReactNode }) {
   return (
-    <label className="flex items-center gap-2 font-medium">
-      {label}
-      <select className="h-11 cursor-pointer bg-transparent font-medium" {...select}>
-        {children}
-      </select>
-    </label>
+    <select
+      aria-label={label}
+      className="h-11 min-w-44 cursor-pointer rounded-md border border-neutral-300 bg-white px-3 text-sm font-medium hover:border-ink"
+      {...select}
+    >
+      {children}
+    </select>
   )
 }
