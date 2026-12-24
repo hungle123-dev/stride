@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, Ref } from 'react'
 
 const TONES = {
+  inverse: 'not-disabled:hover:bg-neutral-700',
   plain: 'not-disabled:hover:bg-neutral-200',
   soft: 'bg-neutral-100 not-disabled:hover:bg-neutral-200',
   white: 'bg-white not-disabled:hover:bg-neutral-200',

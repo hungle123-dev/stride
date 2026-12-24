@@ -54,6 +54,18 @@ export const placeOrderSchema = z.strictObject({
   promoCode: promoCodeSchema,
   /** Tổng khách đã thấy; khác tổng server tính → PRICE_CHANGED (BR-06). */
   expectedTotal: z.number('Thiếu tổng tiền').int().nonnegative(),
+  /** Bản chụp các dòng đang hiển thị. Tùy chọn để các client cũ vẫn gửi lại đơn được. */
+  expectedLines: z
+    .array(
+      z.strictObject({
+        skuId: z.uuid(),
+        quantity: z.number().int().positive(),
+        unitPrice: z.number().int().nonnegative(),
+      }),
+    )
+    .min(1)
+    .max(20)
+    .optional(),
 })
 
 export type PlaceOrderInput = z.output<typeof placeOrderSchema>

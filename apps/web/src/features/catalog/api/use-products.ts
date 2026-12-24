@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchFacets, fetchProduct, fetchProducts } from './products-api.ts'
 
-const productKeys = {
+export const productKeys = {
   all: ['products'] as const,
   list: (query: string) => [...productKeys.all, 'list', query] as const,
   facets: (query: string) => [...productKeys.all, 'facets', query] as const,

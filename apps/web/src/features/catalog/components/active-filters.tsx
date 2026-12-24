@@ -9,6 +9,7 @@ import {
 } from '@/features/catalog/utils/listing-params.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { COLOR_LABELS, GENDER_LABELS, labelOf } from '@/utils/labels.ts'
+import { sizeLabel } from '@/utils/size-label.ts'
 import { withParam } from '@/utils/url-params.ts'
 
 interface Chip {
@@ -55,7 +56,7 @@ function chipsOf(params: URLSearchParams, facets: ProductFacets | undefined): Ch
   const name = (key: string, value: string): string => {
     if (key === 'gender') return labelOf(GENDER_LABELS, value)
     if (key === 'color') return labelOf(COLOR_LABELS, value)
-    if (key === 'size') return `Size ${value}`
+    if (key === 'size') return sizeLabel(value, 'Size ')
     if (key === 'category') return facets?.category.find((c) => c.slug === value)?.name ?? value
     return facets?.sport.find((s) => s.value === value)?.name ?? value
   }

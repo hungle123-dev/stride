@@ -36,7 +36,13 @@ export function useQuote(cart: Cart | undefined, method: ShippingMethod = 'STAND
   const { user } = useSession()
   const [code, setCode] = useState(() => sessionStorage.getItem(STORAGE_KEY) ?? '')
   const quote = useQuery({
-    queryKey: [...cartKeys.all, 'quote', method, code, cart?.subtotal],
+    queryKey: [
+      ...cartKeys.all,
+      'quote',
+      method,
+      code,
+      cart?.items.map(({ skuId, quantity, unitPrice }) => [skuId, quantity, unitPrice]),
+    ],
     queryFn: ({ signal }) => load(method, code, signal),
     // Báo giá là của giỏ trên server: giỏ tạm đã có tổng từ lúc xem trước
     enabled: user !== null && cart?.canCheckout === true,

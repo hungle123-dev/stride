@@ -3,7 +3,8 @@ import { TextButton } from '@/components/actions/text-button.tsx'
 import { useLogout } from '@/features/auth/api/use-session.ts'
 import { ACCOUNT_LINKS } from '@/features/auth/utils/account-links.ts'
 
-const ROW = 'flex h-12.5 w-full items-center px-3 text-sm font-medium whitespace-nowrap'
+const ROW =
+  'flex h-12 lg:w-full items-center px-1 lg:px-3 text-xs sm:text-sm font-medium whitespace-nowrap'
 
 /**
  * Cột trái các trang tài khoản và đăng xuất. Đăng xuất xong thì `RequireLogin` tự đưa khách sang
@@ -12,8 +13,11 @@ const ROW = 'flex h-12.5 w-full items-center px-3 text-sm font-medium whitespace
 export function AccountNav() {
   const logout = useLogout()
   return (
-    <nav aria-label="Mục tài khoản">
-      <ul className="flex overflow-x-auto lg:flex-col">
+    <nav
+      aria-label="Mục tài khoản"
+      className="flex items-center gap-3 overflow-x-auto max-lg:border-b max-lg:border-neutral-200 lg:block"
+    >
+      <ul className="flex grow justify-between gap-2 lg:gap-0 lg:flex-col">
         {ACCOUNT_LINKS.map(({ to, label }) => (
           <li key={to} className="shrink-0 lg:border-b lg:border-neutral-200">
             <NavLink

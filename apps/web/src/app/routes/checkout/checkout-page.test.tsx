@@ -115,6 +115,7 @@ describe('CheckoutPage', () => {
     expect(post?.body).toEqual({
       addressId: 'a2',
       expectedTotal: 2_400_000,
+      expectedLines: [{ skuId: 'a', quantity: 2, unitPrice: 1_200_000 }],
       paymentMethod: 'COD',
       shippingMethod: 'STANDARD',
       note: 'Gọi trước khi giao',
@@ -186,6 +187,18 @@ describe('CheckoutPage', () => {
     await placeOrder(user)
     expect(await main().findByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })).toBeInTheDocument()
     expect(store.requests.filter((r) => r.path === '/cart').length).toBeGreaterThan(1)
+  })
+
+  it('FR-ORD-03: refreshes the cart if the items changed without changing the total', async () => {
+    const { user, store } = setup({
+      override: failFirstOrder(() => problem(409, 'VERSION_CONFLICT', [])),
+    })
+    await placeOrder(user)
+    expect(await main().findByRole('alert')).toHaveTextContent('Giỏ hàng đã thay đổi')
+    await vi.waitFor(() =>
+      expect(store.requests.filter((r) => r.path === '/cart').length).toBeGreaterThan(1),
+    )
+    expect(orderPosts(store)).toHaveLength(1)
   })
 
   it('FR-ORD-02: names the line that is short', async () => {

@@ -14,6 +14,7 @@ export type ErrorCode =
   | 'INSUFFICIENT_STOCK'
   | 'OUT_OF_STOCK'
   | 'PRICE_CHANGED'
+  | 'ORDER_TOTAL_LIMIT'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'INVALID_TRANSITION'
   | 'REFUND_NOT_ALLOWED'
@@ -49,6 +50,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   INSUFFICIENT_STOCK: 409,
   OUT_OF_STOCK: 409,
   PRICE_CHANGED: 409,
+  ORDER_TOTAL_LIMIT: 422,
   IDEMPOTENCY_KEY_REUSED: 409,
   INVALID_TRANSITION: 409,
   REFUND_NOT_ALLOWED: 409,
@@ -85,6 +87,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   INSUFFICIENT_STOCK: 'Không đủ hàng',
   OUT_OF_STOCK: 'Một số sản phẩm không đủ hàng',
   PRICE_CHANGED: 'Giá đã thay đổi',
+  ORDER_TOTAL_LIMIT: 'Đơn hàng vượt hạn mức. Hãy giảm số lượng hoặc chia thành nhiều đơn.',
   IDEMPOTENCY_KEY_REUSED: 'Khoá idempotency đã được dùng cho yêu cầu khác',
   INVALID_TRANSITION: 'Không thể chuyển sang trạng thái này',
   REFUND_NOT_ALLOWED: 'Giao dịch này không cần hoàn tiền',

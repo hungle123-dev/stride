@@ -11,7 +11,8 @@ export function PasswordInput(input: Omit<TextInputProps, 'type' | 'look' | 'cla
       <TextButton
         tone="muted"
         onClick={() => setShown(!shown)}
-        className="absolute inset-y-0 right-0 px-4 text-sm"
+        aria-pressed={shown}
+        className="password-toggle absolute inset-y-1 right-1 rounded-md px-3 text-sm"
       >
         {shown ? 'Ẩn' : 'Hiện'}
         <span className="sr-only"> mật khẩu</span>

@@ -18,7 +18,10 @@ import {
 } from '../repositories/product-admin.repository.ts'
 import { findSportIdsBySlugs } from '../repositories/sport.repository.ts'
 
-export type AdminProductSummary = Omit<AdminProductSummaryRow, '_count'> & { colorwayCount: number }
+export type AdminProductSummary = Omit<AdminProductSummaryRow, '_count' | 'colorways'> & {
+  colorwayCount: number
+  previews: { styleCode: string; name: string; url: string | null }[]
+}
 export type AdminProductDetail = Omit<AdminProductDetailRow, 'sports'> & {
   sports: { slug: string; name: string }[]
 }
@@ -32,7 +35,15 @@ export async function listAdminProducts(
     countAdminProducts(q),
     findAdminProducts(q, pageWindow({ page, limit })),
   ])
-  const data = rows.map(({ _count, ...row }) => ({ ...row, colorwayCount: _count.colorways }))
+  const data = rows.map(({ _count, colorways, ...row }) => ({
+    ...row,
+    colorwayCount: _count.colorways,
+    previews: colorways.map(({ styleCode, name, images }) => ({
+      styleCode,
+      name,
+      url: images[0]?.url ?? null,
+    })),
+  }))
   return toPage(data, { page, limit }, total)
 }
 
@@ -44,11 +55,19 @@ export async function getAdminProduct(id: string): Promise<AdminProductDetail> {
 
 /** FR-ADM-01, 02: slug duy nhất; danh mục và môn phải có thật. */
 export async function createProduct(input: CreateProductInput): Promise<AdminProductDetail> {
-  const { category, sports, description, ...product } = input
+  const { category, sports, description, slug, ...product } = input
   const categoryId = await resolveCategory(category)
   const sportIds = await resolveSports(sports)
+  const insert = (candidate: string) =>
+    insertProduct({
+      ...product,
+      slug: candidate,
+      description: description ?? null,
+      categoryId,
+      sportIds,
+    })
   const id = await slugChecked(() =>
-    insertProduct({ ...product, description: description ?? null, categoryId, sportIds }),
+    slug === undefined ? insertWithSlug(product.name, insert) : insert(slug),
   )
   return getAdminProduct(id)
 }
@@ -58,7 +77,14 @@ export async function updateProduct(
   id: string,
   input: UpdateProductInput,
 ): Promise<AdminProductDetail> {
-  await getAdminProduct(id)
+  const current = await getAdminProduct(id)
+  if (
+    input.isActive &&
+    !current.isActive &&
+    !current.colorways.some((color) => color.isActive && color.images.length && color.skus.length)
+  ) {
+    throw fieldError('isActive', 'Cần một phối màu đang bật có ảnh và size trước khi hiển thị.')
+  }
   const { category, sports, ...changes } = input
   const categoryId = category === undefined ? undefined : await resolveCategory(category)
   const sportIds = sports === undefined ? undefined : await resolveSports(sports)
@@ -94,5 +120,24 @@ async function slugChecked<T>(write: () => Promise<T>): Promise<T> {
       throw fieldError('slug', 'Slug đã được dùng', 'SLUG_TAKEN')
     }
     throw error
+  }
+}
+
+// Thử trực tiếp trên ràng buộc unique để hai lần tạo đồng thời không chọn cùng URL.
+async function insertWithSlug(name: string, insert: (candidate: string) => Promise<string>) {
+  const base =
+    name
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .replace(/đ/gi, 'd')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .slice(0, 107)
+      .replace(/^-+|-+$/g, '') || 'san-pham'
+  try {
+    return await insert(base)
+  } catch (error) {
+    if (!(error instanceof UniqueViolationError)) throw error
+    return insert(base + '-' + crypto.randomUUID().slice(0, 8))
   }
 }

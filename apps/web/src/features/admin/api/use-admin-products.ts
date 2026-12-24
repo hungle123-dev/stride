@@ -11,6 +11,7 @@ import {
   type ColorwayInput,
   type ProductInput,
 } from './admin-products-api.ts'
+import { refreshInventory } from './inventory-cache.ts'
 
 /** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
 export const adminProductKeys = {
@@ -44,6 +45,7 @@ function useProductSaved() {
   const queryClient = useQueryClient()
   return (product: AdminProduct) => {
     queryClient.setQueryData(adminProductKeys.detail(product.id), product)
+    refreshInventory(queryClient)
     void queryClient.invalidateQueries({ queryKey: adminProductKeys.lists() })
   }
 }

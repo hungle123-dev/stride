@@ -138,17 +138,35 @@ describe('GET /api/v1/products', () => {
 
   it('FR-CAT-09: lists every colorway on sale with its first image, by position', async () => {
     const { id: productId } = await makeProduct()
-    const second = await makeColorway({ productId, styleCode: 'C-2', position: 1 })
+    const second = await makeColorway({
+      productId,
+      styleCode: 'C-2',
+      name: 'Xanh lá',
+      price: 2_000_000,
+      salePrice: 1_000_000,
+      position: 1,
+    })
+    await makeSku({ colorwayId: second.id, stock: 1 })
     await makeColorway({ productId, styleCode: 'C-1', position: 0 })
     await makeColorway({ productId, styleCode: 'C-OFF', position: 2, isActive: false })
     await makeImage({ colorwayId: second.id, url: '/catalog/C-2.webp', position: 0 })
 
     const res = await request(app).get('/api/v1/products')
 
-    expect(res.body.data[0].colorways).toEqual([
-      { styleCode: 'C-1', image: null },
-      { styleCode: 'C-2', image: { url: '/catalog/C-2.webp', alt: 'Ảnh sản phẩm' } },
+    expect(res.body.data[0].colorways).toMatchObject([
+      { styleCode: 'C-1', image: null, isSoldOut: true, salePrice: null },
+      {
+        styleCode: 'C-2',
+        colorwayName: 'Xanh lá',
+        price: 2_000_000,
+        salePrice: 1_000_000,
+        discountPercent: 50,
+        isSoldOut: false,
+        image: { url: '/catalog/C-2.webp', alt: 'Ảnh sản phẩm' },
+      },
     ])
+    expect(await styleCodes('?q=c-2')).toEqual(['C-2'])
+    expect(await styleCodes('?q=c-off')).toEqual([])
   })
 
   it('FR-CAT-04: TC-CAT-01 size filter skips a colorway whose size is out of stock', async () => {

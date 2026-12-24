@@ -19,6 +19,24 @@ function setup(url: string, options: Parameters<typeof fakeStore>[0] = {}) {
 
 const main = () => within(screen.getByRole('main'))
 
+describe('OrderPlacedPage', () => {
+  it.each(['CANCELLED', 'ONLINE'] as const)(
+    'WEB-22: redirects %s orders to their actual status',
+    async (kind) => {
+      const order = sampleOrder(
+        1,
+        kind === 'CANCELLED' ? { status: 'CANCELLED' } : { paymentMethod: 'ONLINE' },
+      )
+      const { router } = setup('/dat-hang-thanh-cong/' + order.code, { orders: [order] })
+      await vi.waitFor(
+        () => expect(router.state.location.pathname).toBe('/tai-khoan/don-hang/' + order.code),
+        { timeout: 5000 },
+      )
+      expect(main().queryByText('Cảm ơn, đơn đã đặt')).not.toBeInTheDocument()
+    },
+  )
+})
+
 describe('MyOrdersPage', () => {
   it('FR-ORD-08: lists my orders newest first with paging', async () => {
     const orders = Array.from({ length: 11 }, (_, i) => sampleOrder(i + 1))
@@ -190,6 +208,24 @@ describe('OrderDetailPage, back from VNPay', () => {
   const returnUrl = (code: string) =>
     `/tai-khoan/don-hang/${code}?vnp_TxnRef=abc&vnp_ResponseCode=00&vnp_TransactionStatus=00`
 
+  it('WEB-22: hides retry after the payment deadline', async () => {
+    const order = { ...online(), paymentDueAt: new Date(Date.now() - 1000).toISOString() }
+    setup('/tai-khoan/don-hang/' + order.code, { orders: [order] })
+    expect(await main().findByText(/Đã quá hạn thanh toán/)).toBeInTheDocument()
+    expect(main().queryByRole('button', { name: 'Thanh toán lại' })).not.toBeInTheDocument()
+  })
+  it('FR-ORD-08: shows an outstanding refund instead of thanking the buyer for a cancelled order', async () => {
+    const order = {
+      ...online(),
+      status: 'CANCELLED' as const,
+      paymentStatus: 'PAID' as const,
+      refundStatus: 'PENDING' as const,
+      paymentDueAt: null,
+    }
+    setup(returnUrl(order.code), { orders: [order] })
+    expect(await main().findByText(/đang chờ hoàn tiền/)).toBeInTheDocument()
+    expect(main().queryByText(/đã nhận thanh toán/)).not.toBeInTheDocument()
+  })
   it('BR-15: asks the server again until the order is paid, ignoring vnp_ResponseCode', async () => {
     const order = online()
     let reads = 0

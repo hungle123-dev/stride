@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { SkipLink } from '@/components/navigation/skip-link.tsx'
 import { SiteHeader } from './site-header.tsx'
@@ -10,11 +10,12 @@ const SiteFooter = lazy(() =>
 )
 
 export function SiteLayout() {
+  const { pathname } = useLocation()
   return (
     // Thanh mua dính đáy ở màn hẹp (chi tiết, giỏ) không được che mất cuối footer
     <div className="flex min-h-dvh flex-col max-lg:has-[[data-buy-bar]]:pb-24">
       <SkipLink />
-      <SiteHeader />
+      <SiteHeader key={pathname} />
       {/* min-h-dvh: footer luôn nằm dưới màn hình đầu tiên. Nếu không, lúc đang tải footer hiện
           trong màn hình rồi bị nội dung đẩy xuống, Lighthouse tính là dịch chuyển (CLS 0,13) */}
       <main

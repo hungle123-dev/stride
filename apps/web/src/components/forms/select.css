@@ -1,0 +1,59 @@
+select:not([multiple]) {
+  appearance: none;
+  padding-inline-end: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23404640' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-size: 16px;
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:not([multiple]),
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-inline-size: 0;
+    padding-block: 0;
+    line-height: 1.4;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  select::picker(select) {
+    padding: 4px;
+    border: 1px solid var(--color-neutral-200);
+    border-radius: 8px;
+    margin-block: 5px;
+    box-shadow: var(--shadow-float);
+    color: var(--color-ink);
+    background: white;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 5px;
+    gap: 8px;
+  }
+  select option:checked {
+    font-weight: 600;
+    background: var(--color-neutral-100);
+  }
+  select option:is(:hover, :focus-visible) {
+    background: var(--color-neutral-200);
+    outline-offset: -2px;
+  }
+}
+@media (forced-colors: active) {
+  select:not([multiple]) {
+    appearance: auto;
+    background-image: none;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}

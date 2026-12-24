@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { useAddToCart } from '@/features/cart/hooks/use-add-to-cart.ts'
 
 // Ngăn kéo chỉ cần sau khi bấm thêm
@@ -15,6 +16,7 @@ export function AddToCart({ skuId }: { skuId: string | null }) {
     <div>
       <Button size="block" onClick={add} disabled={waiting} aria-describedby="add-to-cart-notice">
         {adding ? 'Đang thêm…' : 'Thêm vào giỏ'}
+        {!adding && <Icon name="bag" className="ml-2 size-5" />}
       </Button>
       <p
         id="add-to-cart-notice"

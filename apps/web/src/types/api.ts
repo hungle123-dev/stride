@@ -4,21 +4,24 @@
 
 export type Badge = 'NEW' | 'SALE' | 'SOLD_OUT'
 
-export interface ProductCardData {
-  productSlug: string
+export interface CardColorway {
   styleCode: string
-  name: string
   colorwayName: string
-  subtitle: string
   image: { url: string; alt: string } | null
   price: number
   salePrice: number | null
   discountPercent: number | null
-  colorwayCount: number
-  /** Mọi phối màu đang bán, để hiện ảnh nhỏ dưới thẻ. */
-  colorways: { styleCode: string; image: { url: string; alt: string } | null }[]
   badges: Badge[]
   isSoldOut: boolean
+}
+
+export interface ProductCardData extends CardColorway {
+  name: string
+  productSlug: string
+  subtitle: string
+  colorwayCount: number
+  /** Mọi phối màu đang bán, để hiện ảnh nhỏ dưới thẻ. */
+  colorways: CardColorway[]
   /** Chưa có đánh giá → null (FR-REV-03) */
   rating: { average: number; count: number } | null
 }

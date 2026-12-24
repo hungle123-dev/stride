@@ -13,6 +13,7 @@ import { orderCode } from '../models/order-code.ts'
 import { findOrderByIdempotencyKey, insertOrder } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import { insertPayment } from '../repositories/payment.repository.ts'
+import { assertSameCart, checkoutSnapshot } from './checkout-guard.service.ts'
 import { priceCheckout } from './checkout.service.ts'
 import { shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
@@ -82,6 +83,7 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
   if (address === null) throw notFound('địa chỉ')
 
   assertExpectedTotal(input.expectedTotal, totals.total)
+  assertSameCart(input.expectedLines, lines)
 
   await takeStock(lines, tx)
   // Sau kho: thứ tự khoá luôn là đơn → SKU → mã
@@ -139,6 +141,8 @@ export function requestHash(input: PlaceOrderInput): string {
   // Giao tiêu chuẩn cũng vậy, để key của đơn đặt trước ORD-12 vẫn khớp
   if (input.shippingMethod !== 'STANDARD') fields.push(input.shippingMethod)
   const hashed = input.promoCode === undefined ? fields : [...fields, { promo: input.promoCode }]
-  const canonical = JSON.stringify(hashed)
+  const canonical = JSON.stringify(
+    input.expectedLines ? [...hashed, { lines: checkoutSnapshot(input.expectedLines) }] : hashed,
+  )
   return createHash('sha256').update(canonical).digest('hex')
 }

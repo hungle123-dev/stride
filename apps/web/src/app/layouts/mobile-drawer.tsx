@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { IconButton } from '@/components/actions/icon-button.tsx'
 import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
+import { Sheet } from '@/components/overlays/sheet.tsx'
 import {
   GENDER_MENU,
   productListPath,
@@ -24,33 +24,12 @@ interface MobileDrawerProps {
 
 /** Ngăn kéo menu (WEB-01): danh mục theo giới tính và lối vào tài khoản. */
 export function MobileDrawer({ categories, open, onClose, onNavigate }: MobileDrawerProps) {
-  const closeButton = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (open) closeButton.current?.focus()
-  }, [open])
-
+  if (!open) return null
   return (
-    <div
-      id="mobile-menu"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Menu"
-      aria-hidden={!open}
-      inert={!open}
-      onKeyDown={(event) => event.key === 'Escape' && onClose()}
-      className={`fixed inset-y-0 right-0 z-40 w-full overflow-y-auto bg-white px-6 py-4 motion-safe:transition-transform motion-safe:duration-300 ${
-        open ? 'translate-x-0' : 'invisible translate-x-full'
-      }`}
-    >
-      <div className="mb-4 flex justify-end">
-        <IconButton ref={closeButton} label="Đóng" tone="soft" onClick={onClose}>
-          <Icon name="close" />
-        </IconButton>
-      </div>
+    <Sheet id="mobile-menu" title="Menu" onClose={onClose}>
       <MenuLinks categories={categories} onNavigate={onNavigate} />
       <MobileAccountLinks onNavigate={onNavigate} />
-    </div>
+    </Sheet>
   )
 }
 

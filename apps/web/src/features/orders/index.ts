@@ -16,3 +16,4 @@ export {
   paymentStateLabel,
   type ReturnState,
 } from './utils/payment-labels.ts'
+export { OrderItems } from './components/order-items.tsx'

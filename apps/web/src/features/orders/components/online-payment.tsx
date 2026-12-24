@@ -14,11 +14,22 @@ import { browser } from '@/lib/browser.ts'
 export function OnlinePayment({
   order,
   returning,
+  now,
 }: {
+  now: number
   order: OrderDetail
   returning: ReturnState
 }) {
   if (order.paymentMethod !== 'ONLINE') return null
+  if (order.refundStatus)
+    return (
+      <p role="status" className="border-l-2 border-ink pl-4 text-sm">
+        {order.refundStatus === 'PENDING'
+          ? 'Có khoản thanh toán đang chờ hoàn tiền.'
+          : 'Stride đã ghi nhận hoàn tiền. Thời gian nhận tiền tùy thuộc vào ngân hàng của bạn.'}
+      </p>
+    )
+  if (order.status === 'CANCELLED') return null
   if (order.paymentStatus === 'PAID') {
     const thanks = returning === 'none' ? null : 'Stride đã nhận thanh toán của bạn. Cảm ơn bạn!'
     return <NoticeText notice={thanks === null ? null : { tone: 'success', text: thanks }} />
@@ -32,9 +43,9 @@ export function OnlinePayment({
       </p>
     )
   }
-  const canPay = pending && order.paymentDueAt !== null
+  const dueAt = order.paymentDueAt
   const timedOut = returning === 'timedOut' && pending
-  if (!timedOut && !canPay) return null
+  if (!pending || !dueAt || !(Date.parse(dueAt) > now)) return null
   return (
     <div className="space-y-3 rounded-xl border border-neutral-200 p-6">
       {timedOut && (
@@ -43,12 +54,12 @@ export function OnlinePayment({
           nếu chưa, hãy thanh toán lại.
         </p>
       )}
-      {canPay && <PayAgain code={order.code} />}
+      <PayAgain code={order.code} dueAt={dueAt} />
     </div>
   )
 }
 
-function PayAgain({ code }: { code: string }) {
+function PayAgain({ code, dueAt }: { code: string; dueAt: string }) {
   const retry = useRetryPayment(code)
   const { reset } = retry
   // Back từ VNPay có thể hiện lại trang từ bộ nhớ, với nút còn kẹt ở "Đang chuyển…"
@@ -59,20 +70,30 @@ function PayAgain({ code }: { code: string }) {
     window.addEventListener('pageshow', restore)
     return () => window.removeEventListener('pageshow', restore)
   }, [reset])
-  const pay = () =>
+  const pay = () => {
+    if (Date.parse(dueAt) <= Date.now()) return
     retry.mutate(undefined, {
       onSuccess: (order) => {
         if (order.paymentUrl !== null) browser.assign(order.paymentUrl)
       },
     })
+  }
+  const leaving = retry.isPending || (retry.isSuccess && retry.data.paymentUrl !== null)
   return (
     <>
-      <Button onClick={pay} disabled={retry.isPending || retry.isSuccess}>
-        {retry.isPending || retry.isSuccess ? 'Đang chuyển sang VNPay…' : 'Thanh toán lại'}
+      <Button onClick={pay} disabled={leaving}>
+        {leaving ? 'Đang chuyển sang VNPay…' : 'Thanh toán lại'}
       </Button>
       <NoticeText
         notice={
-          retry.isError ? { tone: 'error', text: retryPaymentErrorMessage(retry.error) } : null
+          retry.isSuccess && !leaving
+            ? {
+                tone: 'error',
+                text: 'Không nhận được liên kết VNPay. Vui lòng kiểm tra lại đơn hàng.',
+              }
+            : retry.isError
+              ? { tone: 'error', text: retryPaymentErrorMessage(retry.error) }
+              : null
         }
       />
     </>

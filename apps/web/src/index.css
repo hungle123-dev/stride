@@ -1,5 +1,7 @@
 @import './fonts.css';
 @import 'tailwindcss';
+@import './components/forms/select.css';
+@import './components/display/data-table.css';
 
 /* Token của Stride Mono (10-quy-uoc-code mục 3.6). Thang xám thay hẳn `neutral` mặc định, để mọi
    class `neutral-*` cũ tự theo bảng màu mới; màu có nghĩa (nhấn, lỗi, thành công) có tên riêng. */
@@ -32,7 +34,7 @@
   --color-success-soft: #e8f6ed;
   --color-warning-soft: #fff1d7;
   --color-info-soft: #eff4ff;
-  --color-focus: #1151ff;
+  --color-focus: #191a18;
 
   /* Chuyển động (ADR-0018) */
   --ease-studio: cubic-bezier(0.22, 0.78, 0.21, 1);
@@ -47,7 +49,7 @@
   /* Cỡ ô nhập và nút đổi theo mật độ: trang khách thoáng, trang quản trị (`data-density="compact"`)
      dày hơn. `components/` đọc các biến này nên tính năng không phải truyền cỡ. */
   :root {
-    --field-height: 3.5rem;
+    --field-height: 3.25rem;
     --button-height: 2.875rem;
     --control-text: 1rem;
     --control-radius: 999px;
@@ -55,7 +57,7 @@
 
   [data-density='compact'] {
     --field-height: 3rem;
-    --button-height: 2.5rem;
+    --button-height: 2.75rem;
     --control-text: 0.875rem;
     --control-radius: 6px;
   }
@@ -64,7 +66,7 @@
     @apply bg-white font-sans text-ink tabular-nums antialiased;
   }
 
-  /* Một kiểu vòng focus cho mọi thứ bấm được; chỉ hiện khi dùng bàn phím. */
+  /* Giữ focus rõ khi điều hướng bằng bàn phím và công nghệ hỗ trợ. */
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
@@ -87,5 +89,84 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Focus theo hình dáng của ô có sẵn, không vẽ khung thứ hai. */
+@media (forced-colors: none) {
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+    textarea,
+    select
+  ):focus {
+    outline: none;
+    border-color: var(--color-ink);
+  }
+  :is(input, textarea, select)[aria-invalid='true']:focus {
+    border-color: var(--color-danger);
+  }
+  .search-field:focus-within {
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+  .password-toggle:focus {
+    outline: none;
+  }
+  html:not([data-input='pointer']) .password-toggle:focus-visible {
+    background: var(--color-neutral-100);
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  input:autofill {
+    box-shadow: inset 0 0 0 1000px white;
+    -webkit-text-fill-color: var(--color-ink);
+  }
+}
+html[data-input='pointer'] :focus,
+html[data-input='pointer'] .search-field:focus-within,
+[role='alert'][tabindex='-1']:focus {
+  outline: none;
+}
+:where(aside.bg-neutral-900, footer, .bg-ink) :focus-visible {
+  outline-color: white;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog[open] {
+  animation: sheet-in 200ms var(--ease-studio);
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0.5;
+    translate: 16px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
+}
+[data-density='compact'] form[role='search'] {
+  --field-height: 2.75rem;
+}
+@media (max-width: 47.99rem) {
+  [data-density='compact'] :is(input, textarea, select) {
+    font-size: 1rem;
+  }
+  [data-density='compact'] :is(input[type='number'], button:not([role='switch'])) {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .counter {
+    animation: count-in 180ms var(--ease-studio);
+  }
+  @keyframes count-in {
+    from {
+      opacity: 0.5;
+      scale: 0.8;
+    }
   }
 }

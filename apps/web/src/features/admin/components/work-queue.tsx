@@ -8,7 +8,12 @@ export function WorkQueue({ queue }: { queue: Dashboard['queue'] }) {
   const rows = [
     { label: 'Xác nhận đơn', count: queue.pendingOrders, to: '/admin/don-hang?status=PENDING' },
     { label: 'Hoàn tiền', count: queue.needsRefund, to: '/admin/don-hang?needsRefund=true' },
-    { label: 'Nhập hàng', count: queue.lowStock, to: '/admin/ton-kho?stock=low' },
+    { label: 'Size hết hàng', count: queue.outOfStock, to: '/admin/ton-kho?stock=out' },
+    {
+      label: 'Size còn ≤ 3 sản phẩm',
+      count: queue.lowStock,
+      to: '/admin/ton-kho?stock=low',
+    },
     { label: 'Đánh giá mới hôm nay', count: queue.newReviews, to: '/admin/danh-gia' },
   ]
   return (
@@ -17,7 +22,10 @@ export function WorkQueue({ queue }: { queue: Dashboard['queue'] }) {
       <ul className="divide-y divide-neutral-200">
         {rows.map(({ label, count, to }) => (
           <li key={label}>
-            <Link to={to} className="flex items-center gap-3 py-4 text-sm font-medium">
+            <Link
+              to={to}
+              className="flex items-center gap-3 py-3 text-sm font-medium hover:text-brand"
+            >
               <span className="flex-1">{label}</span>
               <span className="text-base font-bold">{count}</span>
               <Icon name="arrow-right" className="size-4" />
@@ -37,7 +45,9 @@ export function BestSellers({ items, days }: { items: Dashboard['bestSellers']; 
         <span className="text-xs text-neutral-500">{days} ngày</span>
       </div>
       {items.length === 0 && (
-        <p className="mt-3 text-sm text-neutral-500">Chưa có đơn nào giao xong.</p>
+        <p className="mt-3 text-sm text-neutral-500">
+          Chưa có sản phẩm được giao trong {days} ngày qua.
+        </p>
       )}
       <ul className="divide-y divide-neutral-200">
         {items.map((item) => (

@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
 import {
   AddressCard,
   AddressForm,
@@ -63,6 +64,7 @@ interface BodyProps {
 
 function AddressBookBody({ items, loading, editing, setEditing }: BodyProps) {
   const { create, update, remove } = useAddressMutations()
+  const [deleting, setDeleting] = useState<Address | null>(null)
   const close = () => setEditing(null)
   const busy = update.isPending || remove.isPending
   // Lỗi khi đang sửa thì form tự hiện; ở đây chỉ còn xoá và đặt mặc định
@@ -102,14 +104,21 @@ function AddressBookBody({ items, loading, editing, setEditing }: BodyProps) {
               busy={busy}
               onEdit={() => setEditing(address.id)}
               onMakeDefault={() => update.mutate({ id: address.id, patch: { isDefault: true } })}
-              onDelete={() => {
-                if (window.confirm(`Xoá địa chỉ của ${address.recipientName}?`))
-                  remove.mutate(address.id)
-              }}
+              onDelete={() => setDeleting(address)}
             />
           ),
         )}
       </ul>
+      {deleting && (
+        <ConfirmDialog
+          title="Xoá địa chỉ giao hàng?"
+          description={`${deleting.recipientName} · ${deleting.street}, ${deleting.ward}, ${deleting.province}`}
+          action="Xoá địa chỉ"
+          destructive
+          onClose={() => setDeleting(null)}
+          onConfirm={() => remove.mutate(deleting.id)}
+        />
+      )}
     </>
   )
 }

@@ -6,6 +6,7 @@ import { fakeAdmin, sampleColorway, sampleProduct } from '@/testing/mocks/fake-a
 import { renderApp } from '@/testing/render.tsx'
 
 afterEach(() => {
+  sessionStorage.clear()
   setSession(null)
   vi.restoreAllMocks()
 })
@@ -48,6 +49,44 @@ const sizeColumn = () =>
     .map((row) => within(row).getAllByRole('cell')[2]?.textContent)
 
 describe('admin inventory', () => {
+  it('FR-ADM-03: keeps edits across filters and clears the saved message when editing again', async () => {
+    const server = withSizes()
+    renderApp('/admin/ton-kho')
+    const ui = userEvent.setup()
+    const input = await screen.findByLabelText(/Tồn .* size 42/)
+    await ui.clear(input)
+    await ui.type(input, '17')
+    await ui.selectOptions(screen.getByLabelText('Lọc theo tồn'), 'low')
+    await vi.waitFor(() => expect(sizeColumn()).toEqual(['43']))
+    await ui.selectOptions(screen.getByLabelText('Lọc theo tồn'), '')
+    const restored = await screen.findByLabelText(/Tồn .* size 42/)
+    expect(restored).toHaveValue(17)
+    expect(server.writes()).toHaveLength(0)
+    await ui.click(screen.getByRole('button', { name: /Lưu tồn .* size 42/ }))
+    await screen.findByText('Đã lưu.')
+    await ui.clear(await screen.findByLabelText(/Tồn .* size 42/))
+    expect(screen.queryByText('Đã lưu.')).not.toBeInTheDocument()
+    await ui.click(screen.getByRole('button', { name: /Bỏ thay đổi tồn .* size 42/ }))
+    expect(screen.getByLabelText(/Tồn .* size 42/)).toHaveValue(17)
+  })
+
+  it('FR-ADM-03: blocks a restored draft when the server version changed while away', async () => {
+    const server = withSizes()
+    const first = renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+    const input = await screen.findByLabelText('Tồn size 42')
+    await ui.clear(input)
+    await ui.type(input, '18')
+    first.unmount()
+    server.changeStock('k1', 2)
+
+    renderApp('/admin/san-pham/p1')
+    expect(await screen.findByText(/Tồn vừa đổi thành 2.*18/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lưu tồn size 42' })).toBeDisabled()
+    expect(screen.getByLabelText('Tồn size 42')).toHaveValue(2)
+    expect(server.writes()).toHaveLength(0)
+  })
+
   it('FR-ADM-03: saves a size stock with the version shown, then the next version', async () => {
     const server = withSizes()
     renderApp('/admin/san-pham/p1')

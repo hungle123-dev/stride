@@ -94,7 +94,7 @@ function useSubmitOrder({ cart, place, setError }: BodyProps, shipping: Shipping
   const quote = useQuote(cart, shipping)
   const queryClient = useQueryClient()
   // Tổng đang hiện phải là của đúng cách giao và mã đang chọn, vì server so lại (BR-06)
-  const total = quote.isPlaceholderData ? undefined : quote.data?.total
+  const total = quote.isPlaceholderData || quote.isError ? undefined : quote.data?.total
 
   const submit = (addressId: string | null, { note, paymentMethod }: PlaceOrderChoice) => {
     if (addressId === null) return setError('Hãy chọn hoặc thêm địa chỉ giao hàng.')
@@ -104,6 +104,11 @@ function useSubmitOrder({ cart, place, setError }: BodyProps, shipping: Shipping
     const input = {
       addressId,
       expectedTotal: total,
+      expectedLines: cart.items.map(({ skuId, quantity, unitPrice }) => ({
+        skuId,
+        quantity,
+        unitPrice,
+      })),
       paymentMethod,
       shippingMethod: shipping,
       ...(promoCode && { promoCode }),

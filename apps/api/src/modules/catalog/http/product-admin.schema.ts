@@ -25,6 +25,7 @@ const fields = {
 
 export const createProductSchema = z.strictObject({
   ...fields,
+  slug: slug.optional(),
   description: fields.description.optional(),
   sports: fields.sports.default([]),
   isActive: fields.isActive.default(true),

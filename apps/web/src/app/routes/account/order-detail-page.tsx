@@ -29,7 +29,7 @@ export function OrderDetailPage() {
       ? POLL_INTERVAL_MS
       : false,
   )
-  const now = useNow(30_000)
+  const now = useNow(order.data?.paymentDueAt ? 1000 : 30_000)
 
   if (order.isPending) return <LoadingMessage what="đơn hàng" />
   if (order.isError) {
@@ -50,7 +50,7 @@ export function OrderDetailPage() {
         )
       }
     >
-      <OnlinePayment order={order.data} returning={returning} />
+      <OnlinePayment now={now} order={order.data} returning={returning} />
     </OrderDetailView>
   )
 }

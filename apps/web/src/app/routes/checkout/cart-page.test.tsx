@@ -105,14 +105,13 @@ describe('CartPage', () => {
 
   it('FR-CART-05: removes one line, then clears the cart after confirming', async () => {
     const { user, store } = setup({ skus: [sku('a'), sku('b')], cart: { a: 1, b: 1 } })
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     await user.click((await lines()).getByRole('button', { name: 'Xoá Giày a Đen, size 42' }))
     await vi.waitFor(async () => expect((await lines()).getAllByRole('listitem')).toHaveLength(1))
     await user.click(main().getByRole('button', { name: 'Xoá cả giỏ' }))
+    await user.click(screen.getByRole('button', { name: 'Xoá tất cả' }))
 
     expect(await main().findByText('Giỏ hàng của bạn đang trống.')).toBeInTheDocument()
-    expect(confirm).toHaveBeenCalledOnce()
     expect(store.writes().map(({ method, path }) => `${method} ${path}`)).toEqual([
       'DELETE /cart/items/a',
       'DELETE /cart',
@@ -121,9 +120,10 @@ describe('CartPage', () => {
 
   it('FR-CART-05: keeps the cart when clearing is not confirmed', async () => {
     const { user, store } = setup({ skus: [sku('a')], cart: { a: 1 } })
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
 
     await user.click(await main().findByRole('button', { name: 'Xoá cả giỏ' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Huỷ' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     expect(store.writes()).toEqual([])
   })
@@ -143,7 +143,6 @@ describe('CartPage', () => {
 
 describe('Cart page when clearing fails', () => {
   it('FR-CART-05: says the cart could not be cleared', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { user } = setup({
       skus: [sku('a')],
       cart: { a: 1 },
@@ -152,6 +151,7 @@ describe('Cart page when clearing fails', () => {
     })
 
     await user.click(await main().findByRole('button', { name: 'Xoá cả giỏ' }))
+    await user.click(screen.getByRole('button', { name: 'Xoá tất cả' }))
 
     expect(await main().findByRole('alert')).toBeInTheDocument()
   })

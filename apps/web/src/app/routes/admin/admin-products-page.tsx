@@ -42,7 +42,7 @@ export function AdminProductsPage() {
         <p>Không có sản phẩm nào{q && ` khớp "${q}"`}.</p>
       ) : (
         <>
-          <ProductsTable products={products.data.data} />
+          <ProductsTable query={q} products={products.data.data} />
           <Pagination params={params} page={page} totalPages={products.data.meta.totalPages} />
         </>
       )}
@@ -71,14 +71,15 @@ function SearchForm({
       }}
     >
       <TextField
-        label="Tìm theo tên hoặc slug"
+        label="Tên, mã phối màu hoặc đường dẫn"
         hideLabel
         name="q"
         type="search"
         defaultValue={q}
-        placeholder="Tìm theo tên hoặc slug"
+        placeholder="Tên, mã phối màu hoặc đường dẫn"
       />
       <Button type="submit" variant="secondary">
+        <Icon name="search" className="mr-2 size-4" />
         Tìm
       </Button>
     </form>

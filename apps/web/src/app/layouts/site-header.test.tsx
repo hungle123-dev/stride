@@ -115,7 +115,9 @@ describe('header search', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Nhập ít nhất 2 ký tự')
     expect(router.state.location.pathname).toBe('/')
 
-    await user.type(box, 'ir{Enter}')
+    await user.type(box, 'ir')
+    expect(screen.queryByText('Nhập ít nhất 2 ký tự')).not.toBeInTheDocument()
+    await user.keyboard('{Enter}')
     expect(router.state.location.pathname + router.state.location.search).toBe('/san-pham?q=air')
   })
 

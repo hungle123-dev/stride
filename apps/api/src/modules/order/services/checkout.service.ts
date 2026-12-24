@@ -5,6 +5,7 @@ import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { findCartLines, orderTotals, toCartLineInput, type CartLineRow } from '../../cart/index.ts'
 import type { CheckoutQuoteInput } from '../http/order.schema.ts'
 import { discountedTotals } from '../models/promo-code.ts'
+import { assertOrderAmounts } from './checkout-guard.service.ts'
 import { toOrderLine } from './order-lines.service.ts'
 import { getPromoPercent } from './promo-code.service.ts'
 
@@ -22,7 +23,9 @@ export async function priceCheckout({ userId, input, now }: Checkout, db?: Db) {
   const totals = orderTotals(lines, { fees: SHIPPING_FEES, method: input.shippingMethod })
   const promoCode = input.promoCode ?? null
   const percent = promoCode === null ? 0 : await getPromoPercent(promoCode, now, db)
-  return { lines, promoCode, totals: discountedTotals(totals, percent) }
+  const payable = discountedTotals(totals, percent)
+  assertOrderAmounts(payable)
+  return { lines, promoCode, totals: payable }
 }
 
 export type CheckoutQuote = Awaited<ReturnType<typeof priceCheckout>>['totals'] & {

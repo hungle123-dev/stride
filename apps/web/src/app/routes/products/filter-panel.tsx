@@ -1,7 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/actions/button.tsx'
-import { IconButton } from '@/components/actions/icon-button.tsx'
-import { Icon } from '@/components/display/icon.tsx'
+import { Sheet } from '@/components/overlays/sheet.tsx'
 
 interface FilterPanelProps {
   id: string
@@ -29,44 +28,31 @@ export function FilterPanel({
   sort,
   children,
 }: FilterPanelProps) {
-  const closeButton = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    closeButton.current?.focus()
-    // Trang phía sau không cuộn theo khi vuốt trong tấm phủ
-    document.body.classList.add('max-md:overflow-hidden')
-    return () => document.body.classList.remove('max-md:overflow-hidden')
-  }, [open])
-
-  return (
-    <div
-      id={id}
-      onKeyDown={(event) => event.key === 'Escape' && open && onClose()}
-      className={`max-md:fixed max-md:inset-0 max-md:z-30 max-md:flex-col max-md:bg-white ${open ? 'max-md:flex' : 'max-md:hidden'} ${hiddenOnWide ? 'md:hidden' : ''}`}
-    >
-      {open && (
-        <div className="flex items-center justify-between px-6 py-3 md:hidden">
-          <p className="text-xl font-medium">Lọc & sắp xếp</p>
-          <IconButton ref={closeButton} label="Đóng bộ lọc" tone="soft" onClick={onClose}>
-            <Icon name="close" className="size-5" />
-          </IconButton>
-        </div>
-      )}
-      <div className="max-md:flex-1 max-md:overflow-y-auto max-md:px-6 max-md:py-4">
-        {open && <div className="mb-6 border-b border-neutral-200 pb-6 md:hidden">{sort}</div>}
+  if (!open)
+    return (
+      <div id={id} className={hiddenOnWide ? 'hidden' : 'max-md:hidden'}>
         {children}
       </div>
-      {open && (
-        <div className="flex gap-2 border-t border-neutral-200 px-6 py-4 md:hidden">
-          <Button variant="secondary" onClick={onClear} className="h-14.5">
+    )
+  return (
+    <Sheet
+      id={id}
+      title="Lọc & sắp xếp"
+      closeLabel="Đóng bộ lọc"
+      onClose={onClose}
+      footer={
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={onClear} className="h-13">
             Xoá
           </Button>
           <Button size="block" onClick={onClose}>
-            {total === undefined ? 'Xem sản phẩm' : `Xem ${total} sản phẩm`}
+            {total === undefined ? 'Xem sản phẩm' : 'Xem ' + total + ' sản phẩm'}
           </Button>
         </div>
-      )}
-    </div>
+      }
+    >
+      <div className="my-6 border-b border-neutral-200 pb-6">{sort}</div>
+      {children}
+    </Sheet>
   )
 }

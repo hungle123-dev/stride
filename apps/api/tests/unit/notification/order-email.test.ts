@@ -14,6 +14,7 @@ const ORDER: OrderDetail = {
   paymentMethod: 'COD',
   paymentStatus: 'UNPAID',
   paymentDueAt: null,
+  refundStatus: null,
   promoCode: null,
   discount: toMoney(0),
   shippingMethod: 'STANDARD',

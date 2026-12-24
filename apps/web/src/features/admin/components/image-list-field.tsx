@@ -8,12 +8,19 @@ type Images = ReturnType<typeof useImageRows>
 export function ImageListField({
   images,
   errors,
+  onChange,
 }: {
   images: Images
+  onChange: () => void
   errors: Partial<Record<string, string>>
 }) {
   return (
-    <fieldset className="space-y-2">
+    <fieldset
+      className="space-y-2"
+      onClickCapture={(event) => {
+        if (event.target instanceof Element && event.target.closest('button')) onChange()
+      }}
+    >
       <legend className="text-sm font-medium">Ảnh (ảnh đầu tiên hiện ở danh sách)</legend>
       <ol className="space-y-2">
         {images.rows.map((_, index) => (
@@ -52,7 +59,7 @@ function ImageRow({ images, index, error }: ImageRowProps) {
           value={row.url}
           onChange={(event) => update(index, { url: event.currentTarget.value })}
           placeholder="https://…"
-          className="min-w-0 flex-1"
+          className="min-w-0 basis-full md:flex-1"
         />
         <TextInput
           look="inline"
@@ -60,7 +67,7 @@ function ImageRow({ images, index, error }: ImageRowProps) {
           value={row.alt}
           onChange={(event) => update(index, { alt: event.currentTarget.value })}
           placeholder="Mô tả ảnh"
-          className="min-w-0 flex-1"
+          className="min-w-0 basis-full md:flex-1"
         />
         <IconButton
           size="sm"

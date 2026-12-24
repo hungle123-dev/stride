@@ -65,6 +65,16 @@ describe('GET /api/v1/admin/products', () => {
     expect(second.body.data[0].id).toBe(old.id)
   })
 
+  it('FR-ADM-01: finds a product by style code even when the variant is hidden', async () => {
+    const staff = await admin()
+    const product = await makeProduct()
+    await makeProduct()
+    await makeColorway({ productId: product.id, styleCode: 'SR2-002', isActive: false })
+    const res = await staff.get('/admin/products?q=sr2-002')
+    expect(res.body.data).toMatchObject([{ id: product.id }])
+    expect(res.body.meta.total).toBe(1)
+  })
+
   it('FR-ADM-01: finds products by name or slug, ignoring case', async () => {
     const staff = await admin()
     const byName = await makeProduct({ name: 'Pegasus Trail' })
@@ -98,6 +108,16 @@ describe('POST /api/v1/admin/products', () => {
     expect((await staff.get(`/admin/products/${res.body.id}`)).body).toEqual(res.body)
   })
 
+  it('FR-ADM-02: generates unique URLs for two products with the same Vietnamese name', async () => {
+    const staff = await admin()
+    const body = { ...(await newProductBody()), slug: undefined, name: 'Đường chạy mới' }
+    const first = await staff.post('/admin/products', body)
+    const second = await staff.post('/admin/products', body)
+    expect(first.status).toBe(201)
+    expect(first.body.slug).toBe('duong-chay-moi')
+    expect(second.status).toBe(201)
+    expect(second.body.slug).toMatch(/^duong-chay-moi-[a-f0-9]{8}$/)
+  })
   it('FR-ADM-02: rejects a slug already used → 409 SLUG_TAKEN', async () => {
     const staff = await admin()
     await makeProduct({ slug: 'stride-pace-runner-3' })
@@ -126,6 +146,14 @@ describe('POST /api/v1/admin/products', () => {
 })
 
 describe('PATCH /api/v1/admin/products/:id', () => {
+  it('FR-ADM-01: keeps an incomplete product hidden until a colorway has an image and size', async () => {
+    const staff = await admin()
+    const product = await makeProduct({ isActive: false })
+    const res = await staff.patch('/admin/products/' + product.id, { isActive: true })
+    expect(res.status).toBe(400)
+    expect(res.body.errors[0].path).toBe('isActive')
+  })
+
   it('FR-ADM-01: edits fields and replaces the sports list', async () => {
     const staff = await admin()
     const created = (await staff.post('/admin/products', await newProductBody())).body

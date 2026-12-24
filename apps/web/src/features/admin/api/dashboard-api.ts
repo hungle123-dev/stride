@@ -13,6 +13,8 @@ export interface DashboardDay {
   revenue: number
   orders: number
   previousRevenue: number
+  placed: number
+  previousPlaced: number
   previousOrders: number
 }
 
@@ -21,6 +23,7 @@ export interface Dashboard {
   from: string
   to: string
   revenue: Compared
+  placedOrders: Compared
   deliveredOrders: Compared
   series: DashboardDay[]
   queue: {
@@ -43,6 +46,7 @@ export function useDashboard(days: number) {
   return useQuery({
     queryKey: ['me', 'admin', 'dashboard', days],
     queryFn: ({ signal }) => apiRequest<Dashboard>(`/admin/dashboard?days=${days}`, { signal }),
+    refetchOnMount: 'always',
     placeholderData: keepPreviousData,
   })
 }

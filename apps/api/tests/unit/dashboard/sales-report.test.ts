@@ -4,6 +4,15 @@ import { salesReport } from '../../../src/modules/dashboard/models/sales-report.
 const day = (date: string, revenue: number) => ({ date, revenue, orders: 1 })
 
 describe('salesReport', () => {
+  it('FR-ADM-08: separates placed orders from deliveries across year boundaries', () => {
+    const report = salesReport([], '2027-01-01', 7, [
+      { date: '2027-01-01', placed: 3 },
+      { date: '2026-12-25', placed: 2 },
+    ])
+    expect(report.placedOrders).toEqual({ total: 3, previous: 2, changePercent: 50 })
+    expect(report.revenue.total).toBe(0)
+    expect(report.series[6]).toMatchObject({ placed: 3, previousPlaced: 2 })
+  })
   it('FR-ADM-08: pairs each day with the same day of the previous period', () => {
     const report = salesReport(
       [day('2026-12-24', 300), day('2026-12-17', 200), day('2026-12-10', 999)],
@@ -17,6 +26,8 @@ describe('salesReport', () => {
       date: '2026-12-24',
       revenue: 300,
       orders: 1,
+      placed: 0,
+      previousPlaced: 0,
       previousRevenue: 200,
       previousOrders: 1,
     })

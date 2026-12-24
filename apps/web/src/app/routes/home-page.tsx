@@ -1,4 +1,5 @@
 import { ButtonLink } from '@/components/actions/button-link.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { productListPath, ProductRail, ShopBySport } from '@/features/catalog/index.ts'
 
 // Mỗi băng chuyền 12 sản phẩm: đủ vài lần bấm "xem tiếp", vẫn nhẹ cho trang chủ
@@ -54,7 +55,7 @@ function Hero() {
         variant="secondary"
         className="text-ink"
       >
-        Khám phá đồ chạy bộ
+        Khám phá đồ chạy bộ <Icon name="arrow-right" className="ml-4 size-5" />
       </ButtonLink>
     </section>
   )

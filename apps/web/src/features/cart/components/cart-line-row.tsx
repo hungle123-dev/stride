@@ -6,6 +6,7 @@ import { cartErrorMessage } from '@/features/cart/utils/cart-errors.ts'
 import { productDetailPath } from '@/features/catalog/index.ts'
 import { FavoriteButton } from '@/features/favorites/index.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
+import { sizeLabel } from '@/utils/size-label.ts'
 import { QuantityStepper } from './quantity-stepper.tsx'
 
 interface CartLineRowProps {
@@ -17,7 +18,7 @@ interface CartLineRowProps {
 export function CartLineRow({ line, compact = false }: CartLineRowProps) {
   const { setQuantity, remove } = useCartMutations()
   const [error, setError] = useState<string | null>(null)
-  const label = `${line.productName} ${line.colorwayName}, size ${line.size}`
+  const label = `${line.productName} ${line.colorwayName}, ${sizeLabel(line.size, 'size ')}`
   const busy = setQuantity.isPending || remove.isPending
   const onError = (caught: unknown) => setError(cartErrorMessage(caught))
   const warning = issueText(line)
@@ -33,7 +34,7 @@ export function CartLineRow({ line, compact = false }: CartLineRowProps) {
             {error}
           </p>
         )}
-        <div className="flex items-center justify-between gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <QuantityStepper
             line={line}
             label={label}
@@ -71,7 +72,7 @@ function issueText(line: CartLine): string | null {
 }
 
 function LineImage({ image, compact }: { image: CartLine['image']; compact: boolean }) {
-  const size = compact ? 'size-19' : 'size-22'
+  const size = compact ? 'size-19' : 'size-16 sm:size-22'
   const box = `${size} shrink-0 bg-neutral-100 object-cover`
   if (image === null) return <div aria-hidden="true" className={box} />
   return <img src={image.url} alt={image.alt} className={box} />
@@ -81,7 +82,7 @@ function LineImage({ image, compact }: { image: CartLine['image']; compact: bool
 function LineInfo({ line }: { line: CartLine }) {
   return (
     <>
-      <div className="flex justify-between gap-4 text-sm">
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
         <Link
           to={productDetailPath(line.productSlug, line.styleCode)}
           className="font-bold hover:text-neutral-500"
@@ -94,7 +95,7 @@ function LineInfo({ line }: { line: CartLine }) {
         </p>
       </div>
       <p className="text-sm text-neutral-500">
-        {line.colorwayName} · Size {line.size}
+        {line.colorwayName} · {sizeLabel(line.size, 'Size ')}
       </p>
       {line.originalPrice !== null && (
         <p className="text-sm text-neutral-500">

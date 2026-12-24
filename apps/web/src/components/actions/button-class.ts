@@ -21,11 +21,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
     'text-sm font-medium text-danger underline underline-offset-4 hover:text-danger/80',
 }
 
-// Cao 34 / 46 / 58 px; `md` theo `--button-height` nên trang quản trị tự thấp hơn (index.css)
+// Cao 36 / 46 / 52 px; `md` theo `--button-height` nên trang quản trị tự thấp hơn (index.css)
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'inline-flex h-8.5 px-4 text-sm',
+  sm: 'inline-flex h-9 px-4 text-sm',
   md: 'inline-flex h-(--button-height) px-6 text-(length:--control-text)',
-  block: 'flex h-14.5 w-full px-6 text-base',
+  block: 'flex h-13 w-full px-6 text-base',
 }
 
 /** Class của nút; `Button` và `ButtonLink` dùng chung để nút và liên kết dạng nút trông như nhau. */
