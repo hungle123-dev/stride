@@ -19,12 +19,15 @@ interface FilterGroupProps {
   onToggle: (key: MultiKey, value: string) => void
 }
 
-// Ô tích thật nằm trong nhãn; với size và màu nó ẩn đi (`peer sr-only`), phần hiện ra đổi theo nó
+// Ô tích thật nằm trong nhãn. Với size và màu nó trong suốt và phủ kín ô hiển thị (không thu về
+// 1 px kiểu `sr-only`), để bấm vào đâu trên ô cũng trúng chính nó; phần hiện ra đổi theo `peer`
 const LABELS: Record<FilterLook, string> = {
   list: 'flex cursor-pointer items-center gap-3',
-  size: 'block cursor-pointer',
-  color: 'flex cursor-pointer flex-col items-center gap-1 text-xs',
+  size: 'relative block cursor-pointer',
+  color: 'relative flex cursor-pointer flex-col items-center gap-1 text-xs',
 }
+
+const HIDDEN_INPUT = 'peer absolute inset-0 size-full cursor-pointer appearance-none opacity-0'
 
 const LAYOUTS: Record<FilterLook, string> = {
   list: 'space-y-3',
@@ -65,7 +68,7 @@ export function FilterGroup({ title, name, options, selected, look, onToggle }: 
                   name={name}
                   checked={selected.includes(option.value)}
                   onChange={() => onToggle(name, option.value)}
-                  className={look === 'list' ? 'size-5 accent-ink' : 'peer sr-only'}
+                  className={look === 'list' ? 'size-5 accent-ink' : HIDDEN_INPUT}
                 />
                 <OptionFace look={look} option={option} />
               </label>

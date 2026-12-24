@@ -101,7 +101,7 @@ async function chooseSize(page: Page): Promise<void> {
 // Lần đầu tài khoản seed chưa có địa chỉ nên form thêm nhanh mở sẵn; chạy lại thì phải bấm mở.
 // Số nhà khác nhau mỗi lần để tìm đúng địa chỉ vừa thêm.
 async function addAddress(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: 'Địa chỉ giao hàng' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '1. Giao tới' })).toBeVisible()
   const addButton = page.getByRole('button', { name: 'Thêm địa chỉ mới' })
   if (await addButton.isVisible()) await addButton.click()
   const street = `${Date.now() % 10_000} Lê Lợi`
