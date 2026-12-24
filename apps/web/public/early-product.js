@@ -1,7 +1,7 @@
 // PERF-07: trang chi tiết gọi API sản phẩm ngay khi HTML về, song song với lúc tải JS chính, rồi tải
 // trước ảnh chính (phần tử LCP) khi có dữ liệu. Không có file này, ảnh phải chờ tải và chạy hết JS,
 // gọi API, render xong mới bắt đầu tải. JS chính lấy lại response qua `window.strideEarly`
-// (shared/api-client.ts), nên API chỉ bị gọi một lần. File riêng vì CSP chặn script inline.
+// (lib/api-client.ts), nên API chỉ bị gọi một lần. File riêng vì CSP chặn script inline.
 // Lỗi ở đây không làm hỏng trang: JS chính không thấy response thì tự gọi API như thường.
 ;(function () {
   var match = location.pathname.match(/^\/san-pham\/([^/]+)\/?$/)

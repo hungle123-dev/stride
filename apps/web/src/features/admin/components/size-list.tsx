@@ -1,0 +1,84 @@
+import { useState, type FormEvent } from 'react'
+import { Button } from '@/components/ui/button.tsx'
+import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
+import { DEFAULT_THRESHOLD } from '@/features/admin/api/admin-inventory-api.ts'
+import type { AdminColorway } from '@/features/admin/api/admin-products-api.ts'
+import type { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'
+import { formErrorsFrom } from '@/utils/form-errors.ts'
+import { StockEditor } from './stock-editor.tsx'
+
+interface SizeListProps {
+  colorway: AdminColorway
+  save: ReturnType<typeof useColorwayMutations>
+}
+
+/** Tồn kho từng size của một phối màu và ô thêm size (WEB-15). */
+export function SizeList({ colorway, save }: SizeListProps) {
+  return (
+    <div className="space-y-2">
+      <ul
+        aria-label={`Size của ${colorway.styleCode}`}
+        className="divide-y divide-neutral-200 rounded-xl border border-neutral-200"
+      >
+        {colorway.skus.map((sku) => (
+          <li key={sku.id} className="flex items-center justify-between gap-2 px-4 py-2">
+            <StockEditor sku={sku} label={`Tồn size ${sku.size}`} />
+            <StockWarning stock={sku.stock} />
+          </li>
+        ))}
+      </ul>
+      <AddSizeForm colorway={colorway} save={save} />
+    </div>
+  )
+}
+
+/** Chữ nhắc cạnh ô tồn, cùng ngưỡng với trang "Sắp hết hàng". */
+function StockWarning({ stock }: { stock: number }) {
+  if (stock > DEFAULT_THRESHOLD) return null
+  const [text, color] = stock === 0 ? ['Hết', 'text-danger'] : ['Sắp hết', 'text-accent']
+  return <span className={`text-xs font-medium ${color}`}>{text}</span>
+}
+
+function AddSizeForm({ colorway, save }: SizeListProps) {
+  const [size, setSize] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    try {
+      await save.createSku.mutateAsync({ colorwayId: colorway.id, size: size.trim() })
+      setError(null)
+      setSize('')
+    } catch (caught) {
+      const errors = formErrorsFrom(caught)
+      setError(errors.fields['size'] ?? errors.form ?? 'Không thêm được size.')
+    }
+  }
+  const inputId = `size-${colorway.id}`
+  return (
+    <>
+      <form onSubmit={submit} className="flex items-center gap-2">
+        <label htmlFor={inputId} className="text-sm">
+          Thêm size
+        </label>
+        <input
+          id={inputId}
+          name="size"
+          value={size}
+          onChange={(event) => setSize(event.target.value)}
+          placeholder="42, 42.5, M, ONE_SIZE"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${inputId}-error` : undefined}
+          className={`${INLINE_FIELD_CLASS} w-44`}
+        />
+        <Button type="submit" variant="secondary" size="sm" disabled={save.createSku.isPending}>
+          Thêm
+        </Button>
+      </form>
+      {error && (
+        <p id={`${inputId}-error`} className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </>
+  )
+}

@@ -358,7 +358,7 @@ Thứ tự trong bảng là dự đoán. Đo xong mà chỗ nghẽn khác thì l
 | REV-02 | Nhân viên ẩn đánh giá | 2 | `GET /admin/reviews` lọc theo sản phẩm, trạng thái; `PATCH /admin/reviews/{id}` ẩn, hiện lại; ẩn, hiện thì điểm trung bình tính lại trong cùng transaction (BR-21, FR-REV-05) |
 | WEB-25 | Đánh giá trên web | 5 | Trang chi tiết: điểm trung bình, số đánh giá, số theo từng mức sao, danh sách phân trang; form chấm sao dùng được bằng bàn phím (radio), chỉ hiện với khách đủ điều kiện; thẻ sản phẩm hiện điểm; trang quản trị "Đánh giá" có lọc, ẩn, hiện (FR-REV-02 → 05) |
 | PERF-02 | Index theo truy vấn chậm nhất | 3 | Đo lại mốc gốc sau khi có đánh giá trên thẻ sản phẩm; `EXPLAIN ANALYZE` trước và sau cho các truy vấn đứng đầu `pg_stat_statements`; thêm index cho bộ lọc, trigram cho tìm kiếm nếu tìm kiếm là chỗ nghẽn (Q4 của PRD); migration có `CONCURRENTLY` nếu được; số trước và sau ghi vào 11 |
-| PERF-03 | Cache cho dữ liệu đọc công khai | 5 | Chỉ làm khi PERF-02 xong mà database vẫn là chỗ nghẽn khi tăng tải. Cache cây danh mục, bộ lọc, trang danh sách; ADR-0015 chọn nơi cache (Redis trong API hay micro-cache ở Nginx) và sửa luật "API không chạm Redis" của ADR-0011 nếu chọn Redis; NFR-14 đạt; tỉ lệ trúng cache có trong metrics |
+| PERF-03 | Cache cho dữ liệu đọc công khai | 5 | Chỉ làm khi PERF-02 xong mà database vẫn là chỗ nghẽn khi tăng tải. Cache cây danh mục, bộ lọc, trang danh sách; một ADR mới chọn nơi cache (Redis trong API hay micro-cache ở Nginx) và sửa luật "API không chạm Redis" của ADR-0011 nếu chọn Redis; NFR-14 đạt; tỉ lệ trúng cache có trong metrics |
 | PERF-04 | Nhiều bản API sau bộ chia tải | 5 | Chỉ làm khi một bản API chạm giới hạn một nhân CPU trước database. Nginx của M6 chia tải cho nhiều bản API (sửa ADR-0014); thông lượng đo với 1, 2, 4 bản; `req.ip` vẫn là IP khách |
 | PERF-05 | Rate limit dùng chung | 3 | Test đỏ trước: hai bản API cho qua `2 × max` request của một IP; sau đó bộ đếm chung (Redis hoặc PostgreSQL, chọn trong ADR) và NFR-15 đạt; bộ đếm hỏng thì chọn rõ là cho qua hay chặn, và ghi lý do |
 | PERF-06 | Pool kết nối khi nhiều bản API | 3 | Chỉ làm khi số bản × `DATABASE_POOL_SIZE` gần `max_connections`: dựng lại lỗi `too many clients`, theo runbook "Database đầy kết nối" của 08; thêm pooler (PgBouncer hoặc tương đương, chọn trong ADR) và kiểm chứng transaction, `FOR UPDATE`, NFR-02 vẫn đúng qua pooler |
@@ -392,6 +392,20 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 - Đo **thẳng vào VPS**, không qua Cloudflare: lúc đo mở cổng 8443 cho đúng IP của máy đo (Network Security Group), xong thì đóng. Đường qua Cloudflare đã có E2E chỉ đọc của INF-31 kiểm.
 - **Khung bảo trì buổi tối**, báo trước một ngày trong issue của story; bản demo trả trang "đang bảo trì" trong lúc đo.
 - Mốc gốc đo trên image theo SHA của commit trước FAV-01, nên làm tính năng trước khi có máy đo không làm mất mốc gốc.
+
+**Giao diện mới (chủ dự án yêu cầu 2026-12-24).** Làm lại toàn bộ giao diện khách và quản trị theo bộ mock Stride Mono đã duyệt: đen trắng, ảnh là chính, nút viên thuốc, tiêu đề Barlow Condensed. Chỉ đổi giao diện, không đổi API, không đổi luồng; test giữ nguyên ý, chỉ sửa chữ hiển thị khi mock đổi câu.
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| UI-01 | Token, font, `components/ui` | 3 | ADR-0015; token trong `index.css`; Inter và Barlow Condensed tự host; nút viên thuốc 34/46/58 px, ô nhập 56 px (48 px ở quản trị); trang sau đăng nhập tải riêng, JS tải ngay dưới ngân sách |
+| UI-02 | Khung trang | 3 | Header: dải tiện ích, logo, menu giữa, ô tìm kiếm viên thuốc, tim, giỏ; mega menu kín bề ngang; menu mobile; footer nhiều cột; dùng được bằng bàn phím; bỏ dải "Bản demo" và số thẻ test VNPay ở trang thanh toán của WEB-26 (chủ dự án chốt 2026-12-24: trang trông như cửa hàng thật) |
+| UI-03 | Thẻ sản phẩm, trang chủ | 3 | Thẻ: ảnh vuông nền xám, nhãn màu nhấn, giá sale có % giảm màu xanh; trang chủ: banner chữ lớn, băng chuyền, ô danh mục |
+| UI-04 | Danh sách sản phẩm | 3 | Thanh công cụ dính (tiêu đề kèm số lượng, ẩn bộ lọc, sắp xếp); bộ lọc dạng mục mở rộng; chip bộ lọc đang chọn; lưới 3 cột |
+| UI-05 | Chi tiết sản phẩm | 3 | Ảnh lớn kèm ảnh nhỏ; cột mua dính; ô phối màu bằng ảnh; lưới size; nút thêm vào giỏ 58 px; đánh giá |
+| UI-09 | Cấu trúc web theo Bulletproof React | 3 | ADR-0016 thay ADR-0009 (chủ dự án chốt 2026-12-24); trang về `app/routes/`, phần dùng chung tách `components/ui`, `hooks`, `lib`, `utils`, `types`, `testing`; tính năng chia `api/`, `components/`, `hooks/`, `stores/`, `utils/`, giữ `index.ts`; import `@/`; luật mới ở dependency-cruiser |
+| UI-06 | Giỏ, thanh toán, đặt hàng thành công | 3 | Bố cục hai cột với tóm tắt đơn; header rút gọn ở thanh toán; đặt hàng thành công có mã đơn lớn |
+| UI-07 | Đăng nhập, tài khoản, 404 | 3 | Form một cột giữa trang; menu tài khoản bên trái; đơn của tôi, chi tiết đơn, sổ địa chỉ, yêu thích, 404 theo mock |
+| UI-08 | Trang quản trị | 5 | Menu trái 240 px, nền `neutral-50`, khung trắng viền 1 px; bảng, form, trang đơn theo mock; mật độ `compact` |
 
 **Cần chốt trong M7:**
 

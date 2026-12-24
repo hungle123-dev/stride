@@ -1,0 +1,124 @@
+import { lazy, useState } from 'react'
+import { useParams, useSearchParams } from 'react-router'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { StickyBar } from '@/components/ui/sticky-bar.tsx'
+import { AddToCart } from '@/features/cart/index.ts'
+import {
+  ColorwayPicker,
+  IMAGE_BOX,
+  ProductGallery,
+  productListPath,
+  ProductRail,
+  SizeGrid,
+  useProduct,
+  type ProductDetail,
+} from '@/features/catalog/index.ts'
+import { FavoriteButton } from '@/features/favorites/index.ts'
+import { isNotFound } from '@/lib/api-client.ts'
+import { ProductHeading } from './product-heading.tsx'
+import { ProductInfo } from './product-info.tsx'
+
+// Slug sai là chuyện hiếm: tải riêng, không tính vào JS tải ngay (WEB-13)
+const NotFoundPage = lazy(async () => ({
+  default: (await import('@/app/routes/not-found-page.tsx')).NotFoundPage,
+}))
+
+// Màn rộng: ảnh bên trái, cột mua 456 px bên phải. Màn hẹp: tên và giá, ảnh, rồi phần mua.
+// Khung chờ dùng cùng lưới để tải xong không nhảy
+const LAYOUT =
+  'mx-auto grid max-w-[1240px] items-start gap-x-15 gap-y-6 lg:grid-cols-[minmax(0,1fr)_28.5rem] lg:grid-rows-[auto_1fr]'
+const GALLERY = 'min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1'
+
+/** Trang chi tiết (WEB-03): `/san-pham/{slug}?mau={styleCode}`. */
+export function ProductDetailPage() {
+  const { slug = '' } = useParams()
+  const product = useProduct(slug)
+
+  if (product.isPending) return <DetailSkeleton />
+  if (product.isError) {
+    if (isNotFound(product.error)) return <NotFoundPage />
+    return <ErrorMessage what="sản phẩm" error={product.error} />
+  }
+  return <ProductView product={product.data} />
+}
+
+function DetailSkeleton() {
+  return (
+    <div aria-busy="true" className={LAYOUT}>
+      <p className="sr-only">Đang tải sản phẩm…</p>
+      <div aria-hidden="true" className="space-y-2 lg:col-start-2">
+        <div className="h-8 w-3/4 bg-neutral-100" />
+        <div className="h-6 w-1/3 bg-neutral-100" />
+        <div className="h-5" />
+        <div className="h-6 w-1/4 bg-neutral-100" />
+      </div>
+      <div aria-hidden="true" className={GALLERY}>
+        <div className={IMAGE_BOX} />
+      </div>
+      <div aria-hidden="true" className="h-40 bg-neutral-100 lg:col-start-2" />
+    </div>
+  )
+}
+
+function ProductView({ product }: { product: ProductDetail }) {
+  const [params, setParams] = useSearchParams()
+  const [skuId, setSkuId] = useState<string | null>(null)
+  // `mau` lạ hoặc thiếu thì lấy phối màu đầu tiên; API bảo đảm luôn có ít nhất một
+  const colorway =
+    product.colorways.find((c) => c.styleCode === params.get('mau')) ?? product.colorways[0]
+  if (colorway === undefined) return null
+
+  const selectColorway = (styleCode: string) => {
+    setSkuId(null)
+    // replace: đổi phối màu không thêm mục lịch sử, Back vẫn về trang danh sách
+    setParams({ mau: styleCode }, { replace: true })
+  }
+
+  return (
+    <>
+      <article className={LAYOUT}>
+        <title>{`${product.name} | Stride`}</title>
+        <div className="lg:col-start-2">
+          <ProductHeading product={product} colorway={colorway} />
+        </div>
+        <div className={GALLERY}>
+          <ProductGallery key={colorway.styleCode} colorway={colorway} />
+        </div>
+        <div className="space-y-9 lg:col-start-2">
+          <ColorwayPicker
+            colorways={product.colorways}
+            selected={colorway.styleCode}
+            onSelect={selectColorway}
+          />
+          <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
+          <StickyBar className="flex gap-2 lg:flex-col">
+            <div className="flex-1">
+              {/* key: đổi size thì bỏ thông báo của size trước */}
+              <AddToCart key={skuId ?? 'none'} skuId={skuId} />
+            </div>
+            <FavoriteButton slug={product.slug} productName={product.name} look="wide" />
+          </StickyBar>
+          <ProductInfo product={product} colorway={colorway} />
+        </div>
+      </article>
+      <Related product={product} />
+    </>
+  )
+}
+
+/** Sản phẩm cùng danh mục, trừ sản phẩm đang xem. */
+function Related({ product }: { product: ProductDetail }) {
+  const category = product.categoryPath.at(-1)?.slug
+  if (category === undefined) return null
+  return (
+    <div className="mt-21">
+      <ProductRail
+        id="related-title"
+        title="Có thể bạn cũng thích"
+        query={new URLSearchParams({ category, limit: '12' }).toString()}
+        moreHref={productListPath({ category })}
+        excludeSlug={product.slug}
+      />
+    </div>
+  )
+}

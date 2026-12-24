@@ -1,0 +1,95 @@
+import type { ReactNode } from 'react'
+import { BackLink } from '@/components/ui/back-link.tsx'
+import { OrderTotals } from '@/features/cart/index.ts'
+import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
+import { PAYMENT_METHOD_LABELS } from '@/features/orders/utils/payment-labels.ts'
+import { formatDateTime } from '@/utils/format-date.ts'
+import { OrderItems } from './order-items.tsx'
+import { OrderProgress } from './order-progress.tsx'
+import { OrderStatusBadge } from './order-status-badge.tsx'
+import { ShippingAddress } from './shipping-address.tsx'
+import { StatusHistory } from './status-history.tsx'
+
+const SECTION_TITLE = 'mb-4 text-xl font-medium'
+
+interface OrderDetailViewProps {
+  order: OrderDetail
+  /** Nội dung thẻ `<title>`. */
+  title: string
+  back: { to: string; label: string }
+  /** Ghi thêm sau phương thức thanh toán: đã trả chưa, còn bao lâu để trả. */
+  paymentNote?: string | undefined
+  /** Đặt ngay dưới tiêu đề: phần thanh toán online. */
+  children?: ReactNode
+  /** Góc phải tiêu đề: nút huỷ của khách. */
+  action?: ReactNode
+}
+
+/** Chi tiết một đơn của khách (WEB-11); trang quản trị có bố cục riêng (WEB-16). */
+export function OrderDetailView({
+  order,
+  title,
+  back,
+  paymentNote,
+  children,
+  action,
+}: OrderDetailViewProps) {
+  return (
+    <section className="space-y-9">
+      <title>{title}</title>
+      <OrderHeading order={order} back={back} paymentNote={paymentNote} action={action} />
+      {children}
+      {order.status !== 'CANCELLED' && (
+        <OrderProgress status={order.status} history={order.history} />
+      )}
+      <div>
+        <h2 className={SECTION_TITLE}>Sản phẩm</h2>
+        <OrderItems items={order.items} />
+      </div>
+      <div className="grid gap-9 md:grid-cols-2">
+        <div className="space-y-4">
+          <ShippingAddress address={order.shippingAddress} />
+          {order.note && <p className="text-sm text-neutral-500">Ghi chú: {order.note}</p>}
+        </div>
+        <div>
+          <h2 className={SECTION_TITLE}>Thanh toán</h2>
+          <OrderTotals
+            subtotal={order.subtotal}
+            shippingFee={order.shippingFee}
+            total={order.total}
+          />
+        </div>
+      </div>
+      <div>
+        <h2 className={SECTION_TITLE}>Lịch sử trạng thái</h2>
+        <StatusHistory history={order.history} />
+      </div>
+    </section>
+  )
+}
+
+function OrderHeading({
+  order,
+  back,
+  paymentNote,
+  action,
+}: Pick<OrderDetailViewProps, 'order' | 'back' | 'paymentNote' | 'action'>) {
+  return (
+    <div className="space-y-4">
+      <BackLink {...back} />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-medium">Đơn {order.code}</h1>
+            <OrderStatusBadge status={order.status} />
+          </div>
+          <p className="mt-1 text-sm text-neutral-500">
+            Đặt lúc {formatDateTime(order.createdAt)} · {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+            {paymentNote !== undefined && ` · ${paymentNote}`}
+          </p>
+        </div>
+        {action}
+      </div>
+    </div>
+  )
+}
