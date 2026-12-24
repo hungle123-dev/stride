@@ -202,16 +202,10 @@ function PlaceOrderForm({
               name="paymentMethod"
               value={method}
               defaultChecked={method === 'COD'}
-              aria-describedby={method === 'ONLINE' ? 'vnpay-test-card' : undefined}
             />
             {PAYMENT_METHOD_LABELS[method]}
           </label>
         ))}
-        {/* WEB-26: VNPay sandbox chỉ nhận thẻ test; số thẻ VNPay công bố cho mọi tài khoản sandbox */}
-        <p id="vnpay-test-card" className="text-neutral-600">
-          Bản demo dùng VNPay sandbox, không trừ tiền thật. Trả thử bằng thẻ ngân hàng NCB số 9704
-          1985 2619 1432 198, tên chủ thẻ NGUYEN VAN A, ngày phát hành 07/15, mã OTP 123456.
-        </p>
       </fieldset>
       <NoticeText notice={error === null ? null : { tone: 'error', text: error }} />
       <Button type="submit" size="block" disabled={busy}>

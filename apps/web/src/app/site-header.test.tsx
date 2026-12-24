@@ -102,3 +102,19 @@ describe('mobile menu', () => {
     expect(open).toHaveFocus()
   })
 })
+
+describe('header search', () => {
+  it('FR-CAT-06: searches from any page and asks for at least 2 characters', async () => {
+    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+    const { router } = renderApp('/')
+    const user = userEvent.setup()
+    const box = screen.getByRole('searchbox', { name: 'Tìm sản phẩm' })
+
+    await user.type(box, 'a{Enter}')
+    expect(screen.getByRole('status')).toHaveTextContent('Nhập ít nhất 2 ký tự')
+    expect(router.state.location.pathname).toBe('/')
+
+    await user.type(box, 'ir{Enter}')
+    expect(router.state.location.pathname + router.state.location.search).toBe('/san-pham?q=air')
+  })
+})

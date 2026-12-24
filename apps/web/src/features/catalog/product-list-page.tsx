@@ -1,6 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { readText } from '../../shared/form-data.ts'
 import { SORT_OPTIONS } from '../../shared/labels.ts'
 import { Button } from '../../shared/ui/button.tsx'
 import { ErrorMessage } from '../../shared/ui/error-message.tsx'
@@ -11,40 +10,6 @@ import { FilterSidebar } from './filter-sidebar.tsx'
 import { apiQuery, facetQuery, toggleValue, type MultiKey } from './listing-params.ts'
 import { ProductCard } from './product-card.tsx'
 import { useFacets, useProducts } from './use-products.ts'
-
-function SearchForm({ initial, onSearch }: { initial: string; onSearch: (q: string) => void }) {
-  const [tooShort, setTooShort] = useState(false)
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const q = readText(new FormData(event.currentTarget), 'q')
-    // FR-CAT-06: từ khoá 2–100 ký tự; rỗng nghĩa là bỏ tìm kiếm
-    setTooShort(q.length === 1)
-    if (q.length !== 1) onSearch(q)
-  }
-  return (
-    <form role="search" onSubmit={submit} className="flex gap-2">
-      <label htmlFor="product-search" className="sr-only">
-        Tìm sản phẩm
-      </label>
-      <input
-        id="product-search"
-        name="q"
-        type="search"
-        maxLength={100}
-        defaultValue={initial}
-        placeholder="Tìm sản phẩm"
-        aria-describedby={tooShort ? 'search-hint' : undefined}
-        className="w-full rounded border border-neutral-300 px-3 py-2 sm:w-72"
-      />
-      <Button type="submit">Tìm</Button>
-      {tooShort && (
-        <p id="search-hint" role="status" className="self-center text-sm text-red-700">
-          Nhập ít nhất 2 ký tự
-        </p>
-      )}
-    </form>
-  )
-}
 
 /** Trang danh sách (WEB-02). Mọi bộ lọc nằm trên URL, nên tải lại, chia sẻ và Back đều đúng. */
 export function ProductListPage() {
@@ -71,7 +36,6 @@ export function ProductListPage() {
             {products.data ? `${products.data.meta.total} kết quả` : '\u00a0'}
           </p>
         </div>
-        <SearchForm key={q} initial={q} onSearch={(value) => onSet('q', value)} />
         <label className="flex items-center gap-2 text-sm">
           Sắp xếp
           <select

@@ -124,17 +124,11 @@ describe('ProductListPage', () => {
     expect(router.state.location.search).toBe('?color=BLACK&sort=price_asc')
   })
 
-  it('FR-CAT-06: searches with at least 2 characters', async () => {
-    const { user, router } = setup('/san-pham')
-    const box = await products().findByRole('searchbox', { name: 'Tìm sản phẩm' })
+  it('FR-CAT-06: shows the results of the search on the URL, with the word kept in the header', async () => {
+    setup('/san-pham?q=ao')
 
-    await user.type(box, 'a{Enter}')
-    expect(products().getByRole('status')).toHaveTextContent('ít nhất 2 ký tự')
-    expect(router.state.location.search).toBe('')
-
-    await user.type(box, 'o{Enter}')
-    expect(router.state.location.search).toBe('?q=ao')
     expect(await products().findByRole('heading', { name: 'Kết quả cho "ao"' })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Tìm sản phẩm' })).toHaveValue('ao')
   })
 
   it('FR-CAT-03: applies the price range and the sale filter', async () => {

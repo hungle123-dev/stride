@@ -1,15 +1,23 @@
-// Thanh mỏng trên cùng mọi trang khách: nhắc những điều cửa hàng cam kết theo luật nghiệp vụ.
+// Những điều cửa hàng cam kết theo luật nghiệp vụ, ở dải tiện ích trên cùng mọi trang khách.
 // Không ghi mức miễn phí giao hàng: con số nằm trong cấu hình API (BR-07), web không chép lại.
-const PROMISES = ['Thanh toán khi nhận hàng (COD)', 'Huỷ đơn miễn phí khi đơn còn chờ xác nhận']
+const PROMISES = [
+  'Thanh toán khi nhận hàng (COD)',
+  'Trả online qua VNPay',
+  'Huỷ đơn miễn phí khi đơn còn chờ xác nhận',
+]
 
 export function PromoBar() {
   return (
-    <div className="bg-neutral-100 px-4 py-2 text-center text-xs text-neutral-700 sm:text-sm">
-      <ul aria-label="Cam kết của Stride" className="flex flex-wrap justify-center gap-x-6 gap-y-1">
-        {PROMISES.map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
-    </div>
+    <ul
+      aria-label="Cam kết của Stride"
+      className="hidden min-w-0 gap-x-3 truncate text-neutral-600 md:flex"
+    >
+      {PROMISES.map((text, index) => (
+        <li key={text} className="flex gap-x-3">
+          {index > 0 && <span aria-hidden="true">·</span>}
+          {text}
+        </li>
+      ))}
+    </ul>
   )
 }

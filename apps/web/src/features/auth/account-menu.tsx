@@ -1,70 +1,64 @@
 import { useRef } from 'react'
 import { Link, useLocation } from 'react-router'
-import { loginPath } from './auth-links.ts'
+import { loginPath, registerPath } from './auth-links.ts'
 import { useLogout, useSession } from './use-session.ts'
 
-/** Chưa đăng nhập: liên kết "Đăng nhập" kèm trang đang xem để quay lại. Đã đăng nhập: tên và menu. */
+const ITEM = 'block px-4 py-2 text-sm hover:bg-neutral-100'
+const LINKS = [
+  { to: '/tai-khoan/don-hang', label: 'Đơn của tôi' },
+  { to: '/tai-khoan/yeu-thich', label: 'Yêu thích' },
+  { to: '/tai-khoan/dia-chi', label: 'Sổ địa chỉ' },
+]
+
+/**
+ * Góc phải dải tiện ích. Chưa đăng nhập: "Tham gia", "Đăng nhập", kèm trang đang xem để quay lại.
+ * Đã đăng nhập: tên và menu tài khoản.
+ */
 export function AccountMenu() {
   const { user, isPending } = useSession()
   const logout = useLogout()
   const details = useRef<HTMLDetailsElement>(null)
   const location = useLocation()
+  const close = () => details.current?.removeAttribute('open')
 
   // Chưa biết đã đăng nhập chưa: giữ chỗ để header không nhảy
   if (isPending) return <span className="inline-block w-24" aria-hidden="true" />
 
   if (user === null) {
     return (
-      <Link to={loginPath(location)} className="text-sm font-medium hover:underline">
-        Đăng nhập
-      </Link>
+      <nav aria-label="Tài khoản" className="ml-auto flex shrink-0 items-center gap-3">
+        <Link to={registerPath(location)} className="hover:text-neutral-500">
+          Tham gia
+        </Link>
+        <span aria-hidden="true">|</span>
+        <Link to={loginPath(location)} className="hover:text-neutral-500">
+          Đăng nhập
+        </Link>
+      </nav>
     )
   }
 
+  const links = user.role === 'ADMIN' ? [{ to: '/admin', label: 'Quản trị' }, ...LINKS] : LINKS
   return (
-    <details ref={details} className="relative">
-      <summary className="cursor-pointer list-none text-sm font-medium hover:underline">
+    <details ref={details} className="relative ml-auto shrink-0">
+      <summary className="cursor-pointer list-none hover:text-neutral-500">
         <span className="sr-only">Tài khoản: </span>
+        <span aria-hidden="true">Chào, </span>
         {user.fullName}
       </summary>
-      <div className="absolute right-0 z-20 mt-2 w-44 rounded border border-neutral-200 bg-white py-1 shadow-lg">
-        {user.role === 'ADMIN' && (
-          <Link
-            to="/admin"
-            className="block px-4 py-2 text-sm hover:bg-neutral-100"
-            onClick={() => details.current?.removeAttribute('open')}
-          >
-            Quản trị
+      <div className="absolute right-0 z-30 mt-2 w-52 rounded-xl bg-white py-2 shadow-float">
+        {links.map(({ to, label }) => (
+          <Link key={to} to={to} className={ITEM} onClick={close}>
+            {label}
           </Link>
-        )}
-        <Link
-          to="/tai-khoan/don-hang"
-          className="block px-4 py-2 text-sm hover:bg-neutral-100"
-          onClick={() => details.current?.removeAttribute('open')}
-        >
-          Đơn của tôi
-        </Link>
-        <Link
-          to="/tai-khoan/yeu-thich"
-          className="block px-4 py-2 text-sm hover:bg-neutral-100"
-          onClick={() => details.current?.removeAttribute('open')}
-        >
-          Yêu thích
-        </Link>
-        <Link
-          to="/tai-khoan/dia-chi"
-          className="block px-4 py-2 text-sm hover:bg-neutral-100"
-          onClick={() => details.current?.removeAttribute('open')}
-        >
-          Sổ địa chỉ
-        </Link>
+        ))}
         <button
           type="button"
-          className="block w-full px-4 py-2 text-left text-sm hover:bg-neutral-100"
+          className={`${ITEM} w-full text-left`}
           disabled={logout.isPending}
           onClick={() => {
             logout.mutate()
-            details.current?.removeAttribute('open')
+            close()
           }}
         >
           Đăng xuất

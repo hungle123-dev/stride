@@ -51,14 +51,6 @@ async function placeOrder(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('CheckoutPage', () => {
-  it('WEB-26: explains how to pay with the VNPay sandbox test card', async () => {
-    setup()
-
-    expect(
-      await main().findByRole('radio', { name: 'Thanh toán online qua VNPay' }),
-    ).toHaveAccessibleDescription(/thẻ ngân hàng NCB số 9704 1985 2619 1432 198.*OTP 123456/)
-  })
-
   it('WEB-22: paying online places an ONLINE order and sends the shopper to VNPay', async () => {
     const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined)
     const { user, store } = setup()

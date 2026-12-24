@@ -398,7 +398,7 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
 | UI-01 | Token, font, `shared/ui` | 3 | ADR-0015; token trong `index.css`; Inter và Barlow Condensed tự host; nút viên thuốc 34/46/58 px, ô nhập 56 px (48 px ở quản trị); trang sau đăng nhập tải riêng, JS tải ngay dưới ngân sách |
-| UI-02 | Khung trang | 3 | Header: dải tiện ích, logo, menu giữa, ô tìm kiếm viên thuốc, tim, giỏ; mega menu kín bề ngang; menu mobile; footer nhiều cột; dùng được bằng bàn phím |
+| UI-02 | Khung trang | 3 | Header: dải tiện ích, logo, menu giữa, ô tìm kiếm viên thuốc, tim, giỏ; mega menu kín bề ngang; menu mobile; footer nhiều cột; dùng được bằng bàn phím; bỏ dải "Bản demo" và số thẻ test VNPay ở trang thanh toán của WEB-26 (chủ dự án chốt 2026-12-24: trang trông như cửa hàng thật) |
 | UI-03 | Thẻ sản phẩm, trang chủ | 3 | Thẻ: ảnh vuông nền xám, nhãn màu nhấn, giá sale có % giảm màu xanh; trang chủ: banner chữ lớn, băng chuyền, ô danh mục |
 | UI-04 | Danh sách sản phẩm | 3 | Thanh công cụ dính (tiêu đề kèm số lượng, ẩn bộ lọc, sắp xếp); bộ lọc dạng mục mở rộng; chip bộ lọc đang chọn; lưới 3 cột |
 | UI-05 | Chi tiết sản phẩm | 3 | Ảnh lớn kèm ảnh nhỏ; cột mua dính; ô phối màu bằng ảnh; lưới size; nút thêm vào giỏ 58 px; đánh giá |
