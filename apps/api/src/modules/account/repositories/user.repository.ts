@@ -60,3 +60,11 @@ export async function updateUserName(
   })
   return row ?? null
 }
+
+export async function updateUserPassword(
+  id: string,
+  passwordHash: string,
+  db: Db = prisma,
+): Promise<void> {
+  await db.user.update({ where: { id }, data: { passwordHash } })
+}

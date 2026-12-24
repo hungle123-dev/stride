@@ -1,10 +1,12 @@
 import type { Request, RequestHandler, Response } from 'express'
+import { authOf } from '../../../shared/http/authenticate.ts'
 import { parseInput } from '../../../shared/http/validate.ts'
 import { AppError } from '../../../shared/infra/app-error.ts'
 import * as authService from '../services/auth.service.ts'
+import * as passwordService from '../services/password.service.ts'
 import * as sessionService from '../services/session.service.ts'
 import type { ClientInfo, Session } from '../services/session.service.ts'
-import { loginSchema, registerSchema } from './auth.schema.ts'
+import { changePasswordSchema, loginSchema, registerSchema } from './auth.schema.ts'
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie.ts'
 
 const clientInfo = (req: Request): ClientInfo => ({
@@ -29,6 +31,13 @@ export const postRegister: RequestHandler = async (req, res) => {
 export const postLogin: RequestHandler = async (req, res) => {
   const input = parseInput(loginSchema, req.body)
   sendSession(res, await authService.login({ input, client: clientInfo(req), now: new Date() }))
+}
+
+export const postPassword: RequestHandler = async (req, res) => {
+  const input = parseInput(changePasswordSchema, req.body)
+  const { userId } = authOf(req)
+  const request = { userId, input, client: clientInfo(req), now: new Date() }
+  sendSession(res, await passwordService.changePassword(request))
 }
 
 export const postRefresh: RequestHandler = async (req, res) => {

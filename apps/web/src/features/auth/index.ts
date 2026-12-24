@@ -2,6 +2,7 @@
 export { AccountMenu } from './components/account-menu.tsx'
 export { AccountNav } from './components/account-nav.tsx'
 export { AuthFormShell } from './components/auth-form-shell.tsx'
+export { ChangePasswordForm } from './components/change-password-form.tsx'
 export { RequireLogin } from './components/require-login.tsx'
 export { SessionSync } from './components/session-sync.tsx'
 export { login, register, type LoginInput, type RegisterInput } from './api/auth-api.ts'

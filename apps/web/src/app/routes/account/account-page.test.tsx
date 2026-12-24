@@ -39,4 +39,29 @@ describe('AccountPage', () => {
       { method: 'PATCH', path: '/me', body: { fullName: 'Lê Minh' } },
     ])
   })
+
+  it('FR-AUTH-09: changes the password and clears both fields', async () => {
+    const store = fakeStore({
+      override: ({ method, path }) =>
+        method === 'POST' && path === '/me/password'
+          ? json({ accessToken: 'moi', user: SIGNED_IN_USER })
+          : undefined,
+    })
+    renderApp('/tai-khoan')
+    const user = userEvent.setup()
+
+    await user.type(await main().findByLabelText('Mật khẩu hiện tại'), 'mat-khau-cu')
+    await user.type(main().getByLabelText('Mật khẩu mới'), 'mat-khau-moi')
+    await user.click(main().getByRole('button', { name: 'Đổi mật khẩu' }))
+
+    expect(await main().findByRole('status')).toHaveTextContent('Đã đổi mật khẩu')
+    expect(main().getByLabelText('Mật khẩu hiện tại')).toHaveValue('')
+    expect(store.writes()).toEqual([
+      {
+        method: 'POST',
+        path: '/me/password',
+        body: { currentPassword: 'mat-khau-cu', newPassword: 'mat-khau-moi' },
+      },
+    ])
+  })
 })

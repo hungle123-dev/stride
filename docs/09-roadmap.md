@@ -448,6 +448,12 @@ Lỗi ở giai đoạn 1 tìm thấy khi đọc code: mỗi lỗi phải có tes
 | 5 | UI-23 → UI-28 | Trang quản trị: tổng quan có biểu đồ, đơn hàng và thao tác hàng loạt, tồn kho sửa nháp, sản phẩm, mã giảm giá, đánh giá |
 | 6 | UI-29 | `ui:guard` không còn ngoại lệ, không còn file hằng class |
 
+Thêm ngày 2026-12-25 (tài khoản):
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| AUTH-10 | Đổi mật khẩu | 2 | cần mật khẩu hiện tại, có giới hạn số lần thử; các phiên khác bị thu hồi, máy đang dùng được cấp phiên mới |
+
 ## 13. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.

@@ -3,7 +3,8 @@ import { config } from '../../../config.ts'
 import { AppError } from '../../../shared/infra/app-error.ts'
 import { hashToken, newRefreshToken, signAccessToken } from '../../../shared/infra/tokens.ts'
 import { durationToMs } from '../../../shared/models/duration.ts'
-import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
+import type { Db } from '../../../shared/repositories/transaction.repository.ts'
+import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { toPublicUser, type PublicUser } from '../models/user.ts'
 import {
   findRefreshToken,
@@ -101,7 +102,7 @@ export async function refreshSession({
   if (stored.revokedAt !== null) return rejectReuse(stored.familyId, now)
   if (stored.expiresAt <= now) throw unauthenticated()
 
-  const rotated = await runInTransaction(async (tx) => {
+  const rotated = await withUserLock(stored.user.id, async (tx) => {
     // Request khác vừa xoay chính token này: coi như dùng lại
     if (!(await revokeIfActive({ id: stored.id }, now, tx))) return null
     const next = await issueSession(stored.user, stored.familyId, client, now, tx)

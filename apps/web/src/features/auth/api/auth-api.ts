@@ -24,6 +24,16 @@ export async function register(input: RegisterInput): Promise<SessionUser> {
   return session.user
 }
 
+export interface ChangePasswordInput {
+  currentPassword: string
+  newPassword: string
+}
+
+/** Đổi mật khẩu (FR-AUTH-09): các phiên khác bị thu hồi, máy này nhận phiên mới. */
+export async function changePassword(input: ChangePasswordInput): Promise<void> {
+  setSession(await apiRequest<SessionResponse>('/me/password', { method: 'POST', body: input }))
+}
+
 /** Đổi họ tên (FR-AUTH-08). */
 export function updateName(fullName: string): Promise<SessionUser> {
   return apiRequest<SessionUser>('/me', { method: 'PATCH', body: { fullName } })

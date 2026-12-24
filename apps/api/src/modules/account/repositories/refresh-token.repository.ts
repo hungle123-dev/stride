@@ -87,3 +87,8 @@ export async function revokeFamily(familyId: string, now: Date, db: Db = prisma)
   })
   return count
 }
+
+/** Thu hồi mọi token còn hiệu lực của một người, khi đổi mật khẩu (FR-AUTH-09). */
+export async function revokeUserTokens(userId: string, now: Date, db: Db = prisma): Promise<void> {
+  await db.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } })
+}
