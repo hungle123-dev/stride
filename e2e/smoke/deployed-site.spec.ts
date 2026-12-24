@@ -55,8 +55,12 @@ test('SMOKE-2 (FR-AUTH-02, FR-AUTH-05): tài khoản smoke đăng nhập, xem "�
   await expect(page.getByRole('heading', { name: 'Đơn hàng' })).toBeVisible()
 
   // Đăng xuất để thu hồi refresh token, không để lại phiên mỗi lần deploy
-  await page.locator('summary').filter({ hasText: 'Tài khoản:' }).click()
-  await page.getByRole('button', { name: 'Đăng xuất' }).click()
+  // Nút "Đăng xuất" có ở cả menu trên header và cột bên trang tài khoản: chỉ bấm nút trong menu
+  const accountMenu = page
+    .getByRole('group')
+    .filter({ has: page.locator('summary', { hasText: 'Tài khoản:' }) })
+  await accountMenu.locator('summary').click()
+  await accountMenu.getByRole('button', { name: 'Đăng xuất' }).click()
   await expect(page.getByRole('link', { name: 'Đăng nhập' })).toBeVisible()
 })
 
