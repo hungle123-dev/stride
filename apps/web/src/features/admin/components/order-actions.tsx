@@ -77,19 +77,15 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
   )
 }
 
-function CancelForm({
-  required,
-  pending,
-  error,
-  onError,
-  onSubmit,
-}: {
+interface CancelFormProps {
   required: boolean
   pending: boolean
   error: string | undefined
   onError: (message: string | undefined) => void
   onSubmit: (reason: string | undefined) => Promise<void>
-}) {
+}
+
+function CancelForm({ required, pending, error, onError, onSubmit }: CancelFormProps) {
   const id = useId()
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

@@ -19,7 +19,7 @@ import { FilterPanel } from './filter-panel.tsx'
 import { ListingBreadcrumb } from './listing-breadcrumb.tsx'
 import { ListingToolbar } from './listing-toolbar.tsx'
 import { ProductResults } from './product-results.tsx'
-import { SortRadios } from './sort-field.tsx'
+import { SortRadios } from './sort-radios.tsx'
 
 const DEFAULT_SORT = 'featured'
 

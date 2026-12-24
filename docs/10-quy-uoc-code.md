@@ -187,7 +187,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
   - `Button`, và `ButtonLink` cho liên kết trông như nút. Biến thể: `primary`, `secondary`, `danger`, `link`, `danger-link`. Cỡ: `sm` (34 px), `md` (mặc định, 46 px; 40 px ở trang quản trị), `block` (58 px, nút chính kín bề ngang). Mọi nút dạng viên thuốc (`rounded-full`), ở cả trang khách lẫn trang quản trị; mỗi màn hình chỉ một nút `primary`. `Button` mặc định `type="button"`; nút gửi form ghi rõ `type="submit"`.
   - `TextField`, `Select`: ô nhập có nhãn, lỗi gắn qua `aria-describedby`. Ô nhập viết tay (bộ lọc, ô số lượng) dùng `FIELD_CLASS` của `components/ui/field-class.ts`; ô nhiều dòng dùng `TEXTAREA_CLASS`; ô nhỏ trong bảng (số tồn, mã vận đơn) dùng `INLINE_FIELD_CLASS`.
   - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
-  - `Tag` (tông `neutral`, `dark`, `warning`, `info`, `success`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập).
+  - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `CARD_CLASS` (thẻ ở trang quản trị).
 
   Nút chỉ có biểu tượng hay nằm trong menu (mũi tên băng chuyền, mục menu tài khoản) không phải nút theo biến thể, nên viết tại chỗ. Class chỉ dùng ở một chỗ thì viết tại chỗ; chuỗi class dùng nhiều lần trong một file thì đặt thành hằng `UPPER_SNAKE_CASE` ở đầu file.
 - Nhánh hiển thị của một query đi theo thứ tự `isPending` → `isError` → rỗng → có dữ liệu:

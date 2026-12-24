@@ -1,26 +1,12 @@
 import { Button } from '@/components/ui/button.tsx'
 import { Disclosure } from '@/components/ui/disclosure.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { Stars } from '@/components/ui/rating.tsx'
+import { Stars } from '@/components/ui/stars.tsx'
 import type { ProductReview, ReviewPage } from '@/features/reviews/api/reviews-api.ts'
 import { useReviews } from '@/features/reviews/api/use-reviews.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatAverage } from '@/utils/format-rating.ts'
 import { MyReview } from './my-review.tsx'
-
-/** Điểm ngay dưới tên sản phẩm; chưa có đánh giá thì để trống. */
-export function RatingLine({ slug }: { slug: string }) {
-  const rating = useReviews(slug).data?.pages[0]?.summary.rating
-  if (!rating) return null
-  return (
-    <>
-      <Stars value={Math.round(rating.average)} />{' '}
-      <span className="ml-1">
-        {formatAverage(rating.average)} · {rating.count} đánh giá
-      </span>
-    </>
-  )
-}
 
 /** Đánh giá trên trang chi tiết (WEB-25, FR-REV-02 → 04): điểm, số theo mức sao, danh sách. */
 export function ReviewSection({ slug }: { slug: string }) {

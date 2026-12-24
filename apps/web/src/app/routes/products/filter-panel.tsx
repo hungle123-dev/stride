@@ -18,8 +18,16 @@ interface FilterPanelProps {
  * Chỗ đặt bộ lọc: cột trái ở màn rộng, tấm phủ kín màn hình ở màn hẹp. Bộ lọc áp dụng ngay khi chọn,
  * nên nút dưới cùng chỉ đóng tấm phủ và báo còn bao nhiêu sản phẩm.
  */
-export function FilterPanel(props: FilterPanelProps) {
-  const { id, open, onClose, onClear, total, hiddenOnWide, sort, children } = props
+export function FilterPanel({
+  id,
+  open,
+  onClose,
+  onClear,
+  total,
+  hiddenOnWide,
+  sort,
+  children,
+}: FilterPanelProps) {
   const closeButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {

@@ -10,5 +10,5 @@ export const ReviewSection = lazy(async () => ({
 }))
 
 export const RatingLine = lazy(async () => ({
-  default: (await import('./components/review-section.tsx')).RatingLine,
+  default: (await import('./components/rating-line.tsx')).RatingLine,
 }))

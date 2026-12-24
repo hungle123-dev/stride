@@ -8,7 +8,7 @@ import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { NoticeText, type Notice } from '@/components/ui/notice-text.tsx'
 import { PageHeading } from '@/components/ui/page-heading.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
-import { Stars } from '@/components/ui/rating.tsx'
+import { Stars } from '@/components/ui/stars.tsx'
 import { Tag } from '@/components/ui/tag.tsx'
 import {
   useAdminReviews,

@@ -27,11 +27,10 @@ interface GenderPanelProps {
 }
 
 /** Bảng mở ra dưới một mục giới tính của menu chính. */
-export function GenderPanel(props: GenderPanelProps) {
-  const { onNavigate } = props
+export function GenderPanel({ gender, label, categories, sports, onNavigate }: GenderPanelProps) {
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-5 gap-12 px-12 pt-9 pb-15">
-      {menuColumns(props).map(({ title, to, links }) => (
+      {menuColumns({ gender, label, categories, sports }).map(({ title, to, links }) => (
         <div key={title}>
           <h3 className="mb-4 font-medium">
             {to === undefined ? (
@@ -57,7 +56,12 @@ export function GenderPanel(props: GenderPanelProps) {
   )
 }
 
-function menuColumns({ gender, label, categories, sports }: GenderPanelProps): MenuColumn[] {
+function menuColumns({
+  gender,
+  label,
+  categories,
+  sports,
+}: Omit<GenderPanelProps, 'onNavigate'>): MenuColumn[] {
   const name = label.toLowerCase()
   return [
     {

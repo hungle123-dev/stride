@@ -19,24 +19,35 @@ interface AuthFormShellProps {
 }
 
 /** Khung chung của trang đăng nhập, đăng ký. `noValidate` để mọi lỗi hiện cùng một kiểu. */
-export function AuthFormShell(props: AuthFormShellProps) {
+export function AuthFormShell({
+  title,
+  heading,
+  intro,
+  formRef,
+  formError,
+  onSubmit,
+  submitLabel,
+  isPending,
+  footer,
+  children,
+}: AuthFormShellProps) {
   return (
     <section className="mx-auto max-w-115 space-y-6 py-6 lg:py-15">
-      <title>{`${props.title} | Stride`}</title>
+      <title>{`${title} | Stride`}</title>
       <div aria-hidden="true">
         <Logo className="h-7" />
       </div>
       <div className="space-y-2">
-        <h1 className="text-3xl font-medium">{props.heading}</h1>
-        <p className="text-neutral-500">{props.intro}</p>
+        <h1 className="text-3xl font-medium">{heading}</h1>
+        <p className="text-neutral-500">{intro}</p>
       </div>
-      <form ref={props.formRef} noValidate onSubmit={props.onSubmit} className="space-y-6">
-        <FormAlert message={props.formError} />
-        {props.children}
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-6">
+        <FormAlert message={formError} />
+        {children}
         <div className="flex flex-wrap-reverse items-center justify-between gap-4 pt-3">
-          <p className="text-sm text-neutral-500">{props.footer}</p>
-          <Button type="submit" disabled={props.isPending} className="px-9">
-            {props.isPending ? 'Đang gửi…' : props.submitLabel}
+          <p className="text-sm text-neutral-500">{footer}</p>
+          <Button type="submit" disabled={isPending} className="px-9">
+            {isPending ? 'Đang gửi…' : submitLabel}
           </Button>
         </div>
       </form>

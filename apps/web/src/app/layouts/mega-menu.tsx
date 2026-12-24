@@ -57,7 +57,13 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
               hidden={open !== gender}
               className="absolute inset-x-0 top-full z-20 -mt-px bg-white"
             >
-              <GenderPanel {...{ gender, label, categories, sports }} onNavigate={close} />
+              <GenderPanel
+                gender={gender}
+                label={label}
+                categories={categories}
+                sports={sports}
+                onNavigate={close}
+              />
             </div>
           </li>
         ))}

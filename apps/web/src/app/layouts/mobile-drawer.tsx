@@ -12,7 +12,7 @@ import { MobileAccountLinks } from './mobile-account-links.tsx'
 const ICON_BUTTON = 'grid size-11 place-items-center rounded-full hover:bg-neutral-200'
 const TOP_LINK = 'block py-3 text-2xl font-medium'
 
-interface DrawerProps {
+interface MobileDrawerProps {
   categories: CategoryNode[]
   open: boolean
   /** Đóng bằng Esc hay nút Đóng: trả focus về nút mở. */
@@ -22,7 +22,7 @@ interface DrawerProps {
 }
 
 /** Ngăn kéo menu (WEB-01): danh mục theo giới tính và lối vào tài khoản. */
-export function MobileDrawer({ categories, open, onClose, onNavigate }: DrawerProps) {
+export function MobileDrawer({ categories, open, onClose, onNavigate }: MobileDrawerProps) {
   const closeButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -74,7 +74,13 @@ function MenuLinks({
         </Link>
       </li>
       {GENDER_MENU.map(({ gender, label }) => (
-        <GenderSection key={gender} {...{ gender, label, categories, onNavigate }} />
+        <GenderSection
+          key={gender}
+          gender={gender}
+          label={label}
+          categories={categories}
+          onNavigate={onNavigate}
+        />
       ))}
       <li>
         <Link to={productListPath({ onSale: 'true' })} onClick={onNavigate} className={TOP_LINK}>
@@ -85,17 +91,14 @@ function MenuLinks({
   )
 }
 
-function GenderSection({
-  gender,
-  label,
-  categories,
-  onNavigate,
-}: {
+interface GenderSectionProps {
   gender: MenuGender
   label: string
   categories: CategoryNode[]
   onNavigate: () => void
-}) {
+}
+
+function GenderSection({ gender, label, categories, onNavigate }: GenderSectionProps) {
   const [expanded, setExpanded] = useState(false)
   return (
     <li>

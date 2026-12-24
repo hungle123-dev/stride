@@ -21,15 +21,7 @@ const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
 
 type FieldErrors = Partial<Record<string, string>>
 
-/** Form tạo và sửa sản phẩm (WEB-14); lỗi của API hiện đúng ô (05-api mục 3). */
-export function ProductForm({
-  heading,
-  actions,
-  aside,
-  initial,
-  submitLabel,
-  onSave,
-}: {
+interface ProductFormProps {
   /** Tiêu đề trang: nút lưu nằm cùng hàng nên form vẽ cả hàng đó. */
   heading: ReactNode
   /** Nút phụ cạnh nút lưu. */
@@ -39,7 +31,17 @@ export function ProductForm({
   initial?: AdminProduct
   submitLabel: string
   onSave: (input: ProductInput) => Promise<unknown>
-}) {
+}
+
+/** Form tạo và sửa sản phẩm (WEB-14); lỗi của API hiện đúng ô (05-api mục 3). */
+export function ProductForm({
+  heading,
+  actions,
+  aside,
+  initial,
+  submitLabel,
+  onSave,
+}: ProductFormProps) {
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

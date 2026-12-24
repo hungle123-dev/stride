@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Price } from '@/components/ui/price.tsx'
-import { RatingSummary } from '@/components/ui/rating.tsx'
+import { RatingSummary } from '@/components/ui/rating-summary.tsx'
 import { productDetailPath } from '@/features/catalog/utils/catalog-links.ts'
 import { FavoriteButton } from '@/features/favorites/index.ts'
 import type { ProductCardData } from '@/types/api.ts'

@@ -1,6 +1,5 @@
-import type { ComponentProps } from 'react'
 import { Icon } from '@/components/ui/icon.tsx'
-import { SortSelect } from './sort-field.tsx'
+import { SortSelect, type SortSelectProps } from './sort-select.tsx'
 
 interface ListingToolbarProps {
   title: string
@@ -12,13 +11,20 @@ interface ListingToolbarProps {
   /** Màn rộng: khách đã ẩn cột bộ lọc. */
   filtersHidden: boolean
   onToggleFilters: () => void
-  sort: ComponentProps<typeof SortSelect>
+  sort: SortSelectProps
 }
 
 /** Thanh dính đầu trang danh sách: tên, số kết quả, nút bộ lọc và sắp xếp. */
-export function ListingToolbar(props: ListingToolbarProps) {
-  const { title, total, filterCount, filtersOpen, onOpenFilters } = props
-  const { filtersHidden, onToggleFilters, sort } = props
+export function ListingToolbar({
+  title,
+  total,
+  filterCount,
+  filtersOpen,
+  onOpenFilters,
+  filtersHidden,
+  onToggleFilters,
+  sort,
+}: ListingToolbarProps) {
   return (
     <div className="sticky top-0 z-10 -mx-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-white px-6 pb-4 lg:-mx-12 lg:px-12">
       <div className="flex items-baseline gap-2">
