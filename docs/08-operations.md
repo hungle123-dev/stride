@@ -62,7 +62,7 @@ pnpm db:seed         # dữ liệu mẫu
 pnpm dev             # API :3000 + worker + web :5173
 ```
 
-Trên Windows, `pnpm dev` đôi khi không mở được API (issue #20). Khi đó chạy ba terminal: `pnpm dev:api`, `pnpm dev:worker` và `pnpm dev:web`.
+API và worker chạy bằng `node --watch --import tsx`, không dùng `tsx watch`. Lý do: `tsx watch` đọc stdin để chạy lại khi bấm Enter, và process con của nó dùng chung stdin đó. Trên Windows, khi `pnpm --parallel` đưa stdin vào dưới dạng pipe, một lệnh đọc đồng bộ đang chờ sẽ chặn mọi thao tác khác trên pipe đó, nên process con kẹt ngay lúc khởi động: không log, không mở cổng 3000 (issue #20). Chế độ watch của Node không đọc stdin, và vẫn khởi động lại khi sửa bất kỳ file `.ts` nào đã được import.
 
 | Dịch vụ | Cổng trên máy | Dùng để |
 |---|---|---|
