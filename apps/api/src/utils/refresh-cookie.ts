@@ -1,7 +1,7 @@
 import type { CookieOptions, Request, Response } from 'express'
 
 /** Cookie refresh token (06-security mục 3). Chỉ gửi kèm request tới /api/v1/auth. */
-export const REFRESH_COOKIE = 'stride_rt'
+const REFRESH_COOKIE = 'stride_rt'
 
 const OPTIONS: CookieOptions = {
   httpOnly: true,

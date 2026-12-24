@@ -6,7 +6,7 @@ export interface LowStockRow extends AdminSku {
   colorway: { id: string; styleCode: string; name: string; product: { id: string; name: string } }
 }
 
-export const LOW_STOCK_PER_PAGE = 20
+const LOW_STOCK_PER_PAGE = 20
 export const DEFAULT_THRESHOLD = 3
 
 export function setStock(

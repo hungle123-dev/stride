@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchSports } from './sports-api.ts'
 
-export const sportKeys = {
+const sportKeys = {
   all: ['sports'] as const,
 }
 

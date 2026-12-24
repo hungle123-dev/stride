@@ -59,7 +59,7 @@ export interface ProductInput {
   isActive?: boolean
 }
 
-export const ADMIN_PRODUCTS_PER_PAGE = 20
+const ADMIN_PRODUCTS_PER_PAGE = 20
 
 export function fetchAdminProducts(
   { q, page }: { q: string; page: number },

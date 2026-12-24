@@ -52,7 +52,7 @@ export interface AdminOrderFilters {
   page: number
 }
 
-export const ADMIN_ORDERS_PER_PAGE = 20
+const ADMIN_ORDERS_PER_PAGE = 20
 
 export function fetchAdminOrders(
   { page, ...filters }: AdminOrderFilters,

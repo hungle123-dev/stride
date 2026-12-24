@@ -99,7 +99,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   INTERNAL_ERROR: 'Đã có lỗi xảy ra',
 }
 
-export interface AppErrorOptions {
+interface AppErrorOptions {
   /** Câu giải thích cho người đọc, kết thúc bằng dấu chấm; có thể đổi câu chữ, client không được dựa vào. */
   detail?: string
   /** Chi tiết máy đọc được, ví dụ các SKU thiếu hàng hoặc các trường sai. */

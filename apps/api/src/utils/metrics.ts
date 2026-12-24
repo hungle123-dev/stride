@@ -3,7 +3,7 @@ import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from 'prom
 import { logger } from './logger.ts'
 
 // NFR-13: mỗi tiến trình (API, worker) có registry riêng, phơi ra ở cổng metrics của nó.
-export const registry = new Registry()
+const registry = new Registry()
 collectDefaultMetrics({ register: registry })
 
 /** Nhãn route của request không khớp route nào (404), để URL lạ không đẻ thêm chuỗi thời gian. */

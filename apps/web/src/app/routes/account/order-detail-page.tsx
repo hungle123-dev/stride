@@ -16,8 +16,8 @@ import { useNow } from '@/hooks/use-now.ts'
 import { isNotFound } from '@/lib/api-client.ts'
 
 // IPN thường tới trong vài giây; quá 60 giây thì thôi hỏi và để khách tự chọn (WEB-22)
-export const POLL_INTERVAL_MS = 2_000
-export const POLL_TIMEOUT_MS = 60_000
+const POLL_INTERVAL_MS = 2_000
+const POLL_TIMEOUT_MS = 60_000
 
 /** Chi tiết một đơn (WEB-11): `/tai-khoan/don-hang/{code}`, cũng là trang VNPay chuyển về. */
 export function OrderDetailPage() {

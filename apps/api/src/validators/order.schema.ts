@@ -5,7 +5,7 @@ import { pagingShape } from './query.schema.ts'
  * Client tự sinh, thường là UUID (FR-ORD-04). Giới hạn ký tự để key an toàn khi ghi log và
  * không dài tuỳ ý trong index.
  */
-export const idempotencyKeySchema = z
+const idempotencyKeySchema = z
   .string('Thiếu header Idempotency-Key')
   .regex(/^[\w-]{8,100}$/, 'Idempotency-Key gồm 8–100 ký tự chữ, số, gạch')
 
