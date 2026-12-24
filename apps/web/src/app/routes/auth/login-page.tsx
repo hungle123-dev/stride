@@ -18,7 +18,7 @@ export function LoginPage() {
   return (
     <AuthFormShell
       title="Đăng nhập"
-      heading="Đăng nhập để thanh toán và theo dõi đơn hàng."
+      heading="Đăng nhập"
       intro="Giỏ hàng bạn đã chọn vẫn được giữ sau khi đăng nhập."
       formRef={form.formRef}
       formError={form.errors.form}

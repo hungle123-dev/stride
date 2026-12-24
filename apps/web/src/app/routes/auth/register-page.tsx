@@ -19,7 +19,7 @@ export function RegisterPage() {
   return (
     <AuthFormShell
       title="Tạo tài khoản"
-      heading="Tham gia Stride"
+      heading="Tạo tài khoản"
       intro="Lưu địa chỉ, theo dõi đơn, giữ danh sách yêu thích và đánh giá sản phẩm đã mua."
       formRef={form.formRef}
       formError={form.errors.form}
