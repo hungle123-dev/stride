@@ -222,7 +222,7 @@ Tổng 19 điểm, đều P0. Thứ tự: INF-13 trước để có số đo n�
 - Không dùng thư viện hiệu ứng; bỏ dòng Motion trong ADR-0001 ([ADR-0010](adr/0010-khong-dung-thu-vien-hieu-ung.md)).
 - Ảnh trang chủ: banner dùng chữ và nền màu, các ô và băng chuyền dùng ảnh sản phẩm từ API; ảnh banner thật (tự host, có giấy phép) để sau. Lý do: không có ảnh lớn ở banner thì LCP là khối chữ, dễ giữ dưới 2,5 s, và không lo bản quyền.
 - Job `perf` chạy trên mọi PR nhưng chưa bắt buộc; chỉ bắt buộc khi 10 lần chạy liên tiếp có trung vị LCP lệch nhau dưới 0,3 s. Lý do: Lighthouse trên máy CI dao động, một check đỏ ngẫu nhiên sẽ chặn PR không liên quan.
-- Ngân sách chunk đầu: 131 kB gzip (127,7 kB hiện tại + 3 kB). Tăng ngân sách thì sửa con số trong cùng PR và ghi lý do.
+- Ngân sách chunk đầu: 131 kB gzip (127,7 kB hiện tại + 3 kB). Tăng ngân sách thì sửa con số trong cùng PR và ghi lý do. Nâng lên 140 kB ngày 2026-12-24 cho bộ component Studio (ADR-0017); LCP vẫn đo bằng job `perf`.
 - Thanh thông báo chưa ghi mức miễn phí giao hàng: con số nằm trong cấu hình API (BR-07), web không chép lại. Cần thì thêm endpoint cấu hình công khai ở mốc sau.
 - Q5 (giỏ tạm khi chưa đăng nhập): vẫn để ở M5.
 
