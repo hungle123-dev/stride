@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import {
   GENDER_MENU,
   productListPath,
@@ -79,15 +80,14 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
         {plainTab('Mới & Nổi bật', { sort: 'newest' })}
         {GENDER_MENU.map(({ gender, label }) => (
           <li key={gender} onMouseEnter={() => setOpen(gender)}>
-            <button
-              type="button"
+            <TextButton
               aria-controls={`mega-${gender}`}
               data-active={browsing.get('gender') === gender || undefined}
               className={TAB}
               {...buttonProps(gender)}
             >
               {label}
-            </button>
+            </TextButton>
             <Dropdown gender={gender} open={open === gender}>
               <GenderPanel
                 gender={gender}

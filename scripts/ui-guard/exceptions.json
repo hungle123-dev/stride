@@ -1,12 +1,1 @@
-{
-  "app/layouts/mega-menu.tsx": {
-    "button": 1
-  },
-  "app/layouts/mobile-drawer.tsx": {
-    "button": 1
-  },
-  "features/auth/components/account-menu.tsx": {
-    "button": 1,
-    "details": 1
-  }
-}
+{}

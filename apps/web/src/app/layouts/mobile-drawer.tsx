@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { IconButton } from '@/components/actions/icon-button.tsx'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import {
   GENDER_MENU,
@@ -96,8 +97,7 @@ function GenderSection({ gender, label, categories, onNavigate }: GenderSectionP
   const [expanded, setExpanded] = useState(false)
   return (
     <li>
-      <button
-        type="button"
+      <TextButton
         aria-expanded={expanded}
         aria-controls={`mobile-${gender}`}
         onClick={() => setExpanded(!expanded)}
@@ -108,7 +108,7 @@ function GenderSection({ gender, label, categories, onNavigate }: GenderSectionP
           name="chevron-down"
           className={`size-6 motion-safe:transition-transform ${expanded ? 'rotate-180' : ''}`}
         />
-      </button>
+      </TextButton>
       <ul
         id={`mobile-${gender}`}
         hidden={!expanded}
