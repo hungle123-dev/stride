@@ -2,6 +2,7 @@ import { config, PAYMENT_TTL_MS } from '../../../config.ts'
 import { notFound } from '../../../shared/infra/app-error.ts'
 import { findOrderEmailById, toOrderDetail, type StoredOrderEvent } from '../../order/index.ts'
 import { sendMail, type MailMessage } from '../infra/mailer.ts'
+import { renderPasswordResetEmail } from '../models/account-email.ts'
 import { renderOrderEmail } from '../models/order-email.ts'
 
 export type SendMail = (message: MailMessage) => Promise<void>
@@ -28,4 +29,18 @@ export async function sendOrderEmail(
     orderUrl: new URL(`/tai-khoan/don-hang/${order.code}`, config.WEB_ORIGIN).href,
   })
   await send({ to: user.email, ...email, messageId: `<${event.id}@${MESSAGE_ID_DOMAIN}>` })
+}
+
+/** FR-AUTH-11. Message-ID theo id yêu cầu, như email đơn hàng theo id sự kiện. */
+export async function sendPasswordResetEmail(
+  {
+    to,
+    fullName,
+    link,
+    requestId,
+  }: { to: string; fullName: string; link: string; requestId: string },
+  send: SendMail = sendMail,
+): Promise<void> {
+  const email = renderPasswordResetEmail({ fullName, link })
+  await send({ to, ...email, messageId: `<${requestId}@${MESSAGE_ID_DOMAIN}>` })
 }

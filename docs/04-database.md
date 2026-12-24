@@ -24,6 +24,7 @@ erDiagram
     products ||--o{ reviews : ""
     products ||--o{ favorites : ""
     users ||--o{ refresh_tokens : "có"
+    users ||--o{ password_resets : "xin"
     users ||--o| carts : "có"
     carts ||--o{ cart_items : "chứa"
     skus ||--o{ cart_items : ""
@@ -174,6 +175,8 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `family_id` | uuid. Các token sinh ra từ cùng một lần đăng nhập; phát hiện dùng lại thì thu hồi cả family (FR-AUTH-04) |
 | `expires_at`, `revoked_at`, `replaced_by_id` | |
 | `user_agent`, `ip` | Để người dùng xem phiên đăng nhập (sau) |
+
+**`password_resets`**: `user_id`, `token_hash` UNIQUE NULL, `expires_at`, `sent_at`, `used_at`. Vừa là yêu cầu vừa là hàng đợi: API ghi dòng chưa có token, worker sinh token lúc gửi email và chỉ lưu SHA-256. Job dọn xoá dòng đã hết hạn.
 
 **`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index.
 

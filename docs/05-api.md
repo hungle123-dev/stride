@@ -250,6 +250,8 @@ Ví dụ một thẻ trong `GET /products`:
 | POST | `/api/v1/auth/login` | 🔓 | → `{ accessToken, user }` + cookie | AUTH-02, 03 |
 | POST | `/api/v1/auth/refresh` | 🔓 (cookie) | Xoay vòng token | AUTH-04 |
 | POST | `/api/v1/auth/logout` | 🔓 (cookie) | → 204 | AUTH-05 |
+| POST | `/api/v1/auth/forgot-password` | 🔓 | `{ email }` → 202, có tài khoản hay không | AUTH-11 |
+| POST | `/api/v1/auth/reset-password` | 🔓 | `{ token, newPassword }` → 204 | AUTH-11 |
 | GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
 | PATCH | `/api/v1/me` | 🔑 | `{ "fullName" }` → người dùng như `GET /me` | AUTH-09 |
 | POST | `/api/v1/me/password` | 🔑 | Đổi mật khẩu, thu hồi mọi phiên khác | AUTH-10 |
@@ -283,6 +285,8 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 - Token đã thu hồi bị dùng lại → 401 `TOKEN_REUSED`, mọi token cùng family bị thu hồi. Hai lần refresh đồng thời với cùng một token cũng rơi vào trường hợp này, nên client chỉ gọi refresh một lần mỗi lúc (WEB-06).
 - Mọi 401 của refresh đều xoá cookie.
 - Logout → 204 và xoá cookie, kể cả khi không có cookie.
+
+`POST /auth/forgot-password` chỉ ghi yêu cầu; worker gửi email sau vài giây. Lần thứ 6 trong 15 phút cho cùng email → 429. `POST /auth/reset-password`: link sai, hết hạn hay đã dùng → 400 `VALIDATION_ERROR` ở trường `token`; thành công thì mọi refresh token và link khác của người đó hết tác dụng.
 
 `POST /me/password` nhận `{ currentPassword, newPassword }`. Thành công → 200 cùng định dạng đăng nhập và cookie mới; mọi refresh token cũ bị thu hồi (access token đã phát ở máy khác còn dùng được tới khi hết hạn, tối đa 15 phút). Sai mật khẩu hiện tại → 400 `VALIDATION_ERROR` ở ô `currentPassword`. Lần thử thứ 6 trong 15 phút → 429.
 
