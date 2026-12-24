@@ -98,7 +98,7 @@ routes → middlewares, controllers → services → repositories → utils/pris
 | `repositories/` | utils/prisma, `generated/`, models (kiểu) | services, validators, express | Chỉ đọc ghi dữ liệu: mỗi hàm một truy vấn có tên, không có luật nghiệp vụ |
 | `models/` | không import tầng nào khác | prisma, express | Hàm thuần, unit test không cần database |
 
-Ngoài bảng trên còn năm quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; chỉ `app.ts` được import `routes/`; ở web, các luật theo tính năng ở cuối mục này (ADR-0009).
+Ngoài bảng trên còn năm quy tắc: không có import vòng; Prisma Client sinh ra (`generated/`) chỉ được import từ `utils/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; chỉ `app.ts` được import `routes/`; ở web, các luật theo Bulletproof React ở cuối mục này (ADR-0016).
 
 **Worker** ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) có hai tầng riêng. `worker.ts` lắp chúng lại, giống `app.ts` lắp routes:
 
@@ -142,20 +142,28 @@ apps/api/
     └── integration/             *.int.test.ts: Supertest + PostgreSQL thật
 
 apps/web/Dockerfile              Image Nginx: bản build của web cùng cấu hình ở infra/nginx (ADR-0014)
-apps/web/src/                    chia theo tính năng (ADR-0009)
-├── main.tsx
-├── app/                         lắp ráp: router.tsx, site-layout, site-header, mega-menu, mobile-menu, site-footer
-├── features/
-│   ├── catalog/                 trang chủ, danh sách, chi tiết sản phẩm; bộ lọc, thẻ sản phẩm, size
-│   ├── auth/                    phiên (use-session), đăng nhập, đăng ký, menu tài khoản
-│   ├── account/                 sổ địa chỉ (tải riêng)
-│   ├── cart/                    giỏ hàng, nút thêm vào giỏ, liên kết giỏ trên header, giỏ tạm khi chưa đăng nhập (localStorage, gộp khi tải giỏ lần đầu sau đăng nhập)
-│   ├── orders/                  thanh toán, đặt hàng thành công, đơn của tôi, huỷ đơn
-│   ├── favorites/               nút tim trên thẻ và trang chi tiết; trang "Yêu thích" (tải riêng). Phần nút tim không import catalog/, vì thẻ của catalog/ dùng nó
-│   ├── reviews/                 phần đánh giá cuối trang chi tiết (tải riêng): điểm, số theo mức sao, danh sách nạp thêm từng trang; form viết, sửa, xoá đánh giá của mình (chỉ hiện khi đã nhận hàng)
-│   └── admin/                   trang quản trị /admin, tải riêng (lazy); khung kiểm quyền, menu; sản phẩm, tồn kho, đơn hàng, đánh giá
-├── shared/                      api-client.ts (fetch, ApiError, tự refresh token), ui/, format-vnd, format-date, labels, form-errors…
-└── test/                        render.tsx, mock-api.ts, fake-store.ts (server giả có giỏ, địa chỉ, đơn)
+apps/web/src/                    theo Bulletproof React (ADR-0016); import `@/` trỏ vào src/
+├── main.tsx                     AppProvider + RouterProvider
+├── app/
+│   ├── provider.tsx             QueryClient
+│   ├── router.tsx               bảng route, tải riêng trang
+│   ├── layouts/                 khung trang khách (header, mega menu, menu mobile, footer), khung trang tài khoản (menu trái), khung quản trị (kiểm quyền, menu)
+│   └── routes/                  trang: home, not-found, products/, auth/, checkout/ (giỏ, thanh toán, đặt hàng thành công), account/ (đơn, địa chỉ, yêu thích), admin/
+├── components/ui/               Button, TextField, Select, Icon, Price, Tag, DataTable, Disclosure… (ADR-0015)
+├── hooks/                       use-form-submit, use-focus-first-error, use-now
+├── lib/                         api-client.ts (fetch, ApiError, tự refresh token), browser.ts
+├── utils/                       format-vnd, format-date, labels, form-data, form-errors, url-params…
+├── types/                       api.ts: kiểu mà nhiều tính năng cùng trả về (thẻ sản phẩm)
+├── testing/                     render.tsx, setup.ts, mocks/ (server giả có giỏ, địa chỉ, đơn, quản trị)
+└── features/                    mỗi tính năng: api/, components/, hooks/, stores/, utils/ (chỉ thư mục cần), index.ts
+    ├── catalog/                 sản phẩm, danh mục, môn thể thao; bộ lọc, thẻ, băng chuyền, bộ ảnh, size
+    ├── auth/                    phiên (use-session), form đăng nhập, đăng ký, menu tài khoản, RequireLogin
+    ├── account/                 sổ địa chỉ
+    ├── cart/                    giỏ, nút thêm vào giỏ, liên kết giỏ trên header, giỏ tạm khi chưa đăng nhập (stores/, localStorage, gộp khi tải giỏ lần đầu sau đăng nhập)
+    ├── orders/                  đặt hàng, đơn của tôi, huỷ đơn, thanh toán online
+    ├── favorites/               nút tim trên thẻ và trang chi tiết, danh sách đã lưu
+    ├── reviews/                 phần đánh giá cuối trang chi tiết (tải riêng): điểm, số theo mức sao, danh sách nạp thêm từng trang; form viết, sửa, xoá đánh giá của mình (chỉ hiện khi đã nhận hàng)
+    └── admin/                   sản phẩm, phối màu, tồn kho, đơn hàng, đánh giá (trang ở app/routes/admin/, tải riêng)
 
 e2e/                             Playwright (07-test-plan mục 4.5)
 ├── run.ts                       dựng PostgreSQL (Testcontainers), API và web bản build, rồi gọi Playwright
@@ -170,22 +178,15 @@ infra/ci/                        image-smoke.sh chạy thử compose.prod.yaml v
 infra/observability/             Prometheus (prometheus.yml cho máy dev, prometheus.prod.yml cho VPS) và Grafana (provisioning/, dashboards/) (NFR-13, INF-29)
 ```
 
-Trong mỗi tính năng để phẳng, tên file nói vai trò:
-- `*-page.tsx`: trang;
-- `use-*.ts`: hook TanStack Query;
-- `*-api.ts`: gọi server và kiểu dữ liệu;
-- `*-errors.ts`: câu báo lỗi theo `code`;
-- `.tsx` còn lại: component.
+Trong một tính năng, thư mục nói vai trò: `api/` có `*-api.ts` (gọi server, kiểu phản hồi) và `use-*.ts` (hook TanStack Query); `components/`; `hooks/` (hook không gọi API); `stores/`; `utils/` (đường dẫn, tham số, câu báo lỗi `*-errors.ts`). Test nằm cạnh file nó test. Import trong cùng thư mục dùng `./`, còn lại dùng `@/`.
 
-Test nằm cạnh file nó test.
+Luật phụ thuộc (`.dependency-cruiser.cjs`), một chiều: dùng chung → `features/` → `app/`.
+- `components/`, `hooks/`, `lib/`, `utils/` không import `features/`, `app/` hay `testing/`. Không tính năng nào import `app/`. Chỉ test import `testing/`.
+- Tính năng khác, và `app/`, chỉ dùng một tính năng qua `index.ts` của nó (test ở `app/` được lấy kiểu bên trong).
+- `router.tsx` tải riêng trang: trang khách sau đăng nhập dùng `React.lazy` (header, footer hiện ngay, `Suspense` ở `SiteLayout`), trang quản trị dùng `lazy` của route. Phần ít khách mở của trang tải ngay cũng tải riêng: ngăn kéo menu điện thoại, bảng size, trang 404. `package.json` của web khai `sideEffects` (chỉ file CSS), nhờ vậy import qua `index.ts` của một tính năng không kéo cả tính năng đó vào JS tải ngay.
+- `api/`, `stores/`, `utils/`, `hooks/`, `lib/` không import component (`.tsx`), trừ import chỉ lấy kiểu; `*-api.ts` không import hook.
 
-Luật phụ thuộc (`.dependency-cruiser.cjs`):
-- Tính năng khác, và `app/`, chỉ dùng một tính năng qua `index.ts` của nó. Riêng `app/router.tsx` import thẳng các trang để tách chunk bằng `lazy`.
-- `shared/` không import `features/` hay `app/`.
-- Không tính năng nào import `app/`.
-- Trong một tính năng, giữ chiều trang → component → hook → api: component không import trang; `*-api.ts`, hook và `*-errors.ts` không import component; `*-api.ts` không import hook.
-
-**Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `shared/api-client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.
+**Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `lib/api-client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.
 
 **Giỏ hàng trên web** (WEB-08). Giỏ nằm ở server và được cache dưới `['me', 'cart']`. Giá và tổng luôn lấy từ phản hồi của API, giao diện không tự tính (BR-06). `PUT /cart/items/{skuId}` trả lại cả giỏ nên ghi thẳng vào cache; xoá dòng trả 204 nên tải lại giỏ. API đặt số lượng chứ không cộng dồn, nên nút "Thêm vào giỏ" gửi số đang có cộng 1.
 

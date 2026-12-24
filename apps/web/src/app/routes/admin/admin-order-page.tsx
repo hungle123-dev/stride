@@ -1,0 +1,169 @@
+import type { ReactNode } from 'react'
+import { useParams } from 'react-router'
+import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
+import { BackLink } from '@/components/ui/back-link.tsx'
+import { CARD_CLASS } from '@/components/ui/card-class.ts'
+import { DataTable } from '@/components/ui/data-table.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import {
+  adminPaymentLabel,
+  needsRefund,
+  OrderActions,
+  useAdminOrder,
+} from '@/features/admin/index.ts'
+import { OrderTotals } from '@/features/cart/index.ts'
+import {
+  OrderStatusBadge,
+  PAYMENT_METHOD_LABELS,
+  StatusHistory,
+  type OrderDetail,
+} from '@/features/orders/index.ts'
+import { isNotFound } from '@/lib/api-client.ts'
+import { formatAddress } from '@/utils/format-address.ts'
+import { formatDateTime } from '@/utils/format-date.ts'
+import { formatVnd } from '@/utils/format-vnd.ts'
+
+/** `/admin/don-hang/{code}` (WEB-16): chi tiết đơn của mọi khách, kèm nút chuyển trạng thái. */
+export function AdminOrderPage() {
+  const { code = '' } = useParams()
+  const order = useAdminOrder(code)
+
+  if (order.isPending) return <LoadingMessage what="đơn hàng" />
+  if (order.isError) {
+    if (isNotFound(order.error)) return <NotFoundPage />
+    return <ErrorMessage what="đơn hàng" error={order.error} />
+  }
+  const { data } = order
+  return (
+    <section className="space-y-6">
+      <title>{`Đơn ${data.code} | Quản trị Stride`}</title>
+      <div className="space-y-2">
+        <BackLink to="/admin/don-hang" label="Danh sách đơn" />
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="text-3xl font-medium">{data.code}</h1>
+          <OrderStatusBadge status={data.status} />
+          <p className="text-sm text-neutral-500">Đặt lúc {formatDateTime(data.createdAt)}</p>
+        </div>
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        {/* Ở màn hẹp thao tác nằm trên, nhân viên không phải cuộn qua cả đơn */}
+        <div className="space-y-4 lg:col-start-2">
+          <Card title="Thao tác">
+            <OrderActions order={data} />
+          </Card>
+          <Payment order={data} />
+        </div>
+        <div className="space-y-4 lg:col-start-1 lg:row-start-1">
+          <Items order={data} />
+          <Card title="Khách hàng">
+            <Customer order={data} account={data.customer} />
+          </Card>
+          <Card title="Lịch sử">
+            <StatusHistory history={data.history} />
+          </Card>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className={`${CARD_CLASS} text-sm`}>
+      <h2 className="mb-3 text-base font-medium">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Payment({ order }: { order: OrderDetail }) {
+  return (
+    <Card title="Thanh toán">
+      <p>
+        <span className="text-neutral-500">Phương thức: </span>
+        {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+      </p>
+      <p>
+        <span className="text-neutral-500">Trạng thái: </span>
+        <span className={`font-medium ${needsRefund(order) ? 'text-accent' : ''}`}>
+          {adminPaymentLabel(order)}
+        </span>
+      </p>
+    </Card>
+  )
+}
+
+function Items({ order }: { order: OrderDetail }) {
+  return (
+    <Card title="Sản phẩm">
+      <DataTable
+        columns={[
+          { label: 'Sản phẩm' },
+          { label: 'Mã', wideOnly: true },
+          { label: 'SL' },
+          { label: 'Đơn giá', wideOnly: true },
+          { label: 'Thành tiền' },
+        ]}
+      >
+        {order.items.map((item) => (
+          <tr key={item.skuId}>
+            <td>
+              <span className="font-medium">{item.productName}</span>
+              <span className="block text-xs text-neutral-500">
+                {item.colorwayName} · Size {item.size}
+              </span>
+            </td>
+            <td className="hidden sm:table-cell">{item.styleCode}</td>
+            <td>{item.quantity}</td>
+            <td className="hidden sm:table-cell">{formatVnd(item.unitPrice)}</td>
+            <td className="font-medium">{formatVnd(item.lineTotal)}</td>
+          </tr>
+        ))}
+      </DataTable>
+      <div className="mt-4 px-4">
+        <OrderTotals
+          subtotal={order.subtotal}
+          shippingFee={order.shippingFee}
+          total={order.total}
+        />
+      </div>
+    </Card>
+  )
+}
+
+const LABEL = 'mb-1 text-xs text-neutral-500'
+
+function Customer({
+  order,
+  account,
+}: {
+  order: OrderDetail
+  account: { fullName: string; email: string }
+}) {
+  const address = order.shippingAddress
+  return (
+    <dl className="grid gap-6 sm:grid-cols-2">
+      <div>
+        <dt className={LABEL}>Tài khoản</dt>
+        <dd>
+          {account.fullName}
+          <span className="block text-neutral-500">{account.email}</span>
+        </dd>
+      </div>
+      <div>
+        <dt className={LABEL}>Giao tới</dt>
+        <dd>
+          {address.recipientName} · {address.phone}
+          <span className="block text-neutral-500">{formatAddress(address)}</span>
+        </dd>
+      </div>
+      {order.note && (
+        <div className="sm:col-span-2">
+          <dt className={LABEL}>Ghi chú của khách</dt>
+          <dd>{order.note}</dd>
+        </div>
+      )}
+    </dl>
+  )
+}

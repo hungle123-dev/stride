@@ -8,7 +8,9 @@
     "types": ["vite/client", "@testing-library/jest-dom"],
     "allowArbitraryExtensions": true,
     "jsx": "react-jsx",
-    "noEmit": true
+    "noEmit": true,
+    // Đường dẫn tuyệt đối từ src/, như Bulletproof React (ADR-0016)
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src"]
 }

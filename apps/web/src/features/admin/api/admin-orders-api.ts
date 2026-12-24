@@ -1,0 +1,64 @@
+import type { OrderDetail, OrderStatus } from '@/features/orders/index.ts'
+import { apiRequest, type Paged } from '@/lib/api-client.ts'
+
+// Định dạng ở docs/05-api.md mục 4.6, phần "Đơn hàng"
+export interface Customer {
+  email: string
+  fullName: string
+}
+
+export interface AdminOrderSummary {
+  code: string
+  status: OrderStatus
+  paymentMethod: OrderDetail['paymentMethod']
+  paymentStatus: OrderDetail['paymentStatus']
+  total: number
+  itemCount: number
+  customer: Customer
+  createdAt: string
+}
+
+export interface AdminOrderDetail extends OrderDetail {
+  /** Gửi lại khi chuyển trạng thái (FR-ADM-07) */
+  version: number
+  customer: Customer
+  /** Trạng thái chuyển tới được theo SRS mục 3.1, để web không phải chép bảng */
+  allowedTransitions: OrderStatus[]
+}
+
+/** Bộ lọc trên URL; chuỗi rỗng là không lọc. `from`, `to` là ngày giờ Việt Nam, có cả `to`. */
+export interface AdminOrderFilters {
+  status: string
+  from: string
+  to: string
+  q: string
+  /** `true`: chỉ đơn đã huỷ mà đã thu tiền (BR-17) */
+  needsRefund: string
+  page: number
+}
+
+export const ADMIN_ORDERS_PER_PAGE = 20
+
+export function fetchAdminOrders(
+  { page, ...filters }: AdminOrderFilters,
+  signal?: AbortSignal,
+  limit = ADMIN_ORDERS_PER_PAGE,
+): Promise<Paged<AdminOrderSummary>> {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) })
+  for (const [key, value] of Object.entries(filters)) if (value !== '') params.set(key, value)
+  return apiRequest(`/admin/orders?${params}`, { signal })
+}
+
+export function fetchAdminOrder(code: string, signal?: AbortSignal): Promise<AdminOrderDetail> {
+  return apiRequest(`/admin/orders/${encodeURIComponent(code)}`, { signal })
+}
+
+export function transitionOrder(
+  code: string,
+  input: { to: OrderStatus; reason?: string; version: number },
+): Promise<AdminOrderDetail> {
+  return apiRequest(`/admin/orders/${encodeURIComponent(code)}/transitions`, {
+    method: 'POST',
+    body: input,
+  })
+}

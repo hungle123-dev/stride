@@ -1,5 +1,63 @@
+@import './fonts.css';
 @import 'tailwindcss';
 
+/* Token của Stride Mono (10-quy-uoc-code mục 3.6). Thang xám thay hẳn `neutral` mặc định, để mọi
+   class `neutral-*` cũ tự theo bảng màu mới; màu có nghĩa (nhấn, lỗi, thành công) có tên riêng. */
 @theme {
-  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Condensed', 'Inter Variable', system-ui, sans-serif;
+
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f5f5f5;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #cacacb;
+  --color-neutral-400: #9e9ea0;
+  --color-neutral-500: #707072;
+  --color-neutral-600: #4b4b4d;
+  --color-neutral-700: #39393b;
+  --color-neutral-800: #28282a;
+  --color-neutral-900: #1f1f21;
+  --color-neutral-950: #111111;
+
+  --color-ink: #111111;
+  --color-accent: #d33918;
+  --color-danger: #d30005;
+  --color-success: #007d48;
+  --color-focus: #1151ff;
+
+  --shadow-float: 0 4px 8px rgb(17 17 17 / 0.06), 0 0 24px 4px rgb(17 17 17 / 0.03);
+}
+
+@layer base {
+  /* Cỡ ô nhập và nút đổi theo mật độ: trang khách thoáng, trang quản trị (`data-density="compact"`)
+     dày hơn. `shared/ui/` đọc các biến này nên tính năng không phải truyền cỡ. */
+  :root {
+    --field-height: 3.5rem;
+    --button-height: 2.875rem;
+    --control-text: 1rem;
+  }
+
+  [data-density='compact'] {
+    --field-height: 3rem;
+    --button-height: 2.5rem;
+    --control-text: 0.875rem;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+
+  /* Một kiểu vòng focus cho mọi thứ bấm được; chỉ hiện khi dùng bàn phím. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Tiêu đề quảng cáo viết hoa. Line-height 1 chứ không 0,9: dấu chồng của Ố, Ể, Ỗ cần chỗ. */
+@utility font-display-caps {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
 }

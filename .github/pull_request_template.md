@@ -22,5 +22,5 @@ Closes #<issue> — <ID story, ví dụ ORD-02>
 - [ ] Mỗi acceptance criteria có test, tên test ghi ID yêu cầu
 - [ ] Tài liệu đã cập nhật (API / database / SRS / ADR) hoặc không cần
 - [ ] [Checklist bảo mật](../docs/06-security.md#7-checklist-cho-mỗi-pr) nếu có endpoint, đầu vào hoặc quyền mới
-- [ ] Theo [quy ước code](../docs/10-quy-uoc-code.md): tên theo tầng, dạng lỗi, giao diện dùng chung ở `shared/ui/`, form
+- [ ] Theo [quy ước code](../docs/10-quy-uoc-code.md): tên theo tầng, dạng lỗi, giao diện dùng chung ở `components/ui/`, form
 - [ ] Không có secret, `console.log`, code chết

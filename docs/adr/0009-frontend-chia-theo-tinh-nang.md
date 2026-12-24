@@ -1,6 +1,6 @@
 # ADR-0009: Frontend chia theo tính năng
 
-- **Trạng thái:** Chấp nhận
+- **Trạng thái:** Thay thế bởi [ADR-0016](0016-frontend-theo-bulletproof-react.md)
 - **Ngày:** 2026-12-22
 - **Story:** #104 (sau WEB-11)
 

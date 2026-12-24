@@ -113,6 +113,9 @@ function apiEnv(containers: Containers): NodeJS.ProcessEnv {
     JWT_SECRET: 'e2e-only-secret-e2e-only-secret-e2e-only-secret',
     WEB_ORIGIN: WEB_URL,
     TRUST_PROXY: '0',
+    // Cả bộ test đi từ một IP: khoảng 300 request trong phút đầu, vừa chạm mức mặc định. Giới hạn
+    // này có unit test riêng
+    RATE_LIMIT_PER_MINUTE: '3000',
     SEED_ADMIN_PASSWORD: ADMIN.password,
     SEED_CUSTOMER_PASSWORD: CUSTOMER.password,
   }

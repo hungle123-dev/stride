@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'react'
+import { useParams, useSearchParams } from 'react-router'
+import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { LoadingMessage } from '@/components/ui/loading-message.tsx'
+import {
+  awaitsOnlinePayment,
+  CancelOrder,
+  OnlinePayment,
+  OrderDetailView,
+  paymentStateLabel,
+  useOrder,
+  type ReturnState,
+} from '@/features/orders/index.ts'
+import { useNow } from '@/hooks/use-now.ts'
+import { isNotFound } from '@/lib/api-client.ts'
+
+// IPN thường tới trong vài giây; quá 60 giây thì thôi hỏi và để khách tự chọn (WEB-22)
+export const POLL_INTERVAL_MS = 2_000
+export const POLL_TIMEOUT_MS = 60_000
+
+/** Chi tiết một đơn (WEB-11): `/tai-khoan/don-hang/{code}`, cũng là trang VNPay chuyển về. */
+export function OrderDetailPage() {
+  const { code = '' } = useParams()
+  const [params] = useSearchParams()
+  const returning = useReturnFromVnpay()
+  const order = useOrder(code, (data) =>
+    returning === 'waiting' && data !== undefined && awaitsOnlinePayment(data)
+      ? POLL_INTERVAL_MS
+      : false,
+  )
+  const now = useNow(30_000)
+
+  if (order.isPending) return <LoadingMessage what="đơn hàng" />
+  if (order.isError) {
+    // Đơn của người khác cũng là 404 (FR-ORD-09)
+    if (isNotFound(order.error)) return <NotFoundPage />
+    return <ErrorMessage what="đơn hàng" error={order.error} />
+  }
+  return (
+    <OrderDetailView
+      order={order.data}
+      title={`Đơn ${order.data.code} | Stride`}
+      back={{ to: '/tai-khoan/don-hang', label: 'Tất cả đơn hàng' }}
+      paymentNote={paymentStateLabel(order.data, now) ?? undefined}
+      // BR-08: khách chỉ huỷ được đơn còn chờ xác nhận
+      action={
+        order.data.status === 'PENDING' && (
+          <CancelOrder code={order.data.code} asking={params.has('huy')} />
+        )
+      }
+    >
+      <OnlinePayment order={order.data} returning={returning} />
+    </OrderDetailView>
+  )
+}
+
+/** VNPay gắn `vnp_*` vào URL quay về; chỉ dùng để biết khách vừa từ đó về, không đọc kết quả. */
+function useReturnFromVnpay(): ReturnState {
+  const [params] = useSearchParams()
+  const returned = params.has('vnp_TxnRef')
+  const [timedOut, setTimedOut] = useState(false)
+  useEffect(() => {
+    if (!returned) return
+    const timer = setTimeout(() => setTimedOut(true), POLL_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [returned])
+  if (!returned) return 'none'
+  return timedOut ? 'timedOut' : 'waiting'
+}
