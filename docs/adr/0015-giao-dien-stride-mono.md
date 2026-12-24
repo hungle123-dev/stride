@@ -26,4 +26,5 @@ Chọn 2: `@fontsource-variable/inter` (một file biến thiên cho mọi độ
 - (+) Không đổi CSP, không gọi ra ngoài.
 - (−) Font là thứ tải thêm trước khi chữ hiện đúng (Inter 58 kB: latin 48 kB, tiếng Việt 10 kB; Barlow Condensed 30 kB, chỉ tải ở trang có tiêu đề quảng cáo); `font-display: swap` nên chữ hiện ngay bằng font hệ thống rồi mới đổi.
 - (−) Chữ có dấu như ă, đ, ơ, ư nằm cả trong gói "vietnamese" lẫn "latin-ext" của Fontsource. Dùng nguyên file CSS của Fontsource thì trang tiếng Việt nào cũng tải thêm Inter latin-ext 85 kB và Barlow latin-ext 15 kB; job `perf` đo LCP trang danh sách chậm từ 2,16 s lên 2,71 s, trang chi tiết từ 2,04 s lên 2,59 s. Vì vậy `apps/web/src/fonts.css` tự khai `@font-face`, chỉ gồm gói latin và vietnamese. Ký tự ngoài hai gói hiện bằng font hệ thống.
+- Logo là SVG vẽ sẵn (`components/ui/logo.tsx`), không phải chữ Barlow Condensed: trang danh sách và chi tiết không phải tải font đó chỉ vì logo. Khi logo còn là chữ, job `perf` đo LCP trang chi tiết 2,63 s, vượt ngưỡng 2,5 s.
 - **Xem lại khi:** job `perf` cho thấy CLS do đổi font vượt 0,1; khi đó thêm font dự phòng có `size-adjust` hoặc `preload` file Inter.

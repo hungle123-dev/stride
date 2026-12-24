@@ -49,52 +49,12 @@ interface ProblemBody {
   errors?: unknown
 }
 
-function objects(value: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(value)) return []
-  return value.filter(
-    (item): item is Record<string, unknown> => typeof item === 'object' && item !== null,
-  )
-}
-
-function fieldErrors(value: unknown): FieldError[] {
-  if (!Array.isArray(value)) return []
-  return value.filter(
-    (item): item is FieldError =>
-      typeof item === 'object' &&
-      item !== null &&
-      typeof (item as FieldError).path === 'string' &&
-      typeof (item as FieldError).message === 'string',
-  )
-}
-
 /**
  * Tài nguyên không có: 404, hoặc 400 khi định danh trên URL sai định dạng (gõ tay, link hỏng).
  * Trang chi tiết hiện trang "Không tìm thấy" cho cả hai.
  */
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 404 || error.status === 400)
-}
-
-async function toApiError(response: Response): Promise<ApiError> {
-  const requestId = response.headers.get('X-Request-Id') ?? undefined
-  if (response.headers.get('Content-Type')?.includes('application/problem+json')) {
-    const body = (await response.json()) as ProblemBody
-    const retryAfter = Number(response.headers.get('Retry-After'))
-    return new ApiError(
-      response.status,
-      typeof body.code === 'string' ? body.code : 'UNKNOWN',
-      typeof body.title === 'string' ? body.title : response.statusText,
-      typeof body.requestId === 'string' ? body.requestId : requestId,
-      {
-        errors: fieldErrors(body.errors),
-        details: objects(body.errors),
-        detail: typeof body.detail === 'string' ? body.detail : undefined,
-        retryAfter: retryAfter > 0 ? retryAfter : undefined,
-      },
-    )
-  }
-  // Không phải problem+json: thường là proxy không tới được API
-  return new ApiError(response.status, 'NETWORK_ERROR', 'Không kết nối được máy chủ', requestId)
 }
 
 export interface SessionUser {
@@ -129,31 +89,6 @@ export function onSessionChange(listener: (user: SessionUser | null) => void): (
   return () => listeners.delete(listener)
 }
 
-async function postRefresh(): Promise<SessionUser | null> {
-  const response = await fetch('/api/v1/auth/refresh', {
-    method: 'POST',
-    headers: { Accept: 'application/json' },
-  })
-  if (response.status === 401) {
-    setSession(null)
-    return null
-  }
-  if (!response.ok) throw await toApiError(response)
-  const session = (await response.json()) as SessionResponse
-  setSession(session)
-  return session.user
-}
-
-/**
- * Khoá giữa các tab (Web Locks): hai tab cùng refresh bằng một cookie thì tab sau gửi token
- * vừa bị xoay, server coi là dùng lại và đăng xuất cả hai (FR-AUTH-04). Xếp hàng thì tab sau
- * gửi cookie mới. Trình duyệt không có Web Locks thì chạy thẳng.
- */
-function withRefreshLock<T>(work: () => Promise<T>): Promise<T> {
-  const locks = globalThis.navigator?.locks
-  return locks === undefined ? work() : locks.request('stride-auth-refresh', work)
-}
-
 let refreshing: Promise<SessionUser | null> | null = null
 
 /** Lấy access token mới bằng cookie. Nhiều nơi gọi cùng lúc thì dùng chung một request. */
@@ -186,14 +121,42 @@ declare global {
 }
 
 /**
- * Lấy response đã gọi sẵn khi HTML về, nếu đúng URL này (PERF-07). Chỉ dùng một lần: lần gọi sau
- * (tải lại, đổi trang) đi đường thường. Endpoint gọi sẵn là công khai, nên không cần token.
+ * Request tới /api/v1; lỗi HTTP ném ra dưới dạng ApiError. Gặp 401 thì refresh rồi thử lại
+ * đúng một lần (05-api mục 4.3). Trừ /auth/*: 401 ở đó là sai mật khẩu hay phiên hết hạn thật.
  */
-function takeEarly(url: string): Promise<Response> | undefined {
-  const early = window.strideEarly
-  if (early?.path !== url) return undefined
-  delete window.strideEarly
-  return early.response
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  let response = await send(path, options)
+  if (response.status === 401 && !path.startsWith('/auth/')) {
+    if ((await refreshSession()) !== null) response = await send(path, options)
+  }
+  if (!response.ok) throw await toApiError(response)
+  if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
+
+/**
+ * Khoá giữa các tab (Web Locks): hai tab cùng refresh bằng một cookie thì tab sau gửi token
+ * vừa bị xoay, server coi là dùng lại và đăng xuất cả hai (FR-AUTH-04). Xếp hàng thì tab sau
+ * gửi cookie mới. Trình duyệt không có Web Locks thì chạy thẳng.
+ */
+function withRefreshLock<T>(work: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks
+  return locks === undefined ? work() : locks.request('stride-auth-refresh', work)
+}
+
+async function postRefresh(): Promise<SessionUser | null> {
+  const response = await fetch('/api/v1/auth/refresh', {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+  })
+  if (response.status === 401) {
+    setSession(null)
+    return null
+  }
+  if (!response.ok) throw await toApiError(response)
+  const session = (await response.json()) as SessionResponse
+  setSession(session)
+  return session.user
 }
 
 function send(path: string, options: RequestOptions): Promise<Response> {
@@ -211,16 +174,53 @@ function send(path: string, options: RequestOptions): Promise<Response> {
   })
 }
 
-/**
- * Request tới /api/v1; lỗi HTTP ném ra dưới dạng ApiError. Gặp 401 thì refresh rồi thử lại
- * đúng một lần (05-api mục 4.3). Trừ /auth/*: 401 ở đó là sai mật khẩu hay phiên hết hạn thật.
- */
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  let response = await send(path, options)
-  if (response.status === 401 && !path.startsWith('/auth/')) {
-    if ((await refreshSession()) !== null) response = await send(path, options)
+async function toApiError(response: Response): Promise<ApiError> {
+  const requestId = response.headers.get('X-Request-Id') ?? undefined
+  if (response.headers.get('Content-Type')?.includes('application/problem+json')) {
+    const body = (await response.json()) as ProblemBody
+    const retryAfter = Number(response.headers.get('Retry-After'))
+    return new ApiError(
+      response.status,
+      typeof body.code === 'string' ? body.code : 'UNKNOWN',
+      typeof body.title === 'string' ? body.title : response.statusText,
+      typeof body.requestId === 'string' ? body.requestId : requestId,
+      {
+        errors: fieldErrors(body.errors),
+        details: objects(body.errors),
+        detail: typeof body.detail === 'string' ? body.detail : undefined,
+        retryAfter: retryAfter > 0 ? retryAfter : undefined,
+      },
+    )
   }
-  if (!response.ok) throw await toApiError(response)
-  if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  // Không phải problem+json: thường là proxy không tới được API
+  return new ApiError(response.status, 'NETWORK_ERROR', 'Không kết nối được máy chủ', requestId)
+}
+
+/**
+ * Lấy response đã gọi sẵn khi HTML về, nếu đúng URL này (PERF-07). Chỉ dùng một lần: lần gọi sau
+ * (tải lại, đổi trang) đi đường thường. Endpoint gọi sẵn là công khai, nên không cần token.
+ */
+function takeEarly(url: string): Promise<Response> | undefined {
+  const early = window.strideEarly
+  if (early?.path !== url) return undefined
+  delete window.strideEarly
+  return early.response
+}
+
+function fieldErrors(value: unknown): FieldError[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(
+    (item): item is FieldError =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof (item as FieldError).path === 'string' &&
+      typeof (item as FieldError).message === 'string',
+  )
+}
+
+function objects(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(
+    (item): item is Record<string, unknown> => typeof item === 'object' && item !== null,
+  )
 }

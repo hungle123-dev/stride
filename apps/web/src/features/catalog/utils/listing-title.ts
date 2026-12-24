@@ -3,7 +3,7 @@ import { GENDER_LABELS, labelOf } from '@/utils/labels.ts'
 import { productListPath } from './catalog-links.ts'
 import { selectedValues } from './listing-params.ts'
 
-interface Crumb {
+export interface Crumb {
   label: string
   to: string
 }

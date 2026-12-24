@@ -14,25 +14,7 @@ export function ProductCard({ card }: { card: ProductCardData }) {
   const badges = card.badges.filter((badge) => badge !== 'SOLD_OUT')
   return (
     <article className="relative text-sm lg:text-base">
-      <div className="relative aspect-square overflow-hidden bg-neutral-100">
-        {card.image && (
-          <img
-            src={card.image.url}
-            alt={card.image.alt}
-            loading="lazy"
-            className={`size-full object-cover ${card.isSoldOut ? 'opacity-50' : ''}`}
-          />
-        )}
-        {card.isSoldOut && (
-          <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-xs font-medium">
-            Hết hàng
-          </span>
-        )}
-        {/* Nổi trên liên kết phủ thẻ, để bấm tim không mở trang chi tiết */}
-        <div className="absolute top-2 right-2 z-10">
-          <FavoriteButton slug={card.productSlug} productName={card.name} />
-        </div>
-      </div>
+      <CardImage card={card} />
       <div className="pt-3">
         {badges.length > 0 && (
           <ul className="flex gap-2 font-medium text-accent">
@@ -69,5 +51,29 @@ export function ProductCard({ card }: { card: ProductCardData }) {
         )}
       </div>
     </article>
+  )
+}
+
+function CardImage({ card }: { card: ProductCardData }) {
+  return (
+    <div className="relative aspect-square overflow-hidden bg-neutral-100">
+      {card.image && (
+        <img
+          src={card.image.url}
+          alt={card.image.alt}
+          loading="lazy"
+          className={`size-full object-cover ${card.isSoldOut ? 'opacity-50' : ''}`}
+        />
+      )}
+      {card.isSoldOut && (
+        <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-xs font-medium">
+          Hết hàng
+        </span>
+      )}
+      {/* Nổi trên liên kết phủ thẻ, để bấm tim không mở trang chi tiết */}
+      <div className="absolute top-2 right-2 z-10">
+        <FavoriteButton slug={card.productSlug} productName={card.name} />
+      </div>
+    </div>
   )
 }

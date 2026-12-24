@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
+import { BackLink } from '@/components/ui/back-link.tsx'
+import { CARD_CLASS } from '@/components/ui/card-class.ts'
 import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { Icon } from '@/components/ui/icon.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import {
   adminPaymentLabel,
@@ -38,13 +39,7 @@ export function AdminOrderPage() {
     <section className="space-y-6">
       <title>{`Đơn ${data.code} | Quản trị Stride`}</title>
       <div className="space-y-2">
-        <Link
-          to="/admin/don-hang"
-          className="inline-flex items-center gap-2 text-sm font-medium hover:text-neutral-500"
-        >
-          <Icon name="chevron-left" className="size-4" />
-          Danh sách đơn
-        </Link>
+        <BackLink to="/admin/don-hang" label="Danh sách đơn" />
         <div className="flex flex-wrap items-center gap-4">
           <h1 className="text-3xl font-medium">{data.code}</h1>
           <OrderStatusBadge status={data.status} />
@@ -57,18 +52,7 @@ export function AdminOrderPage() {
           <Card title="Thao tác">
             <OrderActions order={data} />
           </Card>
-          <Card title="Thanh toán">
-            <p>
-              <span className="text-neutral-500">Phương thức: </span>
-              {PAYMENT_METHOD_LABELS[data.paymentMethod]}
-            </p>
-            <p>
-              <span className="text-neutral-500">Trạng thái: </span>
-              <span className={`font-medium ${needsRefund(data) ? 'text-accent' : ''}`}>
-                {adminPaymentLabel(data)}
-              </span>
-            </p>
-          </Card>
+          <Payment order={data} />
         </div>
         <div className="space-y-4 lg:col-start-1 lg:row-start-1">
           <Items order={data} />
@@ -86,13 +70,27 @@ export function AdminOrderPage() {
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      aria-label={title}
-      className="rounded-xl border border-neutral-200 bg-white p-6 text-sm"
-    >
+    <section aria-label={title} className={`${CARD_CLASS} text-sm`}>
       <h2 className="mb-3 text-base font-medium">{title}</h2>
       {children}
     </section>
+  )
+}
+
+function Payment({ order }: { order: OrderDetail }) {
+  return (
+    <Card title="Thanh toán">
+      <p>
+        <span className="text-neutral-500">Phương thức: </span>
+        {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+      </p>
+      <p>
+        <span className="text-neutral-500">Trạng thái: </span>
+        <span className={`font-medium ${needsRefund(order) ? 'text-accent' : ''}`}>
+          {adminPaymentLabel(order)}
+        </span>
+      </p>
+    </Card>
   )
 }
 

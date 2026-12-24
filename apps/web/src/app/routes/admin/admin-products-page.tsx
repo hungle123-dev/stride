@@ -1,17 +1,14 @@
-import { Link, useSearchParams, type SetURLSearchParams } from 'react-router'
+import { useSearchParams, type SetURLSearchParams } from 'react-router'
 import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { Button } from '@/components/ui/button.tsx'
-import { DataTable } from '@/components/ui/data-table.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { FIELD_CLASS } from '@/components/ui/field-class.ts'
 import { Icon } from '@/components/ui/icon.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { PageHeading } from '@/components/ui/page-heading.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
-import { Tag } from '@/components/ui/tag.tsx'
-import { useAdminProducts } from '@/features/admin/index.ts'
+import { ProductsTable, useAdminProducts } from '@/features/admin/index.ts'
 import { readText } from '@/utils/form-data.ts'
-import { GENDER_LABELS } from '@/utils/labels.ts'
 import { readPage, withParam } from '@/utils/url-params.ts'
 
 /** `/admin/san-pham?q&page` (WEB-14): có cả sản phẩm đang ẩn, mới tạo trước. */
@@ -45,49 +42,7 @@ export function AdminProductsPage() {
         <p>Không có sản phẩm nào{q && ` khớp "${q}"`}.</p>
       ) : (
         <>
-          <DataTable
-            columns={[
-              { label: 'Tên' },
-              { label: 'Danh mục', wideOnly: true },
-              { label: 'Giới tính', wideOnly: true },
-              { label: 'Phối màu' },
-              { label: 'Trạng thái' },
-              { label: 'Thao tác', srOnly: true },
-            ]}
-          >
-            {products.data.data.map((product) => (
-              <tr key={product.id}>
-                <td>
-                  <Link
-                    to={`/admin/san-pham/${product.id}`}
-                    className="font-medium hover:text-neutral-500"
-                  >
-                    {product.name}
-                  </Link>
-                  <span className="block text-xs text-neutral-500">{product.slug}</span>
-                </td>
-                <td className="hidden sm:table-cell">{product.category.name}</td>
-                <td className="hidden sm:table-cell">{GENDER_LABELS[product.gender]}</td>
-                <td>{product.colorwayCount}</td>
-                <td>
-                  {product.isActive ? (
-                    <Tag tone="positive">Đang bán</Tag>
-                  ) : (
-                    <Tag tone="plain">Đang ẩn</Tag>
-                  )}
-                </td>
-                <td className="text-right">
-                  <Link
-                    to={`/admin/san-pham/${product.id}`}
-                    aria-label={`Sửa ${product.name}`}
-                    className="font-medium hover:text-neutral-500"
-                  >
-                    Sửa
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </DataTable>
+          <ProductsTable products={products.data.data} />
           <Pagination params={params} page={page} totalPages={products.data.meta.totalPages} />
         </>
       )}
@@ -124,7 +79,7 @@ function SearchForm({
         type="search"
         defaultValue={q}
         placeholder="Tìm theo tên hoặc slug"
-        className={`${FIELD_CLASS}`}
+        className={FIELD_CLASS}
       />
       <Button type="submit" variant="secondary">
         Tìm

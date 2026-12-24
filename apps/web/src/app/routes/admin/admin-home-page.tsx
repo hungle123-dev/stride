@@ -49,9 +49,11 @@ function Counters({ today }: { today: string }) {
   const { pending, refund } = useOrderCounts()
   const lowStock = useLowStock(DEFAULT_THRESHOLD, 1).data?.meta.total
   // API không lọc đánh giá theo ngày: đếm trong trang đầu, vì danh sách mới nhất trước
-  const reviews = useAdminReviews({ product: '', status: '', page: 1 }).data?.data
-  const newReviews = reviews?.filter((review) => formatLongDate(review.createdAt) === today).length
-  const manyReviews = reviews !== undefined && reviews.length > 0 && newReviews === reviews.length
+  const reviews = useAdminReviews({ product: '', status: '', page: 1 }).data
+  const newReviews = reviews?.data.filter(({ createdAt }) => formatLongDate(createdAt) === today)
+  // Cả trang đầu đều là của hôm nay và còn trang sau: con số thật có thể lớn hơn
+  const maybeMore =
+    newReviews?.length === reviews?.data.length && (reviews?.meta.totalPages ?? 1) > 1
   return (
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Counter
@@ -75,7 +77,7 @@ function Counters({ today }: { today: string }) {
       />
       <Counter
         label="Đánh giá mới hôm nay"
-        value={manyReviews && newReviews === 20 ? '20+' : newReviews}
+        value={maybeMore ? `${newReviews?.length}+` : newReviews?.length}
         to="/admin/danh-gia"
         action="Xem đánh giá"
       />

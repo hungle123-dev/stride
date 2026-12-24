@@ -7,15 +7,11 @@ import { COVER_LINK } from '@/features/catalog/utils/cover-link.ts'
 const DARK = 'bg-ink text-white hover:bg-neutral-700'
 const LIGHT = 'bg-neutral-100 hover:bg-neutral-200'
 
-// Ô đen, ô xám xen kẽ. Lưới hai cột ở màn hẹp đảo màu theo từng hàng, thành bàn cờ
-function tone(index: number): string {
-  const wide = index % 2 === 0
-  const narrow = (index + Math.floor(index / 2)) % 2 === 0
-  if (wide === narrow) return wide ? DARK : LIGHT
-  return wide
-    ? `${LIGHT} md:bg-ink md:text-white md:hover:bg-neutral-700`
-    : `${DARK} md:bg-neutral-100 md:text-ink md:hover:bg-neutral-200`
-}
+const LIGHT_THEN_DARK = `${LIGHT} md:bg-ink md:text-white md:hover:bg-neutral-700`
+const DARK_THEN_LIGHT = `${DARK} md:bg-neutral-100 md:text-ink md:hover:bg-neutral-200`
+
+// Lặp lại mỗi bốn ô. Màn rộng: đen, xám xen kẽ. Màn hẹp hai cột: hàng sau đảo màu, thành bàn cờ
+const TONES = [DARK, LIGHT, LIGHT_THEN_DARK, DARK_THEN_LIGHT] as const
 
 export function ShopBySport() {
   const sports = useSports().data ?? []
@@ -30,7 +26,7 @@ export function ShopBySport() {
         {sports.map((sport, index) => (
           <li
             key={sport.id}
-            className={`relative flex aspect-square flex-col justify-between p-4 lg:aspect-3/4 lg:p-6 motion-safe:transition-colors ${tone(index)}`}
+            className={`relative flex aspect-square flex-col justify-between p-4 lg:aspect-3/4 lg:p-6 motion-safe:transition-colors ${TONES[index % TONES.length]}`}
           >
             <Icon name="arrow-right" className="size-5" />
             <Link

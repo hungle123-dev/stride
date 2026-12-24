@@ -48,7 +48,7 @@ Câu log viết tiếng Anh vì log được tìm bằng grep và đọc lẫn v
 - Hàm có tên viết bằng `function`. Arrow function chỉ dùng cho callback và giá trị truyền vào hàm khác.
   Ngoại lệ: controller và middleware khai `export const x: RequestHandler = async (req, res) => …` để nhận kiểu của Express.
 - Hàm trả `Promise` luôn khai `async`.
-- Hàm tối đa khoảng 40 dòng. Trong một file, hàm export đứng trước, hàm phụ đứng sau theo thứ tự được gọi.
+- Hàm tối đa khoảng 40 dòng. Component có thể dài hơn vì JSX, nhưng quá 60 dòng thì oxlint (`max-lines-per-function`) báo lỗi: tách component con hoặc hook. Trong một file, hàm export đứng trước, hàm phụ đứng sau theo thứ tự được gọi.
 - Hàm export có quá 2 tham số thì gom thành một object, không tính `db` và `signal` (hai tham số này luôn đứng cuối):
   ```ts
   setCartItem({ userId, skuId, quantity })     // không phải setCartItem(userId, skuId, quantity)

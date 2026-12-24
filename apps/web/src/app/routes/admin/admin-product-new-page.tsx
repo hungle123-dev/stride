@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import { BackLink } from '@/components/ui/back-link.tsx'
 import { ProductForm, useProductMutations } from '@/features/admin/index.ts'
 
 /** `/admin/san-pham/moi` (WEB-14): tạo xong thì sang trang sửa để thêm phối màu. */
@@ -11,12 +12,7 @@ export function AdminProductNewPage() {
       <ProductForm
         heading={
           <div>
-            <Link
-              to="/admin/san-pham"
-              className="text-sm font-medium text-neutral-500 hover:text-ink"
-            >
-              ← Sản phẩm
-            </Link>
+            <BackLink to="/admin/san-pham" label="Sản phẩm" />
             <h1 className="text-3xl font-medium">Thêm sản phẩm</h1>
           </div>
         }

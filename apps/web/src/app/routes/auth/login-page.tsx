@@ -10,17 +10,6 @@ import {
 } from '@/features/auth/index.ts'
 import { readText } from '@/utils/form-data.ts'
 
-function readLogin(data: FormData) {
-  const input: LoginInput = {
-    email: readText(data, 'email'),
-    password: String(data.get('password') ?? ''),
-  }
-  const errors: Record<string, string> = {}
-  if (input.email === '') errors['email'] = 'Nhập email.'
-  if (input.password === '') errors['password'] = 'Nhập mật khẩu.'
-  return { input, errors }
-}
-
 export function LoginPage() {
   const { user } = useSession()
   const form = useAuthForm(login, readLogin)
@@ -61,4 +50,15 @@ export function LoginPage() {
       />
     </AuthFormShell>
   )
+}
+
+function readLogin(data: FormData) {
+  const input: LoginInput = {
+    email: readText(data, 'email'),
+    password: String(data.get('password') ?? ''),
+  }
+  const errors: Record<string, string> = {}
+  if (input.email === '') errors['email'] = 'Nhập email.'
+  if (input.password === '') errors['password'] = 'Nhập mật khẩu.'
+  return { input, errors }
 }

@@ -89,7 +89,7 @@ describe('mobile menu', () => {
 
     await user.click(open)
 
-    const dialog = screen.getByRole('dialog', { name: 'Menu' })
+    const dialog = await screen.findByRole('dialog', { name: 'Menu' })
     expect(within(dialog).getByRole('button', { name: 'Đóng' })).toHaveFocus()
     await user.click(within(dialog).getByRole('button', { name: 'Nam' }))
     expect(await within(dialog).findByRole('link', { name: 'Bóng rổ' })).toHaveAttribute(

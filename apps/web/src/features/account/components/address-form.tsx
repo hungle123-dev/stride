@@ -45,18 +45,6 @@ const FIELDS: { name: keyof AddressFields; label: string; autoComplete: string; 
 // Cùng luật với server (address.schema.ts): di động Việt Nam, bỏ khoảng trắng, chấm, gạch
 const PHONE = /^(0|\+84)[35789]\d{8}$/
 
-function readAddress(data: FormData): { input: AddressFields; errors: FormErrors['fields'] } {
-  const input = Object.fromEntries(
-    FIELDS.map(({ name }) => [name, readText(data, name)]),
-  ) as unknown as AddressFields
-  const errors: Record<string, string> = {}
-  for (const { name, empty } of FIELDS) if (input[name] === '') errors[name] = empty
-  if (input.phone !== '' && !PHONE.test(input.phone.replace(/[\s.-]/g, ''))) {
-    errors['phone'] = 'Số điện thoại di động không hợp lệ.'
-  }
-  return { input, errors }
-}
-
 interface AddressFormProps {
   initial?: Address
   /** Có ô "Đặt làm mặc định" (chỉ khi thêm mới). */
@@ -112,4 +100,16 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
       </div>
     </form>
   )
+}
+
+function readAddress(data: FormData): { input: AddressFields; errors: FormErrors['fields'] } {
+  const input = Object.fromEntries(
+    FIELDS.map(({ name }) => [name, readText(data, name)]),
+  ) as unknown as AddressFields
+  const errors: Record<string, string> = {}
+  for (const { name, empty } of FIELDS) if (input[name] === '') errors[name] = empty
+  if (input.phone !== '' && !PHONE.test(input.phone.replace(/[\s.-]/g, ''))) {
+    errors['phone'] = 'Số điện thoại di động không hợp lệ.'
+  }
+  return { input, errors }
 }

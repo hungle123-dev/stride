@@ -14,7 +14,7 @@ export { useCategories } from './api/use-categories.ts'
 export { useFacets, useProduct, useProducts } from './api/use-products.ts'
 export { useSports } from './api/use-sports.ts'
 export type { CategoryNode } from './api/categories-api.ts'
-export type { ProductDetail, StockStatus } from './api/products-api.ts'
+export type { Colorway, ProductDetail, StockStatus } from './api/products-api.ts'
 export type { Sport } from './api/sports-api.ts'
 export {
   GENDER_MENU,
@@ -22,7 +22,7 @@ export {
   productListPath,
   type MenuGender,
 } from './utils/catalog-links.ts'
-export { listingTitle } from './utils/listing-title.ts'
+export { listingTitle, type Crumb } from './utils/listing-title.ts'
 export {
   activeFilterCount,
   apiQuery,

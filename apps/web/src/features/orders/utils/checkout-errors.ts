@@ -3,16 +3,6 @@ import type { ApiError } from '@/lib/api-client.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { messageFor } from '@/utils/message-for.ts'
 
-function shortLines(error: ApiError, lines: readonly CartLine[]): string {
-  return error.details
-    .map((detail) => {
-      const line = lines.find((l) => l.skuId === detail['skuId'])
-      const name = line === undefined ? 'Một sản phẩm' : `${line.productName} size ${line.size}`
-      return `${name} chỉ còn ${String(detail['available'] ?? 0)}`
-    })
-    .join('; ')
-}
-
 /**
  * Câu báo khi đặt hàng bị từ chối (05-api mục 4.5). `lines` là giỏ lúc bấm đặt, để gọi đúng tên
  * các dòng thiếu hàng.
@@ -35,4 +25,14 @@ export function checkoutErrorMessage(error: unknown, lines: readonly CartLine[])
     },
     'Không đặt được hàng. Hãy thử lại.',
   )
+}
+
+function shortLines(error: ApiError, lines: readonly CartLine[]): string {
+  return error.details
+    .map((detail) => {
+      const line = lines.find((l) => l.skuId === detail['skuId'])
+      const name = line === undefined ? 'Một sản phẩm' : `${line.productName} size ${line.size}`
+      return `${name} chỉ còn ${String(detail['available'] ?? 0)}`
+    })
+    .join('; ')
 }

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { BackLink } from '@/components/ui/back-link.tsx'
 import { OrderTotals } from '@/features/cart/index.ts'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
 import { PAYMENT_METHOD_LABELS } from '@/features/orders/utils/payment-labels.ts'
@@ -38,29 +37,7 @@ export function OrderDetailView({
   return (
     <section className="space-y-9">
       <title>{title}</title>
-      <div className="space-y-4">
-        <Link
-          to={back.to}
-          className="inline-flex items-center gap-2 font-medium text-neutral-500 hover:text-ink"
-        >
-          <Icon name="chevron-left" className="size-4" />
-          {back.label}
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-medium">Đơn {order.code}</h1>
-              <OrderStatusBadge status={order.status} />
-            </div>
-            <p className="mt-1 text-sm text-neutral-500">
-              Đặt lúc {formatDateTime(order.createdAt)} ·{' '}
-              {PAYMENT_METHOD_LABELS[order.paymentMethod]}
-              {paymentNote !== undefined && ` · ${paymentNote}`}
-            </p>
-          </div>
-          {action}
-        </div>
-      </div>
+      <OrderHeading order={order} back={back} paymentNote={paymentNote} action={action} />
       {children}
       {order.status !== 'CANCELLED' && (
         <OrderProgress status={order.status} history={order.history} />
@@ -88,5 +65,31 @@ export function OrderDetailView({
         <StatusHistory history={order.history} />
       </div>
     </section>
+  )
+}
+
+function OrderHeading({
+  order,
+  back,
+  paymentNote,
+  action,
+}: Pick<OrderDetailViewProps, 'order' | 'back' | 'paymentNote' | 'action'>) {
+  return (
+    <div className="space-y-4">
+      <BackLink {...back} />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-medium">Đơn {order.code}</h1>
+            <OrderStatusBadge status={order.status} />
+          </div>
+          <p className="mt-1 text-sm text-neutral-500">
+            Đặt lúc {formatDateTime(order.createdAt)} · {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+            {paymentNote !== undefined && ` · ${paymentNote}`}
+          </p>
+        </div>
+        {action}
+      </div>
+    </div>
   )
 }

@@ -4,7 +4,6 @@ import { RequireLogin } from '@/features/auth/index.ts'
 import { AccountLayout } from './layouts/account-layout.tsx'
 import { SiteLayout } from './layouts/site-layout.tsx'
 import { HomePage } from './routes/home-page.tsx'
-import { NotFoundPage } from './routes/not-found-page.tsx'
 import { ProductDetailPage } from './routes/products/product-detail-page.tsx'
 import { ProductListPage } from './routes/products/product-list-page.tsx'
 
@@ -101,7 +100,7 @@ export const routes: RouteObject[] = [
           },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
+      { path: '*', element: lazyPage(() => import('./routes/not-found-page.tsx'), 'NotFoundPage') },
     ],
   },
   {

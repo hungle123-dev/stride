@@ -183,7 +183,7 @@ Trong một tính năng, thư mục nói vai trò: `api/` có `*-api.ts` (gọi 
 Luật phụ thuộc (`.dependency-cruiser.cjs`), một chiều: dùng chung → `features/` → `app/`.
 - `components/`, `hooks/`, `lib/`, `utils/` không import `features/`, `app/` hay `testing/`. Không tính năng nào import `app/`. Chỉ test import `testing/`.
 - Tính năng khác, và `app/`, chỉ dùng một tính năng qua `index.ts` của nó (test ở `app/` được lấy kiểu bên trong).
-- `router.tsx` tải riêng trang: trang khách sau đăng nhập dùng `React.lazy` (header, footer hiện ngay, `Suspense` ở `SiteLayout`), trang quản trị dùng `lazy` của route.
+- `router.tsx` tải riêng trang: trang khách sau đăng nhập dùng `React.lazy` (header, footer hiện ngay, `Suspense` ở `SiteLayout`), trang quản trị dùng `lazy` của route. Phần ít khách mở của trang tải ngay cũng tải riêng: ngăn kéo menu điện thoại, bảng size, trang 404. `package.json` của web khai `sideEffects` (chỉ file CSS), nhờ vậy import qua `index.ts` của một tính năng không kéo cả tính năng đó vào JS tải ngay.
 - `api/`, `stores/`, `utils/`, `hooks/`, `lib/` không import component (`.tsx`), trừ import chỉ lấy kiểu; `*-api.ts` không import hook.
 
 **Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `lib/api-client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.

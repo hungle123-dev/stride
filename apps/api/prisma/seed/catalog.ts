@@ -19,6 +19,7 @@ export type SeedScale = 'default' | 'large'
  * nên sau một tháng sẽ không còn hàng "Mới": dời mốc nếu cần, test không dựa vào seed.
  */
 export const SEED_ANCHOR = new Date('2026-12-22T00:00:00.000Z')
+type Rng = ReturnType<typeof createRng>
 const DAY_MS = 86_400_000
 const COLORWAYS_PER_PRODUCT = 3
 const IMAGES_PER_COLORWAY = 3
@@ -190,98 +191,121 @@ export function buildCatalog(scale: SeedScale): CatalogRows {
     skus: [],
   }
 
-  // Bản large lặp giày (nhiều size) thêm bốn lần để vượt 25.000 SKU của NFR-01
-  const shoes = PRODUCT_LINES.filter((line) => line.sizes === 'shoe')
-  const templates =
-    scale === 'large' ? [...PRODUCT_LINES, ...shoes, ...shoes, ...shoes, ...shoes] : PRODUCT_LINES
-  const productCount =
-    scale === 'large'
-      ? Math.ceil(LARGE_COLORWAY_TARGET / COLORWAYS_PER_PRODUCT)
-      : PRODUCT_LINES.length
-  const copies = new Map<string, number>()
+  const maxColorways = scale === 'large' ? LARGE_COLORWAY_TARGET : Number.POSITIVE_INFINITY
   let colorwayIndex = 0
-
-  for (let p = 0; p < productCount; p++) {
-    const template = templates[p % templates.length]!
-    const copy = copies.get(template.code) ?? 0
-    copies.set(template.code, copy + 1)
-    const line = variantOf(template, copy)
-    const productId = seedId(`product:${line.slug}`)
-    rows.products.push({
-      id: productId,
-      category_id: seedId(`category:${line.category}`),
-      name: line.name,
-      slug: line.slug,
-      description: `${line.name}: ${categoryNames.get(line.category)?.toLowerCase()} cho ${GENDER_LABEL[line.gender]}.`,
-      gender: line.gender,
-      attributes: line.sizes === 'shoe' || line.sizes === 'kids-shoe' ? { shoeHeight: 'LOW' } : {},
-      is_active: true,
-      ...timestamps,
-    })
-    for (const sport of line.sports) {
-      rows.productSports.push({ product_id: productId, sport_id: seedId(`sport:${sport}`) })
-    }
-
-    for (let k = 0; k < COLORWAYS_PER_PRODUCT; k++) {
-      if (scale === 'large' && colorwayIndex >= LARGE_COLORWAY_TARGET) break
-      const c = colorwayIndex++
+  for (const [productIndex, line] of productLines(scale).entries()) {
+    addProduct(rows, line, categoryNames.get(line.category))
+    for (let position = 0; position < COLORWAYS_PER_PRODUCT; position++) {
+      if (colorwayIndex >= maxColorways) break
       // 0, 4, 8 bước trên bảng 12 màu: ba phối màu của một sản phẩm luôn khác nhau
-      const palette = PALETTE[(p * 5 + k * 4) % PALETTE.length]!
-      const styleCode = `${line.stylePrefix}-${String(k + 1).padStart(3, '0')}`
-      const colorwayId = seedId(`colorway:${styleCode}`)
-      const onSale = c % 4 === 1
-      const discount = [10, 20, 30, 40][randomInt(rng, 0, 3)]!
-      const isNew = c % 5 === 0
-      const daysAgo = isNew ? randomInt(rng, 0, 20) : randomInt(rng, 31, 400)
-
-      rows.colorways.push({
-        id: colorwayId,
-        product_id: productId,
-        style_code: styleCode,
-        name: palette.name,
-        colors: palette.colors,
-        price: line.price,
-        // Làm tròn xuống nghìn đồng; luôn nhỏ hơn giá gốc (BR-02)
-        sale_price: onSale ? Math.floor((line.price * (100 - discount)) / 100 / 1000) * 1000 : null,
-        released_at: new Date(SEED_ANCHOR.getTime() - daysAgo * DAY_MS).toISOString(),
-        featured_rank: c < 12 ? c + 1 : null,
-        // Một ít phối màu ngừng bán để thử BR-13
-        is_active: c % 37 !== 36,
-        position: k,
-        ...timestamps,
-      })
-
-      for (let i = 0; i < IMAGES_PER_COLORWAY; i++) {
-        rows.images.push({
-          id: seedId(`image:${styleCode}:${i}`),
-          colorway_id: colorwayId,
-          url: `https://placehold.co/800x800/png?text=${encodeURIComponent(`${styleCode} ${i + 1}`)}`,
-          alt: `${line.name}, phối màu ${palette.name}, ảnh ${i + 1}/${IMAGES_PER_COLORWAY}`,
-          position: i,
-          ...timestamps,
-        })
-      }
-
-      // Cứ 17 phối màu có 1 phối màu hết sạch hàng; còn lại ~15% size hết, ~15% sắp hết (1–3)
-      const soldOut = c % 17 === 16
-      for (const size of sizesFor(line.sizes, line.gender)) {
-        const roll = rng()
-        const stock =
-          soldOut || roll < 0.15 ? 0 : roll < 0.3 ? randomInt(rng, 1, 3) : randomInt(rng, 4, 25)
-        rows.skus.push({
-          id: seedId(`sku:${styleCode}:${size}`),
-          colorway_id: colorwayId,
-          size,
-          size_order: sizeOrder(size),
-          stock,
-          version: 0,
-          ...timestamps,
-        })
-      }
+      const palette = PALETTE[(productIndex * 5 + position * 4) % PALETTE.length]!
+      addColorway(rows, { line, palette, position, index: colorwayIndex++ }, rng)
     }
   }
-
   return rows
+}
+
+type SeedLine = ReturnType<typeof variantOf>
+
+/** Các dòng sản phẩm sẽ tạo; bản large lặp lại dòng gốc thành nhiều mẫu. */
+function productLines(scale: SeedScale): SeedLine[] {
+  if (scale !== 'large') return PRODUCT_LINES.map((line) => variantOf(line, 0))
+  // Lặp giày (nhiều size) thêm bốn lần để vượt 25.000 SKU của NFR-01
+  const shoes = PRODUCT_LINES.filter((line) => line.sizes === 'shoe')
+  const templates = [...PRODUCT_LINES, ...shoes, ...shoes, ...shoes, ...shoes]
+  const copies = new Map<string, number>()
+  const count = Math.ceil(LARGE_COLORWAY_TARGET / COLORWAYS_PER_PRODUCT)
+  return Array.from({ length: count }, (_, index) => {
+    const template = templates[index % templates.length]!
+    const copy = copies.get(template.code) ?? 0
+    copies.set(template.code, copy + 1)
+    return variantOf(template, copy)
+  })
+}
+
+function addProduct(rows: CatalogRows, line: SeedLine, categoryName: string | undefined): void {
+  const productId = seedId(`product:${line.slug}`)
+  rows.products.push({
+    id: productId,
+    category_id: seedId(`category:${line.category}`),
+    name: line.name,
+    slug: line.slug,
+    description: `${line.name}: ${categoryName?.toLowerCase()} cho ${GENDER_LABEL[line.gender]}.`,
+    gender: line.gender,
+    attributes: line.sizes === 'shoe' || line.sizes === 'kids-shoe' ? { shoeHeight: 'LOW' } : {},
+    is_active: true,
+    ...timestamps,
+  })
+  for (const sport of line.sports) {
+    rows.productSports.push({ product_id: productId, sport_id: seedId(`sport:${sport}`) })
+  }
+}
+
+interface SeedColorway {
+  line: SeedLine
+  palette: (typeof PALETTE)[number]
+  /** Thứ tự trong sản phẩm. */
+  position: number
+  /** Thứ tự trong cả danh mục: quyết định hàng sale, hàng mới, hàng ngừng bán. */
+  index: number
+}
+
+/** Thêm một phối màu cùng ảnh và size. Thứ tự gọi `rng` quyết định dữ liệu, nên không đổi chỗ. */
+function addColorway(rows: CatalogRows, colorway: SeedColorway, rng: Rng): void {
+  const { line, palette, position, index } = colorway
+  const styleCode = `${line.stylePrefix}-${String(position + 1).padStart(3, '0')}`
+  const colorwayId = seedId(`colorway:${styleCode}`)
+  const onSale = index % 4 === 1
+  const discount = [10, 20, 30, 40][randomInt(rng, 0, 3)]!
+  const isNew = index % 5 === 0
+  const daysAgo = isNew ? randomInt(rng, 0, 20) : randomInt(rng, 31, 400)
+
+  rows.colorways.push({
+    id: colorwayId,
+    product_id: seedId(`product:${line.slug}`),
+    style_code: styleCode,
+    name: palette.name,
+    colors: palette.colors,
+    price: line.price,
+    // Làm tròn xuống nghìn đồng; luôn nhỏ hơn giá gốc (BR-02)
+    sale_price: onSale ? Math.floor((line.price * (100 - discount)) / 100 / 1000) * 1000 : null,
+    released_at: new Date(SEED_ANCHOR.getTime() - daysAgo * DAY_MS).toISOString(),
+    featured_rank: index < 12 ? index + 1 : null,
+    // Một ít phối màu ngừng bán để thử BR-13
+    is_active: index % 37 !== 36,
+    position,
+    ...timestamps,
+  })
+  for (let i = 0; i < IMAGES_PER_COLORWAY; i++) {
+    rows.images.push({
+      id: seedId(`image:${styleCode}:${i}`),
+      colorway_id: colorwayId,
+      url: `https://placehold.co/800x800/png?text=${encodeURIComponent(`${styleCode} ${i + 1}`)}`,
+      alt: `${line.name}, phối màu ${palette.name}, ảnh ${i + 1}/${IMAGES_PER_COLORWAY}`,
+      position: i,
+      ...timestamps,
+    })
+  }
+  // Cứ 17 phối màu có 1 phối màu hết sạch hàng
+  const soldOut = index % 17 === 16
+  for (const size of sizesFor(line.sizes, line.gender)) {
+    rows.skus.push({
+      id: seedId(`sku:${styleCode}:${size}`),
+      colorway_id: colorwayId,
+      size,
+      size_order: sizeOrder(size),
+      stock: randomStock(rng, soldOut),
+      version: 0,
+      ...timestamps,
+    })
+  }
+}
+
+/** ~15% size hết hàng, ~15% sắp hết (1–3), còn lại 4–25. */
+function randomStock(rng: Rng, soldOut: boolean): number {
+  const roll = rng()
+  if (soldOut || roll < 0.15) return 0
+  return roll < 0.3 ? randomInt(rng, 1, 3) : randomInt(rng, 4, 25)
 }
 
 /**

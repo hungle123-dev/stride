@@ -1,8 +1,11 @@
 // API công khai của tính năng (ADR-0016): trang ở app/ và tính năng khác chỉ import qua file này.
 export { ColorwaySection } from './components/colorway-section.tsx'
+export { LowStockTable } from './components/low-stock-table.tsx'
 export { OrderActions } from './components/order-actions.tsx'
+export { OrderFilterForm, OrderQuickFilters } from './components/order-filters.tsx'
+export { OrdersTable } from './components/orders-table.tsx'
 export { ProductForm } from './components/product-form.tsx'
-export { StockEditor } from './components/stock-editor.tsx'
+export { ProductsTable } from './components/products-table.tsx'
 export {
   useAdminOrder,
   useAdminOrders,

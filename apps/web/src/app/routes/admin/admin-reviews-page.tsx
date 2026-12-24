@@ -27,11 +27,6 @@ const FILTER_KEYS = ['product', 'status'] as const
 // Khách có thể xoá đánh giá của mình bất cứ lúc nào, kể cả lúc nhân viên đang xem
 const TOGGLE_ERRORS = { NOT_FOUND: 'Đánh giá này không còn: khách vừa xoá.' }
 
-function readFilters(params: URLSearchParams): AdminReviewFilters {
-  const value = (key: string) => params.get(key)?.trim() ?? ''
-  return { product: value('product'), status: value('status'), page: readPage(params) }
-}
-
 /** `/admin/danh-gia?product&status&page` (WEB-25, FR-REV-05): mọi đánh giá, mới nhất trước. */
 export function AdminReviewsPage() {
   const [params, setParams] = useSearchParams()
@@ -79,6 +74,61 @@ export function AdminReviewsPage() {
         </>
       )}
     </section>
+  )
+}
+
+function readFilters(params: URLSearchParams): AdminReviewFilters {
+  const value = (key: string) => params.get(key)?.trim() ?? ''
+  return { product: value('product'), status: value('status'), page: readPage(params) }
+}
+
+function FilterForm({
+  filters,
+  onApply,
+}: {
+  filters: AdminReviewFilters
+  onApply: (params: URLSearchParams) => void
+}) {
+  const field = FIELD_CLASS
+  return (
+    <form
+      role="search"
+      aria-label="Lọc đánh giá"
+      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        // Lọc mới thì về trang 1: không giữ `page`
+        const next = new URLSearchParams()
+        for (const key of FILTER_KEYS) {
+          const value = readText(data, key)
+          if (value !== '') next.set(key, value)
+        }
+        onApply(next)
+      }}
+    >
+      <label className="space-y-1 text-sm">
+        <span className="block font-medium">Slug sản phẩm</span>
+        <input
+          type="search"
+          name="product"
+          placeholder="ví dụ: stride-pace-runner-2"
+          defaultValue={filters.product}
+          className={field}
+        />
+      </label>
+      <label className="space-y-1 text-sm">
+        <span className="block font-medium">Trạng thái</span>
+        <select name="status" defaultValue={filters.status} className={field}>
+          <option value="">Tất cả</option>
+          <option value="VISIBLE">Đang hiện</option>
+          <option value="HIDDEN">Đã ẩn</option>
+        </select>
+      </label>
+      <Button type="submit" variant="secondary">
+        Lọc
+      </Button>
+    </form>
   )
 }
 
@@ -130,55 +180,5 @@ function ReviewRow({ review, onNotice }: { review: AdminReview; onNotice: (n: No
         </Button>
       </td>
     </tr>
-  )
-}
-
-function FilterForm({
-  filters,
-  onApply,
-}: {
-  filters: AdminReviewFilters
-  onApply: (params: URLSearchParams) => void
-}) {
-  const field = FIELD_CLASS
-  return (
-    <form
-      role="search"
-      aria-label="Lọc đánh giá"
-      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const data = new FormData(event.currentTarget)
-        // Lọc mới thì về trang 1: không giữ `page`
-        const next = new URLSearchParams()
-        for (const key of FILTER_KEYS) {
-          const value = readText(data, key)
-          if (value !== '') next.set(key, value)
-        }
-        onApply(next)
-      }}
-    >
-      <label className="space-y-1 text-sm">
-        <span className="block font-medium">Slug sản phẩm</span>
-        <input
-          type="search"
-          name="product"
-          placeholder="ví dụ: stride-pace-runner-2"
-          defaultValue={filters.product}
-          className={field}
-        />
-      </label>
-      <label className="space-y-1 text-sm">
-        <span className="block font-medium">Trạng thái</span>
-        <select name="status" defaultValue={filters.status} className={field}>
-          <option value="">Tất cả</option>
-          <option value="VISIBLE">Đang hiện</option>
-          <option value="HIDDEN">Đã ẩn</option>
-        </select>
-      </label>
-      <Button type="submit" variant="secondary">
-        Lọc
-      </Button>
-    </form>
   )
 }

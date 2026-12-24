@@ -10,20 +10,6 @@ import {
 } from '@/features/auth/index.ts'
 import { readText } from '@/utils/form-data.ts'
 
-/** Kiểm tra trước những gì chắc chắn sai; danh sách mật khẩu phổ biến chỉ server kiểm. */
-function readRegister(data: FormData) {
-  const input: RegisterInput = {
-    fullName: readText(data, 'fullName'),
-    email: readText(data, 'email'),
-    password: String(data.get('password') ?? ''),
-  }
-  const errors: Record<string, string> = {}
-  if (input.fullName === '') errors['fullName'] = 'Nhập họ tên.'
-  if (!/^\S+@\S+\.\S+$/.test(input.email)) errors['email'] = 'Nhập email hợp lệ.'
-  if (input.password.length < 8) errors['password'] = 'Mật khẩu cần ít nhất 8 ký tự.'
-  return { input, errors }
-}
-
 export function RegisterPage() {
   const { user } = useSession()
   const form = useAuthForm(register, readRegister)
@@ -66,4 +52,18 @@ export function RegisterPage() {
       />
     </AuthFormShell>
   )
+}
+
+/** Kiểm tra trước những gì chắc chắn sai; danh sách mật khẩu phổ biến chỉ server kiểm. */
+function readRegister(data: FormData) {
+  const input: RegisterInput = {
+    fullName: readText(data, 'fullName'),
+    email: readText(data, 'email'),
+    password: String(data.get('password') ?? ''),
+  }
+  const errors: Record<string, string> = {}
+  if (input.fullName === '') errors['fullName'] = 'Nhập họ tên.'
+  if (!/^\S+@\S+\.\S+$/.test(input.email)) errors['email'] = 'Nhập email hợp lệ.'
+  if (input.password.length < 8) errors['password'] = 'Mật khẩu cần ít nhất 8 ký tự.'
+  return { input, errors }
 }

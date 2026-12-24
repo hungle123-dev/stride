@@ -1,14 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button.tsx'
-import { INLINE_FIELD_CLASS } from '@/components/ui/field-class.ts'
+import { CARD_CLASS } from '@/components/ui/card-class.ts'
 import { Tag } from '@/components/ui/tag.tsx'
-import { DEFAULT_THRESHOLD } from '@/features/admin/api/admin-inventory-api.ts'
 import type { AdminColorway, AdminProduct } from '@/features/admin/api/admin-products-api.ts'
 import { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'
 import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
-import { formErrorsFrom } from '@/utils/form-errors.ts'
 import { ColorwayForm } from './colorway-form.tsx'
-import { StockEditor } from './stock-editor.tsx'
+import { SizeList } from './size-list.tsx'
 
 const TAB =
   'inline-flex h-12 items-center gap-3 rounded-lg border border-neutral-200 pr-4 pl-2 text-sm font-medium hover:border-ink aria-pressed:border-[1.5px] aria-pressed:border-ink'
@@ -20,10 +18,7 @@ export function ColorwaySection({ product }: { product: AdminProduct }) {
   const [adding, setAdding] = useState(false)
   const current = product.colorways.find(({ id }) => id === selected) ?? product.colorways[0]
   return (
-    <section
-      aria-labelledby="colorways-title"
-      className="space-y-6 rounded-xl border border-neutral-200 bg-white p-6"
-    >
+    <section aria-labelledby="colorways-title" className={`${CARD_CLASS} space-y-6`}>
       <div className="flex items-center justify-between gap-4">
         <h2 id="colorways-title" className="font-medium">
           Phối màu
@@ -102,67 +97,5 @@ function ColorwayCard({ colorway, save }: { colorway: AdminColorway; save: Save 
         <SizeList colorway={colorway} save={save} />
       </div>
     </article>
-  )
-}
-
-/** Chữ nhắc cạnh ô tồn, cùng ngưỡng với trang "Sắp hết hàng". */
-function StockWarning({ stock }: { stock: number }) {
-  if (stock > DEFAULT_THRESHOLD) return null
-  const [text, color] = stock === 0 ? ['Hết', 'text-danger'] : ['Sắp hết', 'text-accent']
-  return <span className={`text-xs font-medium ${color}`}>{text}</span>
-}
-
-function SizeList({ colorway, save }: { colorway: AdminColorway; save: Save }) {
-  const [size, setSize] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    try {
-      await save.createSku.mutateAsync({ colorwayId: colorway.id, size: size.trim() })
-      setError(null)
-      setSize('')
-    } catch (caught) {
-      const errors = formErrorsFrom(caught)
-      setError(errors.fields['size'] ?? errors.form ?? 'Không thêm được size.')
-    }
-  }
-  const inputId = `size-${colorway.id}`
-  return (
-    <div className="space-y-2">
-      <ul
-        aria-label={`Size của ${colorway.styleCode}`}
-        className="divide-y divide-neutral-200 rounded-xl border border-neutral-200"
-      >
-        {colorway.skus.map((sku) => (
-          <li key={sku.id} className="flex items-center justify-between gap-2 px-4 py-2">
-            <StockEditor sku={sku} label={`Tồn size ${sku.size}`} />
-            <StockWarning stock={sku.stock} />
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={submit} className="flex items-center gap-2">
-        <label htmlFor={inputId} className="text-sm">
-          Thêm size
-        </label>
-        <input
-          id={inputId}
-          name="size"
-          value={size}
-          onChange={(event) => setSize(event.target.value)}
-          placeholder="42, 42.5, M, ONE_SIZE"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`${INLINE_FIELD_CLASS} w-44`}
-        />
-        <Button type="submit" variant="secondary" size="sm" disabled={save.createSku.isPending}>
-          Thêm
-        </Button>
-      </form>
-      {error && (
-        <p id={`${inputId}-error`} className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-    </div>
   )
 }

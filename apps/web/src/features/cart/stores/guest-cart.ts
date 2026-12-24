@@ -12,12 +12,6 @@ const STORAGE_KEY = 'stride.guest-cart.v1'
 const listeners = new Set<() => void>()
 let cached: { raw: string | null; lines: GuestLine[] } = { raw: null, lines: [] }
 
-function isLine(value: unknown): value is GuestLine {
-  if (typeof value !== 'object' || value === null) return false
-  const { skuId, quantity } = value as Record<string, unknown>
-  return typeof skuId === 'string' && Number.isInteger(quantity)
-}
-
 /** Dữ liệu hỏng (sửa tay, bản cũ) thì coi như giỏ trống, không làm vỡ trang. */
 export function readGuestCart(): GuestLine[] {
   const raw = localStorage.getItem(STORAGE_KEY)
@@ -32,12 +26,6 @@ export function readGuestCart(): GuestLine[] {
   }
   cached = { raw, lines }
   return lines
-}
-
-function write(lines: GuestLine[]): void {
-  if (lines.length === 0) localStorage.removeItem(STORAGE_KEY)
-  else localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
-  for (const listener of listeners) listener()
 }
 
 export type GuestAddResult = 'ADDED' | 'LINE_LIMIT' | 'CART_FULL'
@@ -60,6 +48,24 @@ export function clearGuestCart(): void {
   write([])
 }
 
+/** Tổng số món trong giỏ tạm, cho biểu tượng giỏ trên header. */
+export function useGuestItemCount(): number {
+  const lines = useSyncExternalStore(subscribe, readGuestCart)
+  return lines.reduce((sum, line) => sum + line.quantity, 0)
+}
+
+function isLine(value: unknown): value is GuestLine {
+  if (typeof value !== 'object' || value === null) return false
+  const { skuId, quantity } = value as Record<string, unknown>
+  return typeof skuId === 'string' && Number.isInteger(quantity)
+}
+
+function write(lines: GuestLine[]): void {
+  if (lines.length === 0) localStorage.removeItem(STORAGE_KEY)
+  else localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
+  for (const listener of listeners) listener()
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   // Tab khác thêm vào giỏ tạm thì tab này cũng thấy
@@ -68,10 +74,4 @@ function subscribe(listener: () => void): () => void {
     listeners.delete(listener)
     window.removeEventListener('storage', listener)
   }
-}
-
-/** Tổng số món trong giỏ tạm, cho biểu tượng giỏ trên header. */
-export function useGuestItemCount(): number {
-  const lines = useSyncExternalStore(subscribe, readGuestCart)
-  return lines.reduce((sum, line) => sum + line.quantity, 0)
 }
