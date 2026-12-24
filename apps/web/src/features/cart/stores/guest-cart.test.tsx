@@ -115,6 +115,8 @@ describe('Guest cart merge (WEB-12)', () => {
     await router.navigate('/thanh-toan')
     await screen.findByRole('heading', { name: 'Thanh toán' })
     await router.navigate('/gio-hang')
+    // Trang thanh toán cũng có thông báo này: chờ sang hẳn giỏ, kẻo bấm nhầm nút của trang sắp đóng
+    await screen.findByRole('heading', { name: /^Giỏ hàng \(/ })
 
     expect(await screen.findByText(/không thêm được đủ số lượng/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Đóng thông báo' }))
