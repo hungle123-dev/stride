@@ -1,5 +1,5 @@
 /** Trang danh sách sản phẩm (WEB-02). Tham số URL trùng với tham số của `GET /products`. */
-export const PRODUCT_LIST_PATH = '/san-pham'
+const PRODUCT_LIST_PATH = '/san-pham'
 
 export const GENDER_MENU = [
   { gender: 'MEN', label: 'Nam' },

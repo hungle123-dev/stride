@@ -1,5 +1,5 @@
 /** Lỗi của một trường khi `code` là VALIDATION_ERROR (05-api mục 3). */
-export interface FieldError {
+interface FieldError {
   path: string
   message: string
 }

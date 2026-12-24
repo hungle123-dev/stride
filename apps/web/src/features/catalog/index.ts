@@ -29,5 +29,4 @@ export {
   clearFilters,
   facetQuery,
   toggleValue,
-  type MultiKey,
 } from './utils/listing-params.ts'

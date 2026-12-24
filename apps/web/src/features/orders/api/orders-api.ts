@@ -90,7 +90,7 @@ export interface OrderSummary {
 }
 
 /** 10 đơn một trang: danh sách đơn ngắn hơn danh sách sản phẩm. */
-export const ORDERS_PER_PAGE = 10
+const ORDERS_PER_PAGE = 10
 
 export function fetchOrders(page: number, signal?: AbortSignal): Promise<Paged<OrderSummary>> {
   return apiRequest<Paged<OrderSummary>>(`/orders?page=${page}&limit=${ORDERS_PER_PAGE}`, {

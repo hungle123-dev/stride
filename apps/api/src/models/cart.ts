@@ -45,7 +45,6 @@ function lineIssue({ isActive, stock, quantity }: CartLineInput): CartLineIssue 
   return null
 }
 
-/** Giá hiện tại của một dòng: giỏ không lưu giá, nên đổi giá là giỏ đổi theo. */
 /** BR-07: phí và ngưỡng miễn phí là cấu hình, service đọc rồi truyền vào. */
 export function shippingRule(fee: number, freeFrom: number): ShippingRule {
   return { fee: toMoney(fee), freeFrom: toMoney(freeFrom) }
@@ -77,6 +76,7 @@ export function toCartLineInput({ quantity, sku }: CartLineSource): CartLineInpu
   }
 }
 
+/** Giá hiện tại của một dòng: giỏ không lưu giá, nên đổi giá là giỏ đổi theo. */
 export function priceLine(line: CartLineInput): PricedLine {
   const unitPrice = effectivePrice(line)
   const issue = lineIssue(line)

@@ -12,7 +12,7 @@ import { applyTransition } from './order-transition.service.ts'
 
 /** Số đơn huỷ tối đa mỗi lần chạy; còn nữa thì lần sau (một phút sau) làm tiếp. */
 const BATCH_SIZE = 100
-export const EXPIRY_REASON = 'Quá hạn thanh toán'
+const EXPIRY_REASON = 'Quá hạn thanh toán'
 
 /**
  * Huỷ đơn online chưa trả quá `PAYMENT_TTL` (BR-14, FR-PAY-07): trả kho, ghi lịch sử, email

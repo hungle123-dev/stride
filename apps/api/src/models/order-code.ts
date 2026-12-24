@@ -5,7 +5,7 @@ import { VIETNAM_OFFSET_MS } from './vietnam-day.ts'
  * Đúng 32 ký tự nên `byte % 32` chia đều, không lệch về ký tự nào.
  */
 export const ORDER_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
-export const ORDER_CODE_RANDOM_LENGTH = 6
+const ORDER_CODE_RANDOM_LENGTH = 6
 
 /**
  * Mã đơn `STR-YYMMDD-XXXXXX`. `randomBytes` truyền từ ngoài vào để hàm thuần và test được;

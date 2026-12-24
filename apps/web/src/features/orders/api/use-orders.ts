@@ -13,7 +13,7 @@ import {
 } from './orders-api.ts'
 
 /** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
-export const orderKeys = {
+const orderKeys = {
   all: ['me', 'orders'] as const,
   lists: () => [...orderKeys.all, 'list'] as const,
   list: (page: number) => [...orderKeys.lists(), page] as const,

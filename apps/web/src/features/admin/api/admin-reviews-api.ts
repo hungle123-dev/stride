@@ -21,7 +21,7 @@ export interface AdminReviewFilters {
   page: number
 }
 
-export const ADMIN_REVIEWS_PER_PAGE = 20
+const ADMIN_REVIEWS_PER_PAGE = 20
 
 export function fetchAdminReviews(
   { page, ...filters }: AdminReviewFilters,

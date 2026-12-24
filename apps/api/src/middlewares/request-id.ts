@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { RequestHandler } from 'express'
 
-export const REQUEST_ID_HEADER = 'X-Request-Id'
+const REQUEST_ID_HEADER = 'X-Request-Id'
 
 // Chỉ nhận id của client khi ngắn và an toàn để ghi vào log.
 const SAFE_REQUEST_ID = /^[\w.-]{1,128}$/

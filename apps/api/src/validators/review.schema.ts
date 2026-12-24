@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { pagingShape } from './query.schema.ts'
 
 /** BR-20 */
-export const MAX_COMMENT_LENGTH = 2_000
+const MAX_COMMENT_LENGTH = 2_000
 
 /**
  * Nhận xét là văn bản thuần, không bắt buộc; chỉ có khoảng trắng thì coi như không có. Không lọc

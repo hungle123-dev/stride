@@ -2,7 +2,6 @@
 export { CancelOrder } from './components/cancel-order.tsx'
 export { OnlinePayment } from './components/online-payment.tsx'
 export { OrderDetailView } from './components/order-detail-view.tsx'
-export { OrderItems } from './components/order-items.tsx'
 export { OrderStatusBadge } from './components/order-status-badge.tsx'
 export { OrderProgress } from './components/order-progress.tsx'
 export { StatusHistory } from './components/status-history.tsx'

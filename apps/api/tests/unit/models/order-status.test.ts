@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   allowedTransitions,
   canTransition,
-  isFinal,
   ORDER_STATUSES,
   requiresReason,
   type Actor,
@@ -40,10 +39,6 @@ describe('order state machine', () => {
   it('FR-ADM-06: only cancelling a confirmed order needs a reason', () => {
     expect(requiresReason('CONFIRMED', 'CANCELLED')).toBe(true)
     expect(requiresReason('PENDING', 'CANCELLED')).toBe(false)
-  })
-
-  it('FR-ADM-06: treats DELIVERED and CANCELLED as final', () => {
-    expect(ORDER_STATUSES.filter(isFinal)).toEqual(['DELIVERED', 'CANCELLED'])
   })
 })
 

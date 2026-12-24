@@ -1,7 +1,7 @@
 export type Badge = 'NEW' | 'SALE' | 'SOLD_OUT'
 
 /** Hàng phát hành trong số ngày này thì có nhãn "Mới" (FR-CAT-09). */
-export const NEW_FOR_DAYS = 30
+const NEW_FOR_DAYS = 30
 const DAY_MS = 86_400_000
 
 export interface BadgeInput {
