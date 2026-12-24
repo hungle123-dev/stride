@@ -27,7 +27,9 @@ export function ListingToolbar({
 }: ListingToolbarProps) {
   return (
     <div className="sticky top-0 z-10 -mx-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-white px-6 pb-4 lg:-mx-12 lg:px-12">
-      <div className="flex items-baseline gap-2">
+      {/* Màn hẹp: chiếm trọn hàng ngay từ đầu. Nếu để tự xuống dòng thì lúc số kết quả hiện ra, nút lọc
+          rớt xuống hàng hai và đẩy cả lưới (CLS 0,17) */}
+      <div className="flex items-baseline gap-2 max-md:basis-full">
         <h1 id="list-title" className="text-2xl font-medium">
           {title}
         </h1>
