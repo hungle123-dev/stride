@@ -137,7 +137,9 @@ describe('OrderDetailPage', () => {
     const confirmed = sampleOrder(6, { status: 'CONFIRMED' })
     setup(`/tai-khoan/don-hang/${confirmed.code}`, { orders: [confirmed] })
 
-    expect(await main().findByText('Đã xác nhận')).toBeInTheDocument()
+    expect(await main().findByRole('listitem', { current: 'step' })).toHaveTextContent(
+      'Đã xác nhận',
+    )
     expect(main().queryByRole('button', { name: 'Huỷ đơn' })).not.toBeInTheDocument()
   })
 

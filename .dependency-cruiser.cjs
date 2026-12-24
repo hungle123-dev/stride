@@ -206,12 +206,12 @@ module.exports = {
       name: 'web-data-no-ui',
       severity: 'error',
       comment:
-        'Gọi API, hook dữ liệu, store và tiện ích (api/, stores/, utils/, hooks/, lib/) không phụ thuộc component hay trang.',
+        'Gọi API, hook dữ liệu, store và tiện ích (api/, stores/, utils/, hooks/, lib/) không phụ thuộc component hay trang. Import chỉ lấy kiểu (tên biểu tượng) thì được, vì không kéo component vào lúc chạy.',
       from: {
         path: `${WEB}(features/[^/]+/(api|stores|utils)|hooks|lib|utils)/`,
         pathNot: '\\.test\\.tsx?$',
       },
-      to: { path: '\\.tsx$' },
+      to: { path: '\\.tsx$', dependencyTypesNot: ['type-only'] },
     },
     {
       name: 'web-api-no-hooks',

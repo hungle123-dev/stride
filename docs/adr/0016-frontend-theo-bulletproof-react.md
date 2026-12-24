@@ -54,7 +54,7 @@ src/
   - `web-features-no-app`: tính năng không import `app/`;
   - `web-features-through-index`, `web-app-features-through-index`: dùng tính năng khác chỉ qua `index.ts` (test ở `app/` được lấy kiểu bên trong để dựng dữ liệu giả);
   - `web-testing-only-in-tests`: chỉ test import `testing/`;
-  - `web-data-no-ui`: `api/`, `stores/`, `utils/`, `hooks/`, `lib/` không import `.tsx`;
+  - `web-data-no-ui`: `api/`, `stores/`, `utils/`, `hooks/`, `lib/` không import `.tsx` (import chỉ lấy kiểu thì được);
   - `web-api-no-hooks`: `*-api.ts` không import hook;
   - `no-circular` có sẵn.
 

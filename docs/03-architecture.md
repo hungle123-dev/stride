@@ -147,7 +147,7 @@ apps/web/src/                    theo Bulletproof React (ADR-0016); import `@/` 
 ├── app/
 │   ├── provider.tsx             QueryClient
 │   ├── router.tsx               bảng route, tải riêng trang
-│   ├── layouts/                 khung trang khách (header, mega menu, menu mobile, footer), khung quản trị (kiểm quyền, menu)
+│   ├── layouts/                 khung trang khách (header, mega menu, menu mobile, footer), khung trang tài khoản (menu trái), khung quản trị (kiểm quyền, menu)
 │   └── routes/                  trang: home, not-found, products/, auth/, checkout/ (giỏ, thanh toán, đặt hàng thành công), account/ (đơn, địa chỉ, yêu thích), admin/
 ├── components/ui/               Button, TextField, Select, Icon, Price, Tag, DataTable, Disclosure… (ADR-0015)
 ├── hooks/                       use-form-submit, use-focus-first-error, use-now
@@ -184,7 +184,7 @@ Luật phụ thuộc (`.dependency-cruiser.cjs`), một chiều: dùng chung →
 - `components/`, `hooks/`, `lib/`, `utils/` không import `features/`, `app/` hay `testing/`. Không tính năng nào import `app/`. Chỉ test import `testing/`.
 - Tính năng khác, và `app/`, chỉ dùng một tính năng qua `index.ts` của nó (test ở `app/` được lấy kiểu bên trong).
 - `router.tsx` tải riêng trang: trang khách sau đăng nhập dùng `React.lazy` (header, footer hiện ngay, `Suspense` ở `SiteLayout`), trang quản trị dùng `lazy` của route.
-- `api/`, `stores/`, `utils/`, `hooks/`, `lib/` không import component (`.tsx`); `*-api.ts` không import hook.
+- `api/`, `stores/`, `utils/`, `hooks/`, `lib/` không import component (`.tsx`), trừ import chỉ lấy kiểu; `*-api.ts` không import hook.
 
 **Phiên đăng nhập trên web** (WEB-06). Access token chỉ nằm trong một biến của `lib/api-client.ts`. Khi tải trang, `useSession` gọi `/auth/refresh` bằng cookie để lấy lại phiên. Request gặp 401 thì client refresh rồi thử lại một lần. Mọi lời gọi refresh dùng chung một promise, và được khoá giữa các tab bằng Web Locks, vì hai tab gửi cùng một cookie thì server coi là dùng lại token và thu hồi cả family. Dữ liệu riêng của người dùng nằm dưới khoá query `['me', …]` và bị xoá khi đăng xuất.
 

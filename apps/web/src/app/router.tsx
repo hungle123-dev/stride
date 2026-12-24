@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { RequireLogin } from '@/features/auth/index.ts'
+import { AccountLayout } from './layouts/account-layout.tsx'
 import { SiteLayout } from './layouts/site-layout.tsx'
 import { LoginPage } from './routes/auth/login-page.tsx'
 import { RegisterPage } from './routes/auth/register-page.tsx'
@@ -47,26 +48,37 @@ export const routes: RouteObject[] = [
         element: <RequireLogin />,
         children: [
           {
-            path: '/tai-khoan/dia-chi',
-            element: lazyPage(
-              () => import('./routes/account/address-book-page.tsx'),
-              'AddressBookPage',
-            ),
-          },
-          {
-            path: '/tai-khoan/don-hang',
-            element: lazyPage(() => import('./routes/account/my-orders-page.tsx'), 'MyOrdersPage'),
-          },
-          {
-            path: '/tai-khoan/don-hang/:code',
-            element: lazyPage(
-              () => import('./routes/account/order-detail-page.tsx'),
-              'OrderDetailPage',
-            ),
-          },
-          {
-            path: '/tai-khoan/yeu-thich',
-            element: lazyPage(() => import('./routes/account/favorites-page.tsx'), 'FavoritesPage'),
+            element: <AccountLayout />,
+            children: [
+              {
+                path: '/tai-khoan/dia-chi',
+                element: lazyPage(
+                  () => import('./routes/account/address-book-page.tsx'),
+                  'AddressBookPage',
+                ),
+              },
+              {
+                path: '/tai-khoan/don-hang',
+                element: lazyPage(
+                  () => import('./routes/account/my-orders-page.tsx'),
+                  'MyOrdersPage',
+                ),
+              },
+              {
+                path: '/tai-khoan/don-hang/:code',
+                element: lazyPage(
+                  () => import('./routes/account/order-detail-page.tsx'),
+                  'OrderDetailPage',
+                ),
+              },
+              {
+                path: '/tai-khoan/yeu-thich',
+                element: lazyPage(
+                  () => import('./routes/account/favorites-page.tsx'),
+                  'FavoritesPage',
+                ),
+              },
+            ],
           },
           {
             path: '/gio-hang',

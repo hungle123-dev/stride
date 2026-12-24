@@ -33,6 +33,7 @@ export function RegisterPage() {
   return (
     <AuthFormShell
       title="Tạo tài khoản"
+      intro="Lưu địa chỉ, theo dõi đơn, giữ danh sách yêu thích và đánh giá sản phẩm đã mua."
       formRef={form.formRef}
       formError={form.errors.form}
       onSubmit={form.onSubmit}
@@ -41,7 +42,7 @@ export function RegisterPage() {
       footer={
         <>
           Đã có tài khoản?{' '}
-          <Link to={loginPath(form.next)} className="font-medium underline">
+          <Link to={loginPath(form.next)} className="font-medium text-ink underline">
             Đăng nhập
           </Link>
         </>

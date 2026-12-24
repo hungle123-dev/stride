@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router'
+import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadingMessage } from '@/components/ui/loading-message.tsx'
 import { Pagination } from '@/components/ui/pagination.tsx'
@@ -17,9 +18,9 @@ import { readPage } from '@/utils/url-params.ts'
 /** "Đơn của tôi" (WEB-11): `/tai-khoan/don-hang?page=n`, mới nhất trước. */
 export function MyOrdersPage() {
   return (
-    <section className="mx-auto max-w-3xl space-y-6">
+    <section className="space-y-9">
       <title>Đơn của tôi | Stride</title>
-      <h1 className="text-2xl font-bold">Đơn của tôi</h1>
+      <h1 className="font-display-caps text-5xl">Đơn của tôi</h1>
       <OrderList />
     </section>
   )
@@ -34,19 +35,17 @@ function OrderList() {
   if (orders.isError) return <ErrorMessage what="đơn hàng" error={orders.error} />
   if (orders.data.meta.total === 0) {
     return (
-      <p>
-        Bạn chưa có đơn hàng nào.{' '}
-        <Link to={productListPath()} className="underline">
-          Bắt đầu mua sắm
-        </Link>
-      </p>
+      <div className="space-y-6 rounded-xl bg-neutral-100 px-6 py-15 text-center">
+        <p>Bạn chưa có đơn hàng nào.</p>
+        <ButtonLink to={productListPath()}>Bắt đầu mua sắm</ButtonLink>
+      </div>
     )
   }
   return (
     <>
-      <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
+      <ul className="space-y-4">
         {orders.data.data.map((order) => (
-          <OrderRow key={order.code} order={order} />
+          <OrderCard key={order.code} order={order} />
         ))}
       </ul>
       <Pagination params={params} page={page} totalPages={orders.data.meta.totalPages} />
@@ -54,24 +53,49 @@ function OrderList() {
   )
 }
 
-function OrderRow({ order }: { order: OrderSummary }) {
+function OrderCard({ order }: { order: OrderSummary }) {
   const now = useNow(30_000)
   const payment = paymentStateLabel(order, now)
+  const detail = `/tai-khoan/don-hang/${order.code}`
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 py-4">
-      <div className="space-y-1">
-        <Link to={`/tai-khoan/don-hang/${order.code}`} className="font-medium hover:underline">
-          {order.code}
-        </Link>
-        <p className="text-sm text-neutral-600">
-          {formatDateTime(order.createdAt)} · {order.firstItem.productName}
-          {order.itemCount > 1 && ` và ${order.itemCount - 1} món khác`}
-        </p>
-        {payment !== null && <p className="text-sm text-neutral-600">{payment}</p>}
-      </div>
-      <div className="flex items-center gap-4">
+    <li className="space-y-6 rounded-xl border border-neutral-200 p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <Link to={detail} className="font-medium hover:text-neutral-500">
+            {order.code}
+          </Link>
+          <p className="text-sm text-neutral-500">Đặt lúc {formatDateTime(order.createdAt)}</p>
+          {payment !== null && <p className="text-sm text-neutral-500">{payment}</p>}
+        </div>
         <OrderStatusBadge status={order.status} />
-        <span className="font-medium">{formatVnd(order.total)}</span>
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-center gap-4 text-sm">
+          {order.firstItem.imageUrl ? (
+            <img
+              src={order.firstItem.imageUrl}
+              alt=""
+              className="size-18 shrink-0 rounded-lg bg-neutral-100 object-cover"
+            />
+          ) : (
+            <div className="size-18 shrink-0 rounded-lg bg-neutral-100" aria-hidden="true" />
+          )}
+          <p>
+            {order.firstItem.productName}
+            {order.itemCount > 1 && (
+              <span className="text-neutral-500"> và {order.itemCount - 1} món khác</span>
+            )}
+          </p>
+        </div>
+        <div className="flex items-center gap-4">
+          <p>
+            <span className="text-neutral-500">Tổng </span>
+            <span className="font-medium">{formatVnd(order.total)}</span>
+          </p>
+          <ButtonLink to={detail} size="sm" aria-label={`Xem chi tiết đơn ${order.code}`}>
+            Xem chi tiết
+          </ButtonLink>
+        </div>
       </div>
     </li>
   )

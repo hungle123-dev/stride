@@ -28,9 +28,15 @@ export function CancelOrder({ code }: { code: string }) {
     cancel.mutate(readText(new FormData(event.currentTarget), 'reason'))
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded border border-neutral-300 p-4">
-      <p className="text-sm font-medium">Bạn chắc chắn muốn huỷ đơn {code}?</p>
-      <label className="block text-sm">
+    <form onSubmit={submit} className="space-y-4 rounded-xl border-[1.5px] border-ink p-6">
+      <div>
+        <p className="font-medium">Bạn chắc chắn muốn huỷ đơn {code}?</p>
+        {/* BR-09: huỷ là trả hàng về kho ngay, đơn không mở lại được */}
+        <p className="text-sm text-neutral-600">
+          Hàng sẽ được trả lại kho và không thể khôi phục đơn.
+        </p>
+      </div>
+      <label className="block text-sm font-medium">
         Lý do (không bắt buộc)
         <textarea
           name="reason"
@@ -46,7 +52,7 @@ export function CancelOrder({ code }: { code: string }) {
         <Button type="submit" variant="danger" disabled={cancel.isPending}>
           {cancel.isPending ? 'Đang huỷ…' : 'Xác nhận huỷ'}
         </Button>
-        <Button variant="link" onClick={() => setConfirming(false)}>
+        <Button variant="secondary" onClick={() => setConfirming(false)}>
           Không huỷ
         </Button>
       </div>

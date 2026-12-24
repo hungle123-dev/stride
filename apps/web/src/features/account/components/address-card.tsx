@@ -13,21 +13,16 @@ interface AddressCardProps {
 
 export function AddressCard({ address, busy, onEdit, onMakeDefault, onDelete }: AddressCardProps) {
   const { recipientName, phone, isDefault } = address
+  const border = isDefault ? 'border-[1.5px] border-ink' : 'border border-neutral-200'
   return (
-    <li className="flex flex-col gap-3 rounded border border-neutral-200 p-4 sm:flex-row sm:justify-between">
-      <div className="space-y-1 text-sm">
-        <p className="font-medium">
-          {recipientName} · {phone}
-          {isDefault && (
-            <>
-              {' '}
-              <Tag tone="dark">Mặc định</Tag>
-            </>
-          )}
-        </p>
-        <p className="text-neutral-600">{formatAddress(address)}</p>
-      </div>
-      <div className="flex shrink-0 gap-3">
+    <li className={`flex flex-col gap-1 rounded-xl p-6 ${border}`}>
+      <h2 className="flex items-center justify-between gap-2 font-medium">
+        {recipientName}
+        {isDefault && <Tag>Mặc định</Tag>}
+      </h2>
+      <p className="text-neutral-500">{phone}</p>
+      <p className="text-neutral-500">{formatAddress(address)}</p>
+      <div className="mt-4 flex flex-wrap gap-4">
         <Button variant="link" onClick={onEdit}>
           Sửa<span className="sr-only"> địa chỉ của {recipientName}</span>
         </Button>

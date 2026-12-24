@@ -53,8 +53,13 @@ function fakeServer(initial: Address[], { signedIn = true, createFails = '' } = 
 
 /** Thẻ của một địa chỉ, tìm theo dòng "tên · số điện thoại" (không trùng phần chữ ẩn của nút). */
 async function findCard(name: string): Promise<HTMLElement> {
-  const line = await screen.findByText(`${name} ·`, { exact: false }, { timeout: 3000 })
-  return line.closest('li') as HTMLElement
+  // Mỗi thẻ địa chỉ có tiêu đề là tên người nhận (kèm nhãn "Mặc định" nếu có)
+  const title = await screen.findByRole(
+    'heading',
+    { name: new RegExp(`^${name}`) },
+    { timeout: 3000 },
+  )
+  return title.closest('li') as HTMLElement
 }
 
 const buttonIn = async (name: string, label: RegExp) =>

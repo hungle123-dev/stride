@@ -37,18 +37,16 @@ export function OrderDetailPage() {
     return <ErrorMessage what="đơn hàng" error={order.error} />
   }
   return (
-    <div className="mx-auto max-w-3xl">
-      <OrderDetailView
-        order={order.data}
-        title={`Đơn ${order.data.code} | Stride`}
-        back={{ to: '/tai-khoan/don-hang', label: 'Đơn của tôi' }}
-        paymentNote={paymentStateLabel(order.data, now) ?? undefined}
-        // BR-08: khách chỉ huỷ được đơn còn chờ xác nhận
-        footer={order.data.status === 'PENDING' && <CancelOrder code={order.data.code} />}
-      >
-        <OnlinePayment order={order.data} returning={returning} />
-      </OrderDetailView>
-    </div>
+    <OrderDetailView
+      order={order.data}
+      title={`Đơn ${order.data.code} | Stride`}
+      back={{ to: '/tai-khoan/don-hang', label: 'Đơn của tôi' }}
+      paymentNote={paymentStateLabel(order.data, now) ?? undefined}
+      // BR-08: khách chỉ huỷ được đơn còn chờ xác nhận
+      footer={order.data.status === 'PENDING' && <CancelOrder code={order.data.code} />}
+    >
+      <OnlinePayment order={order.data} returning={returning} />
+    </OrderDetailView>
   )
 }
 

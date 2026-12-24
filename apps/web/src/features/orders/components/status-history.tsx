@@ -7,13 +7,13 @@ export function StatusHistory({ history }: { history: OrderDetail['history'] }) 
   return (
     <ol
       aria-label="Lịch sử trạng thái"
-      className="space-y-2 border-l border-neutral-300 pl-4 text-sm"
+      className="space-y-3 border-l-2 border-neutral-200 pl-4 text-sm"
     >
       {history.map((entry) => (
         <li key={`${entry.toStatus}-${entry.createdAt}`}>
           <span className="font-medium">{labelOf(ORDER_STATUS_LABELS, entry.toStatus)}</span>
-          <span className="text-neutral-600"> · {formatDateTime(entry.createdAt)}</span>
-          {entry.reason && <p className="text-neutral-600">Lý do: {entry.reason}</p>}
+          <span className="text-neutral-500"> · {formatDateTime(entry.createdAt)}</span>
+          {entry.reason && <p className="text-neutral-500">Lý do: {entry.reason}</p>}
         </li>
       ))}
     </ol>

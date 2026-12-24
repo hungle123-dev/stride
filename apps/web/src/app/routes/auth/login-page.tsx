@@ -29,6 +29,7 @@ export function LoginPage() {
   return (
     <AuthFormShell
       title="Đăng nhập"
+      intro="Đăng nhập để thanh toán và theo dõi đơn hàng. Giỏ hàng bạn đã chọn vẫn được giữ."
       formRef={form.formRef}
       formError={form.errors.form}
       onSubmit={form.onSubmit}
@@ -37,8 +38,8 @@ export function LoginPage() {
       footer={
         <>
           Chưa có tài khoản?{' '}
-          <Link to={registerPath(form.next)} className="font-medium underline">
-            Đăng ký
+          <Link to={registerPath(form.next)} className="font-medium text-ink underline">
+            Tham gia Stride
           </Link>
         </>
       }

@@ -31,7 +31,7 @@ export function OnlinePayment({
   }
   const canPay = order.status === 'PENDING' && order.paymentDueAt !== null
   return (
-    <div className="space-y-3 rounded border border-neutral-300 p-4">
+    <div className="space-y-3 rounded-xl border border-neutral-200 p-6">
       {returning === 'timedOut' && (
         <p className="text-sm">
           Chưa nhận được kết quả từ VNPay. Nếu bạn đã trả tiền, đơn sẽ tự cập nhật trong vài phút;

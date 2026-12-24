@@ -1,14 +1,10 @@
 import { useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useLogout, useSession } from '@/features/auth/api/use-session.ts'
+import { ACCOUNT_LINKS } from '@/features/auth/utils/account-links.ts'
 import { loginPath, registerPath } from '@/features/auth/utils/auth-links.ts'
 
 const ITEM = 'block px-4 py-2 text-sm hover:bg-neutral-100'
-const LINKS = [
-  { to: '/tai-khoan/don-hang', label: 'Đơn của tôi' },
-  { to: '/tai-khoan/yeu-thich', label: 'Yêu thích' },
-  { to: '/tai-khoan/dia-chi', label: 'Sổ địa chỉ' },
-]
 
 /**
  * Góc phải dải tiện ích. Chưa đăng nhập: "Tham gia", "Đăng nhập", kèm trang đang xem để quay lại.
@@ -38,7 +34,8 @@ export function AccountMenu() {
     )
   }
 
-  const links = user.role === 'ADMIN' ? [{ to: '/admin', label: 'Quản trị' }, ...LINKS] : LINKS
+  const links =
+    user.role === 'ADMIN' ? [{ to: '/admin', label: 'Quản trị' }, ...ACCOUNT_LINKS] : ACCOUNT_LINKS
   return (
     <details ref={details} className="relative ml-auto shrink-0">
       <summary className="cursor-pointer list-none hover:text-neutral-500">
