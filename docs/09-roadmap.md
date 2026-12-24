@@ -412,7 +412,34 @@ Ba story PERF-03, 04, 06 có điều kiện: nếu số đo cho thấy không c�
 
 - Công cụ cho thành phần mới, hỏi chủ dự án trước khi viết ADR: nơi cache (PERF-03), pooler kết nối (PERF-06). Bộ chia tải của PERF-04 là Nginx, đã chốt ở M6.
 
-## 12. Rủi ro tiến độ
+## 12. Backlog đợt Studio
+
+Chủ dự án yêu cầu 2026-12-24: một bộ component theo bản mock Studio dùng cho cả dự án ([ADR-0017](adr/0017-he-component-studio.md), [ADR-0018](adr/0018-chuyen-dong-css.md)), thêm các tính năng của mock, và dọn lỗi, code thừa ở API và web. Sửa lỗi làm trước vì đang chạy thật. Mỗi story một issue; story quá 400 dòng thì tách nhiều PR. Tài liệu và luật (SRS, API, database, 03, 10) sửa trong PR của story làm ra chúng.
+
+Lỗi ở giai đoạn 1 tìm thấy khi đọc code: mỗi lỗi phải có test đỏ trước; không dựng lại được thì ghi vào issue và bỏ.
+
+| GĐ | ID | Story và acceptance criteria |
+|---|---|---|
+| 1 | REF-11 | Phiên và thử lại: phiên hết thì xoá mọi cache `['me', …]`; không thử lại lỗi 4xx; API lỗi tạm thời không đẩy người đang đăng nhập sang trang đăng nhập; `?tiep=` không ra được ngoài tên miền |
+| 1 | CART-07 | Giỏ: gửi lại yêu cầu gộp không cộng hai lần; giỏ tạm hỏng không chặn gộp; giỏ tải lỗi thì không ghi đè số lượng; câu báo "không gộp được" còn tới khi khách đóng |
+| 1 | REF-14 | Trang và form: đổi sản phẩm thì bỏ size, chữ đang gõ của sản phẩm trước; không xoá môn thể thao khi danh sách môn chưa tải; lỗi API luôn hiện; thao tác lỗi có câu báo; bộ lọc sai không thành trang lỗi |
+| 1 | PAY-08 | Huỷ đơn thì giao dịch chờ hết hiệu lực; đối soát cả giao dịch đã hết hạn trong 24 giờ, xoay vòng; huỷ và IPN cùng lúc không báo sai; một đơn lỗi không chặn cả lô |
+| 1 | PAY-10 | Đặt hàng mất phản hồi không sinh đơn trùng và khách biết đơn đã tạo; Back từ VNPay không kẹt; trang đơn đã huỷ không chờ VNPay; email nhắc trả tiền và hoàn tiền |
+| 1 | PAY-09 | Ghi nhận đã hoàn tiền (không hai lần); thu hai lần trên một đơn cũng vào hàng cần hoàn |
+| 1 | REF-12 | Hằng dùng chung về một chỗ; đặt tồn kho trả đúng số vừa ghi |
+| 1 | REF-13 | Chia repository đọc và ghi, bỏ `export` thừa; hành vi không đổi |
+| 2 | UI-10 | `pnpm ui:guard` trong job `check`, kèm danh sách ngoại lệ hiện có |
+| 2 | UI-11 → UI-15 | `components/` chia sáu nhóm; token, font, logo mới; component `actions/`, `forms/`, `display/`, `navigation/`, `overlays/`, `feedback/`, thay hết chỗ viết tay tương ứng |
+| 3 | UI-16, UI-17 | Header, mega menu, tìm kiếm có gợi ý, footer; khung quản trị |
+| 3 | CAT-10 | Ảnh sản phẩm thật trong repo; validator nhận đường dẫn `/catalog/…`; dữ liệu đã deploy đổi bằng migration, đơn cũ giữ ảnh cũ |
+| 4 | CART-08, CAT-11 | Xem trước giá giỏ tạm, gợi ý phối cùng; sắp xếp bán chạy 30 ngày |
+| 4 | ORD-12, ORD-13 | Giao tiêu chuẩn miễn phí, giao nhanh 40.000₫; mã giảm giá 1–90% tiền hàng, có hạn và lượt, huỷ đơn thì trả lượt; tổng tiền do API tính |
+| 4 | UI-18 → UI-22, AUTH-09 | Chi tiết, ngăn kéo giỏ, trang chủ, danh sách, thanh toán ba bước, tài khoản; sửa họ tên |
+| 5 | ADM-08 → ADM-11 | API tổng quan và doanh thu; tìm không phân biệt dấu, sắp xếp đơn; danh sách mọi SKU; mã giảm giá |
+| 5 | UI-23 → UI-28 | Trang quản trị: tổng quan có biểu đồ, đơn hàng và thao tác hàng loạt, tồn kho sửa nháp, sản phẩm, mã giảm giá, đánh giá |
+| 6 | UI-29 | `ui:guard` không còn ngoại lệ, không còn file hằng class |
+
+## 13. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.
 - Nếu M1 vượt 150% ước lượng thì cắt CAT-07 (facets) và WEB-04 sang M4.

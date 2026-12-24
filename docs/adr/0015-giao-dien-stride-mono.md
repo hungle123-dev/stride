@@ -1,6 +1,6 @@
 # ADR-0015: Token giao diện Stride Mono, font tự host
 
-- **Trạng thái:** Chấp nhận
+- **Trạng thái:** Thay thế bởi [ADR-0017](0017-he-component-studio.md)
 - **Ngày:** 2026-12-24
 - **Story:** UI-01
 
