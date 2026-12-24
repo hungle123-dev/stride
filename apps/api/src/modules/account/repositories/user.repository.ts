@@ -46,3 +46,17 @@ export async function insertUser(
     users_email_key: 'email',
   })
 }
+
+/** null nếu tài khoản không còn. */
+export async function updateUserName(
+  id: string,
+  fullName: string,
+  db: Db = prisma,
+): Promise<UserRow | null> {
+  const [row] = await db.user.updateManyAndReturn({
+    where: { id },
+    data: { fullName },
+    select: USER_SELECT,
+  })
+  return row ?? null
+}

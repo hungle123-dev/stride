@@ -250,6 +250,7 @@ Ví dụ một thẻ trong `GET /products`:
 | POST | `/api/v1/auth/refresh` | 🔓 (cookie) | Xoay vòng token | AUTH-04 |
 | POST | `/api/v1/auth/logout` | 🔓 (cookie) | → 204 | AUTH-05 |
 | GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
+| PATCH | `/api/v1/me` | 🔑 | `{ "fullName" }` → người dùng như `GET /me` | AUTH-09 |
 | GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |
 | PATCH, DELETE | `/api/v1/me/addresses/{id}` | 🔑 | | AUTH-06 |
 | GET | `/api/v1/me/favorites` | 🔑 | Danh sách yêu thích, thẻ sản phẩm, phân trang | FAV-02 |

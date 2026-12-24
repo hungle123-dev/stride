@@ -24,6 +24,7 @@ export async function makeShopper(app: Express, { quantity = 1 } = {}) {
   const bearer = `Bearer ${token}`
   return {
     user,
+    bearer,
     address,
     sku,
     quote: (body: object) =>

@@ -10,11 +10,13 @@ const newPassword = z
   .max(72, 'Mật khẩu tối đa 72 ký tự')
   .refine((password) => !isCommonPassword(password), 'Mật khẩu này quá phổ biến, dễ bị đoán')
 
+const fullName = z.string().trim().min(1, 'Nhập họ tên').max(100)
+
 /** strictObject: gửi kèm `role` hay trường lạ khác → 400 (TC-SEC-03, FR-AUTH-07). */
 export const registerSchema = z.strictObject({
   email,
   password: newPassword,
-  fullName: z.string().trim().min(1, 'Nhập họ tên').max(100),
+  fullName,
 })
 
 export type RegisterInput = z.output<typeof registerSchema>
@@ -29,3 +31,6 @@ export const loginSchema = z.strictObject({
 })
 
 export type LoginInput = z.output<typeof loginSchema>
+
+/** FR-AUTH-08: chỉ sửa được họ tên; gửi kèm email hay role → 400. */
+export const updateMeSchema = z.strictObject({ fullName })

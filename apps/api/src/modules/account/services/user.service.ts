@@ -1,15 +1,24 @@
 import { AppError } from '../../../shared/infra/app-error.ts'
 import { toPublicUser, type PublicUser } from '../models/user.ts'
-import { findUserById } from '../repositories/user.repository.ts'
+import { findUserById, updateUserName, type UserRow } from '../repositories/user.repository.ts'
 
 /**
- * Người dùng đang đăng nhập. Access token còn hạn tới 15 phút sau khi tài khoản bị xoá,
- * nên vẫn phải tra database; không còn thì coi như chưa đăng nhập.
+ * Access token còn hạn tới 15 phút sau khi tài khoản bị xoá, nên vẫn phải tra database;
+ * không còn thì coi như chưa đăng nhập.
  */
-export async function getCurrentUser(userId: string): Promise<PublicUser> {
-  const user = await findUserById(userId)
+function existingUser(user: UserRow | null): PublicUser {
   if (user === null) {
     throw new AppError('UNAUTHENTICATED', { detail: 'Tài khoản không còn tồn tại.' })
   }
   return toPublicUser(user)
+}
+
+/** Người dùng đang đăng nhập. */
+export async function getCurrentUser(userId: string): Promise<PublicUser> {
+  return existingUser(await findUserById(userId))
+}
+
+/** FR-AUTH-08: đổi họ tên của chính mình. */
+export async function renameCurrentUser(userId: string, fullName: string): Promise<PublicUser> {
+  return existingUser(await updateUserName(userId, fullName))
 }
