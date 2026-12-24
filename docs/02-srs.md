@@ -51,6 +51,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ l�
 | BR-20 | Mỗi khách có tối đa **một** đánh giá cho một sản phẩm; gửi lại thì sửa đánh giá cũ. Số sao là số nguyên 1 → 5; nhận xét không bắt buộc, tối đa 2.000 ký tự, chỉ là văn bản (không HTML). |
 | BR-21 | Điểm trung bình và số đánh giá của sản phẩm chỉ tính các đánh giá **đang hiện**. Nhân viên ẩn được đánh giá vi phạm; đánh giá bị ẩn không hiện với khách nào khác, kể cả trong điểm trung bình. |
 | BR-22 | Danh sách yêu thích của một khách có tối đa 100 sản phẩm. Sản phẩm ngừng bán (BR-13) vẫn nằm trong danh sách nhưng không hiện với khách, và hiện lại khi bán tiếp. |
+| BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
 
 ### 3.1. Máy trạng thái đơn hàng
 

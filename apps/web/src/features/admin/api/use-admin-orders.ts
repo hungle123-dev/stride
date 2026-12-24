@@ -4,6 +4,7 @@ import { ApiError } from '@/lib/api-client.ts'
 import {
   fetchAdminOrder,
   fetchAdminOrders,
+  recordRefund,
   transitionOrder,
   type AdminOrderDetail,
   type AdminOrderFilters,
@@ -89,6 +90,23 @@ export function useTransitionOrder(order: AdminOrderDetail) {
     onError: (error) => {
       if (!isStaleOrder(error)) return
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(order.code) })
+      void refreshList()
+    },
+  })
+}
+
+/** BR-27: ghi nhận đã hoàn; bị từ chối thì tải lại đơn để nhân viên thấy ai đó đã ghi rồi. */
+export function useRecordRefund(code: string) {
+  const queryClient = useQueryClient()
+  const refreshList = () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() })
+  return useMutation({
+    mutationFn: (paymentId: string) => recordRefund(code, paymentId),
+    onSuccess: (next) => {
+      queryClient.setQueryData(adminOrderKeys.detail(code), next)
+      void refreshList()
+    },
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(code) })
       void refreshList()
     },
   })

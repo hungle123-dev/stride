@@ -75,6 +75,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `PRICE_CHANGED` | 409 | FR-ORD-03 |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | FR-ORD-04 |
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
+| `REFUND_NOT_ALLOWED` | 409 | Giao dịch không chờ hoàn: đã ghi nhận, hoặc đơn còn sống và chỉ thu một lần (BR-27) |
 | `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
 | `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
 | `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
@@ -507,6 +508,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
 | GET | `/api/v1/admin/skus/low-stock` | 🛡️ | `?threshold=3` | ADM-04 |
 | GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund` | ADM-05 |
+| POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |
 | GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
@@ -570,12 +572,14 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - có đơn của mọi khách, mới nhất trước;
   - `from`, `to` là ngày `YYYY-MM-DD` theo giờ Việt Nam, có cả ngày `to`; `to` trước `from` → 400;
   - `q` khớp một phần mã đơn hoặc email khách, không phân biệt hoa thường;
-  - `needsRefund=true`: chỉ đơn `CANCELLED` đã thu tiền, cần hoàn tay ở cổng (BR-17); đè lên `status`; giá trị khác `true` → 400;
-  - mỗi dòng `{ code, status, paymentMethod, paymentStatus, total, itemCount, customer: { email, fullName }, createdAt }`.
+  - `needsRefund=true`: chỉ đơn cần hoàn tay ở cổng: `CANCELLED` còn giữ tiền, hoặc bị thu hai lần (BR-17, BR-27); đè lên `status`; giá trị khác `true` → 400;
+  - mỗi dòng `{ code, status, paymentMethod, paymentStatus, total, itemCount, customer: { email, fullName }, createdAt, needsRefund }`.
 - `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:
   - `version` (gửi lại khi chuyển trạng thái);
   - `customer`;
+  - `needsRefund` và `payments`: các khoản đã thu, mỗi khoản `{ id, amount, gatewayTransactionNo, createdAt, refundedAt, needsRefund }`;
   - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng. Đơn `ONLINE` chưa trả không có `CONFIRMED` (BR-18).
+- `POST /admin/orders/{code}/payments/{paymentId}/refund` ghi nhận nhân viên đã hoàn khoản đó ở cổng (không gọi VNPay), trả chi tiết đơn. Khoản không thuộc đơn → 404; không chờ hoàn → 409 `REFUND_NOT_ALLOWED` (BR-27).
 - `POST /admin/orders/{code}/transitions` nhận `{ to, reason?, version }`, trả chi tiết đơn như `GET /admin/orders/{code}`. Kiểm tra theo thứ tự:
   1. `version` khác số đang lưu → 409 `VERSION_CONFLICT`, `errors: [{ status, version }]` là số hiện tại. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi này và chỉ có một dòng lịch sử (FR-ADM-07).
   2. Chuyển không có trong bảng SRS mục 3.1 → 409 `INVALID_TRANSITION`, `errors: [{ from, to }]`.

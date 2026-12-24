@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'PRICE_CHANGED'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'INVALID_TRANSITION'
+  | 'REFUND_NOT_ALLOWED'
   | 'VERSION_CONFLICT'
   | 'ORDER_NOT_PAID'
   | 'PAYMENT_NOT_ALLOWED'
@@ -47,6 +48,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   PRICE_CHANGED: 409,
   IDEMPOTENCY_KEY_REUSED: 409,
   INVALID_TRANSITION: 409,
+  REFUND_NOT_ALLOWED: 409,
   VERSION_CONFLICT: 409,
   ORDER_NOT_PAID: 409,
   PAYMENT_NOT_ALLOWED: 409,
@@ -80,6 +82,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   PRICE_CHANGED: 'Giá đã thay đổi',
   IDEMPOTENCY_KEY_REUSED: 'Khoá idempotency đã được dùng cho yêu cầu khác',
   INVALID_TRANSITION: 'Không thể chuyển sang trạng thái này',
+  REFUND_NOT_ALLOWED: 'Giao dịch này không cần hoàn tiền',
   VERSION_CONFLICT: 'Dữ liệu vừa được người khác thay đổi',
   ORDER_NOT_PAID: 'Đơn chưa được thanh toán',
   PAYMENT_NOT_ALLOWED: 'Đơn không thanh toán được nữa',

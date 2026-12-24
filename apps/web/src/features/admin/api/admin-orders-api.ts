@@ -16,6 +16,18 @@ export interface AdminOrderSummary {
   itemCount: number
   customer: Customer
   createdAt: string
+  /** BR-27: còn tiền phải hoàn cho khách */
+  needsRefund: boolean
+}
+
+export interface AdminPayment {
+  id: string
+  amount: number
+  /** Mã giao dịch ở VNPay, để tìm khi hoàn tay */
+  gatewayTransactionNo: string | null
+  createdAt: string
+  refundedAt: string | null
+  needsRefund: boolean
 }
 
 export interface AdminOrderDetail extends OrderDetail {
@@ -24,6 +36,9 @@ export interface AdminOrderDetail extends OrderDetail {
   customer: Customer
   /** Trạng thái chuyển tới được theo SRS mục 3.1, để web không phải chép bảng */
   allowedTransitions: OrderStatus[]
+  needsRefund: boolean
+  /** Các khoản đã thu */
+  payments: AdminPayment[]
 }
 
 /** Bộ lọc trên URL; chuỗi rỗng là không lọc. `from`, `to` là ngày giờ Việt Nam, có cả `to`. */
@@ -61,4 +76,9 @@ export function transitionOrder(
     method: 'POST',
     body: input,
   })
+}
+
+export function recordRefund(code: string, paymentId: string): Promise<AdminOrderDetail> {
+  const path = `/admin/orders/${encodeURIComponent(code)}/payments/${paymentId}/refund`
+  return apiRequest(path, { method: 'POST' })
 }

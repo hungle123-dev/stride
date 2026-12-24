@@ -1,11 +1,7 @@
 import { Link } from 'react-router'
 import { DataTable } from '@/components/ui/data-table.tsx'
 import type { AdminOrderSummary } from '@/features/admin/api/admin-orders-api.ts'
-import {
-  adminPaymentLabel,
-  needsRefund,
-  PAYMENT_METHOD_SHORT,
-} from '@/features/admin/utils/admin-payment.ts'
+import { adminPaymentLabel, PAYMENT_METHOD_SHORT } from '@/features/admin/utils/admin-payment.ts'
 import { OrderStatusBadge } from '@/features/orders/index.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
@@ -25,7 +21,7 @@ export function OrdersTable({ orders }: { orders: AdminOrderSummary[] }) {
       ]}
     >
       {orders.map((order) => (
-        <tr key={order.code} className={needsRefund(order) ? 'bg-accent/5' : ''}>
+        <tr key={order.code} className={order.needsRefund ? 'bg-accent/5' : ''}>
           <td>
             <Link
               to={`/admin/don-hang/${order.code}`}
@@ -41,7 +37,7 @@ export function OrdersTable({ orders }: { orders: AdminOrderSummary[] }) {
           <td className="hidden sm:table-cell">{formatDateTime(order.createdAt)}</td>
           <td className="hidden sm:table-cell">{order.itemCount}</td>
           <td className="font-medium">{formatVnd(order.total)}</td>
-          <td className={needsRefund(order) ? 'text-accent' : ''}>
+          <td className={order.needsRefund ? 'text-accent' : ''}>
             {PAYMENT_METHOD_SHORT[order.paymentMethod]} · <span>{adminPaymentLabel(order)}</span>
           </td>
           <td>

@@ -198,6 +198,7 @@ model User {
   cart          Cart?
   orders        Order[]
   statusChanges OrderStatusHistory[]
+  refunds       Payment[]
   favorites     Favorite[]
   reviews       Review[]
 
@@ -475,6 +476,10 @@ model Payment {
   gatewayTransactionNo String?                  @map("gateway_transaction_no")
   /// Lần đối soát gần nhất (FR-PAY-06)
   lastCheckedAt        DateTime?                @map("last_checked_at") @db.Timestamptz
+  /// Nhân viên đã hoàn tay ở cổng rồi ghi nhận (BR-27)
+  refundedAt           DateTime?                @map("refunded_at") @db.Timestamptz
+  refundedById         String?                  @map("refunded_by") @db.Uuid
+  refundedBy           User?                    @relation(fields: [refundedById], references: [id], onDelete: Restrict)
   createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   order                Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
