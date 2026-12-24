@@ -2,32 +2,22 @@ import { Link } from 'react-router'
 import { GENDER_MENU, productListPath } from '@/features/catalog/utils/catalog-links.ts'
 import { COVER_LINK } from '@/features/catalog/utils/cover-link.ts'
 
-// Ảnh minh hoạ tạm (cùng nguồn với seed); thay bằng ảnh thật khi có.
-const GENDER_IMAGES: Record<string, string> = {
-  MEN: 'https://placehold.co/800x1000/png?text=Nam',
-  WOMEN: 'https://placehold.co/800x1000/png?text=N%E1%BB%AF',
-  KIDS: 'https://placehold.co/800x1000/png?text=Tr%E1%BA%BB+em',
-}
-
+// Chưa có ảnh chụp thật: ô nền tối thay cho ảnh giữ chỗ có chữ. Có ảnh thì đặt <img> phủ kín ô.
 export function ShopByGender() {
   return (
     <section aria-labelledby="gender-title">
       <h2 id="gender-title" className="mb-6 text-2xl font-medium">
-        Mua theo giới tính
+        Mua cho ai?
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-3">
+      <ul className="grid gap-2 sm:grid-cols-3 sm:gap-3">
         {GENDER_MENU.map(({ gender, label }) => (
-          <li key={gender} className="relative">
-            {/* Ảnh dưới màn hình đầu: tải lười */}
-            <img
-              src={GENDER_IMAGES[gender]}
-              alt=""
-              loading="lazy"
-              className="aspect-[4/5] w-full bg-neutral-100 object-cover"
-            />
+          <li
+            key={gender}
+            className="relative aspect-video bg-neutral-700 even:bg-neutral-600 sm:aspect-square"
+          >
             <Link
               to={productListPath({ gender })}
-              className={`absolute bottom-6 left-6 inline-flex h-10 items-center rounded-full bg-white px-5 font-medium hover:bg-neutral-300 ${COVER_LINK}`}
+              className={`absolute bottom-4 left-4 inline-flex h-10 items-center rounded-full bg-white px-6 font-medium hover:bg-neutral-300 lg:bottom-9 lg:left-9 ${COVER_LINK}`}
             >
               {label}
             </Link>

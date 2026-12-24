@@ -43,7 +43,7 @@ describe('HomePage', () => {
       'href',
       '/san-pham?gender=WOMEN',
     )
-    expect(main().getByRole('link', { name: 'Xem hàng sale' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Sale' })).toHaveAttribute(
       'href',
       '/san-pham?onSale=true',
     )
@@ -56,17 +56,17 @@ describe('HomePage', () => {
 
     const promises = screen.getByRole('list', { name: 'Cam kết của Stride' })
     expect(within(promises).getByText('Thanh toán khi nhận hàng (COD)')).toBeInTheDocument()
-    expect(main().getByRole('link', { name: 'Mua theo giới tính' })).toHaveAttribute(
+    expect(main().getByRole('link', { name: 'Mua cho ai?' })).toHaveAttribute(
       'href',
       '#gender-title',
     )
-    expect(main().getByRole('heading', { name: 'Mua theo giới tính' })).toHaveAttribute(
+    expect(main().getByRole('heading', { name: 'Mua cho ai?' })).toHaveAttribute(
       'id',
       'gender-title',
     )
   })
 
-  it('FR-CAT-09: shows three product rails, each linking to its listing', async () => {
+  it('FR-CAT-09: shows two product rails, each linking to its listing', async () => {
     const fetch = fakeApi({
       '/categories': { data: CATEGORY_TREE },
       '/sports': { data: SPORTS },
@@ -75,19 +75,19 @@ describe('HomePage', () => {
 
     renderApp('/')
 
-    const rail = within(await main().findByRole('list', { name: 'Hàng mới' }))
+    const rail = within(await main().findByRole('list', { name: 'Hàng mới về' }))
     expect(await rail.findByRole('link', { name: 'Stride Pace' })).toBeInTheDocument()
     expect(rail.getByText('Mới')).toBeInTheDocument()
-    for (const query of ['sort=newest&limit=12', 'limit=12', 'onSale=true&limit=12']) {
+    for (const query of ['sort=newest&limit=12', 'onSale=true&limit=12']) {
       expect(fetch).toHaveBeenCalledWith(`/api/v1/products?${query}`, expect.anything())
     }
     expect(main().getByRole('link', { name: 'Xem tất cả đang giảm giá' })).toHaveAttribute(
       'href',
       '/san-pham?onSale=true',
     )
-    expect(main().getByRole('link', { name: 'Xem tất cả nổi bật' })).toHaveAttribute(
+    expect(main().getByRole('link', { name: 'Mua đồ chạy bộ' })).toHaveAttribute(
       'href',
-      '/san-pham',
+      '/san-pham?sport=chay-bo',
     )
   })
 
@@ -100,7 +100,7 @@ describe('HomePage', () => {
 
     renderApp('/')
 
-    const section = main().getByRole('heading', { name: 'Hàng mới' }).closest('section')
+    const section = main().getByRole('heading', { name: 'Hàng mới về' }).closest('section')
     expect(section?.querySelector('ul[aria-hidden="true"] li')).not.toBeNull()
   })
 
@@ -113,9 +113,9 @@ describe('HomePage', () => {
 
     renderApp('/')
 
-    await main().findByRole('list', { name: 'Hàng mới' })
-    expect(main().getByRole('button', { name: 'Hàng mới: xem trước' })).toBeDisabled()
-    expect(main().getByRole('button', { name: 'Hàng mới: xem tiếp' })).toBeDisabled()
+    await main().findByRole('list', { name: 'Hàng mới về' })
+    expect(main().getByRole('button', { name: 'Hàng mới về: xem trước' })).toBeDisabled()
+    expect(main().getByRole('button', { name: 'Hàng mới về: xem tiếp' })).toBeDisabled()
   })
 
   it('FR-CAT-01: lists sports from the API', async () => {
@@ -129,16 +129,19 @@ describe('HomePage', () => {
     )
   })
 
-  it('FR-CAT-01: offers a tile for each top-level category, naming only the category', async () => {
+  it('FR-CAT-01: offers a link for each second-level category', async () => {
     fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
 
     renderApp('/')
 
-    const tiles = within(await main().findByRole('region', { name: 'Mua theo loại hàng' }))
-    const shoes = tiles.getByRole('link', { name: 'Giày' })
-    expect(shoes).toHaveAttribute('href', '/san-pham?category=giay')
-    expect(tiles.getByText('Chạy bộ · Bóng rổ')).toBeInTheDocument()
-    expect(tiles.getAllByRole('link')).toHaveLength(CATEGORY_TREE.length)
+    const tiles = within(await main().findByRole('region', { name: 'Danh mục phổ biến' }))
+    expect(tiles.getByRole('link', { name: 'Bóng rổ' })).toHaveAttribute(
+      'href',
+      '/san-pham?category=giay-bong-ro',
+    )
+    expect(tiles.getAllByRole('link')).toHaveLength(
+      CATEGORY_TREE.flatMap((root) => root.children).length,
+    )
   })
 
   it('WEB-04: still renders when the API is down', async () => {
@@ -146,12 +149,12 @@ describe('HomePage', () => {
 
     renderApp('/')
 
-    expect(main().getByRole('link', { name: 'Xem hàng sale' })).toBeInTheDocument()
-    expect(main().queryByRole('heading', { name: 'Mua theo môn' })).not.toBeInTheDocument()
-    expect(main().queryByRole('heading', { name: 'Mua theo loại hàng' })).not.toBeInTheDocument()
-    expect(await main().findByRole('heading', { name: 'Mua theo giới tính' })).toBeInTheDocument()
+    expect(main().getByRole('link', { name: 'Xem hàng mới' })).toBeInTheDocument()
+    expect(main().queryByRole('heading', { name: 'Mua theo môn thể thao' })).not.toBeInTheDocument()
+    expect(main().queryByRole('heading', { name: 'Danh mục phổ biến' })).not.toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Mua cho ai?' })).toBeInTheDocument()
     await vi.waitFor(() =>
-      expect(main().queryByRole('heading', { name: 'Hàng mới' })).not.toBeInTheDocument(),
+      expect(main().queryByRole('heading', { name: 'Hàng mới về' })).not.toBeInTheDocument(),
     )
   })
 })
@@ -163,6 +166,6 @@ describe('layout', () => {
     renderApp('/khong-co')
 
     expect(screen.getByRole('navigation', { name: 'Danh mục chính' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Lạc đường rồi' })).toBeInTheDocument()
   })
 })

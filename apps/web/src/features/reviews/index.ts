@@ -8,3 +8,7 @@ import { lazy } from 'react'
 export const ReviewSection = lazy(async () => ({
   default: (await import('./components/review-section.tsx')).ReviewSection,
 }))
+
+export const RatingLine = lazy(async () => ({
+  default: (await import('./components/review-section.tsx')).RatingLine,
+}))

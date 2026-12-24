@@ -1,4 +1,5 @@
 import { Disclosure } from '@/components/ui/disclosure.tsx'
+import { hasSizeGuide, isShoeSize, SIZE_GUIDE_ID } from '@/features/catalog/utils/size-guide.ts'
 
 // Bảng quy đổi tham khảo, dùng chung cho mọi sản phẩm cùng loại.
 const SHOE_ROWS = [
@@ -21,13 +22,13 @@ const APPAREL_ROWS = [
 
 /** Bảng size (WEB-03): giày theo EU/US/cm, quần áo theo số đo; một mục gập sẵn ở trang chi tiết. */
 export function SizeGuide({ sizes }: { sizes: string[] }) {
-  const isShoe = sizes.some((size) => /^\d/.test(size))
-  if (!isShoe && !sizes.some((size) => APPAREL_ROWS.some(([s]) => s === size))) return null
+  if (!hasSizeGuide(sizes)) return null
+  const isShoe = sizes.some(isShoeSize)
   const [headers, rows] = isShoe
     ? [['EU', 'US', 'Chiều dài chân (cm)'], SHOE_ROWS]
     : [['Size', 'Vòng ngực (cm)', 'Vòng eo (cm)'], APPAREL_ROWS]
   return (
-    <Disclosure title="Bảng size" open={false}>
+    <Disclosure id={SIZE_GUIDE_ID} title="Bảng size" open={false}>
       <table className="w-full text-left text-sm">
         <thead>
           <tr>

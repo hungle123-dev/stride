@@ -10,7 +10,8 @@ export function SiteLayout() {
   // Trang thanh toán dùng header rút gọn, không footer (mock UI-06), giống các cửa hàng lớn
   const checkout = useMatch('/thanh-toan') !== null
   return (
-    <div className="flex min-h-dvh flex-col">
+    // Thanh mua dính đáy ở màn hẹp (chi tiết, giỏ) không được che mất cuối footer
+    <div className="flex min-h-dvh flex-col max-lg:has-[[data-buy-bar]]:pb-24">
       <SkipLink />
       {checkout ? <CheckoutHeader /> : <SiteHeader />}
       {/* min-h-dvh: footer luôn nằm dưới màn hình đầu tiên. Nếu không, lúc đang tải footer hiện

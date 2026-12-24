@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Logo } from '@/components/ui/logo.tsx'
 import { GENDER_MENU, productListPath } from '@/features/catalog/index.ts'
 
 // Tính một lần khi tải trang; render thuần, không đọc đồng hồ (react/purity).
@@ -47,14 +48,15 @@ export function SiteFooter() {
           </nav>
         ))}
         <div className="space-y-3 lg:col-span-2 lg:text-right">
-          <p className="font-display-caps text-4xl">Stride</p>
+          <Logo className="h-7 lg:ml-auto" />
           <p className="text-sm text-neutral-500 lg:ml-auto lg:max-w-xs">
             Đồ thể thao chính hãng cho chạy bộ, tập luyện và sân bóng. Thanh toán khi nhận hàng hoặc
             qua VNPay.
           </p>
+          <p className="text-sm font-medium">Việt Nam · VND</p>
         </div>
       </div>
-      <p className="mt-15 text-xs text-neutral-500">© {YEAR} Stride · Việt Nam · VND</p>
+      <p className="mt-15 text-xs text-neutral-500">© {YEAR} Stride. Bảo lưu mọi quyền.</p>
     </footer>
   )
 }

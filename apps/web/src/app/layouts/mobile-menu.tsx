@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Icon } from '@/components/ui/icon.tsx'
+import { ButtonLink } from '@/components/ui/button-link.tsx'
+import { Icon, type IconName } from '@/components/ui/icon.tsx'
+import { useSession } from '@/features/auth/index.ts'
 import {
   GENDER_MENU,
   productListPath,
@@ -44,7 +46,7 @@ function GenderSection({
       >
         <li>
           <Link to={productListPath({ gender })} onClick={onNavigate} className="text-ink">
-            Tất cả hàng {label}
+            Tất cả hàng {label.toLowerCase()}
           </Link>
         </li>
         {categories
@@ -58,6 +60,50 @@ function GenderSection({
           ))}
       </ul>
     </li>
+  )
+}
+
+const SHORTCUTS: { to: string; label: string; icon: IconName }[] = [
+  { to: '/gio-hang', label: 'Giỏ hàng', icon: 'bag' },
+  { to: '/tai-khoan/don-hang', label: 'Đơn hàng', icon: 'box' },
+  { to: '/tai-khoan/yeu-thich', label: 'Yêu thích', icon: 'heart' },
+]
+
+/** Phần tài khoản cuối menu: màn hẹp không có dải tiện ích nên lối vào nằm ở đây. */
+function AccountLinks({ onNavigate }: { onNavigate: () => void }) {
+  const { user, isPending } = useSession()
+  const links =
+    user?.role === 'ADMIN'
+      ? [...SHORTCUTS, { to: '/admin', label: 'Quản trị', icon: 'home' } as const]
+      : SHORTCUTS
+  return (
+    <div className="space-y-9 pt-9">
+      {!isPending && user === null && (
+        <div className="space-y-4">
+          <p className="text-xl font-medium text-neutral-500">
+            Tham gia Stride để lưu địa chỉ, giữ yêu thích và theo dõi đơn.
+          </p>
+          <div className="flex gap-2">
+            <ButtonLink to="/dang-ky" onClick={onNavigate}>
+              Tham gia
+            </ButtonLink>
+            <ButtonLink to="/dang-nhap" variant="secondary" onClick={onNavigate}>
+              Đăng nhập
+            </ButtonLink>
+          </div>
+        </div>
+      )}
+      <ul className="space-y-2 font-medium">
+        {links.map(({ to, label, icon }) => (
+          <li key={to}>
+            <Link to={to} onClick={onNavigate} className="flex h-11 items-center gap-4">
+              <Icon name={icon} />
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -105,17 +151,27 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
         aria-hidden={!open}
         inert={!open}
         onKeyDown={(event) => event.key === 'Escape' && close()}
-        className={`fixed inset-y-0 right-0 z-40 w-full max-w-sm overflow-y-auto bg-white px-6 py-4 motion-safe:transition-transform motion-safe:duration-300 ${
+        className={`fixed inset-y-0 right-0 z-40 w-full overflow-y-auto bg-white px-6 py-4 motion-safe:transition-transform motion-safe:duration-300 ${
           open ? 'translate-x-0' : 'invisible translate-x-full'
         }`}
       >
         <div className="mb-4 flex justify-end">
-          <button type="button" ref={closeButton} onClick={close} className={ICON_BUTTON}>
+          <button
+            type="button"
+            ref={closeButton}
+            onClick={close}
+            className={`${ICON_BUTTON} bg-neutral-100`}
+          >
             <Icon name="close" />
             <span className="sr-only">Đóng</span>
           </button>
         </div>
         <ul>
+          <li className="py-3 text-2xl font-medium">
+            <Link to={productListPath({ sort: 'newest' })} onClick={() => setOpen(false)}>
+              Mới & Nổi bật
+            </Link>
+          </li>
           {GENDER_MENU.map(({ gender, label }) => (
             <GenderSection
               key={gender}
@@ -131,6 +187,7 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
             </Link>
           </li>
         </ul>
+        <AccountLinks onNavigate={() => setOpen(false)} />
       </div>
     </>
   )

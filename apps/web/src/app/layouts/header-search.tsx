@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '@/components/ui/icon.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
@@ -8,7 +8,8 @@ import { readText } from '@/utils/form-data.ts'
  * Ô tìm kiếm trên header (FR-CAT-06): từ khoá 2–100 ký tự, rỗng nghĩa là bỏ tìm kiếm. Tìm từ đây là
  * tìm mới, nên bỏ các bộ lọc đang chọn ở trang danh sách.
  */
-export function HeaderSearch() {
+export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }) {
+  const hintId = useId()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
@@ -26,7 +27,7 @@ export function HeaderSearch() {
     <form role="search" onSubmit={submit} className="relative">
       <label className="flex h-10 cursor-text items-center gap-2 rounded-full bg-neutral-100 px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus hover:bg-neutral-200 motion-safe:transition-colors">
         <Icon name="search" />
-        <span className="sr-only">Tìm sản phẩm</span>
+        <span className="sr-only">{label}</span>
         {/* key: đổi từ khoá trên URL (Back, bấm liên kết) thì ô hiện đúng từ khoá mới */}
         <input
           key={current}
@@ -35,13 +36,13 @@ export function HeaderSearch() {
           maxLength={100}
           defaultValue={current}
           placeholder="Tìm kiếm"
-          aria-describedby={tooShort ? 'search-hint' : undefined}
+          aria-describedby={tooShort ? hintId : undefined}
           className="w-full bg-transparent font-medium placeholder:text-neutral-500 focus-visible:outline-none md:w-36"
         />
       </label>
       {tooShort && (
         <p
-          id="search-hint"
+          id={hintId}
           role="status"
           className="absolute top-full right-0 z-10 mt-2 rounded-full bg-ink px-3 py-1 text-xs text-white"
         >

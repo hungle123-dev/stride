@@ -3,8 +3,6 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { RequireLogin } from '@/features/auth/index.ts'
 import { AccountLayout } from './layouts/account-layout.tsx'
 import { SiteLayout } from './layouts/site-layout.tsx'
-import { LoginPage } from './routes/auth/login-page.tsx'
-import { RegisterPage } from './routes/auth/register-page.tsx'
 import { HomePage } from './routes/home-page.tsx'
 import { NotFoundPage } from './routes/not-found-page.tsx'
 import { ProductDetailPage } from './routes/products/product-detail-page.tsx'
@@ -40,8 +38,14 @@ export const routes: RouteObject[] = [
       { index: true, path: '/', element: <HomePage /> },
       { path: '/san-pham', element: <ProductListPage /> },
       { path: '/san-pham/:slug', element: <ProductDetailPage /> },
-      { path: '/dang-nhap', element: <LoginPage /> },
-      { path: '/dang-ky', element: <RegisterPage /> },
+      {
+        path: '/dang-nhap',
+        element: lazyPage(() => import('./routes/auth/login-page.tsx'), 'LoginPage'),
+      },
+      {
+        path: '/dang-ky',
+        element: lazyPage(() => import('./routes/auth/register-page.tsx'), 'RegisterPage'),
+      },
       {
         // Trang sau đăng nhập đều tải riêng (WEB-13, UI-01): ba trang đo LCP (chủ, danh sách, chi
         // tiết) không cần chúng, nên JS tải ngay còn chỗ cho giao diện mới

@@ -18,6 +18,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['src/testing/setup.ts'],
+    // Test đầu tiên của trang tải riêng chờ biên dịch (testing/setup.ts); 5 giây mặc định quá sát
+    testTimeout: 15_000,
     passWithNoTests: true,
   },
 })

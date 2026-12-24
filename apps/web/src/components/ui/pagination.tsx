@@ -28,11 +28,14 @@ export function Pagination({
   )
 }
 
-/** Hết trang thì vẫn giữ chỗ nhưng ẩn với trình đọc màn hình, để bố cục không nhảy. */
+/**
+ * Hết trang thì vẫn giữ chỗ nhưng ẩn với trình đọc màn hình, để bố cục không nhảy. Chữ `neutral-500`
+ * chứ không nhạt hơn: Lighthouse vẫn đo tương phản phần tử `aria-hidden` (cần 4,5:1).
+ */
 function Step({ to, label }: { to: string | null; label: string }) {
   if (to === null) {
     return (
-      <span aria-hidden="true" className={`${STEP} text-neutral-400`}>
+      <span aria-hidden="true" className={`${STEP} text-neutral-500`}>
         {label}
       </span>
     )

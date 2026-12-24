@@ -37,6 +37,12 @@ export function apiQuery(params: URLSearchParams, keys: readonly string[] = LIST
 
 export const facetQuery = (params: URLSearchParams) => apiQuery(params, FILTER_KEYS)
 
+/** Số lựa chọn đang bật, ghi trên nút mở bộ lọc ở màn hẹp. */
+export function activeFilterCount(params: URLSearchParams): number {
+  const multi = MULTI_KEYS.reduce((sum, key) => sum + selectedValues(params, key).length, 0)
+  return multi + ['onSale', 'minPrice', 'maxPrice'].filter((key) => params.get(key)).length
+}
+
 /** Bỏ mọi bộ lọc, giữ từ khoá tìm kiếm và cách sắp xếp. */
 export function clearFilters(params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams()

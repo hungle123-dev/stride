@@ -28,6 +28,23 @@ const PATHS = {
   'chevron-down': <path d="m6 9 6 6 6-6" />,
   'chevron-left': <path d="m15 5-7 7 7 7" />,
   'chevron-right': <path d="m9 5 7 7-7 7" />,
+  'arrow-right': <path d="M4 12h16M13 5l7 7-7 7" />,
+  pin: (
+    <>
+      <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  box: <path d="m12 3.5 8 4.3v8.4l-8 4.3-8-4.3V7.8l8-4.3zM4 7.8l8 4.4 8-4.4M12 12.2v8.3" />,
+  home: <path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4v-9z" />,
+  external: <path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9" />,
+  filter: (
+    <>
+      <path d="M4 8h9M18 8h2M4 16h2M11 16h9" />
+      <circle cx="15.5" cy="8" r="2.5" />
+      <circle cx="8.5" cy="16" r="2.5" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,

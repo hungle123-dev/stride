@@ -10,9 +10,12 @@ export function ColorwayPicker({
   selected: string
   onSelect: (styleCode: string) => void
 }) {
+  const current = colorways.find((colorway) => colorway.styleCode === selected)
   return (
-    <fieldset>
-      <legend className="mb-3 font-medium">Phối màu</legend>
+    <fieldset aria-label="Phối màu">
+      <p className="mb-3">
+        <span className="font-medium">Màu:</span> {current?.name}
+      </p>
       <div className="flex flex-wrap gap-2">
         {colorways.map((colorway) => (
           <label

@@ -7,9 +7,10 @@ import type { ProductCardData } from '@/types/api.ts'
 import { ProductCard } from './product-card.tsx'
 
 // Thanh cuộn ẩn: đã có nút mũi tên trên màn rộng, còn màn hẹp thì vuốt
+// Màn hẹp: dải ảnh chạy sát mép màn hình, thẻ sau ló ra để khách biết còn vuốt được
 const TRACK =
-  'flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-const ITEM = 'w-[72%] shrink-0 snap-start sm:w-[44%] md:w-[31%] lg:w-[calc((100%-1.5rem)/3)]'
+  '-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-2 overflow-x-auto px-6 lg:mx-0 lg:scroll-px-0 lg:gap-3 lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+const ITEM = 'w-[72%] shrink-0 snap-start sm:w-[44%] md:w-[31%] lg:w-[calc((100%-2.25rem)/4)]'
 const ARROW =
   'grid size-12 place-items-center rounded-full bg-neutral-100 not-disabled:hover:bg-neutral-200 disabled:text-neutral-300 motion-safe:transition-colors'
 
@@ -18,17 +19,20 @@ interface RailProps {
   title: string
   query: string
   moreHref: string
+  /** Bỏ sản phẩm này khỏi dải: đang xem nó rồi (trang chi tiết). */
+  excludeSlug?: string
 }
 
 /** Băng chuyền sản phẩm cuộn ngang (WEB-20). Lỗi hoặc không có sản phẩm thì ẩn, trang vẫn hiện phần khác. */
-export function ProductRail({ id, title, query, moreHref }: RailProps) {
+export function ProductRail({ id, title, query, moreHref, excludeSlug }: RailProps) {
   const products = useProducts(query)
-  if (products.isError || products.data?.data.length === 0) return null
+  const cards = products.data?.data.filter((card) => card.productSlug !== excludeSlug)
+  if (products.isError || cards?.length === 0) return null
   const header = { id, title, moreHref }
   return (
     <section aria-labelledby={id}>
-      {products.data ? (
-        <RailTrack header={header} cards={products.data.data} />
+      {cards ? (
+        <RailTrack header={header} cards={cards} />
       ) : (
         <>
           <RailHeader {...header} />
@@ -39,7 +43,7 @@ export function ProductRail({ id, title, query, moreHref }: RailProps) {
   )
 }
 
-type HeaderProps = Omit<RailProps, 'query'>
+type HeaderProps = Omit<RailProps, 'query' | 'excludeSlug'>
 
 /** Tiêu đề bên trái; "Xem tất cả" và nút mũi tên (khi đã có thẻ) bên phải, như các cửa hàng lớn. */
 function RailHeader({ id, title, moreHref, children }: HeaderProps & { children?: ReactNode }) {
@@ -53,7 +57,7 @@ function RailHeader({ id, title, moreHref, children }: HeaderProps & { children?
         <Link
           to={moreHref}
           aria-label={`Xem tất cả ${title.toLowerCase()}`}
-          className="font-medium hover:text-neutral-500"
+          className="font-medium whitespace-nowrap text-neutral-500 hover:text-ink"
         >
           Xem tất cả
         </Link>
@@ -112,7 +116,7 @@ function RailTrack({ header, cards }: { header: HeaderProps; cards: ProductCardD
 function RailSkeleton() {
   return (
     <ul aria-hidden="true" className={TRACK}>
-      {[1, 2, 3].map((key) => (
+      {[1, 2, 3, 4].map((key) => (
         <li key={key} className={`${ITEM} space-y-2`}>
           <div className="aspect-square bg-neutral-100" />
           <div className="h-5 w-3/4 bg-neutral-100" />

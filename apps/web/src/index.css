@@ -1,7 +1,4 @@
-/* Font tự host (ADR-0015): CSP chỉ cho `font-src 'self'`. Mỗi file chia theo unicode-range, nên
-   trình duyệt chỉ tải phần latin và tiếng Việt mà trang thật sự dùng. */
-@import '@fontsource-variable/inter/wght.css';
-@import '@fontsource/barlow-condensed/800.css';
+@import './fonts.css';
 @import 'tailwindcss';
 
 /* Token của Stride Mono (10-quy-uoc-code mục 3.6). Thang xám thay hẳn `neutral` mặc định, để mọi

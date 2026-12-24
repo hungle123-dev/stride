@@ -83,15 +83,17 @@ describe('ProductListPage', () => {
 
   it('NFR-06: folds the filters behind a button on narrow screens', async () => {
     const { user } = setup('/san-pham')
-    const toggle = await screen.findByRole('button', { name: 'Bộ lọc' })
-    // Lớp `hidden md:block` chỉ ẩn ở màn hẹp; jsdom không áp CSS nên kiểm tra lớp và aria-expanded
+    const toggle = await screen.findByRole('button', { name: 'Lọc & sắp xếp' })
+    // Lớp `max-md:hidden` chỉ ẩn ở màn hẹp; jsdom không áp CSS nên kiểm tra lớp và aria-expanded
     const panel = () => document.getElementById('filter-panel')
 
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(panel()).toHaveClass('hidden', 'md:block')
+    expect(panel()).toHaveClass('max-md:hidden')
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(panel()).not.toHaveClass('hidden')
+    expect(panel()).not.toHaveClass('max-md:hidden')
+    await user.click(products().getByRole('button', { name: 'Đóng bộ lọc' }))
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('FR-CAT-03: puts a chosen filter in the URL and Back restores the previous one', async () => {
@@ -119,7 +121,10 @@ describe('ProductListPage', () => {
       '/san-pham?color=BLACK',
     )
 
-    await user.selectOptions(products().getByRole('combobox', { name: 'Sắp xếp' }), 'price_asc')
+    await user.selectOptions(
+      products().getByRole('combobox', { name: 'Sắp xếp theo' }),
+      'price_asc',
+    )
 
     // Đổi sắp xếp thì về trang 1
     expect(router.state.location.search).toBe('?color=BLACK&sort=price_asc')

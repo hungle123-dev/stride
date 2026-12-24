@@ -5,14 +5,11 @@ import { logIn, sizeName, sizeRadio } from '../support/ui.ts'
 const SIZE = '42'
 
 // Hành trình 1 của docs/07-test-plan.md mục 4.5, bấm như khách thật từ trang chủ
-test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày chạy nam size 42 rồi thấy đơn trong "Đơn của tôi"', async ({
+test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày chạy nam size 42 rồi thấy đơn trong "Đơn hàng"', async ({
   page,
 }) => {
   await page.goto('/')
-  await page
-    .getByRole('region', { name: 'Mua theo giới tính' })
-    .getByRole('link', { name: 'Nam' })
-    .click()
+  await page.getByRole('region', { name: 'Mua cho ai?' }).getByRole('link', { name: 'Nam' }).click()
   await filterRunningShoes(page)
 
   await page.getByRole('article').first().getByRole('link').click()
@@ -30,19 +27,21 @@ test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày
   await expect(page.getByRole('heading', { name: 'Giỏ hàng' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Sản phẩm trong giỏ' })).toContainText(`Size ${SIZE}`)
   await page
-    .getByRole('complementary', { name: 'Tóm tắt đơn hàng' })
+    .getByRole('complementary', { name: 'Tóm tắt đơn' })
     .getByRole('link', { name: 'Thanh toán' })
     .click()
 
   await addAddress(page)
   await page.getByRole('button', { name: 'Đặt hàng' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Đặt hàng thành công' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cảm ơn, đơn đã đặt' })).toBeVisible()
   const code = (await page.getByRole('main').locator('strong').first().textContent()) ?? ''
   expect(code).toMatch(/^STR-\d{6}-[A-Z0-9]{6}$/)
 
-  await page.getByRole('link', { name: 'Xem đơn của tôi' }).click()
-  await expect(page.getByRole('heading', { name: 'Đơn của tôi' })).toBeVisible()
+  await page.getByRole('link', { name: 'Xem đơn hàng' }).click()
+  await expect(page.getByRole('heading', { name: `Đơn ${code}` })).toBeVisible()
+  await page.getByRole('link', { name: 'Tất cả đơn hàng' }).click()
+  await expect(page.getByRole('heading', { name: 'Đơn hàng' })).toBeVisible()
   await expect(page.getByText(code)).toBeVisible()
 })
 

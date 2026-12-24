@@ -23,21 +23,25 @@ interface Group {
   name: MultiKey
   look: FilterLook
   options: FilterOption[]
+  collapsed?: boolean
 }
 
 /** Bộ lọc trang danh sách (WEB-02); số trong ngoặc lấy từ `GET /products/facets`. */
 export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps) {
   const onSale = params.get('onSale') === 'true'
+  const hasPrice = params.has('minPrice') || params.has('maxPrice')
+  const { before, after, last } = facetGroups(facets)
+  const show = (group: Group) => (
+    <FilterGroup
+      key={group.name}
+      {...group}
+      selected={selectedValues(params, group.name)}
+      onToggle={onToggle}
+    />
+  )
   return (
     <aside aria-label="Bộ lọc">
-      {facetGroups(facets).map((group) => (
-        <FilterGroup
-          key={group.name}
-          {...group}
-          selected={selectedValues(params, group.name)}
-          onToggle={onToggle}
-        />
-      ))}
+      {before.map(show)}
       <Disclosure title="Ưu đãi" count={onSale ? 1 : 0}>
         <label className="flex cursor-pointer items-center gap-3">
           <input
@@ -49,52 +53,59 @@ export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps)
           Đang giảm giá <span className="text-neutral-500">({facets?.onSale ?? 0})</span>
         </label>
       </Disclosure>
-      <PriceForm key={params.toString()} params={params} onSet={onSet} />
+      {after.map(show)}
+      <PriceForm key={params.toString()} params={params} onSet={onSet} open={hasPrice} />
+      {show(last)}
     </aside>
   )
 }
 
-function facetGroups(facets: ProductFacets | undefined): Group[] {
+/** Thứ tự theo mock: danh mục, giới tính, [ưu đãi], size, màu, [khoảng giá], môn. */
+function facetGroups(facets: ProductFacets | undefined): {
+  before: Group[]
+  after: Group[]
+  last: Group
+} {
   const labelled = (rows: { value: string; count: number }[], labels?: Record<string, string>) =>
     rows.map((row) => ({ ...row, label: labels ? labelOf(labels, row.value) : row.value }))
-  return [
-    {
-      title: 'Giới tính',
-      name: 'gender',
-      look: 'list',
-      options: labelled(facets?.gender ?? [], GENDER_LABELS),
-    },
-    {
-      title: 'Danh mục',
-      name: 'category',
-      look: 'list',
-      options: (facets?.category ?? []).map((c) => ({
-        value: c.slug,
-        label: c.name,
-        count: c.count,
-      })),
-    },
-    {
-      title: 'Môn thể thao',
-      name: 'sport',
-      look: 'list',
-      options: (facets?.sport ?? []).map((s) => ({
-        value: s.value,
-        label: s.name,
-        count: s.count,
-      })),
-    },
-    { title: 'Size', name: 'size', look: 'size', options: labelled(facets?.size ?? []) },
-    {
-      title: 'Màu',
-      name: 'color',
-      look: 'color',
-      options: labelled(facets?.color ?? [], COLOR_LABELS),
-    },
-  ]
+  const category = (facets?.category ?? []).map(({ slug, name, count }) => ({
+    value: slug,
+    label: name,
+    count,
+  }))
+  const sport = (facets?.sport ?? []).map(({ value, name, count }) => ({
+    value,
+    label: name,
+    count,
+  }))
+  return {
+    before: [
+      { title: 'Danh mục', name: 'category', look: 'text', options: category },
+      {
+        title: 'Giới tính',
+        name: 'gender',
+        look: 'list',
+        options: labelled(facets?.gender ?? [], GENDER_LABELS),
+      },
+    ],
+    after: [
+      { title: 'Size', name: 'size', look: 'size', options: labelled(facets?.size ?? []) },
+      {
+        title: 'Màu',
+        name: 'color',
+        look: 'color',
+        options: labelled(facets?.color ?? [], COLOR_LABELS),
+      },
+    ],
+    last: { title: 'Môn thể thao', name: 'sport', look: 'list', options: sport, collapsed: true },
+  }
 }
 
-function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
+function PriceForm({
+  params,
+  onSet,
+  open,
+}: Pick<SidebarProps, 'params' | 'onSet'> & { open: boolean }) {
   const id = useId()
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -119,7 +130,7 @@ function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
     </div>
   )
   return (
-    <Disclosure title="Khoảng giá (VND)">
+    <Disclosure title="Khoảng giá (VND)" open={open}>
       <form onSubmit={submit} className="space-y-3">
         <div className="grid grid-cols-2 gap-2">
           {field('minPrice', 'Giá từ', 'Từ')}

@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { Icon } from './icon.tsx'
 
 interface DisclosureProps {
-  title: string
+  title: ReactNode
+  /** Để nơi khác mở và cuộn tới mục này (nút "Hướng dẫn chọn size"). */
+  id?: string
   count?: number
   /** Mở sẵn lúc đầu; khách vẫn tự gập được. */
   open?: boolean
@@ -13,9 +15,9 @@ interface DisclosureProps {
  * Mục mở/gập bằng `<details>` của trình duyệt: không cần JS, bàn phím và trình đọc màn hình dùng
  * sẵn. `count` ghi số lựa chọn đang bật cạnh tiêu đề (bộ lọc). Kẻ dưới mỗi mục.
  */
-export function Disclosure({ title, count = 0, open = true, children }: DisclosureProps) {
+export function Disclosure({ id, title, count = 0, open = true, children }: DisclosureProps) {
   return (
-    <details open={open} className="group border-b border-neutral-200 py-6 first:pt-0">
+    <details id={id} open={open} className="group border-b border-neutral-200 py-6 first:pt-0">
       <summary className="flex cursor-pointer list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
         <span>
           {title}

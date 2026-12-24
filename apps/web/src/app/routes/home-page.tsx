@@ -1,5 +1,4 @@
 import { Link } from 'react-router'
-import { buttonClass } from '@/components/ui/button-class.ts'
 import {
   productListPath,
   ProductRail,
@@ -41,7 +40,7 @@ function Hero() {
           href="#gender-title"
           className={`${ON_DARK} border-[1.5px] border-neutral-400 hover:border-white`}
         >
-          Mua theo giới tính
+          Mua cho ai?
         </a>
       </div>
     </section>
@@ -52,8 +51,7 @@ function Hero() {
 const RAIL_LIMIT = 12
 
 const RAILS = {
-  new: { id: 'new-title', title: 'Hàng mới', params: { sort: 'newest' } },
-  featured: { id: 'featured-title', title: 'Nổi bật', params: {} },
+  new: { id: 'new-title', title: 'Hàng mới về', params: { sort: 'newest' } },
   sale: { id: 'sale-rail-title', title: 'Đang giảm giá', params: { onSale: 'true' } },
 } as const
 
@@ -63,21 +61,47 @@ function Rail({ kind }: { kind: keyof typeof RAILS }) {
   return <ProductRail id={id} title={title} query={query} moreHref={productListPath(params)} />
 }
 
-function SaleBanner() {
+const COLLECTIONS = [
+  {
+    kicker: 'Chạy bộ',
+    title: 'Bám đường, chạy đều nhịp',
+    action: 'Mua đồ chạy bộ',
+    sport: 'chay-bo',
+    tone: 'bg-neutral-700',
+  },
+  {
+    kicker: 'Bóng đá',
+    title: 'Sân cỏ tự nhiên hay cỏ nhân tạo',
+    action: 'Mua đồ bóng đá',
+    sport: 'bong-da',
+    tone: 'bg-neutral-600',
+  },
+]
+
+/** Hai ô bộ sưu tập lớn. Chưa có ảnh nên dùng nền tối, như banner. */
+function Collections() {
   return (
-    <section
-      aria-labelledby="sale-title"
-      className="flex flex-col items-start gap-6 bg-neutral-100 px-6 py-12 md:flex-row md:items-end md:justify-between lg:px-12"
-    >
-      <div className="space-y-3">
-        <h2 id="sale-title" className="font-display-caps text-5xl">
-          Hàng giảm giá
-        </h2>
-        <p className="text-neutral-600">Giá sale đã gồm mức giảm; % giảm ghi trên từng sản phẩm.</p>
-      </div>
-      <Link to={productListPath({ onSale: 'true' })} className={buttonClass({})}>
-        Xem hàng sale
-      </Link>
+    <section aria-labelledby="collection-title">
+      <h2 id="collection-title" className="mb-6 text-2xl font-medium">
+        Nổi bật
+      </h2>
+      <ul className="grid gap-3 md:grid-cols-2">
+        {COLLECTIONS.map(({ kicker, title, action, sport, tone }) => (
+          <li
+            key={sport}
+            className={`flex min-h-96 flex-col items-start justify-end gap-3 p-6 text-white lg:aspect-4/5 lg:p-12 ${tone}`}
+          >
+            <p className="font-medium">{kicker}</p>
+            <h3 className="font-display-caps max-w-sm text-5xl">{title}</h3>
+            <Link
+              to={productListPath({ sport })}
+              className="mt-3 inline-flex h-10 items-center rounded-full bg-white px-6 font-medium text-ink hover:bg-neutral-300 motion-safe:transition-colors"
+            >
+              {action}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -88,7 +112,7 @@ const PROMISES = [
   { title: 'Trả online qua VNPay', text: 'Đơn được ghi đã trả khi VNPay báo đã nhận tiền.' },
   {
     title: 'Huỷ đơn miễn phí',
-    text: 'Đơn còn chờ xác nhận thì tự huỷ được trong mục Đơn của tôi.',
+    text: 'Đơn còn chờ xác nhận thì tự huỷ được trong mục Đơn hàng.',
   },
 ]
 
@@ -111,16 +135,15 @@ function Promises() {
   )
 }
 
-/** Trang chủ (WEB-04, UI-03): banner, ba băng chuyền sản phẩm, ô dẫn vào nhóm hàng, cam kết. */
+/** Trang chủ (WEB-04, UI-03): banner, hai băng chuyền sản phẩm, bộ sưu tập, ô dẫn vào nhóm hàng, cam kết. */
 export function HomePage() {
   return (
     <div className="space-y-15 lg:space-y-21">
       <title>Stride: đồ thể thao</title>
       <Hero />
       <Rail kind="new" />
-      <Rail kind="featured" />
+      <Collections />
       <ShopBySport />
-      <SaleBanner />
       <Rail kind="sale" />
       <ShopByGender />
       <Promises />

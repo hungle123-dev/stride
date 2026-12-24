@@ -3,7 +3,7 @@ export { ActiveFilters } from './components/active-filters.tsx'
 export { ColorwayPicker } from './components/colorway-picker.tsx'
 export { FilterSidebar, type SetParams } from './components/filter-sidebar.tsx'
 export { ProductCard } from './components/product-card.tsx'
-export { ProductGallery } from './components/product-gallery.tsx'
+export { IMAGE_BOX, ProductGallery } from './components/product-gallery.tsx'
 export { ProductRail } from './components/product-rail.tsx'
 export { ShopByCategory } from './components/shop-by-category.tsx'
 export { ShopByGender } from './components/shop-by-gender.tsx'
@@ -22,7 +22,9 @@ export {
   productListPath,
   type MenuGender,
 } from './utils/catalog-links.ts'
+export { listingTitle } from './utils/listing-title.ts'
 export {
+  activeFilterCount,
   apiQuery,
   clearFilters,
   facetQuery,

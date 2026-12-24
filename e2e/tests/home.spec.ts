@@ -5,8 +5,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function openHome(page: Page): Promise<void> {
   await page.goto('/')
-  await page.getByRole('list', { name: 'Hàng mới' }).waitFor()
-  // Đợi cả cây danh mục, môn và ba băng chuyền về rồi mới đo
+  await page.getByRole('list', { name: 'Hàng mới về' }).waitFor()
+  // Đợi cả cây danh mục, môn và hai băng chuyền về rồi mới đo
   await page.waitForLoadState('networkidle')
 }
 
@@ -15,7 +15,7 @@ test.describe('khi bật giảm chuyển động', () => {
 
   test('NFR-11: không phần tử nào có transition, animation hay cuộn mượt', async ({ page }) => {
     await openHome(page)
-    const tile = page.getByRole('region', { name: 'Mua theo giới tính' }).getByRole('listitem')
+    const tile = page.getByRole('region', { name: 'Mua cho ai?' }).getByRole('listitem')
     await tile.first().hover()
 
     const moving = await page.evaluate(() =>
@@ -30,7 +30,7 @@ test.describe('khi bật giảm chuyển động', () => {
         .map((element) => element.outerHTML.slice(0, 100)),
     )
     expect(moving).toEqual([])
-    await expect(tile.first().locator('img')).toHaveCSS('transform', 'none')
+    await expect(tile.first()).toHaveCSS('transform', 'none')
   })
 })
 
@@ -55,9 +55,9 @@ test('NFR-06: nút xem tiếp, xem trước của băng chuyền dùng được 
   page,
 }) => {
   await openHome(page)
-  const rail = page.getByRole('list', { name: 'Hàng mới' })
-  const previous = page.getByRole('button', { name: 'Hàng mới: xem trước' })
-  const next = page.getByRole('button', { name: 'Hàng mới: xem tiếp' })
+  const rail = page.getByRole('list', { name: 'Hàng mới về' })
+  const previous = page.getByRole('button', { name: 'Hàng mới về: xem trước' })
+  const next = page.getByRole('button', { name: 'Hàng mới về: xem tiếp' })
   await expect(previous).toBeDisabled()
 
   await next.focus()

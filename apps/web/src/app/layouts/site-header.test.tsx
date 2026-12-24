@@ -48,7 +48,7 @@ describe('mega menu', () => {
     expect(women).toHaveAttribute('aria-expanded', 'true')
 
     await user.tab()
-    expect(document.activeElement).toHaveAttribute('href', '/san-pham?gender=WOMEN&category=giay')
+    expect(document.activeElement).toHaveAttribute('href', '/san-pham?gender=WOMEN&sort=newest')
 
     await user.keyboard('{Escape}')
     expect(women).toHaveAttribute('aria-expanded', 'false')

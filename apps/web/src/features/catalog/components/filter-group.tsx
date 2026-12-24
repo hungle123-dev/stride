@@ -1,5 +1,6 @@
 import { Disclosure } from '@/components/ui/disclosure.tsx'
 import type { MultiKey } from '@/features/catalog/utils/listing-params.ts'
+import { COLOR_SWATCHES } from '@/utils/color-swatches.ts'
 
 export interface FilterOption {
   value: string
@@ -7,8 +8,8 @@ export interface FilterOption {
   count: number
 }
 
-/** Cách hiện lựa chọn: danh sách ô tích, lưới ô size, hay chấm màu. */
-export type FilterLook = 'list' | 'size' | 'color'
+/** Cách hiện lựa chọn: danh sách ô tích, chữ trơn (danh mục), lưới ô size, hay chấm màu. */
+export type FilterLook = 'list' | 'text' | 'size' | 'color'
 
 interface FilterGroupProps {
   title: string
@@ -17,12 +18,15 @@ interface FilterGroupProps {
   selected: string[]
   look: FilterLook
   onToggle: (key: MultiKey, value: string) => void
+  /** Gập sẵn những nhóm ít dùng; nhóm đang có lựa chọn thì luôn mở. */
+  collapsed?: boolean
 }
 
 // Ô tích thật nằm trong nhãn. Với size và màu nó trong suốt và phủ kín ô hiển thị (không thu về
 // 1 px kiểu `sr-only`), để bấm vào đâu trên ô cũng trúng chính nó; phần hiện ra đổi theo `peer`
 const LABELS: Record<FilterLook, string> = {
   list: 'flex cursor-pointer items-center gap-3',
+  text: 'relative block cursor-pointer',
   size: 'relative block cursor-pointer',
   color: 'relative flex cursor-pointer flex-col items-center gap-1 text-xs',
 }
@@ -31,32 +35,25 @@ const HIDDEN_INPUT = 'peer absolute inset-0 size-full cursor-pointer appearance-
 
 const LAYOUTS: Record<FilterLook, string> = {
   list: 'space-y-3',
-  size: 'grid grid-cols-3 gap-2',
+  text: 'space-y-2',
+  size: 'grid grid-cols-4 gap-2 md:grid-cols-3',
   color: 'grid grid-cols-3 gap-x-2 gap-y-4',
 }
 
-// Màu của chấm theo mã màu của API (COLOR_LABELS); MULTI là vòng nhiều màu
-const SWATCHES: Record<string, string> = {
-  BLACK: '#111111',
-  WHITE: '#ffffff',
-  GREY: '#8d8d8f',
-  RED: '#d30005',
-  BLUE: '#1151ff',
-  GREEN: '#007d48',
-  YELLOW: '#fedf35',
-  ORANGE: '#f27a1a',
-  PINK: '#f4a0c0',
-  PURPLE: '#7d3fc2',
-  BROWN: '#7b4b2a',
-  MULTI: 'conic-gradient(#d30005, #fedf35, #007d48, #1151ff, #7d3fc2, #d30005)',
-}
-
 /** Một nhóm bộ lọc gập được; tiêu đề ghi số lựa chọn đang bật. */
-export function FilterGroup({ title, name, options, selected, look, onToggle }: FilterGroupProps) {
+export function FilterGroup({
+  title,
+  name,
+  options,
+  selected,
+  look,
+  onToggle,
+  collapsed = false,
+}: FilterGroupProps) {
   const all = withSelected(options, selected)
   if (all.length === 0) return null
   return (
-    <Disclosure title={title} count={selected.length}>
+    <Disclosure title={title} count={selected.length} open={!collapsed || selected.length > 0}>
       <fieldset>
         <legend className="sr-only">{title}</legend>
         <ul className={LAYOUTS[look]}>
@@ -82,6 +79,13 @@ export function FilterGroup({ title, name, options, selected, look, onToggle }: 
 
 function OptionFace({ look, option }: { look: FilterLook; option: FilterOption }) {
   const count = <span className="text-neutral-500">({option.count})</span>
+  if (look === 'text') {
+    return (
+      <span className="rounded font-medium text-neutral-500 peer-checked:text-ink peer-checked:underline peer-checked:underline-offset-4 peer-hover:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-focus">
+        {option.label} <span className="sr-only">{count}</span>
+      </span>
+    )
+  }
   if (look === 'size') {
     return (
       <span className="grid h-11 place-items-center rounded border border-neutral-200 text-sm peer-checked:border-[1.5px] peer-checked:border-ink peer-focus-visible:outline-2 peer-focus-visible:outline-focus hover:border-ink">
@@ -96,7 +100,7 @@ function OptionFace({ look, option }: { look: FilterLook; option: FilterOption }
         <span
           aria-hidden="true"
           className="size-7 rounded-full border border-neutral-300 peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-focus"
-          style={{ background: SWATCHES[option.value] ?? '#e5e5e5' }}
+          style={{ background: COLOR_SWATCHES[option.value] ?? '#e5e5e5' }}
         />
         <span>
           {option.label} <span className="sr-only">{count}</span>

@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
+
+// Trang tải riêng (React.lazy) phải biên dịch ở lần mở đầu tiên; 1 giây mặc định không đủ khi máy bận
+configure({ asyncUtilTimeout: 4000 })
 
 afterEach(() => {
   cleanup()

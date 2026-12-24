@@ -1,3 +1,4 @@
+import { HeaderSearch } from '@/app/layouts/header-search.tsx'
 import { ButtonLink } from '@/components/ui/button-link.tsx'
 import { productListPath } from '@/features/catalog/index.ts'
 
@@ -9,11 +10,14 @@ export function NotFoundPage() {
       <p aria-hidden="true" className="font-display-caps text-9xl text-neutral-200 lg:text-[10rem]">
         404
       </p>
-      <h1 className="font-display-caps text-5xl">Không tìm thấy trang</h1>
+      <h1 className="font-display-caps text-5xl">Lạc đường rồi</h1>
       <p className="mx-auto max-w-120 text-neutral-600">
-        Trang bạn tìm không còn hoặc đường dẫn bị sai. Thử ô tìm kiếm phía trên, hoặc quay lại trang
+        Trang bạn tìm không còn hoặc đường dẫn bị sai. Thử tìm tên sản phẩm, hoặc quay lại trang
         chủ.
       </p>
+      <div className="mx-auto max-w-100">
+        <HeaderSearch label="Tìm trong cửa hàng" />
+      </div>
       <div className="flex flex-wrap justify-center gap-3">
         <ButtonLink to="/">Về trang chủ</ButtonLink>
         <ButtonLink to={productListPath({ sort: 'newest' })} variant="secondary">
