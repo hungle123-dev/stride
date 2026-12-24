@@ -240,16 +240,15 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 - Đường dẫn có tham số hay query string thì dựng bằng helper của tính năng (`productListPath`, `productDetailPath`, `loginPath`, `registerPath`), không nối chuỗi trong component. Đường dẫn tĩnh thì viết thẳng.
 - Đọc số trang bằng `readPage(params)`. Đổi bộ lọc bằng `withParam`; hàm này tự bỏ `page`.
 
-### 3.6. Giao diện (Stride Mono)
+### 3.6. Giao diện (Stride Studio)
 
-Token khai một lần trong `src/index.css` (ADR-0015); component dùng tên token, không ghi mã màu.
+Token khai một lần trong `src/index.css` (ADR-0017); component dùng tên token, không ghi mã màu.
 
-- **Màu.** Thang `neutral-50 → 950` là thang xám của cửa hàng (950 = `#111111`, cũng là `ink`). Màu có nghĩa: `accent` (nhãn Mới, chờ xử lý), `danger` (lỗi, huỷ, giá trị không hợp lệ), `success` (% giảm, đã lưu, đã giao), `focus` (vòng focus). Không dùng `red-*`, `green-*`, `amber-*`, `blue-*` mặc định của Tailwind. Màu không đứng một mình: trạng thái luôn có chữ (`Tag` có chấm màu cạnh chữ).
-- **Chữ.** Inter cho mọi chữ (400, 500, 700; 500 cho tiêu đề và nhãn). Barlow Condensed chỉ cho tiêu đề quảng cáo viết hoa, qua utility `font-display-caps` (line-height 1, để dấu chồng như Ố, Ể không bị cắt). Cỡ: thân 16/14/12, tiêu đề 28/24/20.
-- **Khoảng cách và lưới.** Lề trang `px-6` (24 px), từ `lg` là `px-12` (48 px); khung nội dung `max-w-[1440px]`. Khoảng giữa thẻ sản phẩm `gap-3`.
-- **Bo góc.** `rounded` (4 px) ô size; `rounded-lg` ô nhập, ảnh; `rounded-xl` thẻ, khung; `rounded-3xl` popover; `rounded-full` nút, chip. Một bóng duy nhất `shadow-float` cho thứ nổi trên trang (menu, thông báo nhanh).
-- **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `components/` đọc biến `--field-height`, `--button-height`, `--control-text`, nên tính năng không truyền cỡ.
-- **Chuyển động.** Chỉ CSS, luôn trong `motion-safe:` (ADR-0010): 150 ms cho màu khi rê chuột, 250 ms cho menu và phần mở rộng.
+- **Màu.** Thang `neutral-50 → 950` là xám ngả xanh của bản mock; chữ là `ink`. `brand` chỉ để trang trí (vạch ở logo, chấm), `accent` cho chữ đỏ nhỏ và nền có chữ trắng. Trạng thái dùng cặp chữ/nền `warning`/`warning-soft`, `info`, `success`, `danger`. Không dùng `red-*`, `green-*`, `amber-*`, `blue-*` mặc định của Tailwind. Màu không đứng một mình: trạng thái luôn có chữ (`Tag`).
+- **Chữ.** Inter cho mọi chữ, số dạng `tabular-nums` (đặt sẵn ở `body`). Barlow 800 chỉ cho tiêu đề lớn viết hoa, qua utility `font-display-caps`.
+- **Bo góc.** `--control-radius`: nút viên thuốc ở trang khách, 6 px ở trang quản trị; khung `rounded-[10px]`; hộp thoại `rounded-[14px]`. Một bóng duy nhất `shadow-float` cho thứ nổi trên trang.
+- **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `components/` đọc biến `--field-height`, `--button-height`, `--control-text`, `--control-radius`, nên tính năng không truyền cỡ.
+- **Chuyển động.** Chỉ CSS (ADR-0018): 160 ms mặc định, 260 ms (`duration-slow`) cho tấm trượt và phần mở rộng, đường cong `ease-studio`. `index.css` tắt hết khi người dùng chọn giảm chuyển động.
 
 ## 4. Test
 

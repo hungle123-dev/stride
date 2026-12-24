@@ -46,6 +46,7 @@ describe('mega menu', () => {
     women.focus()
     await user.keyboard('{Enter}')
     expect(women).toHaveAttribute('aria-expanded', 'true')
+    await within(nav()).findByRole('link', { name: 'Yoga' })
 
     await user.tab()
     expect(document.activeElement).toHaveAttribute('href', '/san-pham?gender=WOMEN&sort=newest')

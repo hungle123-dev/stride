@@ -1,4 +1,13 @@
-import { useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import {
   GENDER_MENU,
@@ -7,7 +16,29 @@ import {
   type MenuGender,
   type Sport,
 } from '@/features/catalog/index.ts'
-import { GenderPanel } from './gender-panel.tsx'
+
+// Bảng chỉ hiện khi khách mở menu nên tải riêng (WEB-13); con trỏ hay focus vào menu là tải trước
+const loadPanel = () => import('./gender-panel.tsx')
+const GenderPanel = lazy(async () => ({ default: (await loadPanel()).GenderPanel }))
+
+/** Khung thả xuống của một mục; nội dung chỉ dựng khi mở. */
+function Dropdown({ gender, open, children }: DropdownProps) {
+  return (
+    <div
+      id={`mega-${gender}`}
+      hidden={!open}
+      className="absolute inset-x-0 top-full z-20 -mt-px bg-white"
+    >
+      {open && <Suspense fallback={null}>{children}</Suspense>}
+    </div>
+  )
+}
+
+interface DropdownProps {
+  gender: MenuGender
+  open: boolean
+  children: ReactNode
+}
 
 // Gạch chân 2 px khi mở, rê chuột hay đang xem mục đó: không đổi cỡ chữ nên thanh không nhảy
 const TAB =
@@ -38,7 +69,12 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
   )
 
   return (
-    <nav aria-label="Danh mục chính" {...navProps}>
+    <nav
+      aria-label="Danh mục chính"
+      onMouseEnter={() => void loadPanel()}
+      onFocus={() => void loadPanel()}
+      {...navProps}
+    >
       <ul className="flex font-medium">
         {plainTab('Mới & Nổi bật', { sort: 'newest' })}
         {GENDER_MENU.map(({ gender, label }) => (
@@ -52,11 +88,7 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
             >
               {label}
             </button>
-            <div
-              id={`mega-${gender}`}
-              hidden={open !== gender}
-              className="absolute inset-x-0 top-full z-20 -mt-px bg-white"
-            >
+            <Dropdown gender={gender} open={open === gender}>
               <GenderPanel
                 gender={gender}
                 label={label}
@@ -64,7 +96,7 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
                 sports={sports}
                 onNavigate={close}
               />
-            </div>
+            </Dropdown>
           </li>
         ))}
         {plainTab('Sale', { onSale: 'true' })}

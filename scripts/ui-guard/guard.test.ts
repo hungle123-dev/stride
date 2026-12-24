@@ -20,7 +20,7 @@ describe('ui guard', () => {
 
   it('UI-10: counts hex colours and imports of class constants', () => {
     const source = `
-      import { CARD_CLASS } from '@/components/ui/card-class.ts'
+      import { CARD_CLASS } from '@/components/display/card-class.ts'
       const BADGE = 'bg-[#ff0000] text-[#fff]'
       <a href="#main">Bỏ qua</a>
     `

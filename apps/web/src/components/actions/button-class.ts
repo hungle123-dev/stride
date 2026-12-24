@@ -8,8 +8,9 @@ export interface ButtonLook {
   className?: string | undefined
 }
 
-// Nút dạng viên thuốc; `not-disabled:hover` để nút bị khoá không đổi màu khi rê chuột
-const PILL = 'items-center justify-center rounded-full font-medium motion-safe:transition-colors'
+// Viên thuốc ở trang khách, góc 6 px ở trang quản trị (`--control-radius`, index.css); `not-disabled:hover` để nút bị khoá không đổi màu khi rê chuột
+const PILL =
+  'items-center justify-center rounded-(--control-radius) font-medium motion-safe:transition-colors'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: `${PILL} bg-ink text-white not-disabled:hover:bg-neutral-500 disabled:bg-neutral-200 disabled:text-neutral-500`,
