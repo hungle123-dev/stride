@@ -37,6 +37,8 @@ jobs:
         run: pnpm lint
       - name: Boundaries
         run: pnpm boundaries
+      - name: UI guard
+        run: pnpm ui:guard
       - name: Test
         # Integration test tự chạy PostgreSQL 17 bằng Testcontainers (Docker có sẵn trên runner)
         run: pnpm test
