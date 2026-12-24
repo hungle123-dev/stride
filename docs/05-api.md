@@ -253,6 +253,8 @@ Ví dụ một thẻ trong `GET /products`:
 | GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
 | PATCH | `/api/v1/me` | 🔑 | `{ "fullName" }` → người dùng như `GET /me` | AUTH-09 |
 | POST | `/api/v1/me/password` | 🔑 | Đổi mật khẩu, thu hồi mọi phiên khác | AUTH-10 |
+| GET | `/api/v1/me/sessions` | 🔑 | `{ data: [{ id, userAgent, ip, lastUsedAt, current }] }` | AUTH-13 |
+| DELETE | `/api/v1/me/sessions`, `/api/v1/me/sessions/{id}` | 🔑 | Đăng xuất mọi thiết bị khác, hoặc một thiết bị → 204 | AUTH-13 |
 | GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |
 | PATCH, DELETE | `/api/v1/me/addresses/{id}` | 🔑 | | AUTH-06 |
 | GET | `/api/v1/me/favorites` | 🔑 | Danh sách yêu thích, thẻ sản phẩm, phân trang | FAV-02 |
@@ -283,6 +285,8 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 - Logout → 204 và xoá cookie, kể cả khi không có cookie.
 
 `POST /me/password` nhận `{ currentPassword, newPassword }`. Thành công → 200 cùng định dạng đăng nhập và cookie mới; mọi refresh token cũ bị thu hồi (access token đã phát ở máy khác còn dùng được tới khi hết hạn, tối đa 15 phút). Sai mật khẩu hiện tại → 400 `VALIDATION_ERROR` ở ô `currentPassword`. Lần thử thứ 6 trong 15 phút → 429.
+
+Đăng xuất một thiết bị thu hồi refresh token của nó; access token đã phát còn dùng được tới khi hết hạn, tối đa 15 phút. `id` không phải của mình thì không làm gì. Phiên đang dùng được nhận ra qua claim `sid` trong access token.
 
 Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <token>`, không đọc từ cookie. Thiếu, sai hoặc hết hạn → 401 `UNAUTHENTICATED` kèm `WWW-Authenticate: Bearer`; client gọi `/auth/refresh` rồi thử lại một lần. Route 🛡️ mà người gọi không phải `ADMIN` → 403 `FORBIDDEN`. `GET /me` trả `{ id, email, fullName, role }`; tài khoản đã bị xoá thì 401 dù token còn hạn.
 

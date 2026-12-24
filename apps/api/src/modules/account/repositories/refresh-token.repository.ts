@@ -88,7 +88,38 @@ export async function revokeFamily(familyId: string, now: Date, db: Db = prisma)
   return count
 }
 
-/** Thu hồi mọi token còn hiệu lực của một người, khi đổi mật khẩu (FR-AUTH-09). */
-export async function revokeUserTokens(userId: string, now: Date, db: Db = prisma): Promise<void> {
-  await db.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } })
+/**
+ * Thu hồi token còn hiệu lực của một người; `familyId` để chỉ một phiên, hay mọi phiên trừ một.
+ * Luôn lọc theo `userId`, nên id phiên của người khác không làm gì.
+ */
+export async function revokeUserTokens(
+  { userId, familyId }: { userId: string; familyId?: string | { not: string } },
+  now: Date,
+  db: Db = prisma,
+): Promise<void> {
+  await db.refreshToken.updateMany({
+    where: { userId, revokedAt: null, ...(familyId !== undefined && { familyId }) },
+    data: { revokedAt: now },
+  })
+}
+
+export interface ActiveSession {
+  familyId: string
+  userAgent: string | null
+  ip: string | null
+  createdAt: Date
+}
+
+/** Mỗi phiên còn sống có đúng một token chưa thu hồi: token mới nhất của family. */
+export async function findActiveSessions(
+  userId: string,
+  now: Date,
+  db: Db = prisma,
+): Promise<ActiveSession[]> {
+  return db.refreshToken.findMany({
+    where: { userId, revokedAt: null, expiresAt: { gt: now } },
+    select: { familyId: true, userAgent: true, ip: true, createdAt: true },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  })
 }

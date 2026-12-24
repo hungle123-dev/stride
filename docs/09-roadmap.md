@@ -453,6 +453,7 @@ Thêm ngày 2026-12-25 (tài khoản):
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
 | AUTH-10 | Đổi mật khẩu | 2 | cần mật khẩu hiện tại, có giới hạn số lần thử; các phiên khác bị thu hồi, máy đang dùng được cấp phiên mới |
+| AUTH-13 | Phiên đăng nhập | 2 | xem thiết bị đang đăng nhập, đăng xuất từng cái hoặc mọi thiết bị khác; không đụng được phiên người khác |
 
 ## 13. Rủi ro tiến độ
 

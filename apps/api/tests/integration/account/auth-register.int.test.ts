@@ -39,6 +39,7 @@ describe('POST /api/v1/auth/register', () => {
     expect(await verifyAccessToken(res.body.accessToken, new Date())).toEqual({
       userId: res.body.user.id,
       role: 'CUSTOMER',
+      sessionId: expect.any(String),
     })
     const user = await prisma.user.findUniqueOrThrow({ where: { email: 'an@example.com' } })
     expect(await verifyPassword(user.passwordHash, body.password)).toBe(true)

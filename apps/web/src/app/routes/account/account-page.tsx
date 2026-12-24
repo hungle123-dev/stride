@@ -5,7 +5,7 @@ import { Card } from '@/components/display/card.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import { useAddresses } from '@/features/account/index.ts'
-import { ChangePasswordForm, useSession, useUpdateName } from '@/features/auth/index.ts'
+import { ChangePasswordForm, DeviceList, useSession, useUpdateName } from '@/features/auth/index.ts'
 import { useOrders } from '@/features/orders/index.ts'
 import { readText } from '@/utils/form-data.ts'
 import { formatAddress } from '@/utils/format-address.ts'
@@ -27,6 +27,10 @@ export function AccountPage() {
       <Card>
         <h2 className="mb-3 text-lg font-bold">Đổi mật khẩu</h2>
         <ChangePasswordForm />
+      </Card>
+      <Card>
+        <h2 className="mb-3 text-lg font-bold">Thiết bị đang đăng nhập</h2>
+        <DeviceList />
       </Card>
     </section>
   )

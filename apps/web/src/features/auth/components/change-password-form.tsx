@@ -1,12 +1,19 @@
+import { useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { changePassword, type ChangePasswordInput } from '../api/auth-api.ts'
+import { deviceKeys } from '../api/use-devices.ts'
 
 export function ChangePasswordForm() {
-  const form = useFormSubmit(changePassword)
+  const queryClient = useQueryClient()
+  const form = useFormSubmit(async (input: ChangePasswordInput) => {
+    await changePassword(input)
+    // Các thiết bị khác vừa bị đăng xuất
+    await queryClient.invalidateQueries({ queryKey: deviceKeys.all })
+  })
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const element = event.currentTarget

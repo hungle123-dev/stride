@@ -7,6 +7,8 @@ import { isRole, type Role } from '../models/role.ts'
 export interface AccessClaims {
   userId: string
   role: Role
+  /** Family của refresh token đi cùng, để biết phiên nào là phiên đang dùng (FR-AUTH-10). */
+  sessionId?: string
 }
 
 const ALGORITHM = 'HS256'
@@ -34,14 +36,14 @@ export function makeKeyring(current: string, previous?: string): Keyring {
 
 const KEYRING = makeKeyring(config.JWT_SECRET, config.JWT_SECRET_PREVIOUS)
 
-/** Access token JWT HS256, hạn ACCESS_TOKEN_TTL (FR-AUTH-02). Chỉ chứa `sub` và `role`. */
+/** Access token JWT HS256, hạn ACCESS_TOKEN_TTL (FR-AUTH-02). Chỉ chứa `sub`, `role` và `sid`. */
 export async function signAccessToken(
   claims: AccessClaims,
   now: Date,
   keyring: Keyring = KEYRING,
 ): Promise<string> {
   const issuedAt = Math.floor(now.getTime() / 1000)
-  return new SignJWT({ role: claims.role })
+  return new SignJWT({ role: claims.role, sid: claims.sessionId })
     .setProtectedHeader({ alg: ALGORITHM, kid: keyring.currentKid })
     .setSubject(claims.userId)
     .setIssuedAt(issuedAt)
@@ -79,7 +81,8 @@ export async function verifyAccessToken(
   if (typeof payload.sub !== 'string' || !isRole(role)) {
     throw new InvalidTokenError('Access token has no valid subject or role')
   }
-  return { userId: payload.sub, role }
+  const sid = payload['sid']
+  return { userId: payload.sub, role, ...(typeof sid === 'string' && { sessionId: sid }) }
 }
 
 /** Refresh token: 256 bit ngẫu nhiên (06-security mục 3). */

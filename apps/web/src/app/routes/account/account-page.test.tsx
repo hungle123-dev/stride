@@ -64,4 +64,27 @@ describe('AccountPage', () => {
       },
     ])
   })
+
+  it('FR-AUTH-10: lists the signed-in devices and signs one out', async () => {
+    const device = { userAgent: null, ip: null, lastUsedAt: '2026-12-25T08:00:00Z' }
+    const store = fakeStore({
+      override: ({ method, path }) => {
+        if (method === 'DELETE') return new Response(null, { status: 204 })
+        if (path !== '/me/sessions') return undefined
+        return json({
+          data: [
+            { ...device, id: 'nay', current: true },
+            { ...device, id: 'kia', current: false },
+          ],
+        })
+      },
+    })
+    renderApp('/tai-khoan')
+
+    expect(await main().findByText('Thiết bị này')).toBeInTheDocument()
+    const list = within(main().getByRole('list', { name: 'Thiết bị' }))
+    await userEvent.click(list.getByRole('button', { name: 'Đăng xuất' }))
+
+    expect(store.writes()).toEqual([{ method: 'DELETE', path: '/me/sessions/kia' }])
+  })
 })
