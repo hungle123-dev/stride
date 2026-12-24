@@ -28,7 +28,7 @@ test('NFR-06: mua hàng từ trang chủ tới đặt hàng chỉ bằng bàn ph
   await prepareCustomer(request)
 
   await page.goto('/')
-  const men = page.getByRole('region', { name: 'Mua cho ai?' }).getByRole('link', { name: 'Nam' })
+  const men = page.getByRole('link', { name: 'Hàng nam' })
   await tabTo(page, men)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/gender=MEN/)

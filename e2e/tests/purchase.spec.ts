@@ -9,7 +9,7 @@ test('E2E-1 (FR-CAT-03, FR-CART-02, FR-CART-06, FR-ORD-01, FR-ORD-09): mua giày
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('region', { name: 'Mua cho ai?' }).getByRole('link', { name: 'Nam' }).click()
+  await page.getByRole('link', { name: 'Hàng nam' }).click()
   await filterRunningShoes(page)
 
   await page.getByRole('article').first().getByRole('link').click()
