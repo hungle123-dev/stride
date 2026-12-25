@@ -93,7 +93,9 @@ API chia theo **module nghiệp vụ**, trong mỗi module chia **tầng** ([ADR
 ```
 notification → order → cart, catalog, account, payment
 dashboard → order, catalog, review
-cart, favorite, review → catalog
+cart, favorite → catalog
+review → catalog, audit
+account, catalog, order → audit
 ```
 
 **Trong một module**, mũi tên chỉ đi một chiều:
@@ -149,11 +151,11 @@ apps/api/
 │   │   ├── models/              hàm và kiểu miền thuần
 │   │   ├── jobs/                *.job.ts: nhận dữ liệu job, gọi service
 │   │   ├── queues/              *.queue.ts: bọc BullMQ
-│   │   └── infra/               phần nói chuyện với bên ngoài: password.ts, mailer.ts, vnpay-api.ts
+│   │   └── infra/               phần nói chuyện với bên ngoài: password.ts, mailer.ts, vnpay-api.ts, image-storage.ts
 │   │       account (đăng nhập, phiên, hồ sơ, địa chỉ) · catalog (danh mục, môn, sản phẩm, phối màu, tồn kho) · cart ·
-│   │       order (đơn, thanh toán, hoàn tiền, outbox) · payment (cổng VNPay) · review · favorite · notification · dashboard (tổng quan quản trị) · health
+│   │       order (đơn, thanh toán, hoàn tiền, outbox) · payment (cổng VNPay) · review · favorite · notification · dashboard (tổng quan quản trị, xuất CSV) · audit (nhật ký thao tác) · health
 │   ├── shared/
-│   │   ├── http/                authenticate.ts (kèm requireRole), error-handler.ts, request-id.ts, validate.ts, query.schema.ts…
+│   │   ├── http/                authenticate.ts (kèm requirePermission), error-handler.ts, request-id.ts, validate.ts, query.schema.ts…
 │   │   ├── models/              money.ts, pricing.ts, shipping.ts, page.ts, role.ts, vietnam-day.ts…
 │   │   ├── repositories/        transaction.repository.ts, user-lock.repository.ts
 │   │   ├── services/            user-lock.service.ts
