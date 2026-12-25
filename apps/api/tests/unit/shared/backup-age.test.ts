@@ -43,6 +43,7 @@ describe('backup_age_seconds', () => {
       queueJobs: () => Promise.resolve({}),
       outboxLagSeconds: () => Promise.resolve(0),
       backupAgeSeconds: () => Promise.resolve(age),
+      offsiteBackupAgeSeconds: () => Promise.resolve(Infinity),
     })
     const server = startMetricsServer(0, '127.0.0.1')
     await once(server, 'listening')
@@ -50,6 +51,9 @@ describe('backup_age_seconds', () => {
     const scrape = async () => (await fetch(url)).text()
 
     expect(await scrape()).toMatch(/^backup_age_seconds(\{[^}]*\})? 90$/m)
+
+    // Chưa có bản nào ở ngoài máy: vô hạn, để ngưỡng cảnh báo bắt được
+    expect(await scrape()).toMatch(/^backup_offsite_age_seconds(\{[^}]*\})? \+Inf$/m)
 
     age = undefined
     expect(await scrape()).not.toMatch(/^backup_age_seconds[ {]/m)

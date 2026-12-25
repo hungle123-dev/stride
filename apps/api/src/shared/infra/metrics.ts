@@ -38,6 +38,7 @@ export interface WorkerMetricsSources {
   /** Tuổi của sự kiện outbox chưa chuyển cũ nhất, giây; 0 khi không còn sự kiện nào. */
   outboxLagSeconds: () => Promise<number>
   /** Chỉ có ở nơi có sao lưu (production); `undefined` khi chưa có bản nào. */
+  offsiteBackupAgeSeconds?: (() => Promise<number>) | undefined
   backupAgeSeconds?: (() => Promise<number | undefined>) | undefined
 }
 
@@ -74,19 +75,32 @@ export function registerWorkerMetrics(sources: WorkerMetricsSources): void {
       },
     }),
   )
-  if (sources.backupAgeSeconds !== undefined) registerBackupAge(sources.backupAgeSeconds)
+  if (sources.backupAgeSeconds !== undefined) {
+    registerAge(
+      'backup_age_seconds',
+      'Tuổi của bản sao lưu database mới nhất',
+      sources.backupAgeSeconds,
+    )
+  }
+  if (sources.offsiteBackupAgeSeconds !== undefined) {
+    registerAge(
+      'backup_offsite_age_seconds',
+      'Tuổi của bản sao lưu mới nhất đã ở ngoài máy',
+      sources.offsiteBackupAgeSeconds,
+    )
+  }
 }
 
-function registerBackupAge(read: () => Promise<number | undefined>): void {
+function registerAge(name: string, help: string, read: () => Promise<number | undefined>): void {
   registry.registerMetric(
     new Gauge({
-      name: 'backup_age_seconds',
-      help: 'Tuổi của bản sao lưu database mới nhất',
+      name,
+      help,
       registers: [],
       async collect() {
         // Gauge không nhãn mặc định là 0, tức "vừa sao lưu": phải xoá hẳn khi không biết
         this.remove()
-        const age = await read().catch(warnAndSkip('backup_age_seconds'))
+        const age = await read().catch(warnAndSkip(name))
         if (age !== undefined) this.set(age)
       },
     }),

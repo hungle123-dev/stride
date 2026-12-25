@@ -125,3 +125,26 @@ groups:
         annotations:
           summary: Bản sao lưu database mới nhất đã quá 26 giờ, hoặc chưa có bản nào.
           runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#khôi-phục-từ-backup
+      # INF-30: chỉ có số khi đã khai bucket sao lưu; worker chết thì backup-stale đã kêu
+      - uid: backup-offsite-stale
+        title: Bản sao lưu ngoài máy quá một ngày chưa cập nhật
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: backup_offsite_age_seconds }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [93600] }
+        noDataState: OK
+        execErrState: Error
+        for: 30m
+        annotations:
+          summary: Quá 26 giờ không có bản sao lưu nào lên được R2.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#khôi-phục-từ-backup
