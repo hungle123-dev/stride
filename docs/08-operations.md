@@ -322,6 +322,8 @@ Cài một lần (chủ dự án làm, không gửi key hay IP qua chat, issue):
 4. GitHub, Settings → Environments, tạo `production`; Deployment branches chỉ cho `main`. Thêm secret `DEPLOY_SSH_KEY` (cả file `stride_deploy`), `DEPLOY_HOST` (IP của VPS), `DEPLOY_KNOWN_HOSTS` (dòng ở bước 3). Cho smoke test: biến `SMOKE_EMAIL` và secret `SMOKE_PASSWORD` của một tài khoản khách đăng ký trên trang thật, không đặt đơn. Rồi xoá `stride_deploy` trên máy dev; mất thì sinh key mới.
 5. Thử: Actions → Deploy → Run workflow trên `main`, hoặc trên VPS `./deploy.sh <sha>`.
 
+Sau khi `up`, script khởi động lại Prometheus và Grafana để hai service đọc file của bản mới.
+
 `deploy.sh` không tự cập nhật (là forced command). Sửa nó trong repo thì lần deploy sau ghi cảnh báo vào log; chép lại bằng lệnh `curl` ở bước 3 của [Dựng VPS từ đầu](#dựng-vps-từ-đầu).
 
 ### Database đầy kết nối

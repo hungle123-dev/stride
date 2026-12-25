@@ -44,6 +44,9 @@ switch_to() {
 # khách: Cloudflare → Nginx → API → PostgreSQL.
 start() {
   docker compose up -d --remove-orphans --wait --wait-timeout 180 || return 1
+  # infra/ vừa được thay, mà `up` không tạo lại hai service này: mount của chúng còn trỏ vào thư
+  # mục đã xoá. Lỗi ở đây chỉ cảnh báo, không đáng để quay ngược bản đang bán hàng.
+  docker compose restart prometheus grafana || log 'cảnh báo: không khởi động lại được giám sát'
   for _ in $(seq 12); do
     curl -fsS -o /dev/null --max-time 10 "$SITE/api/v1/categories" && return 0
     sleep 5
