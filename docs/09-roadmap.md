@@ -464,6 +464,12 @@ Thêm ngày 2026-12-25 (tài khoản):
 | NTF-04 | Báo khi có hàng lại | 3 | đăng ký ở size hết hàng; mỗi đăng ký gửi đúng một email khi có hàng |
 | UI-32 | Bám mock sát hơn | 3 | font và độ khít tiêu đề như mock; banner ba slide bấm tay; tài khoản, tiến độ đơn, tổng quan quản trị gọn trên điện thoại |
 
+Thêm ngày 2026-12-25 (đợt 4, quản trị):
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| ADM-16 | Phân quyền nhân viên | 3 | ba vai trò nhân viên; mỗi route quản trị khai quyền, route chưa khai thì test đỏ; web ẩn mục không được dùng |
+
 ## 13. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.

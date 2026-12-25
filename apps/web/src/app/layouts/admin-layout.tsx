@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { IconButton } from '@/components/actions/icon-button.tsx'
 import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { Logo } from '@/components/display/logo.tsx'
 import { SkipLink } from '@/components/navigation/skip-link.tsx'
 import { DEFAULT_THRESHOLD, useLowStock, useOrderCounts } from '@/features/admin/index.ts'
-import { useLogout, useSession } from '@/features/auth/index.ts'
-import { ADMIN_SECTIONS } from './admin-sections.ts'
+import { useCan, useLogout, useSession } from '@/features/auth/index.ts'
+import { ADMIN_SECTIONS, type AdminSection } from './admin-sections.ts'
 
 const NAV_ITEM =
   'flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-neutral-300 hover:bg-neutral-800 hover:text-white'
@@ -20,12 +20,20 @@ const NAV_ITEM =
 export function AdminLayout() {
   // RequireLogin ở router đã chờ xong phiên và chặn khách chưa đăng nhập
   const { user } = useSession()
-  if (user?.role !== 'ADMIN') return <Forbidden />
+  const { pathname } = useLocation()
+  const allowed = ADMIN_SECTIONS.filter((section) => user?.permissions.includes(section.permission))
+  const first = allowed[0]
+  if (user === null || first === undefined) return <Forbidden />
+  // Gõ địa chỉ của mục không được dùng (kể cả /admin với nhân viên kho) thì về mục đầu tiên
+  const current = ADMIN_SECTIONS.toReversed().find(
+    ({ to }) => pathname === to || pathname.startsWith(`${to}/`),
+  )
+  if (current && !allowed.includes(current)) return <Navigate to={first.to} replace />
 
   return (
     <div data-density="compact" className="min-h-dvh bg-neutral-50 md:flex">
       <SkipLink />
-      <AdminSidebar name={user.fullName} />
+      <AdminSidebar name={user.fullName} sections={allowed} />
       <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-12 md:py-9">
         <Outlet />
       </main>
@@ -33,7 +41,7 @@ export function AdminLayout() {
   )
 }
 
-function AdminSidebar({ name }: { name: string }) {
+function AdminSidebar({ name, sections }: { name: string; sections: readonly AdminSection[] }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   return (
@@ -67,7 +75,7 @@ function AdminSidebar({ name }: { name: string }) {
         id="admin-menu"
         className={`mt-3 space-y-3 md:mt-6 md:block md:space-y-6 ${open ? 'block' : 'hidden'}`}
       >
-        <AdminNav onNavigate={() => setOpen(false)} />
+        <AdminNav sections={sections} onNavigate={() => setOpen(false)} />
         <StaffFooter name={name} />
       </div>
     </aside>
@@ -75,9 +83,15 @@ function AdminSidebar({ name }: { name: string }) {
 }
 
 /** Menu kèm số việc đang chờ: đơn chưa xác nhận (đen), size sắp hết (đỏ). Bằng 0 thì không hiện. */
-function AdminNav({ onNavigate }: { onNavigate: () => void }) {
-  const { pending } = useOrderCounts()
-  const lowStock = useLowStock(DEFAULT_THRESHOLD, 1).data?.meta.total
+function AdminNav({
+  sections,
+  onNavigate,
+}: {
+  sections: readonly AdminSection[]
+  onNavigate: () => void
+}) {
+  const { pending } = useOrderCounts(useCan('order:manage'))
+  const lowStock = useLowStock(DEFAULT_THRESHOLD, 1, useCan('stock:view')).data?.meta.total
   const badges = {
     pending: { count: pending, unit: 'đơn chờ xác nhận', color: 'bg-neutral-600' },
     lowStock: { count: lowStock, unit: 'size sắp hết', color: 'bg-accent' },
@@ -85,7 +99,7 @@ function AdminNav({ onNavigate }: { onNavigate: () => void }) {
   return (
     <nav aria-label="Quản trị">
       <ul className="flex flex-col gap-1">
-        {ADMIN_SECTIONS.map(({ to, label, icon, badge }) => {
+        {sections.map(({ to, label, icon, badge }) => {
           const { count = 0, unit, color } = badge ? badges[badge] : {}
           return (
             <li key={to}>

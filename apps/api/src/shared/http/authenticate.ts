@@ -1,7 +1,7 @@
 import type { Request, RequestHandler } from 'express'
 import { AppError } from '../infra/app-error.ts'
 import { InvalidTokenError, verifyAccessToken, type AccessClaims } from '../infra/tokens.ts'
-import type { Role } from '../models/role.ts'
+import { can, type Permission } from '../models/role.ts'
 
 const BEARER = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/
 
@@ -25,12 +25,13 @@ export const authenticate: RequestHandler = async (req, res, next) => {
   next()
 }
 
-/** Đặt sau `authenticate`. Sai vai trò → 403: đã biết là ai, chỉ là không được phép. */
-export function requireRole(role: Role): RequestHandler {
+const forbidden = () =>
+  new AppError('FORBIDDEN', { detail: 'Bạn không có quyền thực hiện thao tác này.' })
+
+/** Đặt sau `authenticate`. Thiếu quyền → 403: đã biết là ai, chỉ là không được phép. */
+export function requirePermission(permission: Permission): RequestHandler {
   return (req, _res, next) => {
-    if (authOf(req).role !== role) {
-      throw new AppError('FORBIDDEN', { detail: 'Bạn không có quyền thực hiện thao tác này.' })
-    }
+    if (!can(authOf(req).role, permission)) throw forbidden()
     next()
   }
 }

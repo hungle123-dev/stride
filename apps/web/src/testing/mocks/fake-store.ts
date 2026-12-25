@@ -11,6 +11,7 @@ export const SIGNED_IN_USER = {
   email: 'an@example.com',
   fullName: 'Nguyễn An',
   role: 'CUSTOMER',
+  permissions: [],
   emailVerified: true,
 } as const
 

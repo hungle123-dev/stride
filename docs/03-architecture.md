@@ -114,7 +114,7 @@ http (routes → controllers) → services → repositories → shared/infra/pri
 
 Ngoài bảng trên: Prisma Client sinh ra (`generated/`) chỉ được import từ `shared/infra/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; router chỉ được công bố ở `index.ts`, rồi lắp ở `routes.ts` và `app.ts`; ở web, các luật theo Bulletproof React ở cuối mục này (ADR-0016).
 
-`routes.ts` chặn cả nhánh `/admin` (`authenticate`, `requireRole('ADMIN')`) trước khi gắn router của bất kỳ module nào; router quản trị của module (`*-admin.routes.ts`) không tự kiểm tra lại.
+`routes.ts` chặn cả nhánh `/admin` (`authenticate`, `requireStaff`) trước khi gắn router của bất kỳ module nào; router quản trị của module (`*-admin.routes.ts`) khai thêm quyền cụ thể cho từng route bằng `requirePermission` (bảng quyền ở `shared/models/role.ts`).
 
 **Worker** ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) có hai tầng riêng. `worker.ts` lắp chúng lại, giống `routes.ts` lắp router:
 
@@ -276,7 +276,7 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 | Kiểm tra đầu vào | Zod schema cho `body`, `query`, `params` trong middleware `validate`; controller nhận dữ liệu đã đúng kiểu | [05. API](05-api.md) |
 | Lỗi | Service `throw new AppError(code, status, { detail, errors })`; `errorHandler` chuyển thành `application/problem+json`. Lỗi không lường trước → 500, log đầy đủ, không lộ stack. Express 5 tự chuyển lỗi của handler `async` tới `errorHandler`, nên không cần `asyncHandler` | [05. API, mục 3](05-api.md#3-phản-hồi-lỗi) |
 | Xác thực | JWT access token ở header `Authorization: Bearer`; refresh token ở cookie `httpOnly` | [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md), [06. Bảo mật](06-security.md) |
-| Phân quyền | `requireRole('ADMIN')` ở route; kiểm tra quyền sở hữu (đơn của ai) trong service | [06. Bảo mật](06-security.md) |
+| Phân quyền | `requireStaff` cho nhánh `/admin`, `requirePermission` ở từng route; kiểm tra quyền sở hữu (đơn của ai) trong service | [06. Bảo mật](06-security.md) |
 | Transaction | `prisma.$transaction(async (tx) => …)` **chỉ trong service**; service nhận `tx` khi cần gọi lồng | |
 | Log | pino JSON, mỗi request một `requestId` (lấy từ header `X-Request-Id` hoặc tự sinh), trả lại trong header phản hồi | [08. Vận hành](08-operations.md) |
 | Metrics | `shared/infra/metrics.ts` giữ registry của `prom-client`; middleware `http-metrics.ts` đo thời gian theo route mẫu, `errorHandler` đếm lỗi theo mã, service đặt hàng đếm đơn mới. API và worker mỗi bên mở `/metrics` ở cổng riêng, không qua app Express | [08. Vận hành](08-operations.md#metrics-nfr-13) |

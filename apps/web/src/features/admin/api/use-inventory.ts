@@ -5,9 +5,10 @@ import type { AdminProduct, AdminSku } from './admin-products-api.ts'
 import { lowStockKeys, refreshInventory } from './inventory-cache.ts'
 import { adminProductKeys } from './use-admin-products.ts'
 
-export function useLowStock(threshold: number, page: number) {
+export function useLowStock(threshold: number, page: number, enabled = true) {
   return useQuery({
     queryKey: lowStockKeys.list(threshold, page),
+    enabled,
     queryFn: ({ signal }) => fetchLowStock({ threshold, page }, signal),
   })
 }

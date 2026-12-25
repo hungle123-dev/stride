@@ -31,7 +31,7 @@ Phạm vi: trình duyệt ↔ API ↔ PostgreSQL ([03. Kiến trúc](03-architec
 | **D**enial of service (từ chối dịch vụ) | Spam API danh sách với `limit` lớn | `limit ≤ 48`; giới hạn độ dài `q`; rate limit chung theo IP | M2 |
 | | Body JSON khổng lồ | `express.json({ limit: '100kb' })` | M1 |
 | **E**levation of privilege (leo quyền) | Gửi `"role": "ADMIN"` khi đăng ký | Zod `strict()`, bỏ trường lạ; role luôn là `CUSTOMER` (FR-AUTH-07) | M2 |
-| | Gọi API `/admin` bằng tài khoản khách | `requireRole('ADMIN')` ở **router `/admin`**, không gắn từng route lẻ | M4 |
+| | Gọi API `/admin` bằng tài khoản khách | `requireStaff` ở **router `/admin`**; quyền từng route khai bằng `requirePermission`, test bắt route chưa khai | M4 |
 
 ## 3. Xác thực
 
@@ -50,7 +50,7 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 
 ## 4. Phân quyền
 
-- **RBAC** hai vai trò: `CUSTOMER`, `ADMIN` (sau: `STAFF` chỉ xử lý đơn, không sửa giá).
+- **RBAC**: khách `CUSTOMER`; nhân viên `WAREHOUSE`, `SALES`, `ADMIN`, bảng quyền duy nhất ở `shared/models/role.ts` (SRS mục 4.5).
 - **Kiểm tra sở hữu** trong service: `where: { code, userId }`, không phải "tìm theo code rồi so `userId` trong controller". Như vậy không thể quên kiểm tra ở một nhánh nào đó.
 - Web ẩn menu `/admin` với khách chỉ để **trải nghiệm** dễ chịu hơn. Quyền thật luôn được kiểm tra ở API.
 

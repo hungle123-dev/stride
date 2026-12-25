@@ -69,9 +69,22 @@ export interface SessionUser {
   id: string
   email: string
   fullName: string
-  role: 'CUSTOMER' | 'ADMIN'
+  role: 'CUSTOMER' | 'WAREHOUSE' | 'SALES' | 'ADMIN'
   emailVerified: boolean
+  /** Quyền ở trang quản trị, API quyết định (FR-ADM-12); rỗng với khách */
+  permissions: readonly Permission[]
 }
+
+export type Permission =
+  | 'order:manage'
+  | 'return:manage'
+  | 'stock:view'
+  | 'stock:edit'
+  | 'catalog:manage'
+  | 'promo:manage'
+  | 'review:moderate'
+  | 'refund:record'
+  | 'report:view'
 
 export interface SessionResponse {
   accessToken: string

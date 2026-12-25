@@ -2,11 +2,18 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
+import { ADMIN_USER } from '@/testing/mocks/fake-admin.ts'
 import { CATEGORY_TREE, fakeApi, SPORTS } from '@/testing/mocks/fake-api.ts'
 import { renderApp } from '@/testing/render.tsx'
 
-const customer = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' }
-const admin = { id: 'u2', email: 'admin@stride.local', fullName: 'Quản trị Stride', role: 'ADMIN' }
+const customer = {
+  id: 'u1',
+  email: 'an@example.com',
+  fullName: 'Nguyễn An',
+  role: 'CUSTOMER',
+  permissions: [],
+}
+const admin = ADMIN_USER
 const catalog = { '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } }
 const unauthenticated = () =>
   new Response(JSON.stringify({ status: 401, code: 'UNAUTHENTICATED', title: 'x' }), {
@@ -42,6 +49,23 @@ describe('admin shell', () => {
       await screen.findByRole('heading', { name: 'Bạn không có quyền vào trang quản trị' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Quản trị' })).not.toBeInTheDocument()
+  })
+
+  it('FR-ADM-12: takes warehouse staff to orders and hides the sections they may not use', async () => {
+    const warehouse = {
+      ...ADMIN_USER,
+      role: 'WAREHOUSE',
+      permissions: ['order:manage', 'return:manage', 'stock:view', 'stock:edit'],
+    }
+    fakeApi({ '/auth/refresh': { accessToken: 'token', user: warehouse } })
+
+    const { router } = renderApp('/admin')
+
+    const nav = await screen.findByRole('navigation', { name: 'Quản trị' })
+    expect(router.state.location.pathname).toBe('/admin/don-hang')
+    expect(within(nav).getByRole('link', { name: 'Tồn kho' })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Tổng quan' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Sản phẩm' })).not.toBeInTheDocument()
   })
 
   it('FR-AUTH-07: sends a signed-out visitor to sign in, then back', async () => {

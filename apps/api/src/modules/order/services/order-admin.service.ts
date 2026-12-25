@@ -78,7 +78,7 @@ export async function getAdminOrder(code: string): Promise<AdminOrderDetail> {
     version: row.version,
     customer: row.user,
     // BR-18: nút xác nhận chỉ hiện khi đơn online đã trả
-    allowedTransitions: allowedTransitions(row.status, 'ADMIN').filter(
+    allowedTransitions: allowedTransitions(row.status, 'STAFF').filter(
       (to) => to !== 'CONFIRMED' || !awaitsPayment(row),
     ),
   }

@@ -43,6 +43,8 @@ enum ColorFamily {
 /// FR-AUTH-07. Đăng ký công khai luôn tạo CUSTOMER.
 enum Role {
   CUSTOMER
+  WAREHOUSE
+  SALES
   ADMIN
 
   @@map("role")

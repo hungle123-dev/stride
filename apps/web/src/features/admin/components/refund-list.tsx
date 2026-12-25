@@ -4,6 +4,7 @@ import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
 import type { AdminOrderDetail, AdminPayment } from '@/features/admin/api/admin-orders-api.ts'
 import { useRecordRefund } from '@/features/admin/api/use-admin-orders.ts'
+import { useCan } from '@/features/auth/index.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { messageFor } from '@/utils/message-for.ts'
@@ -11,6 +12,7 @@ import { messageFor } from '@/utils/message-for.ts'
 /** Các khoản đã thu qua VNPay và nút ghi nhận đã hoàn tay (BR-27). */
 export function RefundList({ order }: { order: AdminOrderDetail }) {
   const record = useRecordRefund(order.code)
+  const canRecord = useCan('refund:record')
   const [selected, setSelected] = useState<AdminPayment | null>(null)
   if (order.payments.length === 0) return null
   const failed = record.isError
@@ -30,7 +32,7 @@ export function RefundList({ order }: { order: AdminOrderDetail }) {
               Mã giao dịch VNPay: {payment.gatewayTransactionNo ?? 'không có'}
             </p>
             {payment.refundedAt !== null && <p>Đã hoàn lúc {formatDateTime(payment.refundedAt)}</p>}
-            {payment.needsRefund && (
+            {payment.needsRefund && canRecord && (
               <Button
                 size="sm"
                 disabled={record.isPending}

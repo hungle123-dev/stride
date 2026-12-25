@@ -34,7 +34,9 @@ export function AccountMenu() {
   }
 
   const links =
-    user.role === 'ADMIN' ? [{ to: '/admin', label: 'Quản trị' }, ...ACCOUNT_LINKS] : ACCOUNT_LINKS
+    user.permissions.length > 0
+      ? [{ to: '/admin', label: 'Quản trị' }, ...ACCOUNT_LINKS]
+      : ACCOUNT_LINKS
   return (
     <Menu
       className="ml-auto shrink-0"

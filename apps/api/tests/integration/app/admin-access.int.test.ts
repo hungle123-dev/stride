@@ -4,6 +4,7 @@ import { createApp } from '../../../src/app.ts'
 import { apiRouter } from '../../../src/routes.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
+import { can, type Permission, type Role } from '../../../src/shared/models/role.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeUser } from '../../support/factories.ts'
 import { listRoutes, type RouteInfo } from '../../support/routes.ts'
@@ -24,32 +25,42 @@ function call({ method, path }: RouteInfo, token?: string) {
   return token === undefined ? req : req.set('Authorization', `Bearer ${token}`)
 }
 
-async function tokenFor(role: 'CUSTOMER' | 'ADMIN') {
+// FR-ADM-12: quyền của từng route. Route quản trị mới phải thêm vào đây, không thì test đỏ.
+const ROUTE_PERMISSIONS: Record<string, Permission> = {
+  'get /admin/products': 'catalog:manage',
+  'post /admin/products': 'catalog:manage',
+  'get /admin/products/:id': 'catalog:manage',
+  'patch /admin/products/:id': 'catalog:manage',
+  'post /admin/products/:id/colorways': 'catalog:manage',
+  'patch /admin/colorways/:id': 'catalog:manage',
+  'post /admin/colorways/:id/skus': 'catalog:manage',
+  'get /admin/skus': 'stock:view',
+  'get /admin/skus/low-stock': 'stock:view',
+  'put /admin/skus/:id/stock': 'stock:edit',
+  'get /admin/dashboard': 'report:view',
+  'get /admin/orders': 'order:manage',
+  'get /admin/orders/:code': 'order:manage',
+  'post /admin/orders/:code/transitions': 'order:manage',
+  'post /admin/orders/:code/payments/:paymentId/refund': 'refund:record',
+  'get /admin/promo-codes': 'promo:manage',
+  'post /admin/promo-codes': 'promo:manage',
+  'patch /admin/promo-codes/:id': 'promo:manage',
+  'get /admin/returns': 'return:manage',
+  'post /admin/returns/:id/transitions': 'return:manage',
+  'get /admin/reviews': 'review:moderate',
+  'patch /admin/reviews/:id': 'review:moderate',
+}
+const STAFF = ['WAREHOUSE', 'SALES', 'ADMIN'] as const
+const keyOf = ({ method, path }: RouteInfo) => `${method} ${path}`
+
+async function tokenFor(role: Role, tokenRole: Role = role) {
   const user = await makeUser({ role })
-  return signAccessToken({ userId: user.id, role }, new Date())
+  return signAccessToken({ userId: user.id, role: tokenRole }, new Date())
 }
 
 describe('/api/v1/admin/*', () => {
-  it('FR-AUTH-07: finds the admin routes in the router', () => {
-    expect(adminRoutes).toEqual(
-      expect.arrayContaining([
-        { method: 'get', path: '/admin/products' },
-        { method: 'post', path: '/admin/products' },
-        { method: 'get', path: '/admin/products/:id' },
-        { method: 'patch', path: '/admin/products/:id' },
-        { method: 'post', path: '/admin/products/:id/colorways' },
-        { method: 'patch', path: '/admin/colorways/:id' },
-        { method: 'post', path: '/admin/colorways/:id/skus' },
-        { method: 'put', path: '/admin/skus/:id/stock' },
-        { method: 'get', path: '/admin/skus/low-stock' },
-        { method: 'get', path: '/admin/orders' },
-        { method: 'get', path: '/admin/orders/:code' },
-        { method: 'post', path: '/admin/orders/:code/transitions' },
-        { method: 'post', path: '/admin/orders/:code/payments/:paymentId/refund' },
-        { method: 'get', path: '/admin/reviews' },
-        { method: 'patch', path: '/admin/reviews/:id' },
-      ]),
-    )
+  it('FR-ADM-12: every admin route declares a permission in this table', () => {
+    expect(adminRoutes.map(keyOf).toSorted()).toEqual(Object.keys(ROUTE_PERMISSIONS).toSorted())
   })
 
   it.each(adminRoutes)('FR-AUTH-07: $method $path → 401 without a token', async (route) => {
@@ -64,6 +75,27 @@ describe('/api/v1/admin/*', () => {
 
     expect(res.status).toBe(403)
     expect(res.body.code).toBe('FORBIDDEN')
+  })
+
+  it.each(adminRoutes)('FR-ADM-12: $method $path only for roles that may', async (route) => {
+    const permission = ROUTE_PERMISSIONS[keyOf(route)]
+    if (permission === undefined) throw new Error(`Missing permission for ${keyOf(route)}`)
+    for (const role of STAFF) {
+      const res = await call(route, await tokenFor(role))
+
+      expect({ role, forbidden: res.status === 403 }).toEqual({
+        role,
+        forbidden: !can(role, permission),
+      })
+    }
+  })
+
+  it('FR-ADM-12: a demoted admin loses access even with an old token', async () => {
+    const token = await tokenFor('CUSTOMER', 'ADMIN')
+
+    const res = await call({ method: 'get', path: '/admin/orders' }, token)
+
+    expect(res.status).toBe(403)
   })
 
   it('FR-AUTH-07: an unknown admin path answers 403, not 404, to a customer', async () => {

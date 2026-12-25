@@ -5,7 +5,13 @@ import { setSession } from '@/lib/api-client.ts'
 import { CATEGORY_TREE, fakeApi, SPORTS } from '@/testing/mocks/fake-api.ts'
 import { renderApp } from '@/testing/render.tsx'
 
-const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' }
+const user = {
+  id: 'u1',
+  email: 'an@example.com',
+  fullName: 'Nguyễn An',
+  role: 'CUSTOMER',
+  permissions: [],
+}
 const catalog = { '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } }
 const unauthenticated = () =>
   new Response(JSON.stringify({ status: 401, code: 'UNAUTHENTICATED', title: 'x' }), {

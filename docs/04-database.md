@@ -93,7 +93,7 @@ erDiagram
 | Enum | Giá trị |
 |---|---|
 | `gender` | `MEN`, `WOMEN`, `KIDS`, `UNISEX` |
-| `role` | `CUSTOMER`, `ADMIN` |
+| `role` | `CUSTOMER`, `WAREHOUSE`, `SALES`, `ADMIN` |
 | `color_family` | `BLACK`, `WHITE`, `GREY`, `RED`, `BLUE`, `GREEN`, `YELLOW`, `ORANGE`, `PINK`, `PURPLE`, `BROWN`, `MULTI` |
 | `order_status` | `PENDING`, `CONFIRMED`, `SHIPPING`, `DELIVERED`, `CANCELLED` |
 | `payment_method` | `COD`, `ONLINE` (PAY-01) |

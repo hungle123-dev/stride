@@ -13,7 +13,7 @@ const SHORTCUTS: { to: string; label: string; icon: IconName }[] = [
 export function MobileAccountLinks({ onNavigate }: { onNavigate: () => void }) {
   const { user, isPending } = useSession()
   const links =
-    user?.role === 'ADMIN'
+    (user?.permissions.length ?? 0) > 0
       ? [...SHORTCUTS, { to: '/admin', label: 'Quản trị', icon: 'home' } as const]
       : SHORTCUTS
   return (

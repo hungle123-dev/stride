@@ -2,11 +2,14 @@ import { Link } from 'react-router'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { Tag } from '@/components/display/tag.tsx'
 import type { SkuRow } from '@/features/admin/api/admin-inventory-api.ts'
+import { useCan } from '@/features/auth/index.ts'
 import { sizeLabel } from '@/utils/size-label.ts'
 import { StockEditor } from './stock-editor.tsx'
 
 /** Tồn từng size (WEB-15), sửa ngay trên dòng. */
 export function StockTable({ skus }: { skus: SkuRow[] }) {
+  const canEdit = useCan('stock:edit')
+  const canOpenProduct = useCan('catalog:manage')
   return (
     <DataTable
       mobileRows
@@ -15,7 +18,7 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
         { label: 'Màu' },
         { label: 'Size' },
         { label: 'Đang có' },
-        { label: 'Tồn mới' },
+        ...(canEdit ? [{ label: 'Tồn mới' }] : []),
       ]}
     >
       {skus.map((sku) => (
@@ -25,12 +28,16 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
               {sku.colorway.image && (
                 <img src={sku.colorway.image.url} alt="" className="size-11 rounded object-cover" />
               )}
-              <Link
-                to={`/admin/san-pham/${sku.colorway.product.id}?mau=${encodeURIComponent(sku.colorway.styleCode)}`}
-                className="font-medium hover:text-neutral-500"
-              >
-                {sku.colorway.product.name}
-              </Link>
+              {canOpenProduct ? (
+                <Link
+                  to={`/admin/san-pham/${sku.colorway.product.id}?mau=${encodeURIComponent(sku.colorway.styleCode)}`}
+                  className="font-medium hover:text-neutral-500"
+                >
+                  {sku.colorway.product.name}
+                </Link>
+              ) : (
+                <span className="font-medium">{sku.colorway.product.name}</span>
+              )}
               {!sku.isActive && <Tag tone="plain">Đang ẩn</Tag>}
             </div>
           </td>
@@ -41,13 +48,15 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
           <td data-title="Đang có" className="font-medium">
             {sku.stock === 0 ? <Tag tone="danger">Hết hàng</Tag> : sku.stock}
           </td>
-          <td data-layout="full" data-title="Tồn mới">
-            <StockEditor
-              sku={sku}
-              label={`Tồn ${sku.colorway.styleCode} ${sizeLabel(sku.size, 'size ')}`}
-              hideLabel
-            />
-          </td>
+          {canEdit && (
+            <td data-layout="full" data-title="Tồn mới">
+              <StockEditor
+                sku={sku}
+                label={`Tồn ${sku.colorway.styleCode} ${sizeLabel(sku.size, 'size ')}`}
+                hideLabel
+              />
+            </td>
+          )}
         </tr>
       ))}
     </DataTable>

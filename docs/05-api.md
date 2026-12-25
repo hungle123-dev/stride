@@ -93,7 +93,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 
 ## 4. Danh sách endpoint
 
-🔓 công khai · 🔑 cần đăng nhập · 🛡️ chỉ `ADMIN`
+🔓 công khai · 🔑 cần đăng nhập · 🛡️ chỉ nhân viên có quyền (SRS mục 4.5)
 
 ### 4.1. Hệ thống
 
@@ -290,13 +290,13 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 
 `POST /auth/forgot-password` chỉ ghi yêu cầu; worker gửi email sau vài giây. Lần thứ 6 trong 15 phút cho cùng email → 429. `POST /auth/reset-password`: link sai, hết hạn hay đã dùng → 400 `VALIDATION_ERROR` ở trường `token`; thành công thì mọi refresh token và link khác của người đó hết tác dụng.
 
-Đăng ký xong worker gửi link xác minh. `user` trong mọi phản hồi có `emailVerified`. `POST /auth/verify-email` không cần đăng nhập; link sai, hết hạn hay đã dùng → 400 ở trường `token`. Gửi lại quá 5 lần trong 15 phút → 429.
+Đăng ký xong worker gửi link xác minh. `user` trong mọi phản hồi có `emailVerified` và `permissions` (quyền ở trang quản trị, rỗng với khách). `POST /auth/verify-email` không cần đăng nhập; link sai, hết hạn hay đã dùng → 400 ở trường `token`. Gửi lại quá 5 lần trong 15 phút → 429.
 
 `POST /me/password` nhận `{ currentPassword, newPassword }`. Thành công → 200 cùng định dạng đăng nhập và cookie mới; mọi refresh token cũ bị thu hồi (access token đã phát ở máy khác còn dùng được tới khi hết hạn, tối đa 15 phút). Sai mật khẩu hiện tại → 400 `VALIDATION_ERROR` ở ô `currentPassword`. Lần thử thứ 6 trong 15 phút → 429.
 
 Đăng xuất một thiết bị thu hồi refresh token của nó; access token đã phát còn dùng được tới khi hết hạn, tối đa 15 phút. `id` không phải của mình thì không làm gì. Phiên đang dùng được nhận ra qua claim `sid` trong access token.
 
-Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <token>`, không đọc từ cookie. Thiếu, sai hoặc hết hạn → 401 `UNAUTHENTICATED` kèm `WWW-Authenticate: Bearer`; client gọi `/auth/refresh` rồi thử lại một lần. Route 🛡️ mà người gọi không phải `ADMIN` → 403 `FORBIDDEN`. `GET /me` trả `{ id, email, fullName, role }`; tài khoản đã bị xoá thì 401 dù token còn hạn.
+Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <token>`, không đọc từ cookie. Thiếu, sai hoặc hết hạn → 401 `UNAUTHENTICATED` kèm `WWW-Authenticate: Bearer`; client gọi `/auth/refresh` rồi thử lại một lần. Route 🛡️ mà người gọi không đủ quyền → 403 `FORBIDDEN`. `GET /me` trả `{ id, email, fullName, role, emailVerified, permissions }`; tài khoản đã bị xoá thì 401 dù token còn hạn.
 
 **Sổ địa chỉ** (FR-AUTH-06). Một địa chỉ có dạng:
 
@@ -580,7 +580,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
 | POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
 
-Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRole('ADMIN')` trước khi tới route con. Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
+Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireStaff` (đọc vai trò từ database) trước khi tới route con; mỗi route kiểm thêm quyền của nó (`requirePermission`). Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 
 **Sản phẩm.**
 - `GET /admin/products?q&page&limit`:

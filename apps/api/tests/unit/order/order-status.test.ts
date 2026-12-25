@@ -10,17 +10,17 @@ import {
 
 /** SRS mục 3.1, chép lại thành danh sách các ô được phép; mọi ô khác phải bị từ chối. */
 const ALLOWED: ReadonlyArray<[OrderStatus, OrderStatus, Actor]> = [
-  ['PENDING', 'CONFIRMED', 'ADMIN'],
+  ['PENDING', 'CONFIRMED', 'STAFF'],
   ['PENDING', 'CANCELLED', 'CUSTOMER'],
-  ['PENDING', 'CANCELLED', 'ADMIN'],
+  ['PENDING', 'CANCELLED', 'STAFF'],
   // BR-14: hệ thống huỷ đơn quá hạn thanh toán
   ['PENDING', 'CANCELLED', 'SYSTEM'],
-  ['CONFIRMED', 'SHIPPING', 'ADMIN'],
-  ['CONFIRMED', 'CANCELLED', 'ADMIN'],
-  ['SHIPPING', 'DELIVERED', 'ADMIN'],
+  ['CONFIRMED', 'SHIPPING', 'STAFF'],
+  ['CONFIRMED', 'CANCELLED', 'STAFF'],
+  ['SHIPPING', 'DELIVERED', 'STAFF'],
 ]
 
-const ACTORS: Actor[] = ['CUSTOMER', 'ADMIN', 'SYSTEM']
+const ACTORS: Actor[] = ['CUSTOMER', 'STAFF', 'SYSTEM']
 const EVERY_CELL = ORDER_STATUSES.flatMap((from) =>
   ORDER_STATUSES.flatMap((to) => ACTORS.map((actor) => [from, to, actor] as const)),
 )
@@ -44,10 +44,10 @@ describe('order state machine', () => {
 
 describe('allowedTransitions', () => {
   it.each([
-    ['PENDING', 'ADMIN', ['CONFIRMED', 'CANCELLED']],
-    ['CONFIRMED', 'ADMIN', ['SHIPPING', 'CANCELLED']],
-    ['SHIPPING', 'ADMIN', ['DELIVERED']],
-    ['DELIVERED', 'ADMIN', []],
+    ['PENDING', 'STAFF', ['CONFIRMED', 'CANCELLED']],
+    ['CONFIRMED', 'STAFF', ['SHIPPING', 'CANCELLED']],
+    ['SHIPPING', 'STAFF', ['DELIVERED']],
+    ['DELIVERED', 'STAFF', []],
     ['PENDING', 'CUSTOMER', ['CANCELLED']],
   ] as const)('FR-ADM-05: %s for %s → %j', (from, actor, expected) => {
     expect(allowedTransitions(from, actor)).toEqual(expected)

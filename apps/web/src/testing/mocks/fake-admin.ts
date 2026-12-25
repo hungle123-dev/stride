@@ -18,6 +18,17 @@ export const ADMIN_USER = {
   email: 'admin@stride.local',
   fullName: 'Quản trị Stride',
   role: 'ADMIN',
+  permissions: [
+    'order:manage',
+    'return:manage',
+    'stock:view',
+    'stock:edit',
+    'catalog:manage',
+    'promo:manage',
+    'review:moderate',
+    'refund:record',
+    'report:view',
+  ],
 } as const
 
 const NOTHING = { total: 0, previous: 0, changePercent: null }

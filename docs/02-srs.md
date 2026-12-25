@@ -129,7 +129,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token cùng family với nó (sinh ra từ cùng một lần đăng nhập). | US-05 |
 | FR-AUTH-05 | Khi đăng xuất, hệ thống phải vô hiệu refresh token hiện tại và xoá cookie. | US-05 |
 | FR-AUTH-06 | Hệ thống phải cho khách thêm, sửa, xoá tối đa 10 địa chỉ và đặt một địa chỉ mặc định. | US-11 |
-| FR-AUTH-07 | Hệ thống phải có hai vai trò `CUSTOMER` và `ADMIN`. Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
+| FR-AUTH-07 | Hệ thống phải có vai trò khách `CUSTOMER` và các vai trò nhân viên `WAREHOUSE`, `SALES`, `ADMIN` (FR-ADM-12). Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
 | FR-AUTH-08 | Hệ thống phải cho người đã đăng nhập sửa họ tên của mình (1–100 ký tự); email và vai trò không sửa được. | US-05 |
 | FR-AUTH-09 | Hệ thống phải cho người đã đăng nhập đổi mật khẩu khi nhập đúng mật khẩu hiện tại; mật khẩu mới theo luật của FR-AUTH-01. Đổi xong, mọi phiên khác bị thu hồi. Thử sai quá 5 lần trong 15 phút thì bị chặn. | US-05 |
 | FR-AUTH-10 | Hệ thống phải cho người đã đăng nhập xem các thiết bị đang đăng nhập (trình duyệt, IP, lần dùng gần nhất), đăng xuất từng thiết bị hoặc mọi thiết bị khác. Chỉ tác động lên phiên của chính mình. | US-05 |
@@ -170,7 +170,17 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 
 ### 4.5. Quản trị (ADM)
 
-Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác → `403 FORBIDDEN`.
+Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở bảng dưới (FR-ADM-12). Thiếu quyền → `403 FORBIDDEN`.
+
+| Việc | `WAREHOUSE` | `SALES` | `ADMIN` |
+|---|---|---|---|
+| Đơn hàng: xem, chuyển trạng thái | ✓ | | ✓ |
+| Đổi trả: duyệt, từ chối, nhận hàng | ✓ | | ✓ |
+| Tồn kho: sửa số | ✓ | chỉ xem | ✓ |
+| Sản phẩm, phối màu, size, ảnh | | ✓ | ✓ |
+| Mã giảm giá, ẩn đánh giá | | ✓ | ✓ |
+| Ghi nhận hoàn tiền (đơn và đổi trả) | | | ✓ |
+| Tổng quan, doanh thu | | | ✓ |
 
 | ID | Yêu cầu | Story |
 |---|---|---|
@@ -185,6 +195,7 @@ Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác 
 | FR-ADM-09 | Danh sách đơn của nhân viên phải tìm được cả theo tên khách, không phân biệt dấu, và sắp xếp được theo ngày đặt hoặc tổng tiền. | US-10 |
 | FR-ADM-10 | Nhân viên phải xem được mọi SKU kèm tồn kho, tìm theo tên sản phẩm, phối màu hoặc mã style (không phân biệt dấu), lọc hàng sắp hết và đã hết. | US-09 |
 | FR-ADM-11 | Nhân viên phải tạo được mã giảm giá và sửa % giảm, số lượt, hạn dùng, bật hay tắt (BR-24). Không đổi được chữ của mã và không xoá mã. | US-09 |
+| FR-ADM-12 | Hệ thống phải kiểm quyền theo bảng trên bằng vai trò hiện có trong database (hạ quyền có hiệu lực ngay); giao diện chỉ hiện việc người đó được làm. | ADM-16 |
 
 ### 4.6. Thanh toán online (PAY, từ M5)
 
@@ -272,3 +283,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
 | 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13, FR-CART-07, FR-CART-08, FR-AUTH-08, BR-25, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-ADM-11 |
 | 0.8 | 2026-12-25 | Đổi trả: BR-28, mục 3.3, FR-RET-01, FR-RET-02; báo có hàng: FR-NTF-05 |
+| 0.9 | 2026-12-25 | Phân quyền nhân viên: FR-ADM-12; FR-AUTH-07 thêm `WAREHOUSE`, `SALES` |

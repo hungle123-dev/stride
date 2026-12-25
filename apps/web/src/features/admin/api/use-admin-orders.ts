@@ -38,20 +38,21 @@ const NO_FILTERS: AdminOrderFilters = {
 }
 
 /** Số đơn khớp bộ lọc. Chỉ cần `meta.total` nên xin đúng một dòng. */
-function useOrderCount(filters: Partial<AdminOrderFilters>) {
+function useOrderCount(filters: Partial<AdminOrderFilters>, enabled: boolean) {
   const query = { ...NO_FILTERS, ...filters }
   return useQuery({
     queryKey: [...adminOrderKeys.lists(), 'count', filters] as const,
+    enabled,
     queryFn: ({ signal }) => fetchAdminOrders(query, signal, 1),
     select: (page) => page.meta.total,
   }).data
 }
 
 /** Việc đang chờ nhân viên: số cạnh menu, ở trang tổng quan và trên trang đơn hàng. */
-export function useOrderCounts() {
+export function useOrderCounts(enabled = true) {
   return {
-    pending: useOrderCount({ status: 'PENDING' }),
-    refund: useOrderCount({ needsRefund: 'true' }),
+    pending: useOrderCount({ status: 'PENDING' }, enabled),
+    refund: useOrderCount({ needsRefund: 'true' }, enabled),
   }
 }
 

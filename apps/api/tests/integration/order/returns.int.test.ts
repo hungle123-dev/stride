@@ -14,7 +14,7 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
-async function signIn(role: 'ADMIN' | 'CUSTOMER') {
+async function signIn(role: 'ADMIN' | 'WAREHOUSE' | 'CUSTOMER') {
   const user = await makeUser({ role })
   const auth = `Bearer ${await signAccessToken({ userId: user.id, role }, new Date())}`
   return { user, auth }
@@ -36,8 +36,8 @@ async function setup(deliveredAt = new Date()) {
   return { send, read, skuId }
 }
 
-async function staff() {
-  const { auth } = await signIn('ADMIN')
+async function staff(role: 'ADMIN' | 'WAREHOUSE' = 'ADMIN') {
+  const { auth } = await signIn(role)
   return {
     list: (query = '') =>
       request(app).get(`/api/v1/admin/returns${query}`).set('Authorization', auth),
@@ -114,5 +114,18 @@ describe('returns', () => {
     await admin.move(id, { to: 'REJECTED', note: 'Hàng đã qua sử dụng' })
 
     expect((await read()).body.returnable[0].quantity).toBe(2)
+  })
+
+  it('FR-ADM-12: warehouse staff handle the parcel but cannot record the refund', async () => {
+    const { send } = await setup()
+    const warehouse = await staff('WAREHOUSE')
+    const { id } = (await send(1)).body.requests[0]
+    await warehouse.move(id, { to: 'APPROVED' })
+
+    const received = await warehouse.move(id, { to: 'RECEIVED' })
+    const refunded = await warehouse.move(id, { to: 'REFUNDED' })
+
+    expect(received.body.nextStatuses).toEqual([])
+    expect(refunded.status).toBe(403)
   })
 })

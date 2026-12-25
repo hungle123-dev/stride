@@ -1,4 +1,5 @@
 import { AppError } from '../../../shared/infra/app-error.ts'
+import type { Role } from '../../../shared/models/role.ts'
 import { toPublicUser, type PublicUser } from '../models/user.ts'
 import { findUserById, updateUserName, type UserRow } from '../repositories/user.repository.ts'
 
@@ -21,4 +22,9 @@ export async function getCurrentUser(userId: string): Promise<PublicUser> {
 /** FR-AUTH-08: đổi họ tên của chính mình. */
 export async function renameCurrentUser(userId: string, fullName: string): Promise<PublicUser> {
   return existingUser(await updateUserName(userId, fullName))
+}
+
+/** FR-ADM-12: vai trò hiện tại trong database, không phải vai trò ghi trong token lúc đăng nhập. */
+export async function findCurrentRole(userId: string): Promise<Role | undefined> {
+  return (await findUserById(userId))?.role
 }

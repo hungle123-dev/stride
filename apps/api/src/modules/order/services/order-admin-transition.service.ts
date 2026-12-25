@@ -28,7 +28,7 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
     const order = await orderOrNotFound(code, tx)
     // Kiểm `version` trước: số đã cũ thì trạng thái nhân viên đang thấy cũng không còn đúng
     if (order.version !== input.version) throw versionConflict(order)
-    if (!canTransition(order.status, input.to, 'ADMIN')) {
+    if (!canTransition(order.status, input.to, 'STAFF')) {
       throw new AppError('INVALID_TRANSITION', {
         detail: 'Không chuyển được đơn sang trạng thái này.',
         errors: [{ from: order.status, to: input.to }],
