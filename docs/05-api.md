@@ -585,6 +585,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | PATCH | `/api/v1/admin/categories/{id}` | 🛡️ | `{ name?, parentId?, position?, isActive? }` | ADM-13 |
 | GET, POST | `/api/v1/admin/sports` | 🛡️ | `{ name, position? }` | ADM-13 |
 | PATCH | `/api/v1/admin/sports/{id}` | 🛡️ | `{ name?, position?, isActive? }` | ADM-13 |
+| GET | `/api/v1/admin/exports/orders.csv`, `/revenue.csv` | 🛡️ | Query: `from`, `to` (ngày giờ Việt Nam, tối đa một năm) | ADM-17 |
 | GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
 | POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
 
@@ -693,5 +694,6 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `GET /admin/audit-logs` → phân trang, mới nhất trước: `{ id, action, targetId, targetLabel, before, after, createdAt, actor: { fullName, email } }`. Không có đường sửa hay xoá (FR-ADM-13).
 - `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; mã không có → 404.
 - `GET /admin/categories`, `GET /admin/sports` → `{ data: [{ id, name, slug, position, isActive, productCount, parentId? }] }`, kể cả mục đang ẩn. Tên trùng → 409 `SLUG_TAKEN`; danh mục cha không phải cấp một khác → 400 ở `parentId`.
+- `GET /admin/exports/*.csv` trả file đính kèm `text/csv` (FR-ADM-16). Đơn lấy theo ngày đặt, doanh thu theo ngày giao (BR-25).
 - `GET /admin/returns` → phân trang; mỗi dòng như yêu cầu của khách, thêm `orderCode`, `customer: { email, fullName }`, `name` của từng món và `nextStatuses`.
 - `POST /admin/returns/{id}/transitions` trả dòng đã đổi. Sai thứ tự ở SRS mục 3.3 → 409 `INVALID_TRANSITION`; `RECEIVED` cộng trả kho trong cùng transaction.

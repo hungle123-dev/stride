@@ -10,6 +10,7 @@ import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import {
   adminPaymentLabel,
   BestSellers,
+  ExportPanel,
   PAYMENT_METHOD_SHORT,
   SalesPanel,
   useDashboard,
@@ -44,6 +45,7 @@ export function AdminHomePage() {
             {data && <SalesPanel data={data} days={days} onDaysChange={setDays} />}
           </Loaded>
           <LatestOrders />
+          <ExportPanel />
         </div>
         {data && (
           <div className="min-w-0 space-y-4 max-xl:order-first">

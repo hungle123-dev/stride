@@ -472,6 +472,7 @@ Thêm ngày 2026-12-25 (đợt 4, quản trị):
 | ADM-12 | Nhật ký thao tác | 3 | ai, việc gì, trước và sau; cùng transaction với thay đổi; không sửa, không xoá được |
 | ADM-15 | Quản lý khách hàng | 3 | tìm, đổi vai trò, khoá và mở; khoá thì mất mọi phiên; không tự sửa mình |
 | ADM-13 | Danh mục và môn | 3 | thêm, sửa, ẩn; hai cấp; ẩn không ngừng bán; web quản trị chọn được cả mục đang ẩn |
+| ADM-17 | Xuất CSV, sửa doanh thu | 3 | đơn và doanh thu theo khoảng ngày; an toàn khi mở bằng Excel; doanh thu trừ tiền đổi trả đã hoàn |
 
 ## 13. Rủi ro tiến độ
 
