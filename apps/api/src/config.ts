@@ -46,6 +46,11 @@ const envSchema = z
     WORKER_METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9465),
     // INF-30: thư mục bản sao lưu, để worker báo tuổi bản mới nhất; không đặt thì không báo
     BACKUP_DIR: z.string().min(1).optional(),
+    // INF-30: bản sao lưu đẩy lên một bucket riêng tư, cùng tài khoản R2 (R2_ACCOUNT_ID) nhưng
+    // khoá riêng; thiếu một biến thì không đẩy
+    R2_BUCKET_BACKUPS: optional(z.string()),
+    R2_BACKUP_ACCESS_KEY_ID: optional(z.string()),
+    R2_BACKUP_SECRET_ACCESS_KEY: optional(z.string()),
     // Chỉ worker dùng ba biến dưới (ADR-0011); API không kết nối Redis hay SMTP
     REDIS_URL: z
       .url({ protocol: /^rediss?$/, error: 'phải là URL redis:// hoặc rediss://' })
@@ -142,17 +147,24 @@ export const VNPAY_MERCHANT = {
   hashSecret: config.VNPAY_HASH_SECRET,
 }
 
-function imageStorage() {
-  const settings = {
-    accountId: config.R2_ACCOUNT_ID,
-    bucket: config.R2_BUCKET_IMAGES,
-    accessKeyId: config.R2_ACCESS_KEY_ID,
-    secretAccessKey: config.R2_SECRET_ACCESS_KEY,
-    publicUrl: config.IMAGE_PUBLIC_URL?.replace(/\/+$/, ''),
-  }
+/** Đủ mọi biến thì trả về cả nhóm, thiếu một biến là tính năng tắt. */
+function allOrNothing<T extends Record<string, string | undefined>>(settings: T) {
   const complete = Object.values(settings).every((value) => value !== undefined)
-  // Vừa kiểm đủ cả năm trường ở dòng trên
-  return complete ? (settings as Record<keyof typeof settings, string>) : null
+  // Vừa kiểm đủ mọi trường ở dòng trên
+  return complete ? (settings as Record<keyof T, string>) : null
 }
 
-export const IMAGE_STORAGE = imageStorage()
+export const IMAGE_STORAGE = allOrNothing({
+  accountId: config.R2_ACCOUNT_ID,
+  bucket: config.R2_BUCKET_IMAGES,
+  accessKeyId: config.R2_ACCESS_KEY_ID,
+  secretAccessKey: config.R2_SECRET_ACCESS_KEY,
+  publicUrl: config.IMAGE_PUBLIC_URL?.replace(/\/+$/, ''),
+})
+
+export const BACKUP_STORAGE = allOrNothing({
+  accountId: config.R2_ACCOUNT_ID,
+  bucket: config.R2_BUCKET_BACKUPS,
+  accessKeyId: config.R2_BACKUP_ACCESS_KEY_ID,
+  secretAccessKey: config.R2_BACKUP_SECRET_ACCESS_KEY,
+})

@@ -1,5 +1,5 @@
 import type { Worker } from 'bullmq'
-import { config } from './config.ts'
+import { BACKUP_STORAGE, config } from './config.ts'
 import { deliverEmailLinksJob, purgeAuthDataJob } from './modules/account/index.ts'
 import { deliverStockAlertsJob } from './modules/favorite/index.ts'
 import {
@@ -16,6 +16,7 @@ import {
 } from './modules/notification/index.ts'
 import { expireOverdueOrdersJob, reconcilePaymentsJob } from './modules/order/index.ts'
 import { newestBackupAgeSeconds } from './shared/infra/backup-age.ts'
+import { createOffsiteBackup } from './shared/infra/backup-offsite.ts'
 import { logger } from './shared/infra/logger.ts'
 import { registerWorkerMetrics, startMetricsServer } from './shared/infra/metrics.ts'
 import { prisma } from './shared/infra/prisma.ts'
@@ -33,6 +34,8 @@ const EXPIRY_INTERVAL_MS = 60 * 1_000
 const ACCOUNT_EMAIL_INTERVAL_MS = 5_000
 // Hàng về không gấp tới từng giây
 const STOCK_ALERT_INTERVAL_MS = 60 * 1_000
+// pg_dump chạy mỗi ngày; bản mới lên R2 trễ nhất một giờ
+const OFFSITE_BACKUP_INTERVAL_MS = 60 * 60 * 1_000
 
 const redis = createRedisConnection(config.REDIS_URL, 'consumer')
 redis.on('error', (error) => logger.warn({ err: error }, 'redis connection error'))
@@ -89,10 +92,20 @@ const loops = [
   }),
 ]
 const { BACKUP_DIR } = config
+const offsite =
+  BACKUP_DIR && BACKUP_STORAGE ? createOffsiteBackup(BACKUP_STORAGE, BACKUP_DIR) : undefined
+if (offsite) {
+  loops.push(
+    repeatEvery(OFFSITE_BACKUP_INTERVAL_MS, offsite.sync, (error) => {
+      logger.error({ err: error }, 'offsite backup failed')
+    }),
+  )
+}
 registerWorkerMetrics({
   queueJobs: notificationQueueJobs,
   outboxLagSeconds: outboxLagJob,
   backupAgeSeconds: BACKUP_DIR ? () => newestBackupAgeSeconds(BACKUP_DIR, new Date()) : undefined,
+  offsiteBackupAgeSeconds: offsite && (() => Promise.resolve(offsite.ageSeconds(new Date()))),
 })
 const metricsServer = startMetricsServer(config.WORKER_METRICS_PORT, config.METRICS_HOST)
 logger.info({ workers: workers.length, loops: loops.length }, 'worker ready')

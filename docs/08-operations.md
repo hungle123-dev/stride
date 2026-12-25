@@ -46,6 +46,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `VNPAY_API_URL` | | `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction` | API tra cứu giao dịch (`querydr`) cho đối soát (FR-PAY-06) |
 | `PAYMENT_TTL` | | `15m` | Hạn thanh toán đơn online, tính từ lúc đặt (BR-14) |
 | `R2_ACCOUNT_ID`, `R2_BUCKET_IMAGES`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | | (trống: tắt) | Bucket ảnh sản phẩm trên Cloudflare R2 và khoá đọc, ghi riêng cho bucket đó. Bucket cần CORS cho phép `PUT` từ địa chỉ của cửa hàng (ADR-0020) |
+| `R2_BUCKET_BACKUPS`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | | (trống: tắt) | Bucket **riêng tư** chứa bản sao lưu và khoá đọc, ghi riêng cho bucket đó; dùng chung `R2_ACCOUNT_ID` (INF-30) |
 | `IMAGE_PUBLIC_URL` | | (trống: tắt) | Tên miền công khai (`https://…`) của bucket ảnh |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ seed đọc. Ở production chỉ có admin: `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (luật như đăng ký: 8–72 ký tự, không phải mật khẩu phổ biến) truyền lúc chạy, hoặc ghi tạm vào `.env` rồi xoá ngay sau khi seed ([Dựng VPS từ đầu](#dựng-vps-từ-đầu)) |
 | `RESEND_API_KEY`, `GRAFANA_ALERT_EMAIL` | ở production | | Chỉ Grafana đọc, để gửi cảnh báo ([Cảnh báo](#cảnh-báo)): key Resend như trong `SMTP_URL`, email nhận. Thiếu thì Grafana vẫn chạy nhưng không gửi được |
@@ -110,6 +111,7 @@ Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/d
 | `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
 | `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
 | `backup_age_seconds` | Worker | Tuổi của bản sao lưu mới nhất; chỉ có khi đặt `BACKUP_DIR`, chưa có bản nào thì không có số |
+| `backup_offsite_age_seconds` | Worker | Tuổi của bản mới nhất chắc chắn đã ở R2, `+Inf` khi chưa đẩy được bản nào; chỉ có khi đã khai bucket sao lưu |
 | `process_*`, `nodejs_*` | Cả hai | CPU, bộ nhớ, event loop lag của tiến trình (mặc định của `prom-client`) |
 
 ### SLO sơ bộ
@@ -225,7 +227,10 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 
 ## 8. Sao lưu
 
-Ở `local` không cần. Ở `production`, service `backup` của `compose.prod.yaml` chạy `pg_dump` mỗi ngày (và mỗi khi container khởi động lại, ghi đè bản cùng ngày), giữ 7 bản trong volume `backups`. Quá 26 giờ không có bản mới thì Grafana gửi cảnh báo. **Bản sao ngoài máy (Cloudflare R2) chưa làm**: mất VPS là mất cả bản sao lưu.
+Ở `local` không cần. Ở `production`, service `backup` của `compose.prod.yaml` chạy `pg_dump` mỗi ngày (và mỗi khi container khởi động lại, ghi đè bản cùng ngày), giữ 7 bản trong volume `backups`. Quá 26 giờ không có bản mới thì Grafana gửi cảnh báo. 
+**Bản sao ngoài máy** (khi đã khai ba biến `R2_BACKUP*`): mỗi giờ worker kiểm bản mới nhất đã có trên R2 chưa, thiếu hoặc khác cỡ thì đẩy lên. Quá 26 giờ không đẩy được thì Grafana cảnh báo. Xem lần gần nhất: `docker compose exec worker wget -qO- http://127.0.0.1:9465/metrics | grep ^backup`.
+
+Thiết lập một lần trên Cloudflare: tạo bucket, **không** gắn tên miền công khai và không bật `r2.dev`; thêm luật vòng đời xoá object sau 30 ngày; tạo khoá "Object Read & Write" chỉ cho bucket đó.
 
 ## 9. Runbook
 
@@ -235,7 +240,7 @@ Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, x�
 
 **Dấu hiệu:** dữ liệu mất hoặc hỏng tới mức không sửa tay được; hoặc cảnh báo "quá một ngày chưa được sao lưu" (khi đó xem `docker compose logs backup`).
 
-Trên VPS, trong `/opt/stride`:
+Trên VPS, trong `/opt/stride`. Mất VPS hoặc mất volume `backups` thì dựng lại máy trước, tải bản mới nhất từ bucket sao lưu (trang Cloudflare R2 → bucket → object → Download), chép lên máy rồi đưa vào volume: `docker compose cp stride-YYYY-MM-DD.dump backup:/backups/`.
 
 1. Xem các bản đang có: `docker compose exec backup ls -l /backups`
 2. **Thử vào database tạm trước**, không đụng dữ liệu thật:
