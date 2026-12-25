@@ -10,7 +10,7 @@ import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import {
   adminPaymentLabel,
   BestSellers,
-  ExportPanel,
+  ExportButton,
   PAYMENT_METHOD_SHORT,
   SalesPanel,
   useDashboard,
@@ -34,10 +34,13 @@ export function AdminHomePage() {
     <section className="space-y-6">
       <title>Tổng quan | Quản trị Stride</title>
       <PageHeading title="Tổng quan" subtitle={today}>
-        <ButtonLink to="/admin/san-pham/moi" className="gap-2">
-          <Icon name="plus" className="size-4" />
-          Thêm sản phẩm
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <ExportButton />
+          <ButtonLink to="/admin/san-pham/moi" className="gap-2">
+            <Icon name="plus" className="size-4" />
+            Thêm sản phẩm
+          </ButtonLink>
+        </div>
       </PageHeading>
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
@@ -45,7 +48,6 @@ export function AdminHomePage() {
             {data && <SalesPanel data={data} days={days} onDaysChange={setDays} />}
           </Loaded>
           <LatestOrders />
-          <ExportPanel />
         </div>
         {data && (
           <div className="min-w-0 space-y-4 max-xl:order-first">

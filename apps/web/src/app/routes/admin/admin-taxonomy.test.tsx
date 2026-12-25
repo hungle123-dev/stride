@@ -28,17 +28,24 @@ describe('admin categories and sports', () => {
     renderApp('/admin/danh-muc')
     const ui = userEvent.setup()
 
-    await ui.click(await screen.findByRole('button', { name: 'Ẩn Chạy bộ' }))
-    const add = screen.getAllByRole('form', { name: 'Thêm mới' })[1] as HTMLElement
-    await ui.type(within(add).getByLabelText('Tên'), 'Yoga')
-    await ui.click(within(add).getByRole('button', { name: 'Thêm' }))
+    await ui.click(await screen.findByRole('button', { name: 'Sửa Chạy bộ' }))
+    await ui.click(screen.getByRole('checkbox', { name: 'Hiện trên menu và bộ lọc' }))
+    await ui.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+
+    await ui.click(screen.getByRole('link', { name: 'Môn thể thao' }))
+    await ui.click(screen.getByRole('button', { name: 'Thêm môn' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Thêm môn' }))
+    await ui.type(panel.getByLabelText('Tên'), 'Yoga')
+    await ui.click(panel.getByRole('button', { name: 'Thêm' }))
 
     const sent = api.mock.calls.filter(([, init]) => init?.method !== 'GET' && init?.body)
     expect(
       sent.map(([url, init]) => `${init?.method} ${String(url)} ${String(init?.body)}`),
     ).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('/admin/categories/c2 {"isActive":false}'),
+        expect.stringContaining(
+          '/admin/categories/c2 {"name":"Chạy bộ","position":0,"parentId":"c1","isActive":false}',
+        ),
         expect.stringContaining('/admin/sports {"name":"Yoga","position":0}'),
       ]),
     )

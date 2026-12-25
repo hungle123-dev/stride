@@ -1,13 +1,12 @@
 import { useSearchParams } from 'react-router'
-import { Button } from '@/components/actions/button.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
-import { Select } from '@/components/forms/select.tsx'
-import { TextField } from '@/components/forms/text-field.tsx'
+import { FilterBar } from '@/components/forms/filter-bar.tsx'
+import { InlineSelect } from '@/components/forms/inline-select.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import { AUDIT_TARGETS, AuditTable, useAuditLogs } from '@/features/admin/index.ts'
-import { readText } from '@/utils/form-data.ts'
 import { readPage } from '@/utils/url-params.ts'
 
 /** `/admin/nhat-ky?target&actor&page` (FR-ADM-13): thao tác mới nhất trước. */
@@ -24,42 +23,27 @@ export function AdminAuditPage() {
     <section className="space-y-6">
       <title>Nhật ký | Quản trị Stride</title>
       <PageHeading title="Nhật ký" subtitle="Ai đã đổi gì. Không sửa, không xoá được." />
-      <form
-        role="search"
-        aria-label="Lọc nhật ký"
+      <FilterBar
         key={params.toString()}
-        className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const data = new FormData(event.currentTarget)
-          // Lọc mới thì về trang 1: không giữ `page`
-          const next = new URLSearchParams()
-          for (const key of ['actor', 'target']) {
-            const value = readText(data, key)
-            if (value !== '') next.set(key, value)
-          }
-          setParams(next)
-        }}
+        label="Lọc nhật ký"
+        search={{ name: 'actor', placeholder: 'Người làm', defaultValue: filters.actor }}
+        onApply={setParams}
       >
-        <TextField label="Người làm" type="search" name="actor" defaultValue={filters.actor} />
-        <Select label="Loại" name="target" defaultValue={filters.target}>
-          <option value="">Tất cả</option>
+        <InlineSelect label="Loại" name="target" defaultValue={filters.target}>
+          <option value="">Mọi loại</option>
           {AUDIT_TARGETS.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </Select>
-        <Button type="submit" variant="secondary">
-          Lọc
-        </Button>
-      </form>
+        </InlineSelect>
+      </FilterBar>
       {logs.isPending ? (
         <LoadingMessage />
       ) : logs.isError ? (
         <ErrorMessage what="nhật ký" error={logs.error} />
       ) : logs.data.meta.total === 0 ? (
-        <p>Chưa có thao tác nào khớp.</p>
+        <EmptyState icon="clock" title="Chưa có thao tác nào" />
       ) : (
         <>
           <AuditTable logs={logs.data.data} />

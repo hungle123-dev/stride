@@ -1,47 +1,77 @@
-import { Card } from '@/components/display/card.tsx'
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { Button } from '@/components/actions/button.tsx'
+import { Icon } from '@/components/display/icon.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
-import { TaxonomyForm, useTaxonomy, type TaxonomyKind } from '@/features/admin/index.ts'
+import { LinkTabs } from '@/components/navigation/link-tabs.tsx'
+import {
+  TaxonomySheet,
+  TaxonomyTable,
+  useTaxonomy,
+  type TaxonomyEntry,
+} from '@/features/admin/index.ts'
 
-/** `/admin/danh-muc` (FR-ADM-15): danh mục hai cấp và môn thể thao. */
+const KINDS = {
+  categories: { tab: 'Danh mục', noun: 'danh mục', to: '/admin/danh-muc' },
+  sports: { tab: 'Môn thể thao', noun: 'môn', to: '/admin/danh-muc?loai=mon' },
+} as const
+
+/** Mục con đứng ngay sau cha, như ngoài menu. */
+function ordered(entries: TaxonomyEntry[], roots: TaxonomyEntry[]) {
+  return roots.flatMap((root) => [root, ...entries.filter((e) => e.parentId === root.id)])
+}
+
+/** `/admin/danh-muc?loai` (FR-ADM-15): danh mục hai cấp và môn thể thao. */
 export function AdminTaxonomyPage() {
+  const [params] = useSearchParams()
+  const kind = params.get('loai') === 'mon' ? 'sports' : 'categories'
+  const { noun } = KINDS[kind]
+  const entries = useTaxonomy(kind)
+  /** `null` là đang đóng; `{}` là thêm mới. */
+  const [editing, setEditing] = useState<{ entry?: TaxonomyEntry } | null>(null)
+  const roots = kind === 'categories' ? entries.data?.filter((e) => e.parentId === null) : undefined
+
   return (
     <section className="space-y-6">
       <title>Danh mục | Quản trị Stride</title>
       <PageHeading
         title="Danh mục và môn"
         subtitle="Ẩn chỉ gỡ khỏi menu và bộ lọc; sản phẩm vẫn bán."
+      >
+        <Button onClick={() => setEditing({})}>
+          <Icon name="plus" className="mr-2 size-4" />
+          Thêm {noun}
+        </Button>
+      </PageHeading>
+      <LinkTabs
+        label="Loại"
+        tabs={Object.entries(KINDS).map(([key, { tab, to }]) => ({
+          label: tab,
+          to,
+          current: key === kind,
+        }))}
       />
-      <TaxonomySection kind="categories" title="Danh mục" />
-      <TaxonomySection kind="sports" title="Môn thể thao" />
-    </section>
-  )
-}
-
-function TaxonomySection({ kind, title }: { kind: TaxonomyKind; title: string }) {
-  const entries = useTaxonomy(kind)
-  if (entries.isPending) return <LoadingMessage />
-  if (entries.isError) return <ErrorMessage what={title.toLowerCase()} error={entries.error} />
-
-  const roots = kind === 'categories' ? entries.data.filter((e) => e.parentId === null) : undefined
-  // Mục con đứng ngay sau cha, như ngoài menu
-  const ordered = roots
-    ? roots.flatMap((root) => [root, ...entries.data.filter((e) => e.parentId === root.id)])
-    : entries.data
-  return (
-    <Card>
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
-      {ordered.map((entry) => (
-        // Lưu xong dữ liệu đổi thì dựng lại form với giá trị mới
-        <TaxonomyForm
-          key={`${entry.id}-${entry.name}-${entry.position}-${entry.parentId}`}
-          kind={kind}
-          entry={entry}
-          {...(roots && { parents: roots })}
+      {entries.isPending ? (
+        <LoadingMessage />
+      ) : entries.isError ? (
+        <ErrorMessage what={noun} error={entries.error} />
+      ) : (
+        <TaxonomyTable
+          entries={roots ? ordered(entries.data, roots) : entries.data}
+          onEdit={(entry) => setEditing({ entry })}
         />
-      ))}
-      <TaxonomyForm kind={kind} {...(roots && { parents: roots })} />
-    </Card>
+      )}
+      {editing && (
+        <TaxonomySheet
+          kind={kind}
+          title={editing.entry ? `Sửa ${noun}` : `Thêm ${noun}`}
+          entry={editing.entry}
+          parents={roots}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </section>
   )
 }

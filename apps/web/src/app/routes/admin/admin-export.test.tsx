@@ -28,9 +28,10 @@ describe('admin exports', () => {
     renderApp('/admin')
     const ui = userEvent.setup()
 
-    await ui.type(await screen.findByLabelText('Từ ngày'), '2026-12-01')
+    await ui.click(await screen.findByRole('button', { name: 'Xuất CSV' }))
+    await ui.type(screen.getByLabelText('Từ ngày'), '2026-12-01')
     await ui.type(screen.getByLabelText('Đến ngày'), '2026-12-25')
-    await ui.click(screen.getByRole('button', { name: 'Doanh thu' }))
+    await ui.click(screen.getByRole('button', { name: 'Tải doanh thu' }))
 
     await vi.waitFor(() => expect(save).toHaveBeenCalled())
     expect(paths).toEqual(['/admin/exports/revenue.csv?from=2026-12-01&to=2026-12-25'])

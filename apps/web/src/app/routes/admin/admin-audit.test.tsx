@@ -37,7 +37,7 @@ describe('admin audit log', () => {
     expect(within(row).getByText(/^Giá: 500\.000.* → 600\.000/)).toBeInTheDocument()
 
     await ui.selectOptions(screen.getByLabelText('Loại'), 'colorway')
-    await ui.click(screen.getByRole('button', { name: 'Lọc' }))
+    await ui.click(screen.getByRole('button', { name: 'Tìm' }))
     expect(router.state.location.search).toBe('?target=colorway')
   })
 })

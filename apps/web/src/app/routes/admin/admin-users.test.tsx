@@ -24,7 +24,7 @@ afterEach(() => {
 })
 
 describe('admin users', () => {
-  it('FR-ADM-14: locks an account after confirming, and never offers it for yourself', async () => {
+  it('FR-ADM-14: locks an account from its side panel, and never offers it for yourself', async () => {
     const api = fakeApi({
       '/auth/refresh': { accessToken: 'token', user: ADMIN_USER },
       '/admin/users': page,
@@ -39,11 +39,12 @@ describe('admin users', () => {
       '/admin/don-hang?q=an%40example.com',
     )
     expect(
-      screen.queryByRole('button', { name: `Khoá ${ADMIN_USER.email}` }),
+      screen.queryByRole('button', { name: `Sửa ${ADMIN_USER.email}` }),
     ).not.toBeInTheDocument()
 
-    await ui.click(within(row).getByRole('button', { name: 'Khoá an@example.com' }))
-    await ui.click(screen.getByRole('button', { name: 'Khoá' }))
+    await ui.click(within(row).getByRole('button', { name: 'Sửa an@example.com' }))
+    await ui.click(screen.getByRole('checkbox', { name: 'Khoá tài khoản' }))
+    await ui.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
 
     expect(await screen.findByText('Đã cập nhật an@example.com.')).toBeInTheDocument()
     expect(api).toHaveBeenCalledWith(
