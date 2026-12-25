@@ -78,7 +78,7 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
 
 async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> {
   const { userId, input } = request
-  const { lines, totals, promoCode } = await priceCheckout(request, tx)
+  const { lines, totals, promoCode, percent } = await priceCheckout(request, tx)
   const address = await findOwnedAddress(userId, input.addressId, tx)
   if (address === null) throw notFound('địa chỉ')
 
@@ -87,7 +87,7 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
 
   await takeStock(lines, tx)
   // Sau kho: thứ tự khoá luôn là đơn → SKU → mã
-  if (promoCode !== null) await claimPromoCode(promoCode, tx)
+  if (promoCode !== null) await claimPromoCode({ code: promoCode, percent, now: request.now }, tx)
   const { id } = await insertOrder(
     {
       code: orderCode(request.now, randomBytes(6)),

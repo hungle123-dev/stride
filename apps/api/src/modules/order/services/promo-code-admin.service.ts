@@ -51,8 +51,12 @@ export function updatePromoCode(
 ): Promise<AdminPromoCode> {
   return runInTransaction(async (tx) => {
     const current = await lockPromoCodeById(id, tx)
-    const promo = current && (await updatePromoCodeById(id, input, tx))
-    if (current === null || promo === null) throw notFound('mã giảm giá')
+    if (current === null) throw notFound('mã giảm giá')
+    if (input.maxUses !== undefined && input.maxUses < current.usedCount) {
+      throw fieldError('maxUses', `Đã có ${current.usedCount} lượt dùng`)
+    }
+    const promo = await updatePromoCodeById(id, input, tx)
+    if (promo === null) throw notFound('mã giảm giá')
     const before = pickChanged(current, input)
     const log = { actorId, targetId: id, targetLabel: promo.code, before, after: input }
     await recordAudit({ ...log, action: 'promo.update' }, tx)

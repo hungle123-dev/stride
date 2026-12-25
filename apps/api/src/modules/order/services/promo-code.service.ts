@@ -24,7 +24,17 @@ export async function getPromoPercent(code: string, now: Date, db?: Db): Promise
   return promo.percent
 }
 
-/** Trừ một lượt trong transaction đặt hàng; đơn khác vừa lấy lượt cuối thì cả đơn rollback. */
-export async function claimPromoCode(code: string, tx: Db): Promise<void> {
-  if (!(await claimPromoCodeUse(code, tx))) throw promoError('USED_UP')
+/**
+ * Trừ một lượt trong transaction đặt hàng. Không giành được thì đọc lại mã để báo đúng lý do:
+ * mã hết dùng được, hoặc còn dùng được nhưng % đã đổi. Cả hai đều làm đơn rollback.
+ */
+export async function claimPromoCode(
+  claim: { code: string; percent: number; now: Date },
+  tx: Db,
+): Promise<void> {
+  if (await claimPromoCodeUse(claim, tx)) return
+  await getPromoPercent(claim.code, claim.now, tx)
+  throw new AppError('PRICE_CHANGED', {
+    detail: 'Mã giảm giá vừa thay đổi. Hãy xem lại đơn hàng.',
+  })
 }

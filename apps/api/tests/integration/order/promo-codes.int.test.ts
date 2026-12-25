@@ -1,8 +1,10 @@
+import type request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makePromoCode } from '../../support/factories.ts'
+import { waitForBlockedQuery } from '../../support/locks.ts'
 import { makeShopper } from '../../support/shopper.ts'
 
 const app = createApp()
@@ -123,5 +125,33 @@ describe('POST /api/v1/orders with a promo code', () => {
     expect(results.map((res) => res.status).toSorted()).toEqual([201, 422, 422, 422, 422])
     expect(await usedCount('ONLYONE')).toBe(1)
     expect(await prisma.order.count()).toBe(1)
+  })
+})
+
+describe('a promo code changed while an order waits for stock', () => {
+  /** Đơn đã tính tiền xong và đang chờ khoá SKU thì nhân viên đổi mã. */
+  async function orderWhile(change: object) {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'SALE10', percent: 10 })
+    let pending: Promise<request.Response> | undefined
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM skus WHERE id = ${me.sku.id}::uuid FOR UPDATE`
+      pending = me.order({ promoCode: 'SALE10', expectedTotal: 900_000 }).then((res) => res)
+      await waitForBlockedQuery()
+      await prisma.promoCode.update({ where: { code: 'SALE10' }, data: change })
+    })
+    return pending
+  }
+
+  it.each([
+    ['switched off', { isActive: false }, 'PROMO_CODE_INVALID'],
+    ['expired', { expiresAt: YESTERDAY }, 'PROMO_CODE_INVALID'],
+    ['given another percent', { percent: 5 }, 'PRICE_CHANGED'],
+  ])('BR-24: an order is refused when the code was %s', async (_, change, code) => {
+    const res = await orderWhile(change)
+
+    expect([res?.status, res?.body.code]).toEqual([code === 'PRICE_CHANGED' ? 409 : 422, code])
+    expect(await usedCount('SALE10')).toBe(0)
+    expect(await prisma.order.count()).toBe(0)
   })
 })
