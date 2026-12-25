@@ -1,5 +1,7 @@
 import type { AuditLog } from '@/features/admin/api/admin-audit-api.ts'
+import { ROLE_LABELS } from '@/features/admin/utils/role-labels.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
+import { GENDER_LABELS } from '@/utils/labels.ts'
 
 export const AUDIT_TARGETS = [
   { value: 'product', label: 'Sản phẩm' },
@@ -66,6 +68,19 @@ const FIELD_LABELS: Record<string, string> = {
   paymentId: 'Giao dịch',
 }
 
+/** Trường lưu mã trong database: hiện cho người đọc bằng chữ. */
+const VALUE_LABELS: Record<string, Record<string, string>> = {
+  role: ROLE_LABELS,
+  gender: GENDER_LABELS,
+  status: {
+    REQUESTED: 'Chờ duyệt',
+    APPROVED: 'Đã chấp nhận',
+    REJECTED: 'Từ chối',
+    RECEIVED: 'Đã nhận hàng',
+    REFUNDED: 'Đã hoàn tiền',
+  },
+}
+
 const MONEY_FIELDS = new Set(['price', 'salePrice', 'amount', 'refundAmount'])
 
 function formatValue(field: string, value: unknown): string {
@@ -73,7 +88,8 @@ function formatValue(field: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'có' : 'không'
   if (typeof value === 'number' && MONEY_FIELDS.has(field)) return formatVnd(value)
   if (field === 'images' && Array.isArray(value)) return `${value.length} ảnh`
-  return Array.isArray(value) ? value.join(', ') || 'trống' : String(value)
+  if (Array.isArray(value)) return value.join(', ') || 'trống'
+  return VALUE_LABELS[field]?.[String(value)] ?? String(value)
 }
 
 /** Mỗi trường một dòng: "Giá: 500.000₫ → 600.000₫"; lúc tạo thì chỉ có giá trị mới. */
