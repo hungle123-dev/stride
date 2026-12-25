@@ -33,12 +33,14 @@ describe('toPublicUser', () => {
       fullName: 'Nguyễn An',
       role: 'CUSTOMER',
       passwordHash: '$argon2id$…',
+      emailVerifiedAt: null,
     } as const
     expect(toPublicUser(row)).toStrictEqual({
       id: 'u1',
       email: 'an@example.com',
       fullName: 'Nguyễn An',
       role: 'CUSTOMER',
+      emailVerified: false,
     })
   })
 })

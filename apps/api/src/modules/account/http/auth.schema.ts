@@ -44,7 +44,11 @@ export type ChangePasswordInput = z.output<typeof changePasswordSchema>
 
 export const forgotPasswordSchema = z.strictObject({ email })
 
+const emailToken = z.string().min(1).max(100)
+
+export const verifyEmailSchema = z.strictObject({ token: emailToken })
+
 export const resetPasswordSchema = z.strictObject({
-  token: z.string().min(1).max(100),
+  token: emailToken,
   newPassword,
 })

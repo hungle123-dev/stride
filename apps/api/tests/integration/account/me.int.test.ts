@@ -26,6 +26,7 @@ describe('PATCH /api/v1/me', () => {
       email: user.email,
       fullName: 'Trần Thị Bình',
       role: 'CUSTOMER',
+      emailVerified: false,
     })
     expect(saved.fullName).toBe('Trần Thị Bình')
   })

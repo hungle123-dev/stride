@@ -1,5 +1,5 @@
 import { LOGIN_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
-import { deletePasswordResetsExpiredBefore } from '../repositories/password-reset.repository.ts'
+import { deleteEmailTokensExpiredBefore } from '../repositories/email-token.repository.ts'
 import { deleteRateLimitsStartedBefore } from '../repositories/rate-limit.repository.ts'
 import { deleteRefreshTokensExpiredBefore } from '../repositories/refresh-token.repository.ts'
 
@@ -10,6 +10,6 @@ export async function purgeAuthData(now: Date): Promise<{ tokens: number; rateLi
     deleteRefreshTokensExpiredBefore(now),
     deleteRateLimitsStartedBefore(windowFloor),
   ])
-  await deletePasswordResetsExpiredBefore(now)
+  await deleteEmailTokensExpiredBefore(now)
   return { tokens, rateLimits }
 }

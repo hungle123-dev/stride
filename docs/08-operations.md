@@ -70,7 +70,7 @@ API và worker chạy bằng `node --watch --import tsx`, không dùng `tsx watc
 | Redis | `56379` | Hàng đợi của worker (ADR-0011). API không kết nối Redis |
 | Mailpit | `1025` (SMTP), `8025` (giao diện web) | Hộp thư giả: mọi email worker gửi đều nằm ở http://localhost:8025, không ra ngoài |
 
-Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi 5 giây gửi email đặt lại mật khẩu (FR-AUTH-11), mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút hay mới hết hạn (FR-PAY-06), mỗi giờ dọn outbox, refresh token hết hạn và bộ đếm đăng nhập cũ (INF-34). Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
+Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi 5 giây gửi email đặt lại mật khẩu và xác minh email (FR-AUTH-11, 12), mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút hay mới hết hạn (FR-PAY-06), mỗi giờ dọn outbox, refresh token hết hạn và bộ đếm đăng nhập cũ (INF-34). Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
 
 Email thông báo (FR-NTF-02, 03):
 

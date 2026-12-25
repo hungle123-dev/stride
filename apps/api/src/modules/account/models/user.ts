@@ -6,11 +6,19 @@ export interface PublicUser {
   email: string
   fullName: string
   role: Role
+  emailVerified: boolean
 }
 
-export const toPublicUser = ({ id, email, fullName, role }: PublicUser): PublicUser => ({
+export const toPublicUser = ({
   id,
   email,
   fullName,
   role,
+  emailVerifiedAt,
+}: Omit<PublicUser, 'emailVerified'> & { emailVerifiedAt: Date | null }): PublicUser => ({
+  id,
+  email,
+  fullName,
+  role,
+  emailVerified: emailVerifiedAt !== null,
 })

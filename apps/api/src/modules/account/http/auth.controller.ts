@@ -3,6 +3,7 @@ import { authOf } from '../../../shared/http/authenticate.ts'
 import { parseInput } from '../../../shared/http/validate.ts'
 import { AppError } from '../../../shared/infra/app-error.ts'
 import * as authService from '../services/auth.service.ts'
+import * as verificationService from '../services/email-verification.service.ts'
 import * as resetService from '../services/password-reset.service.ts'
 import * as passwordService from '../services/password.service.ts'
 import * as sessionService from '../services/session.service.ts'
@@ -13,6 +14,7 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
 } from './auth.schema.ts'
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie.ts'
 
@@ -56,6 +58,17 @@ export const postForgotPassword: RequestHandler = async (req, res) => {
 export const postResetPassword: RequestHandler = async (req, res) => {
   await resetService.resetPassword(parseInput(resetPasswordSchema, req.body), new Date())
   res.status(204).end()
+}
+
+export const postVerifyEmail: RequestHandler = async (req, res) => {
+  const { token } = parseInput(verifyEmailSchema, req.body)
+  await verificationService.verifyEmail(token, new Date())
+  res.status(204).end()
+}
+
+export const postEmailVerification: RequestHandler = async (req, res) => {
+  await verificationService.resendEmailVerification(authOf(req).userId, new Date())
+  res.status(202).end()
 }
 
 export const postRefresh: RequestHandler = async (req, res) => {
