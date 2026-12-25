@@ -43,6 +43,20 @@ const defaults = async (userId: string) =>
   )
 
 describe('address book', () => {
+  it('FR-AUTH-06: has no district unless given, and a new ward drops the old one', async () => {
+    const me = await signedIn()
+    const { district: _district, ...noDistrict } = body
+
+    const created = await me.create(noDistrict)
+    const legacy = await me.create()
+    const moved = await me.update(legacy.body.id, { ward: 'Phường Ba Đình' })
+    const renamed = await me.update(legacy.body.id, { recipientName: 'An' })
+
+    expect(created.body.district).toBe('')
+    expect(legacy.body.district).toBe('Quận Ba Đình')
+    expect([moved.body.district, renamed.body.district]).toEqual(['', ''])
+  })
+
   it('FR-AUTH-06: the first address becomes the default and the phone is normalized', async () => {
     const me = await signedIn()
 

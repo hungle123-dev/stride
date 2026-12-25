@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import type { ReactNode } from 'react'
 import { OrderPhoto } from '@/components/display/order-photo.tsx'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
@@ -7,11 +7,11 @@ import { sizeLabel } from '@/utils/size-label.ts'
 /** Các dòng của đơn, đọc từ bản chụp lúc đặt (BR-11). */
 export function OrderItems({
   items,
-  reviewable = false,
+  action,
 }: {
   items: OrderDetail['items']
-  /** Đơn đã giao: mỗi dòng có lối viết đánh giá (BR-19). */
-  reviewable?: boolean
+  /** Lối đi thêm dưới mỗi dòng, ví dụ đánh giá món đã nhận. */
+  action?: (item: OrderDetail['items'][number]) => ReactNode
 }) {
   return (
     <ul
@@ -33,14 +33,7 @@ export function OrderItems({
               {item.colorwayName} · {sizeLabel(item.size, 'Size ')} · Mã {item.styleCode} · SL{' '}
               {item.quantity}
             </p>
-            {reviewable && (
-              <Link
-                to={`/san-pham/${item.productSlug}?mau=${item.styleCode}#danh-gia`}
-                className="text-sm font-medium underline underline-offset-4"
-              >
-                Viết đánh giá <span className="sr-only">{item.productName}</span>
-              </Link>
-            )}
+            {action?.(item)}
           </div>
           <p className="col-start-2 font-medium whitespace-nowrap">{formatVnd(item.lineTotal)}</p>
         </li>

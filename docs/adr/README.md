@@ -23,5 +23,6 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0017](0017-he-component-studio.md) | Một hệ component theo bản mock Studio | Chấp nhận |
 | [0018](0018-chuyen-dong-css.md) | Chuyển động bằng CSS cho hộp thoại, ngăn kéo, phản hồi thao tác | Chấp nhận |
 | [0019](0019-api-chia-theo-module.md) | API chia theo module nghiệp vụ, trong module chia tầng | Chấp nhận |
+| [0020](0020-tai-anh-thang-len-r2.md) | Ảnh sản phẩm tải thẳng từ trình duyệt lên Cloudflare R2 | Chấp nhận |
 
 **Dự kiến:** chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).

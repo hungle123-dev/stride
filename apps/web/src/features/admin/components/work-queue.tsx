@@ -10,7 +10,7 @@ export function WorkQueue({ queue }: { queue: Dashboard['queue'] }) {
     { label: 'Hoàn tiền', count: queue.needsRefund, to: '/admin/don-hang?needsRefund=true' },
     { label: 'Size hết hàng', count: queue.outOfStock, to: '/admin/ton-kho?stock=out' },
     {
-      label: 'Size còn ≤ 3 sản phẩm',
+      label: 'Size còn ≤ 3 chiếc',
       count: queue.lowStock,
       to: '/admin/ton-kho?stock=low',
     },

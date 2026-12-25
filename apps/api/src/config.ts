@@ -9,6 +9,9 @@ const SAMPLE_VNPAY_HASH_SECRET = 'DEVONLYHASHSECRETDEVONLYHASHSEC0'
 const MIN_SECRET_BYTES = 32
 
 const durationSchema = z.string().regex(/^\d+[smhd]$/, 'phải có dạng 15m, 7d, 3600s')
+// Biến tuỳ chọn để trống trong .env thì như không đặt
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional())
 const vndSchema = z.coerce.number().int().nonnegative()
 const secretSchema = z.string().refine((value) => Buffer.byteLength(value) >= MIN_SECRET_BYTES, {
   error: `phải dài ít nhất ${MIN_SECRET_BYTES} byte`,
@@ -27,7 +30,7 @@ const envSchema = z
     JWT_SECRET: secretSchema,
     // Khoá cũ trong lúc xoay vòng (INF-21): token ký bằng nó vẫn dùng được tới khi hết hạn.
     // Để trống sau khi xoay xong thì như không đặt
-    JWT_SECRET_PREVIOUS: z.preprocess((v) => (v === '' ? undefined : v), secretSchema.optional()),
+    JWT_SECRET_PREVIOUS: optional(secretSchema),
     ACCESS_TOKEN_TTL: durationSchema.default('15m'),
     REFRESH_TOKEN_TTL: durationSchema.default('7d'),
     // BR-07, BR-23: tên biến mới, nên SHIPPING_FEE cũ còn trong .env của máy chủ không ảnh hưởng
@@ -64,6 +67,12 @@ const envSchema = z
     VNPAY_API_URL: z.url().default('https://sandbox.vnpayment.vn/merchant_webapi/api/transaction'),
     // Hạn trả của một giao dịch (BR-14)
     PAYMENT_TTL: durationSchema.default('15m'),
+    // Ảnh sản phẩm tải lên R2 (FR-ADM-17); thiếu một biến thì tắt nút tải ảnh
+    R2_ACCOUNT_ID: optional(z.string()),
+    R2_BUCKET_IMAGES: optional(z.string()),
+    R2_ACCESS_KEY_ID: optional(z.string()),
+    R2_SECRET_ACCESS_KEY: optional(z.string()),
+    IMAGE_PUBLIC_URL: optional(z.url({ protocol: /^https$/, error: 'phải là URL https://' })),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_SECRET_PREVIOUS === env.JWT_SECRET) {
@@ -132,3 +141,18 @@ export const VNPAY_MERCHANT = {
   tmnCode: config.VNPAY_TMN_CODE,
   hashSecret: config.VNPAY_HASH_SECRET,
 }
+
+function imageStorage() {
+  const settings = {
+    accountId: config.R2_ACCOUNT_ID,
+    bucket: config.R2_BUCKET_IMAGES,
+    accessKeyId: config.R2_ACCESS_KEY_ID,
+    secretAccessKey: config.R2_SECRET_ACCESS_KEY,
+    publicUrl: config.IMAGE_PUBLIC_URL?.replace(/\/+$/, ''),
+  }
+  const complete = Object.values(settings).every((value) => value !== undefined)
+  // Vừa kiểm đủ cả năm trường ở dòng trên
+  return complete ? (settings as Record<keyof typeof settings, string>) : null
+}
+
+export const IMAGE_STORAGE = imageStorage()

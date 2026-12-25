@@ -1,9 +1,21 @@
 import { useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
-import { FormAlert } from '@/components/feedback/form-alert.tsx'
-import { TextField } from '@/components/forms/text-field.tsx'
+import { Icon } from '@/components/display/icon.tsx'
+import { FilterBar } from '@/components/forms/filter-bar.tsx'
+import { InlineSelect } from '@/components/forms/inline-select.tsx'
 import type { AdminOrderFilters } from '@/features/admin/api/admin-orders-api.ts'
-import { readText } from '@/utils/form-data.ts'
+import { OrderDateSheet } from './order-date-sheet.tsx'
+
+const SORTS = [
+  { value: '', label: 'Mới nhất' },
+  { value: 'oldest', label: 'Cũ nhất' },
+  { value: 'total_desc', label: 'Tổng tiền cao' },
+  { value: 'total_asc', label: 'Tổng tiền thấp' },
+]
+
+/** `2026-12-05` → `05/12`. */
+const shortDay = (day: string) =>
+  day === '' ? '…' : day.split('-').toReversed().slice(0, 2).join('/')
 
 /** Ô tìm của trang đơn hàng (WEB-16, FR-ADM-05, 09): mã đơn, tên hoặc email khách, ngày đặt. */
 export function OrderFilterForm({
@@ -13,57 +25,35 @@ export function OrderFilterForm({
   filters: AdminOrderFilters
   onApply: (params: URLSearchParams) => void
 }) {
-  const [error, setError] = useState<string>()
+  const [picking, setPicking] = useState(false)
+  const { from, to } = filters
   return (
-    <form
-      role="search"
-      onChange={() => setError(undefined)}
-      aria-label="Lọc đơn hàng"
-      className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const params = filterParams(new FormData(event.currentTarget))
-        const start = params.get('from'),
-          end = params.get('to')
-        if (start && end && start > end) {
-          setError('Ngày kết thúc phải từ ngày bắt đầu trở đi.')
-          return
-        }
-        setError(undefined)
-        onApply(params)
-      }}
-    >
-      <TextField
-        label="Mã đơn, tên hoặc email"
-        type="search"
-        name="q"
-        defaultValue={filters.q}
-        placeholder="STR-…, tên hoặc email khách"
-      />
-      <TextField label="Từ ngày" type="date" name="from" defaultValue={filters.from} />
-      <TextField label="Đến ngày" type="date" name="to" defaultValue={filters.to} />
-      {/* Tìm trong tab đang mở, giữ cách sắp xếp */}
-      <input type="hidden" name="status" value={filters.status} />
-      <input type="hidden" name="needsRefund" value={filters.needsRefund} />
-      <input type="hidden" name="sort" value={filters.sort} />
-      <Button type="submit" variant="secondary">
-        Lọc
-      </Button>
-      {error && (
-        <div className="col-span-full">
-          <FormAlert message={error} />
-        </div>
+    <>
+      <FilterBar
+        label="Lọc đơn hàng"
+        search={{ name: 'q', placeholder: 'Mã đơn, tên hoặc email', defaultValue: filters.q }}
+        onApply={onApply}
+      >
+        <Button variant="secondary" onClick={() => setPicking(true)}>
+          <Icon name="clock" className="mr-2 size-4" />
+          {from || to ? `${shortDay(from)} – ${shortDay(to)}` : 'Ngày đặt'}
+        </Button>
+        <InlineSelect label="Sắp xếp đơn" name="sort" defaultValue={filters.sort}>
+          {SORTS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </InlineSelect>
+        {/* Tìm trong tab và khoảng ngày đang chọn */}
+        <input type="hidden" name="from" value={from} />
+        <input type="hidden" name="to" value={to} />
+        <input type="hidden" name="status" value={filters.status} />
+        <input type="hidden" name="needsRefund" value={filters.needsRefund} />
+      </FilterBar>
+      {picking && (
+        <OrderDateSheet filters={filters} onApply={onApply} onClose={() => setPicking(false)} />
       )}
-    </form>
+    </>
   )
-}
-
-/** Tham số URL từ form. Lọc mới thì về trang 1, nên không giữ `page`. */
-function filterParams(data: FormData): URLSearchParams {
-  const params = new URLSearchParams()
-  for (const key of data.keys()) {
-    const value = readText(data, key)
-    if (value !== '') params.set(key, value)
-  }
-  return params
 }

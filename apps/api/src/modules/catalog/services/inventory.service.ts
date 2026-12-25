@@ -1,13 +1,16 @@
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { recordAudit } from '../../audit/index.ts'
 import type { LowStockQuery, SetStockInput, SkuListQuery } from '../http/inventory.schema.ts'
 import { LOW_STOCK_MAX } from '../models/stock-status.ts'
 import {
   countLowStock,
   countSkus,
   findLowStock,
+  findSkuLabel,
   findSkus,
-  findSkuStock,
+  lockSkuStock,
   setStockIfVersion,
   type LowStockRow,
   type SkuListRow,
@@ -29,14 +32,22 @@ export type LowStockSku = LowStockRow
  * FR-ADM-03: đặt tồn kho theo `version` nhân viên đang thấy. `version` đã cũ thì trả 409 kèm
  * số hiện tại, để nhân viên xem lại rồi nhập tiếp, không ghi đè lên một đơn vừa trừ kho.
  */
-export async function setStock(skuId: string, input: SetStockInput): Promise<SkuStock> {
-  const written = await setStockIfVersion(skuId, input.stock, input.version)
-  if (written !== null) return written
-  const current = await findSkuStock(skuId)
-  if (current === null) throw notFound('SKU')
-  throw new AppError('VERSION_CONFLICT', {
-    detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,
-    errors: [{ stock: current.stock, version: current.version }],
+export function setStock(skuId: string, input: SetStockInput, actorId: string): Promise<SkuStock> {
+  return runInTransaction(async (tx) => {
+    const current = await lockSkuStock(skuId, tx)
+    if (current === null) throw notFound('SKU')
+    const written = await setStockIfVersion(skuId, input.stock, input.version, tx)
+    if (written === null) {
+      throw new AppError('VERSION_CONFLICT', {
+        detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,
+        errors: [{ stock: current.stock, version: current.version }],
+      })
+    }
+    const targetLabel = await findSkuLabel(skuId, tx)
+    const before = { stock: current.stock }
+    const log = { actorId, targetId: skuId, targetLabel, before, after: { stock: input.stock } }
+    await recordAudit({ ...log, action: 'sku.stock' }, tx)
+    return written
   })
 }
 

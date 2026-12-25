@@ -4,6 +4,7 @@ import {
   onSessionChange,
   refreshSession,
   retryTransient,
+  type Permission,
   type SessionUser,
 } from '@/lib/api-client.ts'
 import { logout, updateName } from './auth-api.ts'
@@ -30,6 +31,11 @@ export function useSession() {
     error: query.data === undefined ? query.error : null,
     refetch: query.refetch,
   }
+}
+
+/** Người đang đăng nhập có quyền này không; API vẫn tự kiểm, đây chỉ để ẩn thứ bấm vào sẽ lỗi. */
+export function useCan(permission: Permission): boolean {
+  return useSession().user?.permissions.includes(permission) ?? false
 }
 
 /**

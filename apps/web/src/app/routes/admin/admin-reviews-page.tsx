@@ -1,15 +1,15 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/actions/button.tsx'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
 import { Stars } from '@/components/display/stars.tsx'
 import { Tag } from '@/components/display/tag.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
-import { Select } from '@/components/forms/select.tsx'
-import { TextField } from '@/components/forms/text-field.tsx'
+import { FilterBar } from '@/components/forms/filter-bar.tsx'
+import { InlineSelect } from '@/components/forms/inline-select.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import {
   useAdminReviews,
@@ -18,7 +18,7 @@ import {
   type AdminReviewFilters,
 } from '@/features/admin/index.ts'
 import { productDetailPath } from '@/features/catalog/index.ts'
-import { readText } from '@/utils/form-data.ts'
+import { usePageNotice } from '@/hooks/use-page-notice.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { messageFor } from '@/utils/message-for.ts'
 import { readPage } from '@/utils/url-params.ts'
@@ -33,7 +33,7 @@ export function AdminReviewsPage() {
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
   const reviews = useAdminReviews(filters)
-  const [notice, setNotice] = useState<Notice>(null)
+  const [notice, setNotice] = usePageNotice()
   const filtered = FILTER_KEYS.some((key) => filters[key] !== '')
 
   return (
@@ -43,31 +43,30 @@ export function AdminReviewsPage() {
         title="Đánh giá"
         subtitle="Khách chỉ đánh giá được sản phẩm đã nhận. Ẩn những đánh giá vi phạm."
       />
-      <FilterForm key={params.toString()} filters={filters} onApply={(next) => setParams(next)} />
+      <FilterBar
+        label="Lọc đánh giá"
+        search={{ name: 'q', placeholder: 'Tên sản phẩm', defaultValue: filters.q }}
+        onApply={setParams}
+      >
+        <InlineSelect label="Trạng thái" name="status" defaultValue={filters.status}>
+          <option value="">Mọi trạng thái</option>
+          <option value="VISIBLE">Đang hiện</option>
+          <option value="HIDDEN">Đã ẩn</option>
+        </InlineSelect>
+      </FilterBar>
       <NoticeText notice={notice} />
       {reviews.isPending ? (
         <LoadingMessage />
       ) : reviews.isError ? (
         <ErrorMessage what="đánh giá" error={reviews.error} />
       ) : reviews.data.meta.total === 0 ? (
-        <p>{filtered ? 'Không có đánh giá nào khớp bộ lọc.' : 'Chưa có đánh giá nào.'}</p>
+        <EmptyState
+          icon="star"
+          title={filtered ? 'Không có đánh giá nào khớp bộ lọc' : 'Chưa có đánh giá nào'}
+        />
       ) : (
         <>
-          <DataTable
-            mobileRows
-            columns={[
-              { label: 'Ngày', wideOnly: true },
-              { label: 'Khách' },
-              { label: 'Sản phẩm' },
-              { label: 'Đánh giá' },
-              { label: 'Trạng thái' },
-              { label: 'Thao tác', srOnly: true },
-            ]}
-          >
-            {reviews.data.data.map((review) => (
-              <ReviewRow key={review.id} review={review} onNotice={setNotice} />
-            ))}
-          </DataTable>
+          <ReviewsTable reviews={reviews.data.data} onNotice={setNotice} />
           <Pagination
             params={params}
             page={filters.page}
@@ -79,52 +78,35 @@ export function AdminReviewsPage() {
   )
 }
 
+function ReviewsTable({
+  reviews,
+  onNotice,
+}: {
+  reviews: AdminReview[]
+  onNotice: (notice: Notice) => void
+}) {
+  return (
+    <DataTable
+      mobileRows
+      columns={[
+        { label: 'Ngày', wideOnly: true },
+        { label: 'Khách' },
+        { label: 'Sản phẩm' },
+        { label: 'Đánh giá' },
+        { label: 'Trạng thái' },
+        { label: 'Thao tác', srOnly: true },
+      ]}
+    >
+      {reviews.map((review) => (
+        <ReviewRow key={review.id} review={review} onNotice={onNotice} />
+      ))}
+    </DataTable>
+  )
+}
+
 function readFilters(params: URLSearchParams): AdminReviewFilters {
   const value = (key: string) => params.get(key)?.trim() ?? ''
   return { q: value('q'), status: value('status'), page: readPage(params) }
-}
-
-function FilterForm({
-  filters,
-  onApply,
-}: {
-  filters: AdminReviewFilters
-  onApply: (params: URLSearchParams) => void
-}) {
-  return (
-    <form
-      role="search"
-      aria-label="Lọc đánh giá"
-      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const data = new FormData(event.currentTarget)
-        // Lọc mới thì về trang 1: không giữ `page`
-        const next = new URLSearchParams()
-        for (const key of FILTER_KEYS) {
-          const value = readText(data, key)
-          if (value !== '') next.set(key, value)
-        }
-        onApply(next)
-      }}
-    >
-      <TextField
-        label="Tên sản phẩm"
-        type="search"
-        name="q"
-        placeholder="ví dụ: pace runner"
-        defaultValue={filters.q}
-      />
-      <Select label="Trạng thái" name="status" defaultValue={filters.status}>
-        <option value="">Tất cả</option>
-        <option value="VISIBLE">Đang hiện</option>
-        <option value="HIDDEN">Đã ẩn</option>
-      </Select>
-      <Button type="submit" variant="secondary">
-        Lọc
-      </Button>
-    </form>
-  )
 }
 
 function ReviewRow({ review, onNotice }: { review: AdminReview; onNotice: (n: Notice) => void }) {
@@ -146,7 +128,7 @@ function ReviewRow({ review, onNotice }: { review: AdminReview; onNotice: (n: No
   return (
     <tr>
       <td className="hidden text-neutral-500 sm:table-cell">{formatDateTime(review.createdAt)}</td>
-      <td data-layout="full" data-title="Khách">
+      <td data-layout="primary" data-title="Khách">
         {author.fullName}
         <span className="block text-xs text-neutral-500">{author.email}</span>
       </td>

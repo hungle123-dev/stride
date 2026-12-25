@@ -5,6 +5,7 @@ import {
   UniqueViolationError,
   type Db,
 } from '../../../shared/repositories/transaction.repository.ts'
+import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   CreateColorwayInput,
   CreateSkuInput,
@@ -30,10 +31,12 @@ export async function createColorway({
   productId,
   input,
   now,
+  actorId,
 }: {
   productId: string
   input: CreateColorwayInput
   now: Date
+  actorId: string
 }): Promise<AdminProductDetail> {
   assertPrices(input)
   await duplicateChecked(() =>
@@ -41,7 +44,9 @@ export async function createColorway({
       if (!(await lockProduct(productId, tx))) throw notFound('sản phẩm')
       const position = await findNextColorwayPosition(productId, tx)
       const colorway = { ...input, releasedAt: input.releasedAt ?? now }
-      await insertColorway(productId, position, colorway, tx)
+      const id = await insertColorway(productId, position, colorway, tx)
+      const log = { actorId, targetId: id, targetLabel: input.styleCode, after: colorway }
+      await recordAudit({ ...log, action: 'colorway.create' }, tx)
     }),
   )
   return getAdminProduct(productId)
@@ -51,6 +56,7 @@ export async function createColorway({
 export async function updateColorway(
   id: string,
   input: UpdateColorwayInput,
+  actorId: string,
 ): Promise<AdminProductDetail> {
   const productId = await duplicateChecked(() =>
     runInTransaction(async (tx) => {
@@ -62,6 +68,9 @@ export async function updateColorway(
         salePrice: input.salePrice === undefined ? current.salePrice : input.salePrice,
       })
       await updateColorwayById(id, input, tx)
+      const before = pickChanged(current, input)
+      const log = { actorId, targetId: id, targetLabel: current.styleCode, before, after: input }
+      await recordAudit({ ...log, action: 'colorway.update' }, tx)
       return current.productId
     }),
   )
@@ -72,10 +81,17 @@ export async function updateColorway(
 export async function createSku(
   colorwayId: string,
   input: CreateSkuInput,
+  actorId: string,
 ): Promise<AdminProductDetail> {
   const current = await colorwayOrNotFound(colorwayId)
+  const targetLabel = `${current.styleCode} size ${input.size}`
   await duplicateChecked(() =>
-    insertSku(colorwayId, { ...input, sizeOrder: sizeOrder(input.size) }),
+    runInTransaction(async (tx) => {
+      const sku = { ...input, sizeOrder: sizeOrder(input.size) }
+      const id = await insertSku(colorwayId, sku, tx)
+      const log = { actorId, targetId: id, targetLabel, after: input }
+      await recordAudit({ ...log, action: 'sku.create' }, tx)
+    }),
   )
   return getAdminProduct(current.productId)
 }

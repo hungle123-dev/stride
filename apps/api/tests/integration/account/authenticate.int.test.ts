@@ -4,7 +4,7 @@ import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { config } from '../../../src/config.ts'
-import { authenticate, requireRole } from '../../../src/shared/http/authenticate.ts'
+import { authenticate, requirePermission } from '../../../src/shared/http/authenticate.ts'
 import { errorHandler } from '../../../src/shared/http/error-handler.ts'
 import { requestId } from '../../../src/shared/http/request-id.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
@@ -35,6 +35,7 @@ describe('GET /api/v1/me', () => {
       fullName: 'Nguyễn An',
       role: 'CUSTOMER',
       emailVerified: false,
+      permissions: [],
     })
   })
 
@@ -74,11 +75,11 @@ describe('GET /api/v1/me', () => {
   })
 })
 
-describe('requireRole', () => {
-  // Chưa có route quản trị thật (M4), nên dựng một app nhỏ với đúng chuỗi middleware đó
+describe('requirePermission', () => {
+  // App nhỏ chỉ có hai middleware đó; route quản trị thật kiểm ở admin-access.int.test.ts
   const adminOnly = express()
     .use(requestId)
-    .get('/admin-only', authenticate, requireRole('ADMIN'), (_req, res) => {
+    .get('/admin-only', authenticate, requirePermission('report:view'), (_req, res) => {
       res.json({ ok: true })
     })
     .use(errorHandler)

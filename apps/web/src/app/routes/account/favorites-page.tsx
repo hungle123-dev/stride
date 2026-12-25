@@ -15,9 +15,9 @@ export function FavoritesPage() {
   const favorites = useFavorites(page)
   return (
     <section className="space-y-9">
-      <title>Đã lưu | Stride</title>
+      <title>Yêu thích | Stride</title>
       <h1 className="text-4xl font-semibold">
-        Đã lưu{favorites.data && ` (${favorites.data.meta.total})`}
+        Yêu thích{favorites.data && ` (${favorites.data.meta.total})`}
       </h1>
       <FavoriteList favorites={favorites} params={params} page={page} />
     </section>
@@ -35,7 +35,7 @@ function FavoriteList({ favorites, params, page }: ListProps) {
   if (favorites.isError) return <ErrorMessage what="danh sách yêu thích" error={favorites.error} />
   if (favorites.data.meta.total === 0) {
     return (
-      <EmptyState title="Chưa có sản phẩm đã lưu">
+      <EmptyState title="Chưa có sản phẩm yêu thích">
         <ButtonLink to={productListPath()}>Xem sản phẩm</ButtonLink>
       </EmptyState>
     )
@@ -44,7 +44,7 @@ function FavoriteList({ favorites, params, page }: ListProps) {
     <>
       <ul
         aria-label="Sản phẩm yêu thích"
-        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4"
+        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3"
       >
         {favorites.data.data.map((card) => (
           <li key={card.productSlug}>

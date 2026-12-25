@@ -36,6 +36,7 @@ describe('POST /api/v1/auth/register', () => {
       fullName: 'Nguyễn An',
       role: 'CUSTOMER',
       emailVerified: false,
+      permissions: [],
     })
     expect(await verifyAccessToken(res.body.accessToken, new Date())).toEqual({
       userId: res.body.user.id,

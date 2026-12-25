@@ -11,6 +11,7 @@ const user = {
   email: 'an@example.com',
   fullName: 'Nguyễn An',
   role: 'CUSTOMER' as const,
+  permissions: [],
   emailVerified: true,
 }
 const unavailable = () => new Response('', { status: 503 })

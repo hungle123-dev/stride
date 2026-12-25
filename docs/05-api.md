@@ -66,6 +66,8 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 |---|---|---|
 | `VALIDATION_ERROR` | 400 | Zod; `errors[]` gồm `{ path, message }`. Cả body không phải JSON hợp lệ |
 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `TOKEN_REUSED` | 401 | FR-AUTH-03, 04 |
+| `ACCOUNT_LOCKED` | 403 | FR-ADM-14 |
+| `UPLOAD_UNAVAILABLE` | 503 | FR-ADM-17 |
 | `FORBIDDEN` | 403 | FR-ADM |
 | `NOT_FOUND` | 404 | |
 | `EMAIL_TAKEN` | 409 | FR-AUTH-01 |
@@ -93,7 +95,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 
 ## 4. Danh sách endpoint
 
-🔓 công khai · 🔑 cần đăng nhập · 🛡️ chỉ `ADMIN`
+🔓 công khai · 🔑 cần đăng nhập · 🛡️ chỉ nhân viên có quyền (SRS mục 4.5)
 
 ### 4.1. Hệ thống
 
@@ -290,13 +292,13 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 
 `POST /auth/forgot-password` chỉ ghi yêu cầu; worker gửi email sau vài giây. Lần thứ 6 trong 15 phút cho cùng email → 429. `POST /auth/reset-password`: link sai, hết hạn hay đã dùng → 400 `VALIDATION_ERROR` ở trường `token`; thành công thì mọi refresh token và link khác của người đó hết tác dụng.
 
-Đăng ký xong worker gửi link xác minh. `user` trong mọi phản hồi có `emailVerified`. `POST /auth/verify-email` không cần đăng nhập; link sai, hết hạn hay đã dùng → 400 ở trường `token`. Gửi lại quá 5 lần trong 15 phút → 429.
+Đăng ký xong worker gửi link xác minh. `user` trong mọi phản hồi có `emailVerified` và `permissions` (quyền ở trang quản trị, rỗng với khách). `POST /auth/verify-email` không cần đăng nhập; link sai, hết hạn hay đã dùng → 400 ở trường `token`. Gửi lại quá 5 lần trong 15 phút → 429.
 
 `POST /me/password` nhận `{ currentPassword, newPassword }`. Thành công → 200 cùng định dạng đăng nhập và cookie mới; mọi refresh token cũ bị thu hồi (access token đã phát ở máy khác còn dùng được tới khi hết hạn, tối đa 15 phút). Sai mật khẩu hiện tại → 400 `VALIDATION_ERROR` ở ô `currentPassword`. Lần thử thứ 6 trong 15 phút → 429.
 
 Đăng xuất một thiết bị thu hồi refresh token của nó; access token đã phát còn dùng được tới khi hết hạn, tối đa 15 phút. `id` không phải của mình thì không làm gì. Phiên đang dùng được nhận ra qua claim `sid` trong access token.
 
-Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <token>`, không đọc từ cookie. Thiếu, sai hoặc hết hạn → 401 `UNAUTHENTICATED` kèm `WWW-Authenticate: Bearer`; client gọi `/auth/refresh` rồi thử lại một lần. Route 🛡️ mà người gọi không phải `ADMIN` → 403 `FORBIDDEN`. `GET /me` trả `{ id, email, fullName, role }`; tài khoản đã bị xoá thì 401 dù token còn hạn.
+Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <token>`, không đọc từ cookie. Thiếu, sai hoặc hết hạn → 401 `UNAUTHENTICATED` kèm `WWW-Authenticate: Bearer`; client gọi `/auth/refresh` rồi thử lại một lần. Route 🛡️ mà người gọi không đủ quyền → 403 `FORBIDDEN`. `GET /me` trả `{ id, email, fullName, role, emailVerified, permissions }`; tài khoản đã bị xoá thì 401 dù token còn hạn.
 
 **Sổ địa chỉ** (FR-AUTH-06). Một địa chỉ có dạng:
 
@@ -305,15 +307,16 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
   "id": "0190f0e0-…",
   "recipientName": "Nguyễn An",
   "phone": "0901234567",
-  "province": "Hà Nội",
-  "district": "Quận Ba Đình",
-  "ward": "Phường Kim Mã",
+  "province": "Thành phố Hà Nội",
+  "district": "",
+  "ward": "Phường Ba Đình",
   "street": "12 Kim Mã",
   "isDefault": true
 }
 ```
 
 - `GET /me/addresses` → `{ "data": [...] }`, địa chỉ mặc định đứng đầu, sau đó mới nhất trước.
+- `district` là di sản của địa giới trước 1/7/2025: không gửi thì để trống; `PATCH` đổi `ward` mà không gửi `district` thì xoá.
 - `POST /me/addresses` nhận mọi trường trừ `id`; `isDefault` tuỳ chọn → 201. Địa chỉ đầu tiên luôn là mặc định. Đã có 10 địa chỉ → 422 `ADDRESS_LIMIT_REACHED`.
 - `PATCH /me/addresses/{id}` nhận một phần các trường. `isDefault` chỉ nhận `true`: đặt địa chỉ này làm mặc định và bỏ mặc định của địa chỉ cũ. Muốn đổi mặc định thì đặt địa chỉ khác, không bỏ trực tiếp.
 - `DELETE /me/addresses/{id}` → 204. Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại thành mặc định.
@@ -461,8 +464,8 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "shippingFee": 0,
   "total": 5264000,
   "shippingAddress": {
-    "recipientName": "Lê Hùng", "phone": "0901234567", "province": "TP. Hồ Chí Minh",
-    "district": "Quận 1", "ward": "Phường Bến Nghé", "street": "12 Lê Lợi"
+    "recipientName": "Lê Hùng", "phone": "0901234567", "province": "Thành phố Hồ Chí Minh",
+    "district": "", "ward": "Phường Sài Gòn", "street": "12 Lê Lợi"
   },
   "note": "Giao giờ hành chính",
   "items": [
@@ -577,10 +580,19 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | PATCH | `/api/v1/admin/promo-codes/{id}` | 🛡️ | `{ percent?, maxUses?, expiresAt?, isActive? }` | ADM-11 |
 | GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `q` (một phần tên sản phẩm, không phân biệt dấu), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
 | PATCH | `/api/v1/admin/reviews/{id}` | 🛡️ | `{ isHidden }` | REV-05 |
+| GET | `/api/v1/admin/audit-logs` | 🛡️ | Query: `target` (`product`, `colorway`, `sku`, `promo`, `order`, `return`, `review`), `actor` (một phần tên hoặc email), `page`, `limit` | ADM-12 |
+| GET | `/api/v1/admin/users` | 🛡️ | Query: `q` (một phần tên hoặc email), `role`, `page`, `limit` | ADM-15 |
+| PATCH | `/api/v1/admin/users/{id}` | 🛡️ | `{ role?, isLocked? }`, ít nhất một trường | ADM-15 |
+| GET, POST | `/api/v1/admin/categories` | 🛡️ | `{ name, parentId?, position? }` | ADM-13 |
+| PATCH | `/api/v1/admin/categories/{id}` | 🛡️ | `{ name?, parentId?, position?, isActive? }` | ADM-13 |
+| GET, POST | `/api/v1/admin/sports` | 🛡️ | `{ name, position? }` | ADM-13 |
+| PATCH | `/api/v1/admin/sports/{id}` | 🛡️ | `{ name?, position?, isActive? }` | ADM-13 |
+| GET | `/api/v1/admin/exports/orders.csv`, `/revenue.csv` | 🛡️ | Query: `from`, `to` (ngày giờ Việt Nam, tối đa một năm) | ADM-17 |
+| GET, POST | `/api/v1/admin/uploads` | 🛡️ | `{ contentType, size }` | ADM-14 |
 | GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
 | POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
 
-Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRole('ADMIN')` trước khi tới route con. Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
+Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireStaff` (đọc vai trò từ database) trước khi tới route con; mỗi route kiểm thêm quyền của nó (`requirePermission`). Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 
 **Sản phẩm.**
 - `GET /admin/products?q&page&limit`:
@@ -647,7 +659,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 
 **Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
 - `GET /admin/promo-codes?page&limit`: mọi mã, mới tạo trước.
-- `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`.
+- `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`. `expiresAt` phải ở tương lai lúc tạo (`PATCH` thì không ràng buộc, để kết thúc sớm một mã).
 - `PATCH /admin/promo-codes/{id}` sửa một phần; gửi `code` → 400. Hạ `maxUses` xuống dưới `usedCount` là hết lượt. Đơn đã đặt giữ số tiền giảm cũ.
 
 **Đơn hàng.**
@@ -660,6 +672,8 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 - `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:
   - `version` (gửi lại khi chuyển trạng thái);
   - `customer`;
+  - `returnRefunded`: tổng tiền đã hoàn qua yêu cầu đổi trả;
+  - mỗi dòng `history` thêm `actor`: tên người thao tác, `null` nếu hệ thống tự đổi;
   - `needsRefund` và `payments`: các khoản đã thu, mỗi khoản `{ id, amount, gatewayTransactionNo, createdAt, refundedAt, needsRefund }`;
   - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng. Đơn `ONLINE` chưa trả không có `CONFIRMED` (BR-18).
 - `POST /admin/orders/{code}/payments/{paymentId}/refund` ghi nhận nhân viên đã hoàn khoản đó ở cổng (không gọi VNPay), trả chi tiết đơn. Khoản không thuộc đơn → 404; không chờ hoàn → 409 `REFUND_NOT_ALLOWED` (BR-27).
@@ -682,5 +696,10 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 
 - `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.
+- `GET /admin/audit-logs` → phân trang, mới nhất trước: `{ id, action, targetId, targetLabel, before, after, createdAt, actor: { fullName, email } }`. Không có đường sửa hay xoá (FR-ADM-13). `actor` không phân biệt dấu; `%` và `_` là chữ thường.
+- `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; mã không có → 404. `q` không phân biệt dấu; `%` và `_` là chữ thường.
+- `GET /admin/categories`, `GET /admin/sports` → `{ data: [{ id, name, slug, position, isActive, productCount, parentId? }] }`, kể cả mục đang ẩn. Tên trùng → 409 `SLUG_TAKEN`; danh mục cha không phải cấp một khác → 400 ở `parentId`.
+- `GET /admin/exports/*.csv` trả file đính kèm `text/csv` (FR-ADM-16). Đơn lấy theo ngày đặt, doanh thu theo ngày giao (BR-25).
+- `GET /admin/uploads` → `{ enabled }`. `POST /admin/uploads` → 201 `{ uploadUrl, publicUrl }`: trình duyệt `PUT` file vào `uploadUrl` trong 5 phút, đúng `Content-Type` và dung lượng đã khai (FR-ADM-17). Chưa cấu hình R2 → 503 `UPLOAD_UNAVAILABLE`.
 - `GET /admin/returns` → phân trang; mỗi dòng như yêu cầu của khách, thêm `orderCode`, `customer: { email, fullName }`, `name` của từng món và `nextStatuses`.
 - `POST /admin/returns/{id}/transitions` trả dòng đã đổi. Sai thứ tự ở SRS mục 3.3 → 409 `INVALID_TRANSITION`; `RECEIVED` cộng trả kho trong cùng transaction.

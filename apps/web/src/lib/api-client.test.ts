@@ -6,6 +6,7 @@ const user = {
   email: 'an@example.com',
   fullName: 'Nguyễn An',
   role: 'CUSTOMER' as const,
+  permissions: [],
   emailVerified: true,
 }
 const problem = (status: number, code: string) =>

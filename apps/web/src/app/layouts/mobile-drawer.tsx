@@ -4,6 +4,7 @@ import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { Sheet } from '@/components/overlays/sheet.tsx'
 import {
+  EXTRA_MENU,
   GENDER_MENU,
   productListPath,
   type CategoryNode,
@@ -44,7 +45,7 @@ function MenuLinks({
     <ul>
       <li>
         <Link to={productListPath({ sort: 'newest' })} onClick={onNavigate} className={TOP_LINK}>
-          Mới & Nổi bật
+          Bộ sưu tập
         </Link>
       </li>
       {GENDER_MENU.map(({ gender, label }) => (
@@ -56,11 +57,13 @@ function MenuLinks({
           onNavigate={onNavigate}
         />
       ))}
-      <li>
-        <Link to={productListPath({ onSale: 'true' })} onClick={onNavigate} className={TOP_LINK}>
-          Sale
-        </Link>
-      </li>
+      {EXTRA_MENU.map(([label, filter]) => (
+        <li key={label}>
+          <Link to={productListPath(filter)} onClick={onNavigate} className={TOP_LINK}>
+            {label}
+          </Link>
+        </li>
+      ))}
     </ul>
   )
 }

@@ -21,7 +21,15 @@ export function useImageRows(initial: ImageRow[]) {
   }
   const remove = (index: number) => setRows(rows.filter((_, i) => i !== index))
   const add = () => setRows([...rows, { url: '', alt: '' }])
+  // Ảnh vừa tải lên vào dòng còn trống URL đầu tiên, không có thì thêm dòng. Dùng dạng hàm vì
+  // tải xong có thể sau khi người dùng đã sửa danh sách
+  const addUrl = (url: string) =>
+    setRows((current) => {
+      const empty = current.findIndex((row) => row.url.trim() === '')
+      if (empty === -1) return [...current, { url, alt: '' }]
+      return current.map((row, i) => (i === empty ? { ...row, url } : row))
+    })
   // Dòng bỏ trống cả hai ô thì không gửi
   const filled = rows.filter((row) => row.url.trim() !== '' || row.alt.trim() !== '')
-  return { rows, update, move, remove, add, filled }
+  return { rows, update, move, remove, add, addUrl, filled }
 }

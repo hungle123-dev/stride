@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { Tag } from '@/components/display/tag.tsx'
@@ -5,10 +6,12 @@ import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { usePromoMutations, type PromoCode } from '@/features/admin/api/admin-promo-api.ts'
 import { useNow } from '@/hooks/use-now.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
+import { PromoCodeSheet } from './promo-code-form.tsx'
 
 export function PromoCodeTable({ codes }: { codes: PromoCode[] }) {
   const { setActive } = usePromoMutations()
   const now = useNow(60_000)
+  const [editing, setEditing] = useState<PromoCode | null>(null)
   return (
     <div className="space-y-3">
       <FormAlert message={setActive.isError ? 'Không đổi được, hãy thử lại.' : undefined} />
@@ -36,7 +39,16 @@ export function PromoCodeTable({ codes }: { codes: PromoCode[] }) {
             <td data-layout="full" data-title="Trạng thái">
               <PromoState code={code} now={now} />
             </td>
-            <td data-layout="actions" className="text-right">
+            <td data-layout="actions" className="text-right whitespace-nowrap">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mr-2"
+                aria-label={`Sửa mã ${code.code}`}
+                onClick={() => setEditing(code)}
+              >
+                Sửa
+              </Button>
               <Button
                 variant="secondary"
                 size="sm"
@@ -50,6 +62,7 @@ export function PromoCodeTable({ codes }: { codes: PromoCode[] }) {
           </tr>
         ))}
       </DataTable>
+      {editing && <PromoCodeSheet promo={editing} onClose={() => setEditing(null)} />}
     </div>
   )
 }

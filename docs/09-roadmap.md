@@ -464,6 +464,17 @@ Thêm ngày 2026-12-25 (tài khoản):
 | NTF-04 | Báo khi có hàng lại | 3 | đăng ký ở size hết hàng; mỗi đăng ký gửi đúng một email khi có hàng |
 | UI-32 | Bám mock sát hơn | 3 | font và độ khít tiêu đề như mock; banner ba slide bấm tay; tài khoản, tiến độ đơn, tổng quan quản trị gọn trên điện thoại |
 
+Thêm ngày 2026-12-25 (đợt 4, quản trị):
+
+| ID | Story | Điểm | Acceptance criteria |
+|---|---|---|---|
+| ADM-16 | Phân quyền nhân viên | 3 | ba vai trò nhân viên; mỗi route quản trị khai quyền, route chưa khai thì test đỏ; web ẩn mục không được dùng |
+| ADM-12 | Nhật ký thao tác | 3 | ai, việc gì, trước và sau; cùng transaction với thay đổi; không sửa, không xoá được |
+| ADM-15 | Quản lý khách hàng | 3 | tìm, đổi vai trò, khoá và mở; khoá thì mất mọi phiên; không tự sửa mình |
+| ADM-13 | Danh mục và môn | 3 | thêm, sửa, ẩn; hai cấp; ẩn không ngừng bán; web quản trị chọn được cả mục đang ẩn |
+| ADM-17 | Xuất CSV, sửa doanh thu | 3 | đơn và doanh thu theo khoảng ngày; an toàn khi mở bằng Excel; doanh thu trừ tiền đổi trả đã hoàn |
+| ADM-14 | Tải ảnh sản phẩm lên | 3 | tải thẳng lên R2 bằng link ký sẵn; chặn loại và dung lượng; chưa cấu hình thì ẩn nút |
+
 ## 13. Rủi ro tiến độ
 
 - M3 là mốc khó nhất. Dành **gấp rưỡi** thời gian so với ước lượng, và đọc G4.06, G4.07 trước khi bắt đầu.

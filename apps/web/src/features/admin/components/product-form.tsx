@@ -10,8 +10,10 @@ import { Switch } from '@/components/forms/switch.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import type { AdminProduct, ProductInput } from '@/features/admin/api/admin-products-api.ts'
-import { useCategories, useSports, type CategoryNode } from '@/features/catalog/index.ts'
+import { useTaxonomy } from '@/features/admin/api/use-taxonomy.ts'
+import { categoryOptions } from '@/features/admin/utils/category-options.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
+import { useUnsaved } from '@/hooks/use-unsaved.ts'
 import { readText } from '@/utils/form-data.ts'
 import { GENDER_LABELS, GENDERS, type Gender } from '@/utils/labels.ts'
 
@@ -44,7 +46,10 @@ export function ProductForm({
 }: ProductFormProps) {
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
   const [changed, setChanged] = useState(false)
-  const sportsLoaded = useSports().data !== undefined
+  const sportsLoaded = useTaxonomy('sports').data !== undefined
+  // Đang gửi thì không tính là dở: tạo xong trang tự chuyển đi
+  const failed = errors.form !== undefined || Object.keys(errors.fields).length > 0
+  useUnsaved(changed || (failed && !saving))
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -181,7 +186,7 @@ function CategorySelect({
   initial: AdminProduct | undefined
   error: string | undefined
 }) {
-  const categories = categoryOptions(useCategories().data ?? [])
+  const categories = categoryOptions(useTaxonomy('categories').data ?? [])
   return (
     <Select
       // Danh mục tải xong mới vẽ lại để giá trị ban đầu được chọn đúng
@@ -204,7 +209,7 @@ function CategorySelect({
 }
 
 function SportPills({ initial }: { initial: AdminProduct | undefined }) {
-  const sports = useSports().data ?? []
+  const sports = useTaxonomy('sports').data ?? []
   const chosen = new Set(initial?.sports.map((sport) => sport.slug))
   return (
     // key: môn tải xong mới vẽ lại để ô đã chọn được tích đúng
@@ -220,17 +225,10 @@ function SportPills({ initial }: { initial: AdminProduct | undefined }) {
             defaultChecked={chosen.has(sport.slug)}
           >
             {sport.name}
+            {!sport.isActive && ' (đang ẩn)'}
           </Checkbox>
         ))}
       </div>
     </fieldset>
   )
-}
-
-/** Danh mục phẳng để chọn, kèm tên danh mục cha: "Giày › Chạy bộ". */
-function categoryOptions(nodes: CategoryNode[], parent = ''): { slug: string; label: string }[] {
-  return nodes.flatMap((node) => {
-    const label = parent === '' ? node.name : `${parent} › ${node.name}`
-    return [{ slug: node.slug, label }, ...categoryOptions(node.children, label)]
-  })
 }

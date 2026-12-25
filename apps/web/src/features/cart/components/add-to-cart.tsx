@@ -20,13 +20,7 @@ export function AddToCart({ skuId, soldOut = false }: { skuId: string | null; so
     }
     add()
   }
-  const label = soldOut
-    ? 'Hết hàng'
-    : adding
-      ? 'Đang thêm…'
-      : skuId
-        ? 'Thêm vào giỏ'
-        : 'Chọn kích cỡ'
+  const label = soldOut ? 'Hết hàng' : adding ? 'Đang thêm…' : skuId ? 'Thêm vào giỏ' : 'Chọn size'
   return (
     <div>
       <Button

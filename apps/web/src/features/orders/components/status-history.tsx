@@ -13,6 +13,7 @@ export function StatusHistory({ history }: { history: OrderDetail['history'] }) 
         <li key={`${entry.toStatus}-${entry.createdAt}`}>
           <span className="font-medium">{labelOf(ORDER_STATUS_LABELS, entry.toStatus)}</span>
           <span className="text-neutral-500"> · {formatDateTime(entry.createdAt)}</span>
+          {entry.actor && <span className="text-neutral-500"> · {entry.actor}</span>}
           {entry.reason && <p className="text-neutral-500">Lý do: {entry.reason}</p>}
         </li>
       ))}

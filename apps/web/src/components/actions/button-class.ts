@@ -23,7 +23,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 // Cao 36 / 46 / 52 px; `md` theo `--button-height` nên trang quản trị tự thấp hơn (index.css)
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'inline-flex h-9 px-4 text-sm',
+  sm: 'inline-flex h-9 px-4 text-sm max-md:h-11',
   md: 'inline-flex h-(--button-height) px-6 text-(length:--control-text)',
   block: 'flex h-13 w-full px-6 text-base',
 }
@@ -31,7 +31,13 @@ const SIZES: Record<ButtonSize, string> = {
 /** Class của nút; `Button` và `ButtonLink` dùng chung để nút và liên kết dạng nút trông như nhau. */
 export function buttonClass({ variant = 'primary', size = 'md', className }: ButtonLook): string {
   const link = variant === 'link' || variant === 'danger-link'
-  return [VARIANTS[variant], link ? '' : SIZES[size], 'disabled:cursor-not-allowed', className]
+  // Liên kết dạng chữ cao 44 px ở màn cảm ứng hẹp
+  return [
+    VARIANTS[variant],
+    link ? 'max-md:inline-flex max-md:min-h-11 max-md:items-center' : SIZES[size],
+    'disabled:cursor-not-allowed',
+    className,
+  ]
     .filter(Boolean)
     .join(' ')
 }

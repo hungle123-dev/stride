@@ -7,41 +7,33 @@ import type { Address, AddressFields } from '@/features/account/api/addresses-ap
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { readText } from '@/utils/form-data.ts'
 import type { FormErrors } from '@/utils/form-errors.ts'
+import { RegionFields } from './region-fields.tsx'
 
-const FIELDS: { name: keyof AddressFields; label: string; autoComplete: string; empty: string }[] =
-  [
-    {
-      name: 'recipientName',
-      label: 'Tên người nhận',
-      autoComplete: 'name',
-      empty: 'Nhập tên người nhận.',
-    },
-    { name: 'phone', label: 'Số điện thoại', autoComplete: 'tel', empty: 'Nhập số điện thoại.' },
-    {
-      name: 'street',
-      label: 'Số nhà, tên đường',
-      autoComplete: 'address-line1',
-      empty: 'Nhập số nhà, tên đường.',
-    },
-    {
-      name: 'ward',
-      label: 'Phường, xã',
-      autoComplete: 'address-level3',
-      empty: 'Nhập phường, xã.',
-    },
-    {
-      name: 'district',
-      label: 'Quận, huyện',
-      autoComplete: 'address-level2',
-      empty: 'Nhập quận, huyện.',
-    },
-    {
-      name: 'province',
-      label: 'Tỉnh, thành phố',
-      autoComplete: 'address-level1',
-      empty: 'Nhập tỉnh, thành phố.',
-    },
-  ]
+const FIELDS: {
+  name: 'recipientName' | 'phone' | 'street'
+  label: string
+  autoComplete: string
+  empty: string
+}[] = [
+  {
+    name: 'recipientName',
+    label: 'Tên người nhận',
+    autoComplete: 'name',
+    empty: 'Nhập tên người nhận.',
+  },
+  { name: 'phone', label: 'Số điện thoại', autoComplete: 'tel', empty: 'Nhập số điện thoại.' },
+  {
+    name: 'street',
+    label: 'Số nhà, tên đường',
+    autoComplete: 'address-line1',
+    empty: 'Nhập số nhà, tên đường.',
+  },
+]
+
+const REGIONS = [
+  { name: 'province', empty: 'Chọn tỉnh, thành phố.' },
+  { name: 'ward', empty: 'Chọn phường, xã.' },
+] as const
 
 // Cùng luật với server (address.schema.ts): di động Việt Nam, bỏ khoảng trắng, chấm, gạch
 const PHONE = /^(0|\+84)[35789]\d{8}$/
@@ -84,6 +76,7 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
             error={errors.fields[name]}
           />
         ))}
+        <RegionFields initial={initial} errors={errors.fields} />
       </div>
       {allowDefault && (
         <Checkbox name="isDefault" look="small">
@@ -103,11 +96,12 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
 }
 
 function readAddress(data: FormData): { input: AddressFields; errors: FormErrors['fields'] } {
+  const required = [...FIELDS, ...REGIONS]
   const input = Object.fromEntries(
-    FIELDS.map(({ name }) => [name, readText(data, name)]),
+    required.map(({ name }) => [name, readText(data, name)]),
   ) as unknown as AddressFields
   const errors: Record<string, string> = {}
-  for (const { name, empty } of FIELDS) if (input[name] === '') errors[name] = empty
+  for (const { name, empty } of required) if (input[name] === '') errors[name] = empty
   if (input.phone !== '' && !PHONE.test(input.phone.replace(/[\s.-]/g, ''))) {
     errors['phone'] = 'Số điện thoại di động không hợp lệ.'
   }

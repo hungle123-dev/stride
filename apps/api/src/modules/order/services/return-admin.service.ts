@@ -1,6 +1,8 @@
 import { AppError, fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
+import { can, type Role } from '../../../shared/models/role.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { recordAudit } from '../../audit/index.ts'
 import { incrementStock } from '../../catalog/index.ts'
 import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.schema.ts'
 import { bySkuId } from '../models/lock-order.ts'
@@ -22,7 +24,12 @@ export interface AdminReturn extends Omit<ReturnSummary, 'items'> {
 
 type ReturnRow = NonNullable<Awaited<ReturnType<typeof findReturnById>>>
 
-function toAdminReturn({ order, orderId: _orderId, items, ...request }: ReturnRow): AdminReturn {
+/** Bước tiếp theo mà người có vai trò này làm được: ghi nhận hoàn tiền cần quyền riêng. */
+const nextStatusesFor = (from: ReturnStatus, role: Role) =>
+  nextReturnStatuses(from).filter((to) => to !== 'REFUNDED' || can(role, 'refund:record'))
+
+function toAdminReturn(row: ReturnRow, role: Role): AdminReturn {
+  const { order, orderId: _orderId, items, ...request } = row
   const names = new Map(
     order.items.map((i) => [i.skuId, `${i.productName} (${i.colorwayName}, size ${i.size})`]),
   )
@@ -31,17 +38,17 @@ function toAdminReturn({ order, orderId: _orderId, items, ...request }: ReturnRo
     orderCode: order.code,
     customer: order.user,
     items: items.map((line) => ({ ...line, name: names.get(line.skuId) ?? '' })),
-    nextStatuses: nextReturnStatuses(request.status),
+    nextStatuses: nextStatusesFor(request.status, role),
   }
 }
 
-export async function listReturns({
-  status,
-  page,
-  limit,
-}: ReturnListQuery): Promise<Page<AdminReturn>> {
+export async function listReturns(
+  { status, page, limit }: ReturnListQuery,
+  role: Role,
+): Promise<Page<AdminReturn>> {
   const [total, rows] = await findReturns({ status, ...pageWindow({ page, limit }) })
-  return toPage(rows.map(toAdminReturn), { page, limit }, total)
+  const data = rows.map((row) => toAdminReturn(row, role))
+  return toPage(data, { page, limit }, total)
 }
 
 /**
@@ -51,7 +58,11 @@ export async function listReturns({
 export async function transitionReturn(
   id: string,
   { to, note }: ReturnTransitionInput,
+  { userId, role }: { userId: string; role: Role },
 ): Promise<AdminReturn> {
+  if (to === 'REFUNDED' && !can(role, 'refund:record')) {
+    throw new AppError('FORBIDDEN', { detail: 'Chỉ quản trị mới ghi nhận hoàn tiền.' })
+  }
   if (to === 'REJECTED' && note === undefined) throw fieldError('note', 'Nhập lý do từ chối')
   await runInTransaction(async (tx) => {
     const current = await findReturnById(id, tx)
@@ -72,8 +83,11 @@ export async function transitionReturn(
     }
     const payload = { status: to, refundAmount: current.refundAmount, note: note ?? null }
     await insertOutboxEvent({ type: 'RETURN_UPDATED', orderId: current.orderId, payload }, tx)
+    const before = { status: current.status }
+    const log = { actorId: userId, targetId: id, targetLabel: current.order.code, before }
+    await recordAudit({ ...log, action: 'return.transition', after: payload }, tx)
   })
   const updated = await findReturnById(id)
   if (updated === null) throw notFound('yêu cầu đổi trả')
-  return toAdminReturn(updated)
+  return toAdminReturn(updated, role)
 }

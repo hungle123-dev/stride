@@ -21,7 +21,7 @@
 Chọn **phương án 2**.
 
 - `src/modules/<module>/` gồm `index.ts` và chỉ những thư mục cần trong số `http/`, `services/`, `repositories/`, `models/`, `jobs/`, `queues/`, `infra/`. `src/shared/` dùng cùng tên thư mục.
-- Module: `account`, `catalog`, `cart`, `order` (đơn và nghiệp vụ thanh toán, hoàn tiền; hai phần gọi lẫn nhau nên ở chung), `payment` (chỉ cổng VNPay: ký và gọi HTTP), `review`, `favorite`, `notification`, `dashboard` (tổng quan của trang quản trị), `health`.
+- Module: `account`, `audit` (nhật ký thao tác, từ ADM-12), `catalog`, `cart`, `order` (đơn và nghiệp vụ thanh toán, hoàn tiền; hai phần gọi lẫn nhau nên ở chung), `payment` (chỉ cổng VNPay: ký và gọi HTTP), `review`, `favorite`, `notification`, `dashboard` (tổng quan của trang quản trị), `health`.
 - Module khác chỉ được import qua `index.ts`. `index.ts` không import `repositories/`: hàm dữ liệu muốn chia ra ngoài thì một service công bố lại, nên chỉ service chạm repository.
 - `shared/` không import module nào. Không có import vòng; chiều phụ thuộc hiện tại là `notification → order → {cart, catalog, account, payment}`, `cart`, `favorite`, `review → catalog`, `dashboard → {order, catalog, review}`. Vì vậy sự kiện outbox (kiểu và lệnh ghi) thuộc `order`, còn module thông báo đọc chúng.
 - `routes.ts` lắp router của các module và chặn `/admin` (`authenticate`, `requireRole('ADMIN')`) **trước** mọi router, nên không route quản trị nào của module nào thiếu kiểm tra quyền.

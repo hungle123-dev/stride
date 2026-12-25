@@ -68,9 +68,11 @@ interface BlockProps {
 function Profile({ fullName, email }: { fullName: string; email: string }) {
   const [editing, setEditing] = useState(false)
   const update = useUpdateName()
+  const [missing, setMissing] = useState(false)
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const name = readText(new FormData(event.currentTarget), 'fullName')
+    const name = readText(new FormData(event.currentTarget), 'fullName').trim()
+    setMissing(name === '')
     if (name !== '') update.mutate(name, { onSuccess: () => setEditing(false) })
   }
   return (
@@ -79,7 +81,7 @@ function Profile({ fullName, email }: { fullName: string; email: string }) {
       action={
         !editing && (
           <Button variant="link" onClick={() => setEditing(true)}>
-            Chỉnh sửa
+            Sửa
           </Button>
         )
       }
@@ -87,7 +89,12 @@ function Profile({ fullName, email }: { fullName: string; email: string }) {
       {editing ? (
         <form onSubmit={save} className="max-w-md space-y-3">
           <FormAlert message={update.isError ? 'Không lưu được. Hãy thử lại.' : undefined} />
-          <TextField name="fullName" label="Họ tên" defaultValue={fullName} required />
+          <TextField
+            name="fullName"
+            label="Họ tên"
+            defaultValue={fullName}
+            error={missing ? 'Nhập họ tên.' : undefined}
+          />
           <div className="flex gap-3">
             <Button type="submit" disabled={update.isPending}>
               Lưu
@@ -120,7 +127,7 @@ function LatestOrder() {
       }
     >
       {orders.isError && <p>Không tải được đơn hàng.</p>}
-      {orders.data && !order && <p className="text-neutral-500">Chưa có đơn mua.</p>}
+      {orders.data && !order && <p className="text-neutral-500">Chưa có đơn hàng.</p>}
       {order && (
         <p>
           <ButtonLink to={`/tai-khoan/don-hang/${order.code}`} variant="link">
@@ -142,7 +149,7 @@ function DefaultAddress() {
       title="Địa chỉ giao hàng"
       action={
         <ButtonLink to="/tai-khoan/dia-chi" variant="link">
-          Cập nhật
+          Sửa
         </ButtonLink>
       }
     >

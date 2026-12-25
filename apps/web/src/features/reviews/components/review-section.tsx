@@ -96,11 +96,11 @@ function ReviewItem({ review }: { review: ProductReview }) {
     <li className="space-y-2 py-6">
       <p className="flex flex-wrap gap-x-3">
         <Stars value={review.rating} />
-        <span className="font-medium">{review.author}</span>
+        <span className="font-medium wrap-anywhere">{review.author}</span>
         <span className="text-sm text-neutral-500">{formatDateTime(review.createdAt)}</span>
       </p>
       {/* Hiện dạng chữ, giữ xuống dòng của khách; không render HTML (docs/05 mục 4.2) */}
-      {review.comment && <p className="whitespace-pre-line">{review.comment}</p>}
+      {review.comment && <p className="whitespace-pre-line wrap-anywhere">{review.comment}</p>}
     </li>
   )
 }

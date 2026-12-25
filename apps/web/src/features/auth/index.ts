@@ -16,6 +16,6 @@ export {
   type LoginInput,
   type RegisterInput,
 } from './api/auth-api.ts'
-export { useLogout, useLogoutFailed, useSession, useUpdateName } from './api/use-session.ts'
+export { useCan, useLogout, useLogoutFailed, useSession, useUpdateName } from './api/use-session.ts'
 export { useAuthForm } from './hooks/use-auth-form.ts'
 export { loginPath, registerPath } from './utils/auth-links.ts'

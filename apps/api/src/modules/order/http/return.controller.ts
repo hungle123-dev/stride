@@ -24,11 +24,12 @@ export const postOrderReturn: RequestHandler = async (req, res) => {
 }
 
 export const getAdminReturns: RequestHandler = async (req, res) => {
-  res.json(await returnAdminService.listReturns(parseInput(returnListQuerySchema, req.query)))
+  const query = parseInput(returnListQuerySchema, req.query)
+  res.json(await returnAdminService.listReturns(query, authOf(req).role))
 }
 
 export const postReturnTransition: RequestHandler = async (req, res) => {
   const { id } = parseInput(returnIdSchema, req.params)
   const input = parseInput(returnTransitionSchema, req.body)
-  res.json(await returnAdminService.transitionReturn(id, input))
+  res.json(await returnAdminService.transitionReturn(id, input, authOf(req)))
 }

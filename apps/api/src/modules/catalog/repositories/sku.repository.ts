@@ -32,8 +32,20 @@ export async function setStockIfVersion(
   return row ?? null
 }
 
-export async function findSkuStock(id: string, db: Db = prisma): Promise<SkuStockRow | null> {
-  return db.sku.findUnique({ where: { id }, select: STOCK_SELECT })
+/** Tên đọc được của một size cho nhật ký: "STD-001 size 42". */
+export async function findSkuLabel(id: string, db: Db = prisma): Promise<string> {
+  const { size, colorway } = await db.sku.findUniqueOrThrow({
+    where: { id },
+    select: { size: true, colorway: { select: { styleCode: true } } },
+  })
+  return `${colorway.styleCode} size ${size}`
+}
+
+/** Khoá dòng SKU tới hết transaction, để số đọc được đúng là số sắp bị ghi đè. */
+export async function lockSkuStock(id: string, db: Db): Promise<SkuStockRow | null> {
+  const rows = await db.$queryRaw<SkuStockRow[]>`
+    SELECT id, size, stock, version FROM skus WHERE id = ${id}::uuid FOR UPDATE`
+  return rows[0] ?? null
 }
 
 // Chỉ hàng đang bán: hàng đã ẩn thì hết cũng không cần nhập thêm

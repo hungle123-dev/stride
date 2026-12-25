@@ -50,7 +50,7 @@ export function OrdersTable({ orders, selected, onSelect, busy }: OrdersTablePro
           <td data-layout="primary" data-title="Mã đơn">
             <Link
               to={`/admin/don-hang/${order.code}`}
-              className="font-medium hover:text-neutral-500"
+              className="font-medium whitespace-nowrap hover:text-neutral-500"
             >
               {order.code}
             </Link>
@@ -59,7 +59,7 @@ export function OrdersTable({ orders, selected, onSelect, busy }: OrdersTablePro
             {order.customer.fullName}
             <span className="block text-xs text-neutral-500">{order.customer.email}</span>
           </td>
-          <td data-title="Đặt lúc" className="hidden sm:table-cell">
+          <td data-title="Đặt lúc" className="hidden sm:table-cell xl:whitespace-nowrap">
             {formatDateTime(order.createdAt)}
           </td>
           <td data-title="Số món" className="hidden sm:table-cell">

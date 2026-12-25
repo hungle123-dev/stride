@@ -1,0 +1,93 @@
+import request from 'supertest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { createApp } from '../../../src/app.ts'
+import { recordAudit } from '../../../src/modules/audit/index.ts'
+import { prisma } from '../../../src/shared/infra/prisma.ts'
+import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
+import { runInTransaction } from '../../../src/shared/repositories/transaction.repository.ts'
+import { resetDatabase } from '../../support/database.ts'
+import { makeColorway, makePromoCode, makeSku, makeUser } from '../../support/factories.ts'
+
+const app = createApp()
+
+beforeEach(resetDatabase)
+afterAll(async () => {
+  await prisma.$disconnect()
+})
+
+async function signIn() {
+  const user = await makeUser({ role: 'ADMIN', fullName: 'Lê Quản Trị', email: 'qt@stride.local' })
+  const auth = `Bearer ${await signAccessToken({ userId: user.id, role: 'ADMIN' }, new Date())}`
+  const send = (method: 'get' | 'post' | 'patch' | 'put', path: string, body?: object) =>
+    request(app)[method](`/api/v1/admin${path}`).set('Authorization', auth).send(body)
+  const logs = async (query = '') => (await send('get', `/audit-logs${query}`)).body.data
+  return { user, send, logs }
+}
+
+describe('audit log', () => {
+  it('FR-ADM-13: records who changed a price, with the old and new value', async () => {
+    const { send, logs } = await signIn()
+    const colorway = await makeColorway({ price: 500_000, styleCode: 'STD-001' })
+
+    await send('patch', `/colorways/${colorway.id}`, { price: 600_000 })
+
+    expect(await logs()).toMatchObject([
+      {
+        action: 'colorway.update',
+        targetId: colorway.id,
+        targetLabel: 'STD-001',
+        before: { price: 500_000 },
+        after: { price: 600_000 },
+        actor: { fullName: 'Lê Quản Trị', email: 'qt@stride.local' },
+      },
+    ])
+  })
+
+  it('FR-ADM-13: covers products, sizes, stock and promo codes, filtered by kind and person', async () => {
+    const { send, logs } = await signIn()
+    const sku = await makeSku({ stock: 1 })
+    const promo = await makePromoCode({ percent: 10 })
+    const colorway = await makeColorway()
+
+    await send('put', `/skus/${sku.id}/stock`, { stock: 5, version: 0 })
+    await send('patch', `/promo-codes/${promo.id}`, { percent: 20 })
+    await send('post', `/colorways/${colorway.id}/skus`, { size: '43', stock: 2 })
+
+    expect((await logs()).map((log: { action: string }) => log.action)).toEqual([
+      'sku.create',
+      'promo.update',
+      'sku.stock',
+    ])
+    expect(await logs('?target=promo')).toMatchObject([
+      { before: { percent: 10 }, after: { percent: 20 } },
+    ])
+    expect(await logs('?actor=quản')).toHaveLength(3)
+    expect(await logs('?actor=le%20quan')).toHaveLength(3)
+    expect(await logs('?actor=%25')).toEqual([])
+    expect(await logs('?actor=khong-co')).toEqual([])
+  })
+
+  it('FR-ADM-13: a rejected or rolled back change leaves no entry', async () => {
+    const { user, send, logs } = await signIn()
+    const sku = await makeSku({ stock: 1 })
+    await send('put', `/skus/${sku.id}/stock`, { stock: 5, version: 9 })
+    const entry = { actorId: user.id, targetId: sku.id, targetLabel: 'x' }
+
+    const work = runInTransaction(async (tx) => {
+      await recordAudit({ ...entry, action: 'sku.stock' }, tx)
+      throw new Error('rollback')
+    })
+
+    await expect(work).rejects.toThrow('rollback')
+    expect(await logs()).toEqual([])
+  })
+
+  it('FR-ADM-13: entries can be neither changed nor deleted', async () => {
+    const { user } = await signIn()
+    const entry = { actorId: user.id, targetId: user.id, targetLabel: 'x' }
+    await runInTransaction((tx) => recordAudit({ ...entry, action: 'sku.stock' }, tx))
+
+    await expect(prisma.auditLog.updateMany({ data: { targetLabel: 'y' } })).rejects.toThrow()
+    await expect(prisma.auditLog.deleteMany()).rejects.toThrow()
+  })
+})

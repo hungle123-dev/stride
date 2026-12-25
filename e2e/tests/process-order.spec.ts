@@ -30,6 +30,10 @@ test('E2E-2 (FR-ADM-05, FR-ADM-06, BR-12): nhân viên xác nhận, giao rồi h
       await page.getByLabel('Mã vận đơn').fill('GHN123456')
       await page.getByRole('button', { name: 'Xác nhận giao' }).click()
     }
+    // Giao xong không hoàn tác được nên trang hỏi lại
+    if (status === 'Đã giao') {
+      await page.getByRole('dialog').getByRole('button', { name: button }).click()
+    }
     await expect(page.getByText(`Đã chuyển sang "${status}".`)).toBeVisible()
   }
   await expect(page.getByText(/Đã thu tiền/)).toBeVisible()

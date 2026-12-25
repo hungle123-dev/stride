@@ -1,11 +1,16 @@
 import { fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
-import { UniqueViolationError } from '../../../shared/repositories/transaction.repository.ts'
+import {
+  runInTransaction,
+  UniqueViolationError,
+} from '../../../shared/repositories/transaction.repository.ts'
+import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type { CreatePromoCodeInput, UpdatePromoCodeInput } from '../http/promo-code-admin.schema.ts'
 import {
   countPromoCodes,
   findPromoCodes,
   insertPromoCode,
+  lockPromoCodeById,
   updatePromoCodeById,
   type AdminPromoCodeRow,
 } from '../repositories/promo-code.repository.ts'
@@ -21,9 +26,17 @@ export async function listPromoCodes(query: {
   return toPage(rows, query, total)
 }
 
-export async function createPromoCode(input: CreatePromoCodeInput): Promise<AdminPromoCode> {
+export async function createPromoCode(
+  input: CreatePromoCodeInput,
+  actorId: string,
+): Promise<AdminPromoCode> {
   try {
-    return await insertPromoCode(input)
+    return await runInTransaction(async (tx) => {
+      const promo = await insertPromoCode(input, tx)
+      const log = { actorId, targetId: promo.id, targetLabel: promo.code, after: input }
+      await recordAudit({ ...log, action: 'promo.create' }, tx)
+      return promo
+    })
   } catch (error) {
     if (!(error instanceof UniqueViolationError)) throw error
     throw fieldError('code', 'Mã giảm giá đã có', 'PROMO_CODE_TAKEN')
@@ -31,11 +44,18 @@ export async function createPromoCode(input: CreatePromoCodeInput): Promise<Admi
 }
 
 /** Đổi % không đụng đơn đã đặt: đơn giữ bản chụp số tiền giảm. */
-export async function updatePromoCode(
+export function updatePromoCode(
   id: string,
   input: UpdatePromoCodeInput,
+  actorId: string,
 ): Promise<AdminPromoCode> {
-  const promo = await updatePromoCodeById(id, input)
-  if (promo === null) throw notFound('mã giảm giá')
-  return promo
+  return runInTransaction(async (tx) => {
+    const current = await lockPromoCodeById(id, tx)
+    const promo = current && (await updatePromoCodeById(id, input, tx))
+    if (current === null || promo === null) throw notFound('mã giảm giá')
+    const before = pickChanged(current, input)
+    const log = { actorId, targetId: id, targetLabel: promo.code, before, after: input }
+    await recordAudit({ ...log, action: 'promo.update' }, tx)
+    return promo
+  })
 }

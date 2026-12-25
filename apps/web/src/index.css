@@ -56,7 +56,7 @@
   }
 
   [data-density='compact'] {
-    --field-height: 3rem;
+    --field-height: 2.75rem;
     --button-height: 2.75rem;
     --control-text: 0.875rem;
     --control-radius: 6px;

@@ -69,9 +69,24 @@ export interface SessionUser {
   id: string
   email: string
   fullName: string
-  role: 'CUSTOMER' | 'ADMIN'
+  role: 'CUSTOMER' | 'WAREHOUSE' | 'SALES' | 'ADMIN'
   emailVerified: boolean
+  /** Quyền ở trang quản trị, API quyết định (FR-ADM-12); rỗng với khách */
+  permissions: readonly Permission[]
 }
+
+export type Permission =
+  | 'order:manage'
+  | 'return:manage'
+  | 'stock:view'
+  | 'stock:edit'
+  | 'catalog:manage'
+  | 'promo:manage'
+  | 'review:moderate'
+  | 'refund:record'
+  | 'report:view'
+  | 'audit:view'
+  | 'user:manage'
 
 export interface SessionResponse {
   accessToken: string
@@ -129,16 +144,27 @@ declare global {
   }
 }
 
-/**
- * Request tới /api/v1; lỗi HTTP ném ra dưới dạng ApiError. Gặp 401 thì refresh rồi thử lại
- * đúng một lần (05-api mục 4.3). Trừ /auth/*: 401 ở đó là sai mật khẩu hay phiên hết hạn thật.
- */
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Gặp 401 thì refresh rồi thử lại đúng một lần; phản hồi lỗi ném ra `ApiError`. */
+async function sendAuthorized(path: string, options: RequestOptions): Promise<Response> {
   let response = await send(path, options)
   if (response.status === 401 && !path.startsWith('/auth/')) {
     if ((await refreshSession()) !== null) response = await send(path, options)
   }
   if (!response.ok) throw await toApiError(response)
+  return response
+}
+
+/** Tải một file cần đăng nhập: link thường không gửi kèm access token được. */
+export async function apiDownload(path: string): Promise<Blob> {
+  return (await sendAuthorized(path, {})).blob()
+}
+
+/**
+ * Request tới /api/v1; lỗi HTTP ném ra dưới dạng ApiError. Phiên hết hạn thì tự làm mới
+ * (05-api mục 4.3), trừ /auth/*: 401 ở đó là sai mật khẩu hay phiên hết hạn thật.
+ */
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await sendAuthorized(path, options)
   // 202, 204 của API không có nội dung
   if (response.status === 202 || response.status === 204) return undefined as T
   return (await response.json()) as T

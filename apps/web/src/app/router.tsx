@@ -99,11 +99,14 @@ export const routes: RouteObject[] = [
                   'OrderDetailPage',
                 ),
               },
+              {
+                path: '/tai-khoan/yeu-thich',
+                element: lazyPage(
+                  () => import('./routes/account/favorites-page.tsx'),
+                  'FavoritesPage',
+                ),
+              },
             ],
-          },
-          {
-            path: '/tai-khoan/yeu-thich',
-            element: lazyPage(() => import('./routes/account/favorites-page.tsx'), 'FavoritesPage'),
           },
           {
             path: '/thanh-toan',
@@ -187,6 +190,21 @@ export const routes: RouteObject[] = [
           {
             path: 'ma-giam-gia',
             lazy: lazyRoute(() => import('./routes/admin/admin-promo-page.tsx'), 'AdminPromoPage'),
+          },
+          {
+            path: 'danh-muc',
+            lazy: lazyRoute(
+              () => import('./routes/admin/admin-taxonomy-page.tsx'),
+              'AdminTaxonomyPage',
+            ),
+          },
+          {
+            path: 'khach-hang',
+            lazy: lazyRoute(() => import('./routes/admin/admin-users-page.tsx'), 'AdminUsersPage'),
+          },
+          {
+            path: 'nhat-ky',
+            lazy: lazyRoute(() => import('./routes/admin/admin-audit-page.tsx'), 'AdminAuditPage'),
           },
         ],
       },

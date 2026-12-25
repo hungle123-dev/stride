@@ -33,6 +33,11 @@ export function usePromoMutations() {
         apiRequest<PromoCode>('/admin/promo-codes', { method: 'POST', body: input }),
       onSuccess: refresh,
     }),
+    update: useMutation({
+      mutationFn: ({ id, ...input }: Partial<PromoInput> & { id: string }) =>
+        apiRequest<PromoCode>(`/admin/promo-codes/${id}`, { method: 'PATCH', body: input }),
+      onSuccess: refresh,
+    }),
     setActive: useMutation({
       mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
         apiRequest<PromoCode>(`/admin/promo-codes/${id}`, { method: 'PATCH', body: { isActive } }),

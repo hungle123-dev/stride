@@ -1,4 +1,6 @@
 import { vi } from 'vitest'
+import { REGIONS_PATH } from '@/features/account/api/regions-api.ts'
+import { REGIONS } from './fake-regions.ts'
 
 type Handler = unknown | ((url: URL) => unknown)
 
@@ -10,6 +12,7 @@ export function fakeApi(routes: Record<string, Handler>) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = new URL(String(input), 'http://localhost')
     const path = url.pathname.replace(/^\/api\/v1/, '')
+    if (path === REGIONS_PATH && !(path in routes)) return Response.json(REGIONS)
     if (!(path in routes)) {
       return new Response(
         JSON.stringify({ code: 'NOT_FOUND', title: 'Không tìm thấy', status: 404 }),

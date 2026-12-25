@@ -198,6 +198,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
   - `Checkbox`, `Radio`, `Switch`, `ChoiceCard` (thẻ chọn một), `ChoiceTile` (ô chọn vẽ bằng hình), `RatingInput`, `InlineSelect`, `PasswordInput`.
   - `FormAlert` cho lỗi chung của form; `NoticeText` cho kết quả của một thao tác (mục dưới).
   - `Tag` (trạng thái đơn: `neutral`, `dark`, `warning`, `info`, `success`; bảng quản trị: `plain`, `positive`), `DataTable`, `LoadingMessage`, `ErrorMessage`, `Pagination`, `Price`, `Icon`, `Disclosure` (mục mở gập), `BackLink` (về trang danh sách), `StickyBar` (nút chính dính đáy ở màn hẹp), `PageHeading` (đầu trang quản trị), `Card` (khung ở trang quản trị), `Swatch` (ô màu), `Table` (bảng nhỏ), `Breadcrumb`, `Menu` (menu thả xuống), `Sheet` (ngăn kéo từ cạnh phải), `EmptyState` (danh sách trống, trang 404), `Steps` (ba bước mua hàng).
+  - Khung trang quản trị, trang nào cũng theo: `PageHeading` với việc chính ở góc phải; lọc một hàng bằng `FilterBar` (ô chọn áp dụng ngay); lọc theo trạng thái nhiều mức bằng `LinkTabs`; bảng `DataTable`; thêm và sửa trong `Sheet`; danh sách trống bằng `EmptyState`.
 
   Ngoài `components/` không viết tay nút, ô nhập, ô chọn, bảng, hộp thoại, mã màu hex hay import hằng class: `pnpm ui:guard` chặn trên CI ([ADR-0017](adr/0017-he-component-studio.md)). Danh sách ngoại lệ `scripts/ui-guard/exceptions.json` đang rỗng và giữ như vậy.
 

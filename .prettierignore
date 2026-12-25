@@ -9,3 +9,6 @@ pnpm-lock.yaml
 
 # Mẫu email Handlebars: prettier không đọc được khối {{#if}} trong thuộc tính style
 *.hbs
+
+# Dữ liệu sinh ra từ kho địa giới, để một dòng cho nhẹ
+apps/web/public/dia-gioi/

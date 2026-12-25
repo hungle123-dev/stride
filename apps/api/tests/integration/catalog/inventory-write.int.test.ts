@@ -1,21 +1,8 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { setStock } from '../../../src/modules/catalog/services/inventory.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
-import { makeSku } from '../../support/factories.ts'
-
-// Chen một đơn vào đúng khe giữa lần ghi và lần đọc lại (nếu còn khe đó)
-vi.mock('../../../src/modules/catalog/repositories/sku.repository.ts', async (original) => {
-  const real =
-    await original<typeof import('../../../src/modules/catalog/repositories/sku.repository.ts')>()
-  return {
-    ...real,
-    findSkuStock: async (id: string) => {
-      await real.decrementStock(id, 1)
-      return real.findSkuStock(id)
-    },
-  }
-})
+import { makeSku, makeUser } from '../../support/factories.ts'
 
 beforeEach(resetDatabase)
 afterAll(async () => {
@@ -23,11 +10,17 @@ afterAll(async () => {
 })
 
 describe('setStock', () => {
-  it('FR-ADM-03: answers with what it wrote, not with a later change by someone else', async () => {
+  it('FR-ADM-03: two writes with the same version, one wins and only that one is logged', async () => {
     const sku = await makeSku({ stock: 2 })
+    const { id: actorId } = await makeUser({ role: 'WAREHOUSE' })
 
-    const result = await setStock(sku.id, { stock: 10, version: 0 })
+    const results = await Promise.allSettled(
+      [10, 20].map((stock) => setStock(sku.id, { stock, version: 0 }, actorId)),
+    )
 
-    expect(result).toEqual({ id: sku.id, size: '42', stock: 10, version: 1 })
+    const winners = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+    expect(winners).toHaveLength(1)
+    const logs = await prisma.auditLog.findMany()
+    expect(logs).toMatchObject([{ before: { stock: 2 }, after: { stock: winners[0]?.stock } }])
   })
 })

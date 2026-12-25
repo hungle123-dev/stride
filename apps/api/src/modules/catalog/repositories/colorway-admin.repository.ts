@@ -24,10 +24,8 @@ export interface ColorwayWrite {
   images: { url: string; alt: string }[]
 }
 
-export interface ColorwayForUpdate {
+export interface ColorwayForUpdate extends ColorwayWrite {
   productId: string
-  price: number
-  salePrice: number | null
 }
 
 /** Khoá sản phẩm tới hết transaction, để hai phối màu thêm cùng lúc không trùng vị trí. */
@@ -47,7 +45,17 @@ export async function findColorwayForUpdate(
 ): Promise<ColorwayForUpdate | null> {
   return db.colorway.findUnique({
     where: { id },
-    select: { productId: true, price: true, salePrice: true },
+    select: {
+      productId: true,
+      styleCode: true,
+      name: true,
+      colors: true,
+      price: true,
+      salePrice: true,
+      releasedAt: true,
+      isActive: true,
+      images: { orderBy: { position: 'asc' }, select: { url: true, alt: true } },
+    },
   })
 }
 
@@ -71,8 +79,8 @@ export async function insertColorway(
   position: number,
   { images, ...colorway }: ColorwayWrite,
   db: Db = prisma,
-): Promise<void> {
-  await rethrowUniqueViolation(
+): Promise<string> {
+  const row = await rethrowUniqueViolation(
     () =>
       db.colorway.create({
         data: { ...colorway, productId, position, images: { create: imageRows(images) } },
@@ -80,6 +88,7 @@ export async function insertColorway(
       }),
     CATALOG_UNIQUE,
   )
+  return row.id
 }
 
 /** Có `images` thì thay cả danh sách ảnh; cả lệnh là một transaction (nested write). */
@@ -106,9 +115,10 @@ export async function insertSku(
   colorwayId: string,
   sku: { size: string; sizeOrder: number; stock: number },
   db: Db = prisma,
-): Promise<void> {
-  await rethrowUniqueViolation(
+): Promise<string> {
+  const row = await rethrowUniqueViolation(
     () => db.sku.create({ data: { ...sku, colorwayId }, select: { id: true } }),
     CATALOG_UNIQUE,
   )
+  return row.id
 }

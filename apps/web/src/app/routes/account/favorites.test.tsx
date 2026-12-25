@@ -105,7 +105,7 @@ describe('favorites page and heart button', () => {
     fakeServer([])
     renderApp('/tai-khoan/yeu-thich')
 
-    expect(await screen.findByText('Chưa có sản phẩm đã lưu')).toBeVisible()
+    expect(await screen.findByText('Chưa có sản phẩm yêu thích')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Xem sản phẩm' })).toHaveAttribute('href', '/san-pham')
   })
 

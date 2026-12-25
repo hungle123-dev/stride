@@ -1,10 +1,7 @@
-import { Link } from 'react-router'
+import { LinkTabs } from '@/components/navigation/link-tabs.tsx'
 import type { AdminOrderFilters } from '@/features/admin/api/admin-orders-api.ts'
 import type { useOrderCounts } from '@/features/admin/api/use-admin-orders.ts'
 import { ORDER_STATUS_LABELS } from '@/utils/labels.ts'
-
-const TAB =
-  'inline-flex h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-neutral-500 hover:text-ink aria-[current=true]:border-brand aria-[current=true]:font-bold aria-[current=true]:text-ink'
 
 /** Tab trạng thái của trang đơn hàng, kèm số đơn đang chờ nhân viên. */
 export function OrderQuickFilters({
@@ -26,20 +23,23 @@ export function OrderQuickFilters({
     })),
     { label: 'Cần hoàn tiền', query: 'needsRefund=true', count: counts.refund },
   ]
+  // Đổi tab vẫn giữ từ khoá, khoảng ngày và cách sắp xếp
+  const href = (query: string) => {
+    const params = new URLSearchParams(query)
+    for (const key of ['q', 'from', 'to', 'sort'] as const) {
+      if (filters[key] !== '') params.set(key, filters[key])
+    }
+    const search = params.toString()
+    return `/admin/don-hang${search && `?${search}`}`
+  }
   return (
-    <ul aria-label="Lọc nhanh" className="flex overflow-x-auto border-b border-neutral-200">
-      {tabs.map(({ label, query, count }) => (
-        <li key={label}>
-          <Link
-            to={`/admin/don-hang${query && `?${query}`}`}
-            aria-current={current === query ? 'true' : undefined}
-            className={TAB}
-          >
-            {label}
-            {count !== undefined && ` · ${count}`}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <LinkTabs
+      label="Lọc nhanh"
+      tabs={tabs.map(({ label, query, count }) => ({
+        label: count === undefined ? label : `${label} · ${count}`,
+        to: href(query),
+        current: current === query,
+      }))}
+    />
   )
 }

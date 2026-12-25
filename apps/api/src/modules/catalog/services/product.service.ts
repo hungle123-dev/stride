@@ -2,6 +2,7 @@ import { notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import type { ProductListQuery } from '../http/product.schema.ts'
 import { BESTSELLER_DAYS, type ProductFilters } from '../models/catalog.ts'
+import { visibleCategories } from '../models/category-tree.ts'
 import { rollUpCategoryCounts, type CategoryFacet, type FacetCount } from '../models/facets.ts'
 import { toProductCard, type ProductCard } from '../models/product-card.ts'
 import { categoryPath, toProductDetail, type ProductDetail } from '../models/product-detail.ts'
@@ -105,12 +106,20 @@ export async function getFacets(filters: ProductFilters): Promise<ProductFacets>
       findAllCategories(),
       findAllSports(),
     ])
-  const sportNames = new Map(sports.map((s) => [s.slug, s.name]))
+  // Mục đang ẩn không hiện ở bộ lọc, nhưng hàng của nó vẫn được cộng vào danh mục cha
+  const shown = new Set(visibleCategories(categories).map((c) => c.slug))
+  const sportNames = new Map(sports.filter((s) => s.isActive).map((s) => [s.slug, s.name]))
   return {
     total,
     gender: toFacetCounts(gender),
-    category: rollUpCategoryCounts(categories, new Map(category.map((r) => [r.key, r.count]))),
-    sport: toFacetCounts(sport).map((f) => ({ ...f, name: sportNames.get(f.value) ?? f.value })),
+    category: rollUpCategoryCounts(
+      categories,
+      new Map(category.map((r) => [r.key, r.count])),
+    ).filter((entry) => shown.has(entry.slug)),
+    sport: toFacetCounts(sport).flatMap((f) => {
+      const name = sportNames.get(f.value)
+      return name === undefined ? [] : [{ ...f, name }]
+    }),
     size: toFacetCounts(size),
     color: toFacetCounts(color),
     onSale,

@@ -15,6 +15,8 @@ export function formErrorsFrom(error: unknown): FormErrors {
   switch (error.code) {
     case 'INVALID_CREDENTIALS':
       return { form: 'Email hoặc mật khẩu không đúng.', fields: {} }
+    case 'ACCOUNT_LOCKED':
+      return { form: 'Tài khoản đang bị khoá. Hãy liên hệ cửa hàng.', fields: {} }
     case 'EMAIL_TAKEN':
       return { fields: { email: 'Email này đã được đăng ký.' } }
     case 'TOO_MANY_REQUESTS': {

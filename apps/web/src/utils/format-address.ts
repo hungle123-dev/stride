@@ -1,9 +1,11 @@
-/** Phần địa chỉ của một địa chỉ giao hàng, viết trên một dòng: "12 Lê Lợi, Bến Nghé, Quận 1, TP. HCM". */
+/** Một dòng địa chỉ. Địa chỉ mới không còn quận, huyện; địa chỉ và đơn cũ vẫn có. */
 export function formatAddress(address: {
   street: string
   ward: string
   district: string
   province: string
 }): string {
-  return [address.street, address.ward, address.district, address.province].join(', ')
+  return [address.street, address.ward, address.district, address.province]
+    .filter(Boolean)
+    .join(', ')
 }

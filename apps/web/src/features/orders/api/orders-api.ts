@@ -46,6 +46,8 @@ export interface OrderDetail {
     toStatus: OrderStatus
     reason: string | null
     createdAt: string
+    /** Người thao tác; chỉ API quản trị trả. */
+    actor?: string | null
   }[]
   cancelledAt: string | null
   cancelReason: string | null

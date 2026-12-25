@@ -41,6 +41,7 @@ describe('toPublicUser', () => {
       fullName: 'Nguyễn An',
       role: 'CUSTOMER',
       emailVerified: false,
+      permissions: [],
     })
   })
 })

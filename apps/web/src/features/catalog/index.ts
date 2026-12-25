@@ -16,6 +16,7 @@ export type { CategoryNode } from './api/categories-api.ts'
 export type { Colorway, ProductDetail, StockStatus } from './api/products-api.ts'
 export type { Sport } from './api/sports-api.ts'
 export {
+  EXTRA_MENU,
   GENDER_MENU,
   productDetailPath,
   productListPath,

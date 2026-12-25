@@ -66,7 +66,7 @@ function ProductRow({ product, query }: { product: AdminProductSummary; query: s
         {product.isActive && !product.colorwayCount ? (
           <Tag tone="plain">Chưa có phối màu</Tag>
         ) : product.isActive ? (
-          <Tag tone="positive">Đã bật</Tag>
+          <Tag tone="positive">Đang hiện</Tag>
         ) : (
           <Tag tone="plain">Đang ẩn</Tag>
         )}

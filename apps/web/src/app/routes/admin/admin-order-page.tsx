@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { useParams } from 'react-router'
-import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
+import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Card } from '@/components/display/card.tsx'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { OrderPhoto } from '@/components/display/order-photo.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { BackLink } from '@/components/navigation/back-link.tsx'
@@ -35,7 +36,12 @@ export function AdminOrderPage() {
 
   if (order.isPending) return <LoadingMessage what="đơn hàng" />
   if (order.isError) {
-    if (isNotFound(order.error)) return <NotFoundPage />
+    if (isNotFound(order.error))
+      return (
+        <EmptyState icon="box" title="Không tìm thấy đơn hàng">
+          <ButtonLink to="/admin/don-hang">Về danh sách đơn</ButtonLink>
+        </EmptyState>
+      )
     return <ErrorMessage what="đơn hàng" error={order.error} />
   }
   const { data } = order
@@ -104,6 +110,12 @@ function Payment({ order }: { order: AdminOrderDetail }) {
           {adminPaymentLabel(order)}
         </span>
       </p>
+      {order.returnRefunded > 0 && (
+        <p>
+          <span className="text-neutral-500">Đã hoàn do đổi trả: </span>
+          <span className="font-medium">{formatVnd(order.returnRefunded)}</span>
+        </p>
+      )}
       <RefundList order={order} />
     </Panel>
   )

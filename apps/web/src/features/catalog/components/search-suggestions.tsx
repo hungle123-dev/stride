@@ -24,7 +24,7 @@ function Results({ q, onPick }: { q: string; onPick: () => void }) {
   return (
     <ul
       aria-label="Gợi ý sản phẩm"
-      className="absolute top-full right-0 z-30 mt-2 w-72 rounded-[10px] bg-white py-2 text-ink shadow-float"
+      className="absolute top-full right-0 z-30 mt-2 w-full min-w-72 rounded-[10px] bg-white py-2 text-ink shadow-float"
     >
       {cards.map((card) => (
         <li key={card.styleCode}>

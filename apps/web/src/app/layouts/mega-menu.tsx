@@ -11,6 +11,7 @@ import {
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { TextButton } from '@/components/actions/text-button.tsx'
 import {
+  EXTRA_MENU,
   GENDER_MENU,
   productListPath,
   type CategoryNode,
@@ -44,13 +45,6 @@ interface DropdownProps {
 // Gạch chân 2 px khi mở, rê chuột hay đang xem mục đó: không đổi cỡ chữ nên thanh không nhảy
 const TAB =
   'flex h-17.5 items-center border-b-2 border-transparent px-3 text-sm font-medium hover:border-ink aria-expanded:border-ink data-active:border-ink'
-
-// Mục cuối menu, không có bảng thả xuống
-const LAST_TABS: [string, Record<string, string>][] = [
-  ['Chạy bộ', { sport: 'chay-bo' }],
-  ['Phụ kiện', { category: 'phu-kien' }],
-  ['Sale', { onSale: 'true' }],
-]
 
 /**
  * Menu chính trên màn hình rộng (WEB-01). Theo mẫu "disclosure navigation" của WAI-ARIA:
@@ -106,7 +100,7 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
             </Dropdown>
           </li>
         ))}
-        {LAST_TABS.map(([label, filter]) => plainTab(label, filter))}
+        {EXTRA_MENU.map(([label, filter]) => plainTab(label, filter))}
       </ul>
       {open !== null && (
         <div

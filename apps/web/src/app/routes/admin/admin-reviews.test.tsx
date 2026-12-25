@@ -58,7 +58,7 @@ describe('admin reviews', () => {
 
     await ui.selectOptions(screen.getByLabelText('Trạng thái'), '')
     await ui.type(screen.getByLabelText('Tên sản phẩm'), 'pace')
-    await ui.click(screen.getByRole('button', { name: 'Lọc' }))
+    await ui.click(screen.getByRole('button', { name: 'Tìm' }))
 
     expect(await screen.findByText('Khách 5')).toBeInTheDocument()
     expect(requests.at(-1)?.path).toBe('/admin/reviews?page=1&limit=20&q=pace')

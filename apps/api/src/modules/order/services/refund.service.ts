@@ -1,5 +1,6 @@
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { recordAudit } from '../../audit/index.ts'
 import { refundableIds } from '../models/refund.ts'
 import { findOrderForTransition, lockOrder } from '../repositories/order.repository.ts'
 import { findCharges, markPaymentRefunded } from '../repositories/payment.repository.ts'
@@ -24,9 +25,13 @@ export async function recordRefund(request: RefundRequest): Promise<AdminOrderDe
     await lockOrder(found.id, tx)
     const { status } = (await findOrderForTransition({ code }, tx)) ?? found
     const charges = await findCharges(found.id, tx)
-    if (!charges.some((charge) => charge.id === paymentId)) throw notFound('giao dịch đã thu')
+    const charge = charges.find(({ id }) => id === paymentId)
+    if (charge === undefined) throw notFound('giao dịch đã thu')
     if (!refundableIds(status, charges).has(paymentId)) throw new AppError('REFUND_NOT_ALLOWED')
     await markPaymentRefunded({ id: paymentId, at: now, byUserId: userId }, tx)
+    const after = { paymentId, amount: charge.amount }
+    const log = { actorId: userId, targetId: found.id, targetLabel: code, after }
+    await recordAudit({ ...log, action: 'order.refund' }, tx)
   })
   return getAdminOrder(code)
 }

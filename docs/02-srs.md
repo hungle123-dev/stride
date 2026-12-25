@@ -53,7 +53,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-22 | Danh sách yêu thích của một khách có tối đa 100 sản phẩm. Sản phẩm ngừng bán (BR-13) vẫn nằm trong danh sách nhưng không hiện với khách, và hiện lại khi bán tiếp. |
 | BR-23 | Có hai cách giao: tiêu chuẩn (`STANDARD`, 2–4 ngày, mặc định) và nhanh (`EXPRESS`, 1–2 ngày). Đơn lưu cách giao đã chọn. |
 | BR-24 | Mã giảm giá giảm **1–90% tiền hàng** (không giảm phí giao), làm tròn xuống đồng. Một đơn một mã. Mã có hạn dùng, giới hạn lượt và bật hoặc tắt được. Đơn huỷ thì trả lại lượt. |
-| BR-25 | Doanh thu là tiền hàng trừ giảm giá (không gồm phí giao) của đơn **`DELIVERED`**, tính vào ngày giao theo giờ Việt Nam. Kỳ trước bằng 0 thì không tính phần trăm. |
+| BR-25 | Doanh thu là tiền hàng trừ giảm giá và trừ tiền đã hoàn do đổi trả (không gồm phí giao) của đơn **`DELIVERED`**, tính vào ngày giao theo giờ Việt Nam. Kỳ trước bằng 0 thì không tính phần trăm. |
 | BR-26 | Bán chạy của một phối màu là số món trong các đơn **`DELIVERED`** được giao trong 30 ngày gần nhất. |
 | BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
 | BR-28 | Đổi trả trong **30 ngày** kể từ lúc giao; chọn món và số lượng kèm lý do; tổng số lượng ở các yêu cầu không bị từ chối không quá số đã mua. Tiền hoàn là giá các món trả trừ phần giảm giá chia theo tỷ lệ (làm tròn phần trừ lên), **không hoàn phí giao**. |
@@ -129,7 +129,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token cùng family với nó (sinh ra từ cùng một lần đăng nhập). | US-05 |
 | FR-AUTH-05 | Khi đăng xuất, hệ thống phải vô hiệu refresh token hiện tại và xoá cookie. | US-05 |
 | FR-AUTH-06 | Hệ thống phải cho khách thêm, sửa, xoá tối đa 10 địa chỉ và đặt một địa chỉ mặc định. | US-11 |
-| FR-AUTH-07 | Hệ thống phải có hai vai trò `CUSTOMER` và `ADMIN`. Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
+| FR-AUTH-07 | Hệ thống phải có vai trò khách `CUSTOMER` và các vai trò nhân viên `WAREHOUSE`, `SALES`, `ADMIN` (FR-ADM-12). Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
 | FR-AUTH-08 | Hệ thống phải cho người đã đăng nhập sửa họ tên của mình (1–100 ký tự); email và vai trò không sửa được. | US-05 |
 | FR-AUTH-09 | Hệ thống phải cho người đã đăng nhập đổi mật khẩu khi nhập đúng mật khẩu hiện tại; mật khẩu mới theo luật của FR-AUTH-01. Đổi xong, mọi phiên khác bị thu hồi. Thử sai quá 5 lần trong 15 phút thì bị chặn. | US-05 |
 | FR-AUTH-10 | Hệ thống phải cho người đã đăng nhập xem các thiết bị đang đăng nhập (trình duyệt, IP, lần dùng gần nhất), đăng xuất từng thiết bị hoặc mọi thiết bị khác. Chỉ tác động lên phiên của chính mình. | US-05 |
@@ -170,7 +170,17 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 
 ### 4.5. Quản trị (ADM)
 
-Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác → `403 FORBIDDEN`.
+Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở bảng dưới (FR-ADM-12). Thiếu quyền → `403 FORBIDDEN`.
+
+| Việc | `WAREHOUSE` | `SALES` | `ADMIN` |
+|---|---|---|---|
+| Đơn hàng: xem, chuyển trạng thái | ✓ | | ✓ |
+| Đổi trả: duyệt, từ chối, nhận hàng | ✓ | | ✓ |
+| Tồn kho: sửa số | ✓ | chỉ xem | ✓ |
+| Sản phẩm, phối màu, size, ảnh | | ✓ | ✓ |
+| Mã giảm giá, ẩn đánh giá | | ✓ | ✓ |
+| Ghi nhận hoàn tiền (đơn và đổi trả) | | | ✓ |
+| Tổng quan, doanh thu, khách hàng, nhật ký thao tác, xuất CSV | | | ✓ |
 
 | ID | Yêu cầu | Story |
 |---|---|---|
@@ -185,6 +195,12 @@ Mọi yêu cầu dưới đây chỉ dành cho vai trò `ADMIN`. Vai trò khác 
 | FR-ADM-09 | Danh sách đơn của nhân viên phải tìm được cả theo tên khách, không phân biệt dấu, và sắp xếp được theo ngày đặt hoặc tổng tiền. | US-10 |
 | FR-ADM-10 | Nhân viên phải xem được mọi SKU kèm tồn kho, tìm theo tên sản phẩm, phối màu hoặc mã style (không phân biệt dấu), lọc hàng sắp hết và đã hết. | US-09 |
 | FR-ADM-11 | Nhân viên phải tạo được mã giảm giá và sửa % giảm, số lượt, hạn dùng, bật hay tắt (BR-24). Không đổi được chữ của mã và không xoá mã. | US-09 |
+| FR-ADM-12 | Hệ thống phải kiểm quyền theo bảng trên bằng vai trò hiện có trong database (hạ quyền có hiệu lực ngay); giao diện chỉ hiện việc người đó được làm. | ADM-16 |
+| FR-ADM-13 | Hệ thống phải ghi ai đổi gì ở trang quản trị (sản phẩm, phối màu, size, tồn kho, mã giảm giá, hoàn tiền, đổi trả, ẩn đánh giá, vai trò, khoá tài khoản, danh mục, môn) kèm giá trị trước và sau, trong cùng transaction với thay đổi; nhật ký không sửa, không xoá được. Chuyển trạng thái đơn đã có lịch sử riêng (FR-ORD-11). | ADM-12 |
+| FR-ADM-14 | Quản trị phải tìm được tài khoản theo tên, email, vai trò; đổi vai trò; khoá và mở khoá (khoá thì thu hồi mọi phiên, đăng nhập trả `ACCOUNT_LOCKED` chỉ sau khi đúng mật khẩu, access token đã cấp còn hạn tối đa 15 phút với API của khách). Không tự đổi vai trò hay khoá chính mình. | ADM-15 |
+| FR-ADM-15 | Nhân viên phải thêm, sửa tên và thứ tự, ẩn hoặc hiện danh mục và môn; không xoá, slug sinh từ tên lúc tạo và không đổi; danh mục tối đa hai cấp. Ẩn chỉ gỡ khỏi menu và bộ lọc, sản phẩm vẫn bán. | ADM-13 |
+| FR-ADM-16 | Quản trị phải tải được CSV đơn đặt và doanh thu theo ngày trong khoảng tối đa một năm: UTF-8 có BOM, ghi dần ra phản hồi, ô bắt đầu bằng `= + - @` được vô hiệu để không thành công thức. | ADM-17 |
+| FR-ADM-17 | Nhân viên phải tải được ảnh sản phẩm (webp, jpeg, png, tối đa 2 MB) lên nơi lưu ảnh bằng link ký sẵn ([ADR-0020](adr/0020-tai-anh-thang-len-r2.md)); chưa cấu hình nơi lưu thì không hiện nút, ô dán URL vẫn dùng được. | ADM-14 |
 
 ### 4.6. Thanh toán online (PAY, từ M5)
 
@@ -272,3 +288,9 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
 | 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13, FR-CART-07, FR-CART-08, FR-AUTH-08, BR-25, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-ADM-11 |
 | 0.8 | 2026-12-25 | Đổi trả: BR-28, mục 3.3, FR-RET-01, FR-RET-02; báo có hàng: FR-NTF-05 |
+| 0.9 | 2026-12-25 | Phân quyền nhân viên: FR-ADM-12; FR-AUTH-07 thêm `WAREHOUSE`, `SALES` |
+| 1.0 | 2026-12-25 | Nhật ký thao tác: FR-ADM-13 |
+| 1.1 | 2026-12-25 | Quản lý khách hàng: FR-ADM-14 |
+| 1.2 | 2026-12-25 | Danh mục và môn: FR-ADM-15 |
+| 1.3 | 2026-12-25 | Xuất CSV: FR-ADM-16; BR-25 trừ tiền hoàn do đổi trả |
+| 1.4 | 2026-12-25 | Tải ảnh lên: FR-ADM-17 |

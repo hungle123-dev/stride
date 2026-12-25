@@ -12,6 +12,7 @@ export interface UserRow {
   role: Role
   passwordHash: string
   emailVerifiedAt: Date | null
+  lockedAt: Date | null
 }
 
 export const USER_SELECT = {
@@ -21,6 +22,7 @@ export const USER_SELECT = {
   role: true,
   passwordHash: true,
   emailVerifiedAt: true,
+  lockedAt: true,
 } as const
 
 /** Email là citext nên tìm không phân biệt hoa thường. */

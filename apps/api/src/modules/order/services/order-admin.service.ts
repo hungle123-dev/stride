@@ -37,12 +37,15 @@ export interface AdminOrderSummary {
 }
 
 export interface AdminOrderDetail extends OrderDetail {
+  history: (OrderDetail['history'][number] & { actor: string | null })[]
   /** Gửi lại khi chuyển trạng thái (FR-ADM-07) */
   version: number
   customer: Customer
   /** Trạng thái nhân viên chuyển tới được, theo SRS mục 3.1 */
   allowedTransitions: OrderStatus[]
   needsRefund: boolean
+  /** Tiền đã hoàn qua yêu cầu đổi trả; 0 nếu không có */
+  returnRefunded: number
   /** Các khoản đã thu; rỗng với đơn COD hay chưa trả */
   payments: (ChargeRow & { needsRefund: boolean })[]
 }
@@ -74,11 +77,17 @@ export async function getAdminOrder(code: string): Promise<AdminOrderDetail> {
   return {
     ...toOrderDetail(row, PAYMENT_TTL_MS),
     needsRefund: refundable.size > 0,
+    // Người thao tác chỉ trả cho nhân viên; hệ thống tự đổi thì null (BR-14)
+    history: row.history.map(({ changedBy, ...entry }) => ({
+      ...entry,
+      actor: changedBy?.fullName ?? null,
+    })),
+    returnRefunded: row.returns.reduce((sum, request) => sum + request.refundAmount, 0),
     payments: row.payments.map((charge) => ({ ...charge, needsRefund: refundable.has(charge.id) })),
     version: row.version,
     customer: row.user,
     // BR-18: nút xác nhận chỉ hiện khi đơn online đã trả
-    allowedTransitions: allowedTransitions(row.status, 'ADMIN').filter(
+    allowedTransitions: allowedTransitions(row.status, 'STAFF').filter(
       (to) => to !== 'CONFIRMED' || !awaitsPayment(row),
     ),
   }

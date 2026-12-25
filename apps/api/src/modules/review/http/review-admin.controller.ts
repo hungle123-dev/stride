@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express'
+import { authOf } from '../../../shared/http/authenticate.ts'
 import { parseInput } from '../../../shared/http/validate.ts'
 import * as reviewAdminService from '../services/review-admin.service.ts'
 import {
@@ -16,5 +17,5 @@ export const getAdminReviews: RequestHandler = async (req, res) => {
 export const patchAdminReview: RequestHandler = async (req, res) => {
   const { id } = parseInput(reviewIdParamsSchema, req.params)
   const { isHidden } = parseInput(reviewVisibilitySchema, req.body)
-  res.json(await reviewAdminService.setReviewVisibility(id, isHidden))
+  res.json(await reviewAdminService.setReviewVisibility(id, isHidden, authOf(req).userId))
 }

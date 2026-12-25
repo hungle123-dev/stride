@@ -24,3 +24,8 @@ export function vietnamDay(at: Date): string {
 export function addDays(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 }
+
+/** "YYYY-MM-DD HH:mm" theo giờ Việt Nam, cho file xuất ra. */
+export function vietnamTime(at: Date): string {
+  return new Date(at.getTime() + VIETNAM_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ')
+}

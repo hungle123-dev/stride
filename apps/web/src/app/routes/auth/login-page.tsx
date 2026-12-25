@@ -15,7 +15,7 @@ function loginIntro(next: string) {
   if (next.startsWith('/admin')) return 'Đăng nhập bằng tài khoản quản trị để tiếp tục.'
   if (next.startsWith('/thanh-toan') || next.startsWith('/gio-hang'))
     return 'Giỏ hàng bạn đã chọn vẫn được giữ sau khi đăng nhập.'
-  if (next.startsWith('/tai-khoan/yeu-thich')) return 'Đăng nhập để xem sản phẩm đã lưu.'
+  if (next.startsWith('/tai-khoan/yeu-thich')) return 'Đăng nhập để xem sản phẩm yêu thích.'
   return 'Sử dụng email đã đăng ký với Stride.'
 }
 
@@ -30,7 +30,7 @@ export function LoginPage() {
       title="Đăng nhập"
       heading="Đăng nhập"
       intro={
-        form.intent ? 'Đăng nhập để lưu sản phẩm vào danh sách yêu thích.' : loginIntro(form.next)
+        form.intent ? 'Đăng nhập để thêm sản phẩm vào danh sách yêu thích.' : loginIntro(form.next)
       }
       formRef={form.formRef}
       formError={
@@ -50,7 +50,7 @@ export function LoginPage() {
             to={registerPath(form.next)}
             className="font-medium text-ink underline"
           >
-            Tham gia Stride
+            Tạo tài khoản
           </Link>
         </>
       }

@@ -27,7 +27,7 @@ export function ListingToolbar({
   sort,
 }: ListingToolbarProps) {
   return (
-    <div className="sticky top-0 z-10 -mx-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-white px-6 pb-4 lg:-mx-12 lg:px-12">
+    <div className="sticky top-0 z-15 -mx-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-white px-6 pb-4 lg:-mx-12 lg:px-12">
       {/* Màn hẹp: chiếm trọn hàng ngay từ đầu. Nếu để tự xuống dòng thì lúc số kết quả hiện ra, nút lọc
           rớt xuống hàng hai và đẩy cả lưới (CLS 0,17) */}
       <div className="flex items-baseline gap-2 max-md:basis-full">
@@ -35,7 +35,7 @@ export function ListingToolbar({
           {title}
         </h1>
         {/* Luôn có dòng này để chỗ của nó không xuất hiện sau khi tải (CLS) */}
-        <p className="text-sm text-neutral-500" aria-live="polite">
+        <p className="text-sm whitespace-nowrap text-neutral-500" aria-live="polite">
           {total === undefined ? '\u00a0' : `${total} kết quả`}
         </p>
       </div>

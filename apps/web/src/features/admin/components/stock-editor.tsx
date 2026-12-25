@@ -5,18 +5,28 @@ import { TextInput } from '@/components/forms/text-input.tsx'
 import type { AdminSku } from '@/features/admin/api/admin-products-api.ts'
 import { stockConflict, useSetStock } from '@/features/admin/api/use-inventory.ts'
 import { useStockDraft } from '@/features/admin/hooks/use-stock-draft.ts'
+import { useCan } from '@/features/auth/index.ts'
 import { formErrorsFrom } from '@/utils/form-errors.ts'
 
-/** Sửa tồn một size (WEB-15, FR-ADM-03): gửi kèm `version` đang thấy; cũ thì hiện số mới. */
-export function StockEditor({
-  sku,
-  label,
-  hideLabel = false,
-}: {
+interface StockEditorProps {
   sku: AdminSku
   label: string
   hideLabel?: boolean
-}) {
+}
+
+/** Tồn một size: sửa được nếu có quyền (FR-ADM-12), không thì chỉ xem. */
+export function StockEditor(props: StockEditorProps) {
+  const canEdit = useCan('stock:edit')
+  if (canEdit) return <StockForm {...props} />
+  return (
+    <p className="text-sm">
+      {props.label}: <strong className="font-medium">{props.sku.stock}</strong>
+    </p>
+  )
+}
+
+/** Sửa tồn (WEB-15, FR-ADM-03): gửi kèm `version` đang thấy; cũ thì hiện số mới. */
+function StockForm({ sku, label, hideLabel = false }: StockEditorProps) {
   const { value, setValue, notice, submit, saving, draft, temporary, discard, conflict } =
     useStockForm(sku)
   const id = useId()

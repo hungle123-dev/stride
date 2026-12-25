@@ -3,10 +3,11 @@ import { prisma } from '../../../shared/infra/prisma.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 // BR-25, BR-26: chỉ đơn đã giao, tính theo lúc giao (lịch sử trạng thái), không theo lúc đặt
-const deliveredSince = (since: Date) => Prisma.sql`
+const deliveredBetween = (since: Date, until?: Date) => Prisma.sql`
   FROM order_status_history h
   JOIN orders o ON o.id = h.order_id AND o.status = 'DELIVERED'
-  WHERE h.to_status = 'DELIVERED' AND h.created_at >= ${since}`
+  WHERE h.to_status = 'DELIVERED' AND h.created_at >= ${since}
+    ${until === undefined ? Prisma.empty : Prisma.sql`AND h.created_at < ${until}`}`
 
 export interface DailySalesRow {
   date: string
@@ -14,13 +15,25 @@ export interface DailySalesRow {
   orders: number
 }
 
-/** Doanh thu (tiền hàng trừ giảm giá, không gồm phí giao) và số đơn mỗi ngày giờ Việt Nam. */
-export async function findDailySales(since: Date, db: Db = prisma): Promise<DailySalesRow[]> {
+// BR-25: tiền đổi trả đã hoàn trừ vào ngày giao của đơn đó
+const REFUNDED = Prisma.sql`(SELECT coalesce(sum(r.refund_amount), 0) FROM order_returns r
+  WHERE r.order_id = o.id AND r.status = 'REFUNDED')`
+
+/**
+ * Doanh thu (tiền hàng trừ giảm giá và tiền đã hoàn do đổi trả, không gồm phí giao) và số đơn
+ * mỗi ngày giờ Việt Nam.
+ */
+export async function findDailySales(
+  since: Date,
+  until?: Date,
+  db: Db = prisma,
+): Promise<DailySalesRow[]> {
   return db.$queryRaw<DailySalesRow[]>`
     SELECT to_char(h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS date,
-      sum(o.subtotal - o.discount)::float8 AS revenue, count(*)::int AS orders
-    ${deliveredSince(since)}
-    GROUP BY 1`
+      sum(o.subtotal - o.discount - ${REFUNDED})::float8 AS revenue, count(*)::int AS orders
+    ${deliveredBetween(since, until)}
+    GROUP BY 1
+    ORDER BY 1`
 }
 
 export interface BestSellerRow {
@@ -40,7 +53,7 @@ export async function findBestSellers(
   return db.$queryRaw<BestSellerRow[]>`
     WITH sold AS (
       SELECT c.product_id, sum(oi.quantity)::int AS quantity
-      FROM (SELECT o.id ${deliveredSince(since)}) d
+      FROM (SELECT o.id ${deliveredBetween(since)}) d
       JOIN order_items oi ON oi.order_id = d.id
       JOIN skus k ON k.id = oi.sku_id
       JOIN colorways c ON c.id = k.colorway_id

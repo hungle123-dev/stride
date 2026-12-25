@@ -48,13 +48,13 @@ test('SMOKE-1 (FR-CAT-03, FR-CAT-07): khách lọc giày chạy nam, xem chi ti�
   await expect(page.getByRole('link', { name: /^Giỏ hàng ?: 1 món$/ })).toBeVisible()
 })
 
-test('SMOKE-2 (FR-AUTH-02, FR-AUTH-05): tài khoản smoke đăng nhập, xem "Đơn mua", đăng xuất', async ({
+test('SMOKE-2 (FR-AUTH-02, FR-AUTH-05): tài khoản smoke đăng nhập, xem "Đơn hàng", đăng xuất', async ({
   page,
 }) => {
   await page.goto('/dang-nhap')
   await logIn(page, smokeAccount())
   await page.goto('/tai-khoan/don-hang')
-  await expect(page.getByRole('heading', { name: 'Đơn mua' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Đơn hàng' })).toBeVisible()
 
   // Đăng xuất để thu hồi refresh token, không để lại phiên mỗi lần deploy
   // Nút "Đăng xuất" có ở cả menu trên header và cột bên trang tài khoản: chỉ bấm nút trong menu

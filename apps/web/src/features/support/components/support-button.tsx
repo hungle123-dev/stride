@@ -14,7 +14,7 @@ const SECTIONS = [
   ['Huỷ đơn', 'Tự huỷ được khi đơn còn chờ xác nhận. Đơn đã trả qua VNPay được hoàn tiền.'],
   [
     'Đổi trả',
-    'Trong 30 ngày từ lúc nhận: mở đơn ở “Đơn mua”, bấm “Yêu cầu đổi trả”. Phí giao không được hoàn.',
+    'Trong 30 ngày từ lúc nhận: mở đơn ở “Đơn hàng”, bấm “Yêu cầu đổi trả”. Phí giao không được hoàn.',
   ],
   [
     'Thông tin của bạn',

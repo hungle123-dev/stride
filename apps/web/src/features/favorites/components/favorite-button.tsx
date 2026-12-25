@@ -54,7 +54,7 @@ export function FavoriteButton({
     <div className="flex flex-col items-end gap-1">
       {look === 'text' ? (
         <TextButton {...toggleProps} className="flex min-h-11 shrink-0 items-center gap-2">
-          {pressed ? 'Đã lưu' : 'Lưu'}
+          Yêu thích
           {heart}
         </TextButton>
       ) : (

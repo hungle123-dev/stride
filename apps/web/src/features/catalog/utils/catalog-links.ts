@@ -10,6 +10,13 @@ export const GENDER_MENU = [
 /** Giới tính có cột trong menu (không có UNISEX). */
 export type MenuGender = (typeof GENDER_MENU)[number]['gender']
 
+/** Mục cuối menu chính, không chia theo giới tính; menu rộng và ngăn kéo dùng chung. */
+export const EXTRA_MENU: [string, Record<string, string>][] = [
+  ['Chạy bộ', { sport: 'chay-bo' }],
+  ['Phụ kiện', { category: 'phu-kien' }],
+  ['Sale', { onSale: 'true' }],
+]
+
 /** URL trang danh sách với bộ lọc cho trước; bỏ qua giá trị rỗng. */
 export function productListPath(params: Record<string, string | undefined> = {}): string {
   const search = new URLSearchParams()
