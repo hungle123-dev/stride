@@ -45,6 +45,8 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `VNPAY_PAYMENT_URL` | | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` | Trang thanh toán; `paymentUrl` trỏ tới đây |
 | `VNPAY_API_URL` | | `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction` | API tra cứu giao dịch (`querydr`) cho đối soát (FR-PAY-06) |
 | `PAYMENT_TTL` | | `15m` | Hạn thanh toán đơn online, tính từ lúc đặt (BR-14) |
+| `R2_ACCOUNT_ID`, `R2_BUCKET_IMAGES`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | | (trống: tắt) | Bucket ảnh sản phẩm trên Cloudflare R2 và khoá đọc, ghi riêng cho bucket đó. Bucket cần CORS cho phép `PUT` từ địa chỉ của cửa hàng (ADR-0020) |
+| `IMAGE_PUBLIC_URL` | | (trống: tắt) | Tên miền công khai (`https://…`) của bucket ảnh |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ seed đọc. Ở production chỉ có admin: `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (luật như đăng ký: 8–72 ký tự, không phải mật khẩu phổ biến) truyền lúc chạy, hoặc ghi tạm vào `.env` rồi xoá ngay sau khi seed ([Dựng VPS từ đầu](#dựng-vps-từ-đầu)) |
 | `RESEND_API_KEY`, `GRAFANA_ALERT_EMAIL` | ở production | | Chỉ Grafana đọc, để gửi cảnh báo ([Cảnh báo](#cảnh-báo)): key Resend như trong `SMTP_URL`, email nhận. Thiếu thì Grafana vẫn chạy nhưng không gửi được |
 | `STRIDE_TAG`, `POSTGRES_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | ✅ ở production | | Chỉ `compose.prod.yaml` đọc: tag image trên GHCR (SHA của commit, `deploy.sh` ghi), mật khẩu PostgreSQL, mật khẩu admin của Grafana. Compose ghép `DATABASE_URL`, `REDIS_URL` từ đó; mẫu ở `infra/deploy/env.example` |

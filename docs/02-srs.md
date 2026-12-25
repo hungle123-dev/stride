@@ -200,6 +200,7 @@ Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở b�
 | FR-ADM-14 | Quản trị phải tìm được tài khoản theo tên, email, vai trò; đổi vai trò; khoá và mở khoá (khoá thì thu hồi mọi phiên, đăng nhập trả `ACCOUNT_LOCKED` chỉ sau khi đúng mật khẩu, access token đã cấp còn hạn tối đa 15 phút với API của khách). Không tự đổi vai trò hay khoá chính mình. | ADM-15 |
 | FR-ADM-15 | Nhân viên phải thêm, sửa tên và thứ tự, ẩn hoặc hiện danh mục và môn; không xoá, slug sinh từ tên lúc tạo và không đổi; danh mục tối đa hai cấp. Ẩn chỉ gỡ khỏi menu và bộ lọc, sản phẩm vẫn bán. | ADM-13 |
 | FR-ADM-16 | Quản trị phải tải được CSV đơn đặt và doanh thu theo ngày trong khoảng tối đa một năm: UTF-8 có BOM, ghi dần ra phản hồi, ô bắt đầu bằng `= + - @` được vô hiệu để không thành công thức. | ADM-17 |
+| FR-ADM-17 | Nhân viên phải tải được ảnh sản phẩm (webp, jpeg, png, tối đa 2 MB) lên nơi lưu ảnh bằng link ký sẵn ([ADR-0020](adr/0020-tai-anh-thang-len-r2.md)); chưa cấu hình nơi lưu thì không hiện nút, ô dán URL vẫn dùng được. | ADM-14 |
 
 ### 4.6. Thanh toán online (PAY, từ M5)
 
@@ -292,3 +293,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 1.1 | 2026-12-25 | Quản lý khách hàng: FR-ADM-14 |
 | 1.2 | 2026-12-25 | Danh mục và môn: FR-ADM-15 |
 | 1.3 | 2026-12-25 | Xuất CSV: FR-ADM-16; BR-25 trừ tiền hoàn do đổi trả |
+| 1.4 | 2026-12-25 | Tải ảnh lên: FR-ADM-17 |

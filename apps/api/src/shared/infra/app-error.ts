@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'TOKEN_REUSED'
   | 'FORBIDDEN'
   | 'ACCOUNT_LOCKED'
+  | 'UPLOAD_UNAVAILABLE'
   | 'NOT_FOUND'
   | 'EMAIL_TAKEN'
   | 'SLUG_TAKEN'
@@ -44,6 +45,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   TOKEN_REUSED: 401,
   FORBIDDEN: 403,
   ACCOUNT_LOCKED: 403,
+  UPLOAD_UNAVAILABLE: 503,
   NOT_FOUND: 404,
   EMAIL_TAKEN: 409,
   SLUG_TAKEN: 409,
@@ -83,6 +85,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   TOKEN_REUSED: 'Phiên đăng nhập không còn hợp lệ',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này',
   ACCOUNT_LOCKED: 'Tài khoản đang bị khoá',
+  UPLOAD_UNAVAILABLE: 'Chưa tải ảnh lên được',
   NOT_FOUND: 'Không tìm thấy',
   EMAIL_TAKEN: 'Email đã được dùng',
   SLUG_TAKEN: 'Slug đã được dùng',

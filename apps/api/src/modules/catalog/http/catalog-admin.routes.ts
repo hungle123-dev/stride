@@ -18,6 +18,7 @@ import {
   postAdminCategory,
   postAdminSport,
 } from './taxonomy-admin.controller.ts'
+import { getUploadStatus, postImageUpload } from './upload.controller.ts'
 
 const manageCatalog = requirePermission('catalog:manage')
 const viewStock = requirePermission('stock:view')
@@ -42,3 +43,5 @@ catalogAdminRouter.patch('/admin/categories/:id', manageCatalog, patchAdminCateg
 catalogAdminRouter.get('/admin/sports', manageCatalog, getAdminSports)
 catalogAdminRouter.post('/admin/sports', manageCatalog, postAdminSport)
 catalogAdminRouter.patch('/admin/sports/:id', manageCatalog, patchAdminSport)
+catalogAdminRouter.get('/admin/uploads', manageCatalog, getUploadStatus)
+catalogAdminRouter.post('/admin/uploads', manageCatalog, postImageUpload)

@@ -2,6 +2,7 @@ import { Button } from '@/components/actions/button.tsx'
 import { IconButton } from '@/components/actions/icon-button.tsx'
 import { TextInput } from '@/components/forms/text-input.tsx'
 import type { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
+import { ImageUpload } from './image-upload.tsx'
 
 type Images = ReturnType<typeof useImageRows>
 
@@ -32,9 +33,17 @@ export function ImageListField({
           />
         ))}
       </ol>
-      <Button variant="secondary" size="sm" onClick={images.add}>
-        Thêm ảnh
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" size="sm" onClick={images.add}>
+          Thêm ảnh
+        </Button>
+        <ImageUpload
+          onUploaded={(url) => {
+            images.addUrl(url)
+            onChange()
+          }}
+        />
+      </div>
     </fieldset>
   )
 }
