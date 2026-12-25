@@ -40,6 +40,21 @@ describe('AccountPage', () => {
     ])
   })
 
+  it('FR-AUTH-12: reminds an unverified shopper and sends the link again', async () => {
+    const store = fakeStore({
+      user: { ...SIGNED_IN_USER, emailVerified: false },
+      override: ({ path }) =>
+        path === '/me/email-verification' ? new Response(null, { status: 202 }) : undefined,
+    })
+    renderApp('/tai-khoan')
+    const user = userEvent.setup()
+
+    await user.click(await main().findByRole('button', { name: 'Gửi lại email' }))
+
+    expect(await main().findByText('Đã gửi. Hãy xem hộp thư.')).toBeInTheDocument()
+    expect(store.writes()).toContainEqual({ method: 'POST', path: '/me/email-verification' })
+  })
+
   it('FR-AUTH-09: changes the password and clears both fields', async () => {
     const store = fakeStore({
       override: ({ method, path }) =>

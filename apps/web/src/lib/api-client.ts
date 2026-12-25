@@ -70,6 +70,7 @@ export interface SessionUser {
   email: string
   fullName: string
   role: 'CUSTOMER' | 'ADMIN'
+  emailVerified: boolean
 }
 
 export interface SessionResponse {
@@ -138,7 +139,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if ((await refreshSession()) !== null) response = await send(path, options)
   }
   if (!response.ok) throw await toApiError(response)
-  if (response.status === 204) return undefined as T
+  // 202, 204 của API không có nội dung
+  if (response.status === 202 || response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 

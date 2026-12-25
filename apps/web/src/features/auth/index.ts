@@ -6,11 +6,13 @@ export { ChangePasswordForm } from './components/change-password-form.tsx'
 export { DeviceList } from './components/device-list.tsx'
 export { RequireLogin } from './components/require-login.tsx'
 export { SessionSync } from './components/session-sync.tsx'
+export { VerifyEmailNotice } from './components/verify-email-notice.tsx'
 export {
   forgotPassword,
   login,
   register,
   resetPassword,
+  verifyEmail,
   type LoginInput,
   type RegisterInput,
 } from './api/auth-api.ts'

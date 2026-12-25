@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import type { Address } from '@/features/account/api/addresses-api.ts'
 import type { Cart, CartLine } from '@/features/cart/api/cart-api.ts'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
+import type { SessionUser } from '@/lib/api-client.ts'
 import { CATEGORY_TREE, SPORTS } from './fake-api.ts'
 import { json, noContent, problem, readRequest, type Request } from './fake-http.ts'
 
@@ -10,6 +11,7 @@ export const SIGNED_IN_USER = {
   email: 'an@example.com',
   fullName: 'Nguyễn An',
   role: 'CUSTOMER',
+  emailVerified: true,
 } as const
 
 /** Một SKU server giả biết tới; giá là giá bán hiện tại. */
@@ -336,6 +338,7 @@ function orderRoute(state: StoreState, request: Request): Response | undefined {
  */
 export function fakeStore({
   signedIn = true,
+  user = SIGNED_IN_USER as SessionUser,
   skus = [] as FakeSku[],
   cart = {} as Record<string, number>,
   addresses = [] as Address[],
@@ -357,9 +360,7 @@ export function fakeStore({
     requests.push(request)
     const { path } = request
     if (path === '/auth/refresh') {
-      return signedIn
-        ? json({ accessToken: 't', user: SIGNED_IN_USER })
-        : problem(401, 'UNAUTHENTICATED')
+      return signedIn ? json({ accessToken: 't', user }) : problem(401, 'UNAUTHENTICATED')
     }
     if (path === '/categories') return json({ data: CATEGORY_TREE })
     if (path === '/sports') return json({ data: SPORTS })

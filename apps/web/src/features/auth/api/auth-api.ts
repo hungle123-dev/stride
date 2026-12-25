@@ -1,4 +1,10 @@
-import { apiRequest, setSession, type SessionResponse, type SessionUser } from '@/lib/api-client.ts'
+import {
+  apiRequest,
+  refreshSession,
+  setSession,
+  type SessionResponse,
+  type SessionUser,
+} from '@/lib/api-client.ts'
 
 export interface LoginInput {
   email: string
@@ -43,6 +49,17 @@ export function forgotPassword(email: string): Promise<void> {
 export async function resetPassword(input: { token: string; newPassword: string }): Promise<void> {
   await apiRequest<void>('/auth/reset-password', { method: 'POST', body: input })
   setSession(null)
+}
+
+/** Xác minh bằng token trong link (FR-AUTH-12), rồi lấy lại người dùng để hết lời nhắc. */
+export async function verifyEmail(token: string): Promise<void> {
+  await apiRequest<void>('/auth/verify-email', { method: 'POST', body: { token } })
+  // Đã xác minh xong: lấy lại phiên lỗi (hay chưa đăng nhập) cũng không báo lỗi cho khách
+  await refreshSession().catch(() => null)
+}
+
+export function resendVerification(): Promise<void> {
+  return apiRequest<void>('/me/email-verification', { method: 'POST' })
 }
 
 /** Đổi họ tên (FR-AUTH-08). */

@@ -59,6 +59,10 @@ export const routes: RouteObject[] = [
         ),
       },
       {
+        path: '/xac-minh-email',
+        element: lazyPage(() => import('./routes/auth/verify-email-page.tsx'), 'VerifyEmailPage'),
+      },
+      {
         path: '/dang-ky',
         element: lazyPage(() => import('./routes/auth/register-page.tsx'), 'RegisterPage'),
       },

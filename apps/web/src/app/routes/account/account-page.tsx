@@ -5,7 +5,13 @@ import { Card } from '@/components/display/card.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import { useAddresses } from '@/features/account/index.ts'
-import { ChangePasswordForm, DeviceList, useSession, useUpdateName } from '@/features/auth/index.ts'
+import {
+  ChangePasswordForm,
+  DeviceList,
+  useSession,
+  useUpdateName,
+  VerifyEmailNotice,
+} from '@/features/auth/index.ts'
 import { useOrders } from '@/features/orders/index.ts'
 import { readText } from '@/utils/form-data.ts'
 import { formatAddress } from '@/utils/format-address.ts'
@@ -21,6 +27,7 @@ export function AccountPage() {
     <section className="space-y-4">
       <title>Tài khoản | Stride</title>
       <h1 className="pb-4 text-4xl font-bold">Chào {user.fullName}</h1>
+      {!user.emailVerified && <VerifyEmailNotice email={user.email} />}
       <Profile fullName={user.fullName} email={user.email} />
       <LatestOrder />
       <DefaultAddress />
