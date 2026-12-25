@@ -36,6 +36,13 @@ async function issueSession(
   now: Date,
   db?: Db,
 ): Promise<Session & { refreshTokenId: string }> {
+  // Mọi phiên đều cấp ở đây, nên tài khoản khoá không vào được bằng đường nào (FR-ADM-14). Đăng
+  // nhập chỉ tới đây sau khi đúng mật khẩu, nên người lạ không dò được ai đang bị khoá.
+  if (user.lockedAt !== null) {
+    throw new AppError('ACCOUNT_LOCKED', {
+      detail: 'Tài khoản đang bị khoá. Hãy liên hệ cửa hàng.',
+    })
+  }
   const refreshToken = newRefreshToken()
   const refreshExpiresAt = new Date(now.getTime() + durationToMs(config.REFRESH_TOKEN_TTL))
   const { id } = await insertRefreshToken(

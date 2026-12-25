@@ -165,7 +165,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 ### 3.2. Người dùng
 
-**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `phone` NULL, `role` default `CUSTOMER`.
+**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `phone` NULL, `role` default `CUSTOMER`, `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14).
 
 **`refresh_tokens`**
 

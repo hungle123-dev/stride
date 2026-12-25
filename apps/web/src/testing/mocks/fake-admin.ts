@@ -29,6 +29,7 @@ export const ADMIN_USER = {
     'refund:record',
     'report:view',
     'audit:view',
+    'user:manage',
   ],
 } as const
 

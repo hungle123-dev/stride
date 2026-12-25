@@ -24,7 +24,11 @@ export async function renameCurrentUser(userId: string, fullName: string): Promi
   return existingUser(await updateUserName(userId, fullName))
 }
 
-/** FR-ADM-12: vai trò hiện tại trong database, không phải vai trò ghi trong token lúc đăng nhập. */
+/**
+ * FR-ADM-12: vai trò hiện tại trong database, không phải vai trò ghi trong token lúc đăng nhập.
+ * Tài khoản đã khoá hay không còn thì không có vai trò nào.
+ */
 export async function findCurrentRole(userId: string): Promise<Role | undefined> {
-  return (await findUserById(userId))?.role
+  const user = await findUserById(userId)
+  return user?.lockedAt === null ? user.role : undefined
 }

@@ -32,5 +32,6 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   },
   { to: '/admin/danh-gia', label: 'Đánh giá', icon: 'star', permission: 'review:moderate' },
   { to: '/admin/ma-giam-gia', label: 'Mã giảm giá', icon: 'tag', permission: 'promo:manage' },
+  { to: '/admin/khach-hang', label: 'Khách hàng', icon: 'user', permission: 'user:manage' },
   { to: '/admin/nhat-ky', label: 'Nhật ký', icon: 'menu', permission: 'audit:view' },
 ]

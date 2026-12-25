@@ -11,6 +11,8 @@ export const AUDIT_ACTIONS = [
   'order.refund',
   'return.transition',
   'review.visibility',
+  'user.role',
+  'user.lock',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]

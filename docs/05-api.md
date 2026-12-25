@@ -66,6 +66,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 |---|---|---|
 | `VALIDATION_ERROR` | 400 | Zod; `errors[]` gồm `{ path, message }`. Cả body không phải JSON hợp lệ |
 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `TOKEN_REUSED` | 401 | FR-AUTH-03, 04 |
+| `ACCOUNT_LOCKED` | 403 | FR-ADM-14 |
 | `FORBIDDEN` | 403 | FR-ADM |
 | `NOT_FOUND` | 404 | |
 | `EMAIL_TAKEN` | 409 | FR-AUTH-01 |
@@ -578,6 +579,8 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `q` (một phần tên sản phẩm, không phân biệt dấu), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
 | PATCH | `/api/v1/admin/reviews/{id}` | 🛡️ | `{ isHidden }` | REV-05 |
 | GET | `/api/v1/admin/audit-logs` | 🛡️ | Query: `target` (`product`, `colorway`, `sku`, `promo`, `order`, `return`, `review`), `actor` (một phần tên hoặc email), `page`, `limit` | ADM-12 |
+| GET | `/api/v1/admin/users` | 🛡️ | Query: `q` (một phần tên hoặc email), `role`, `page`, `limit` | ADM-15 |
+| PATCH | `/api/v1/admin/users/{id}` | 🛡️ | `{ role?, isLocked? }`, ít nhất một trường | ADM-15 |
 | GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
 | POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
 
@@ -684,5 +687,6 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.
 - `GET /admin/audit-logs` → phân trang, mới nhất trước: `{ id, action, targetId, targetLabel, before, after, createdAt, actor: { fullName, email } }`. Không có đường sửa hay xoá (FR-ADM-13).
+- `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; mã không có → 404.
 - `GET /admin/returns` → phân trang; mỗi dòng như yêu cầu của khách, thêm `orderCode`, `customer: { email, fullName }`, `name` của từng món và `nextStatuses`.
 - `POST /admin/returns/{id}/transitions` trả dòng đã đổi. Sai thứ tự ở SRS mục 3.3 → 409 `INVALID_TRANSITION`; `RECEIVED` cộng trả kho trong cùng transaction.

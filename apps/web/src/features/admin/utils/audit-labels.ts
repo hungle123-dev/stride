@@ -9,6 +9,7 @@ export const AUDIT_TARGETS = [
   { value: 'order', label: 'Hoàn tiền đơn' },
   { value: 'return', label: 'Đổi trả' },
   { value: 'review', label: 'Đánh giá' },
+  { value: 'user', label: 'Tài khoản' },
 ]
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
@@ -23,6 +24,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'order.refund': 'Ghi nhận hoàn tiền',
   'return.transition': 'Xử lý đổi trả',
   'review.visibility': 'Ẩn hoặc hiện đánh giá',
+  'user.role': 'Đổi vai trò',
+  'user.lock': 'Khoá hoặc mở tài khoản',
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -46,6 +49,8 @@ const FIELD_LABELS: Record<string, string> = {
   maxUses: 'Số lượt',
   expiresAt: 'Hạn dùng',
   isHidden: 'Đã ẩn',
+  isLocked: 'Đã khoá',
+  role: 'Vai trò',
   status: 'Trạng thái',
   note: 'Ghi chú',
   amount: 'Số tiền',

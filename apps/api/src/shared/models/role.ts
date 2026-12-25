@@ -1,5 +1,5 @@
 /** Vai trò của FR-AUTH-07; trùng với enum `Role` trong prisma/schema.prisma. */
-const ROLES = ['CUSTOMER', 'WAREHOUSE', 'SALES', 'ADMIN'] as const
+export const ROLES = ['CUSTOMER', 'WAREHOUSE', 'SALES', 'ADMIN'] as const
 export type Role = (typeof ROLES)[number]
 
 export function isRole(value: unknown): value is Role {
@@ -21,6 +21,7 @@ const PERMISSIONS = {
   'refund:record': ['ADMIN'],
   'report:view': ['ADMIN'],
   'audit:view': ['ADMIN'],
+  'user:manage': ['ADMIN'],
 } satisfies Record<string, readonly Role[]>
 
 export type Permission = keyof typeof PERMISSIONS

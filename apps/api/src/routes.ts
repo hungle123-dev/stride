@@ -1,5 +1,11 @@
 import { Router } from 'express'
-import { addressRouter, authRouter, meRouter, requireStaff } from './modules/account/index.ts'
+import {
+  addressRouter,
+  authRouter,
+  meRouter,
+  requireStaff,
+  userAdminRouter,
+} from './modules/account/index.ts'
 import { auditAdminRouter } from './modules/audit/index.ts'
 import { cartRouter } from './modules/cart/index.ts'
 import { catalogAdminRouter, catalogRouter, productRouter } from './modules/catalog/index.ts'
@@ -21,6 +27,7 @@ apiRouter.use(catalogAdminRouter)
 apiRouter.use(dashboardAdminRouter)
 apiRouter.use(orderAdminRouter)
 apiRouter.use(reviewAdminRouter)
+apiRouter.use(userAdminRouter)
 
 apiRouter.use(authRouter)
 apiRouter.use(catalogRouter)

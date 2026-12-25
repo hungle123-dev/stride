@@ -86,6 +86,7 @@ export type Permission =
   | 'refund:record'
   | 'report:view'
   | 'audit:view'
+  | 'user:manage'
 
 export interface SessionResponse {
   accessToken: string

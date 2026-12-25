@@ -196,6 +196,8 @@ model User {
   role            Role                 @default(CUSTOMER)
   /// NULL: chưa xác minh (FR-AUTH-12)
   emailVerifiedAt DateTime?            @map("email_verified_at") @db.Timestamptz
+  /// Khác NULL: đang bị khoá, không cấp phiên mới (FR-ADM-14)
+  lockedAt        DateTime?            @map("locked_at") @db.Timestamptz
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   refreshTokens   RefreshToken[]
