@@ -88,6 +88,9 @@ const HIDDEN_FIELDS = new Set(['parentId', 'paymentId', 'slug'])
 
 const MONEY_FIELDS = new Set(['price', 'salePrice', 'amount', 'refundAmount'])
 
+const isBlank = (value: unknown) =>
+  value === null || value === '' || (Array.isArray(value) && value.length === 0)
+
 function formatValue(field: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return 'trống'
   if (typeof value === 'boolean') return value ? 'có' : 'không'
@@ -106,6 +109,8 @@ export function describeChange({ before, after }: Pick<AuditLog, 'before' | 'aft
   const changed = Object.entries(after ?? {}).filter(
     ([field, value]) =>
       !HIDDEN_FIELDS.has(field) &&
+      // Lúc tạo mới, ô để trống không phải một thay đổi
+      !((before === null || !(field in before)) && isBlank(value)) &&
       !(
         before &&
         JSON.stringify((before as Record<string, unknown>)[field]) === JSON.stringify(value)

@@ -20,12 +20,15 @@ export function Breadcrumb({
     <nav aria-label="Đường dẫn" className={`text-neutral-500 ${className}`}>
       <ol className="flex flex-wrap">
         {items.map(({ label, to }, index) => (
-          <li key={to ?? label}>
+          <li key={to ?? label} className="max-md:inline-flex max-md:min-h-11 max-md:items-center">
             {index > 0 && <span aria-hidden="true">&nbsp;{separator}&nbsp;</span>}
             {to === undefined ? (
               label
             ) : (
-              <Link to={to} className="hover:text-ink">
+              <Link
+                to={to}
+                className="hover:text-ink max-md:inline-flex max-md:min-h-11 max-md:items-center"
+              >
                 {label}
               </Link>
             )}

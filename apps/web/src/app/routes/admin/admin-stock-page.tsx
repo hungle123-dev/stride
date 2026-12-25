@@ -50,8 +50,8 @@ function StockFilters({ q, stock }: { q: string; stock: string }) {
       label="Lọc tồn kho"
       search={{
         name: 'q',
-        placeholder: 'Tên, màu hoặc mã style',
-        label: 'Tìm theo tên, màu hoặc mã style',
+        placeholder: 'Tên, màu hoặc mã phối màu',
+        label: 'Tìm theo tên, màu hoặc mã phối màu',
         defaultValue: q,
       }}
       onApply={setParams}

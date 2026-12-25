@@ -97,6 +97,6 @@ describe('account menu', () => {
     await ui.click(await screen.findByText('Nguyễn An'))
 
     expect(screen.queryByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Đơn mua' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Đơn hàng' })).toBeInTheDocument()
   })
 })

@@ -136,7 +136,7 @@ describe('admin inventory', () => {
     await vi.waitFor(() => expect(sizeColumn()).toEqual(['43']))
 
     await ui.selectOptions(screen.getByLabelText('Lọc theo tồn'), '')
-    await ui.type(screen.getByLabelText('Tìm theo tên, màu hoặc mã style'), 'xám{Enter}')
+    await ui.type(screen.getByLabelText('Tìm theo tên, màu hoặc mã phối màu'), 'xám{Enter}')
     await vi.waitFor(() => expect(sizeColumn()).toEqual(['44']))
   })
 })

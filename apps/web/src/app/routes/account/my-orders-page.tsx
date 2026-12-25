@@ -22,8 +22,8 @@ import { readPage } from '@/utils/url-params.ts'
 export function MyOrdersPage() {
   return (
     <section className="space-y-9">
-      <title>Đơn mua | Stride</title>
-      <h1 className="text-4xl font-semibold">Đơn mua</h1>
+      <title>Đơn hàng | Stride</title>
+      <h1 className="text-4xl font-semibold">Đơn hàng</h1>
       <OrderList />
     </section>
   )
@@ -79,7 +79,7 @@ function OrderCard({ order }: { order: OrderSummary }) {
           <p>
             {order.firstItem.productName}
             {order.itemCount > 1 && (
-              <span className="text-neutral-500"> và {order.itemCount - 1} món khác</span>
+              <span className="text-neutral-500"> · {order.itemCount} sản phẩm</span>
             )}
           </p>
         </div>

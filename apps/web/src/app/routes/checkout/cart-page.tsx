@@ -39,7 +39,7 @@ export function CartPage() {
 
 function EmptyCart() {
   return (
-    <div className="space-y-6 border-b border-neutral-200 pb-15">
+    <div className="space-y-6">
       <h1 className="text-4xl font-semibold">Giỏ hàng</h1>
       <EmptyState icon="bag" title="Giỏ hàng của bạn đang trống">
         <ButtonLink to={productListPath()}>Tiếp tục mua sắm</ButtonLink>

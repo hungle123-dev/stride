@@ -203,4 +203,11 @@ describe('ProductListPage with a bad price filter', () => {
 
     expect(router.state.location.search).toBe('')
   })
+
+  it('FR-CAT-06: says a one-letter search is too short instead of showing an error', async () => {
+    setup('/san-pham?q=a')
+
+    expect(await screen.findByText('Gõ ít nhất 2 ký tự để tìm.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Xem tất cả sản phẩm' })).toBeInTheDocument()
+  })
 })

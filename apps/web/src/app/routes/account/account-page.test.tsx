@@ -27,9 +27,9 @@ describe('AccountPage', () => {
 
     expect(await main().findByRole('heading', { name: 'Chào Nguyễn An' })).toBeInTheDocument()
     expect(await main().findByText(/Người nhận 1/)).toBeInTheDocument()
-    expect(await main().findByText('Chưa có đơn mua.')).toBeInTheDocument()
+    expect(await main().findByText('Chưa có đơn hàng.')).toBeInTheDocument()
 
-    await user.click(main().getByRole('button', { name: 'Chỉnh sửa' }))
+    await user.click(main().getByRole('button', { name: 'Sửa' }))
     await user.clear(main().getByLabelText('Họ tên'))
     await user.type(main().getByLabelText('Họ tên'), 'Lê Minh')
     await user.click(main().getByRole('button', { name: 'Lưu' }))

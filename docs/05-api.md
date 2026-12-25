@@ -658,7 +658,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 
 **Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
 - `GET /admin/promo-codes?page&limit`: mọi mã, mới tạo trước.
-- `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`.
+- `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`. `expiresAt` phải ở tương lai lúc tạo (`PATCH` thì không ràng buộc, để kết thúc sớm một mã).
 - `PATCH /admin/promo-codes/{id}` sửa một phần; gửi `code` → 400. Hạ `maxUses` xuống dưới `usedCount` là hết lượt. Đơn đã đặt giữ số tiền giảm cũ.
 
 **Đơn hàng.**
@@ -671,6 +671,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:
   - `version` (gửi lại khi chuyển trạng thái);
   - `customer`;
+  - `returnRefunded`: tổng tiền đã hoàn qua yêu cầu đổi trả;
   - `needsRefund` và `payments`: các khoản đã thu, mỗi khoản `{ id, amount, gatewayTransactionNo, createdAt, refundedAt, needsRefund }`;
   - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng. Đơn `ONLINE` chưa trả không có `CONFIRMED` (BR-18).
 - `POST /admin/orders/{code}/payments/{paymentId}/refund` ghi nhận nhân viên đã hoàn khoản đó ở cổng (không gọi VNPay), trả chi tiết đơn. Khoản không thuộc đơn → 404; không chờ hoàn → 409 `REFUND_NOT_ALLOWED` (BR-27).
@@ -693,8 +694,8 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 
 - `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.
-- `GET /admin/audit-logs` → phân trang, mới nhất trước: `{ id, action, targetId, targetLabel, before, after, createdAt, actor: { fullName, email } }`. Không có đường sửa hay xoá (FR-ADM-13).
-- `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; mã không có → 404.
+- `GET /admin/audit-logs` → phân trang, mới nhất trước: `{ id, action, targetId, targetLabel, before, after, createdAt, actor: { fullName, email } }`. Không có đường sửa hay xoá (FR-ADM-13). `actor` không phân biệt dấu; `%` và `_` là chữ thường.
+- `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; mã không có → 404. `q` không phân biệt dấu; `%` và `_` là chữ thường.
 - `GET /admin/categories`, `GET /admin/sports` → `{ data: [{ id, name, slug, position, isActive, productCount, parentId? }] }`, kể cả mục đang ẩn. Tên trùng → 409 `SLUG_TAKEN`; danh mục cha không phải cấp một khác → 400 ở `parentId`.
 - `GET /admin/exports/*.csv` trả file đính kèm `text/csv` (FR-ADM-16). Đơn lấy theo ngày đặt, doanh thu theo ngày giao (BR-25).
 - `GET /admin/uploads` → `{ enabled }`. `POST /admin/uploads` → 201 `{ uploadUrl, publicUrl }`: trình duyệt `PUT` file vào `uploadUrl` trong 5 phút, đúng `Content-Type` và dung lượng đã khai (FR-ADM-17). Chưa cấu hình R2 → 503 `UPLOAD_UNAVAILABLE`.

@@ -3,7 +3,9 @@ import { Button } from '@/components/actions/button.tsx'
 import { Disclosure } from '@/components/display/disclosure.tsx'
 import { Checkbox } from '@/components/forms/checkbox.tsx'
 import { TextInput } from '@/components/forms/text-input.tsx'
+import type { CategoryNode } from '@/features/catalog/api/categories-api.ts'
 import type { ProductFacets } from '@/features/catalog/api/products-api.ts'
+import { useCategories } from '@/features/catalog/api/use-categories.ts'
 import { PricePresets } from '@/features/catalog/components/price-presets.tsx'
 import { selectedValues, type MultiKey } from '@/features/catalog/utils/listing-params.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -31,7 +33,8 @@ interface Group {
 /** Bộ lọc trang danh sách (WEB-02); số trong ngoặc lấy từ `GET /products/facets`. */
 export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps) {
   const onSale = params.get('onSale') === 'true'
-  const { category, size, more } = facetGroups(facets)
+  const tree = useCategories().data ?? []
+  const { category, size, more } = facetGroups(facets, tree)
   const show = (group: Group) => (
     <FilterGroup
       key={group.name}
@@ -56,18 +59,17 @@ export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps)
 }
 
 /** Thứ tự theo mock: loại sản phẩm, [khoảng giá], size; nhóm còn lại gập sẵn ở dưới. */
-function facetGroups(facets: ProductFacets | undefined): {
+function facetGroups(
+  facets: ProductFacets | undefined,
+  tree: CategoryNode[],
+): {
   category: Group
   size: Group
   more: Group[]
 } {
   const labelled = (rows: { value: string; count: number }[], labels?: Record<string, string>) =>
     rows.map((row) => ({ ...row, label: labels ? labelOf(labels, row.value) : row.value }))
-  const categories = (facets?.category ?? []).map(({ slug, name, count }) => ({
-    value: slug,
-    label: name,
-    count,
-  }))
+  const categories = categoryOptions(facets?.category ?? [], tree)
   const sports = (facets?.sport ?? []).map(({ value, name, count }) => ({
     value,
     label: name,
@@ -146,4 +148,18 @@ function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
       </form>
     </Disclosure>
   )
+}
+
+/** Xếp theo cây danh mục, mục con đứng ngay dưới mục cha; chưa có cây thì giữ thứ tự của facet. */
+function categoryOptions(rows: ProductFacets['category'], tree: CategoryNode[]): FilterOption[] {
+  const order = tree.flatMap((root) => [root, ...root.children]).map((node) => node.slug)
+  const children = new Set(tree.flatMap((root) => root.children.map((node) => node.slug)))
+  return rows
+    .map(({ slug, name, count }) => ({
+      value: slug,
+      label: name,
+      count,
+      indent: children.has(slug),
+    }))
+    .toSorted((a, b) => order.indexOf(a.value) - order.indexOf(b.value))
 }

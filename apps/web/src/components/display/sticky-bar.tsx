@@ -14,7 +14,7 @@ export function StickyBar({
   return (
     <div
       data-buy-bar=""
-      className={`max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-neutral-200 max-lg:bg-white max-lg:px-6 max-lg:py-3 ${className}`}
+      className={`max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-15 max-lg:border-t max-lg:border-neutral-200 max-lg:bg-white max-lg:px-6 max-lg:py-3 ${className}`}
     >
       {children}
     </div>

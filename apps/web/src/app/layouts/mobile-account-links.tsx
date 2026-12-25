@@ -21,11 +21,11 @@ export function MobileAccountLinks({ onNavigate }: { onNavigate: () => void }) {
       {!isPending && user === null && (
         <div className="space-y-4">
           <p className="text-xl font-medium text-neutral-500">
-            Tham gia Stride để lưu địa chỉ, giữ yêu thích và theo dõi đơn.
+            Tạo tài khoản để lưu địa chỉ, giữ yêu thích và theo dõi đơn.
           </p>
           <div className="flex gap-2">
             <ButtonLink to="/dang-ky" onClick={onNavigate}>
-              Tham gia
+              Tạo tài khoản
             </ButtonLink>
             <ButtonLink to="/dang-nhap" variant="secondary" onClick={onNavigate}>
               Đăng nhập

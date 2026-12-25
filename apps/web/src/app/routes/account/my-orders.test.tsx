@@ -80,7 +80,7 @@ describe('MyOrdersPage', () => {
     const { user, router } = setup('/')
 
     await user.click(await screen.findByText('Nguyễn An'))
-    await user.click(screen.getByRole('link', { name: 'Đơn mua' }))
+    await user.click(screen.getByRole('link', { name: 'Đơn hàng' }))
 
     expect(router.state.location.pathname).toBe('/tai-khoan/don-hang')
   })

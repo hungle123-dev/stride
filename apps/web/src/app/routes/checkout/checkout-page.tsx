@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Button } from '@/components/actions/button.tsx'
 import { Steps } from '@/components/display/steps.tsx'
@@ -133,11 +133,23 @@ function useSubmitOrder({ cart, place, setError }: BodyProps, shipping: Shipping
   return { quote, total, submit }
 }
 
+/** Cách giao nằm trên URL để tải lại trang không quay về giao thường. */
+function useShippingChoice(): [ShippingMethod, (method: ShippingMethod) => void] {
+  const [params, setParams] = useSearchParams()
+  const chosen = params.get('giao') === 'nhanh' ? 'EXPRESS' : 'STANDARD'
+  const choose = (method: ShippingMethod) =>
+    setParams(method === 'EXPRESS' ? { giao: 'nhanh' } : {}, {
+      replace: true,
+      preventScrollReset: true,
+    })
+  return [chosen, choose]
+}
+
 function CheckoutBody(props: BodyProps) {
   const { cart, addresses, place, error } = props
   const preferred = addresses.find((a) => a.isDefault) ?? addresses[0]
   const [addressId, setAddressId] = useState<string | null>(preferred?.id ?? null)
-  const [shipping, setShipping] = useState<ShippingMethod>('STANDARD')
+  const [shipping, setShipping] = useShippingChoice()
   const { quote, total, submit } = useSubmitOrder(props, shipping)
 
   return (
@@ -145,7 +157,14 @@ function CheckoutBody(props: BodyProps) {
       <div>
         <section className="pb-6">
           <h2 className="mb-4 text-xl font-semibold">Thông tin giao hàng</h2>
-          <AddressPicker addresses={addresses} selected={addressId} onSelect={setAddressId} />
+          <AddressPicker
+            addresses={addresses}
+            selected={addressId}
+            onSelect={(id) => {
+              setAddressId(id)
+              props.setError(null)
+            }}
+          />
         </section>
         <PlaceOrderForm
           id="place-order"

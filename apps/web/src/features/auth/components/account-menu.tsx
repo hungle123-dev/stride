@@ -22,11 +22,11 @@ export function AccountMenu() {
   if (user === null) {
     return (
       <nav aria-label="Tài khoản" className="ml-auto flex shrink-0 items-center gap-3">
-        <Link to={registerPath(location)} className="hover:text-neutral-500">
-          Tham gia
+        <Link to={registerPath(location)} className="hover:text-neutral-300">
+          Tạo tài khoản
         </Link>
         <span aria-hidden="true">|</span>
-        <Link to={loginPath(location)} className="hover:text-neutral-500">
+        <Link to={loginPath(location)} className="hover:text-neutral-300">
           Đăng nhập
         </Link>
       </nav>

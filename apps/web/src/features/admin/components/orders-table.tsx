@@ -59,7 +59,7 @@ export function OrdersTable({ orders, selected, onSelect, busy }: OrdersTablePro
             {order.customer.fullName}
             <span className="block text-xs text-neutral-500">{order.customer.email}</span>
           </td>
-          <td data-title="Đặt lúc" className="hidden sm:table-cell">
+          <td data-title="Đặt lúc" className="hidden sm:table-cell xl:whitespace-nowrap">
             {formatDateTime(order.createdAt)}
           </td>
           <td data-title="Số món" className="hidden sm:table-cell">

@@ -1,11 +1,27 @@
 import { vietnamDayRange, vietnamTime } from '../../../shared/models/vietnam-day.ts'
 import type { ExportRangeQuery } from '../http/export.schema.ts'
 import { CSV_BOM, csvLine } from '../models/csv.ts'
-import { METHOD_TEXT, PAYMENT_TEXT, STATUS_TEXT } from '../models/order-labels.ts'
 import { findOrdersToExport, type ExportOrderRow } from '../repositories/export.repository.ts'
 import { findDailySales } from '../repositories/sales.repository.ts'
 
 const BATCH = 500
+
+/** Chữ trong file CSV, giống chữ trên trang quản trị. */
+const STATUS_TEXT: Record<ExportOrderRow['status'], string> = {
+  PENDING: 'Chờ xác nhận',
+  CONFIRMED: 'Đã xác nhận',
+  SHIPPING: 'Đang giao',
+  DELIVERED: 'Đã giao',
+  CANCELLED: 'Đã huỷ',
+}
+const METHOD_TEXT: Record<ExportOrderRow['paymentMethod'], string> = {
+  COD: 'Khi nhận hàng',
+  ONLINE: 'Online',
+}
+const PAYMENT_TEXT: Record<ExportOrderRow['paymentStatus'], string> = {
+  UNPAID: 'Chưa thu',
+  PAID: 'Đã thu',
+}
 
 const ORDER_HEADER = [
   'Mã đơn',

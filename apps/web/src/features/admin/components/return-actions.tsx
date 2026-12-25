@@ -50,6 +50,7 @@ export function ReturnActions({
           key={to}
           variant="secondary"
           size="sm"
+          className="whitespace-nowrap"
           disabled={move.isPending}
           aria-label={`${ACTION_LABELS[to]}: đơn ${request.orderCode}`}
           onClick={() =>

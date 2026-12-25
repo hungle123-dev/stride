@@ -28,7 +28,7 @@ const COLUMNS = [
   {
     title: 'Tài khoản',
     links: [
-      { to: '/tai-khoan/yeu-thich', label: 'Sản phẩm đã lưu' },
+      { to: '/tai-khoan/yeu-thich', label: 'Yêu thích' },
       { to: '/tai-khoan/dia-chi', label: 'Địa chỉ giao hàng' },
     ],
   },
@@ -41,10 +41,13 @@ export function SiteFooter() {
         {COLUMNS.map(({ title, links, extra }) => (
           <nav key={title} aria-label={title}>
             <h2 className="mb-4 font-semibold">{title}</h2>
-            <ul className="space-y-3 text-sm font-medium text-neutral-300">
+            <ul className="text-sm font-medium text-neutral-300 md:space-y-3">
               {links.map(({ to, label }) => (
                 <li key={to}>
-                  <Link to={to} className="hover:text-white">
+                  <Link
+                    to={to}
+                    className="hover:text-white max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                  >
                     {label}
                   </Link>
                 </li>

@@ -9,6 +9,8 @@ export interface FilterOption {
   value: string
   label: string
   count: number
+  /** Mục con của lựa chọn đứng trước: thụt vào. */
+  indent?: boolean
 }
 
 /** Cách hiện lựa chọn: danh sách ô tích, chữ trơn (danh mục), lưới ô size, hay chấm màu. */
@@ -50,7 +52,7 @@ export function FilterGroup({
         <legend className="sr-only">{title}</legend>
         <ul className={LAYOUTS[look]}>
           {all.map((option) => (
-            <li key={option.value}>
+            <li key={option.value} className={option.indent ? 'pl-7' : undefined}>
               {look === 'list' ? (
                 <Checkbox
                   name={name}
