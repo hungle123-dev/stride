@@ -459,6 +459,9 @@ Thêm ngày 2026-12-25 (tài khoản):
 | NTF-05 | Email dùng mẫu Handlebars | 2 | một mẫu chung; email đơn có tiến trình, ảnh, bảng tiền; giữ bản text; chữ do khách nhập được escape |
 | ORD-14 | Mã vận đơn | 2 | bắt buộc khi chuyển sang "đang giao"; hiện ở đơn và email |
 | AUTH-13 | Phiên đăng nhập | 2 | xem thiết bị đang đăng nhập, đăng xuất từng cái hoặc mọi thiết bị khác; không đụng được phiên người khác |
+| RET-01 | API đổi trả | 5 | BR-28; hai yêu cầu cùng lúc không trả quá số đã mua; nhận hàng cộng kho một lần; email mỗi bước |
+| RET-02 | Đổi trả trên web | 3 | khách gửi và theo dõi ở trang đơn; nhân viên xử lý ở trang quản trị |
+| NTF-04 | Báo khi có hàng lại | 3 | đăng ký ở size hết hàng; mỗi đăng ký gửi đúng một email khi có hàng |
 
 ## 13. Rủi ro tiến độ
 

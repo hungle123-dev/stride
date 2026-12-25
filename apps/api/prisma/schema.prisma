@@ -434,6 +434,7 @@ model Order {
   history           OrderStatusHistory[]
   outboxEvents      OutboxEvent[]
   payments          Payment[]
+  returns           OrderReturn[]
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt(sort: Desc)])
@@ -463,6 +464,47 @@ model OrderItem {
   @@map("order_items")
 }
 
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  RECEIVED
+  REFUNDED
+
+  @@map("return_status")
+}
+
+/// Yêu cầu đổi trả (FR-RET-01).
+model OrderReturn {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  orderId      String            @map("order_id") @db.Uuid
+  status       ReturnStatus      @default(REQUESTED)
+  reason       String
+  /// Nhân viên ghi khi từ chối
+  note         String?
+  /// Chốt lúc khách gửi yêu cầu (BR-28)
+  refundAmount Int               @map("refund_amount")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  order        Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items        OrderReturnItem[]
+
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("order_returns")
+}
+
+model OrderReturnItem {
+  returnId    String      @map("return_id") @db.Uuid
+  skuId       String      @map("sku_id") @db.Uuid
+  /// CHECK quantity > 0, xem migration
+  quantity    Int
+  orderReturn OrderReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+
+  @@id([returnId, skuId])
+  @@map("order_return_items")
+}
+
 /// Lịch sử trạng thái (FR-ORD-11). Chỉ thêm: trigger chặn UPDATE và DELETE, xem migration.
 model OrderStatusHistory {
   id              String       @id @default(uuid(7)) @db.Uuid
@@ -487,6 +529,7 @@ enum OutboxEventType {
   ORDER_PLACED
   ORDER_STATUS_CHANGED
   PAYMENT_SUCCEEDED
+  RETURN_UPDATED
 
   @@map("outbox_event_type")
 }

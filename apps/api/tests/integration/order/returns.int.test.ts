@@ -1,0 +1,118 @@
+import request from 'supertest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { createApp } from '../../../src/app.ts'
+import { prisma } from '../../../src/shared/infra/prisma.ts'
+import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
+import { resetDatabase } from '../../support/database.ts'
+import { makeDeliveredOrder } from '../../support/delivered.ts'
+import { makeUser } from '../../support/factories.ts'
+
+const app = createApp()
+
+beforeEach(resetDatabase)
+afterAll(async () => {
+  await prisma.$disconnect()
+})
+
+async function signIn(role: 'ADMIN' | 'CUSTOMER') {
+  const user = await makeUser({ role })
+  const auth = `Bearer ${await signAccessToken({ userId: user.id, role }, new Date())}`
+  return { user, auth }
+}
+
+/** Đơn đã giao 2 đôi của một khách, mua 2.000.000 được giảm 200.000. */
+async function setup(deliveredAt = new Date()) {
+  const { auth, user } = await signIn('CUSTOMER')
+  const order = await makeDeliveredOrder({ quantity: 2, discount: 200_000, deliveredAt })
+  await prisma.order.update({ where: { id: order.id }, data: { userId: user.id } })
+  const { skuId } = await prisma.orderItem.findFirstOrThrow({ where: { orderId: order.id } })
+  const path = `/api/v1/orders/${order.code}/returns`
+  const send = (quantity: number) =>
+    request(app)
+      .post(path)
+      .set('Authorization', auth)
+      .send({ reason: 'Chật quá', items: [{ skuId, quantity }] })
+  const read = () => request(app).get(path).set('Authorization', auth)
+  return { send, read, skuId }
+}
+
+async function staff() {
+  const { auth } = await signIn('ADMIN')
+  return {
+    list: (query = '') =>
+      request(app).get(`/api/v1/admin/returns${query}`).set('Authorization', auth),
+    move: (id: string, body: object) =>
+      request(app)
+        .post(`/api/v1/admin/returns/${id}/transitions`)
+        .set('Authorization', auth)
+        .send(body),
+  }
+}
+
+const stockOf = async (id: string) => (await prisma.sku.findUniqueOrThrow({ where: { id } })).stock
+
+describe('returns', () => {
+  it('FR-RET-01: refunds the item price minus its share of the discount', async () => {
+    const { send, read } = await setup()
+
+    const res = await send(1)
+
+    expect(res.status).toBe(201)
+    expect(res.body.requests[0]).toMatchObject({ status: 'REQUESTED', refundAmount: 900_000 })
+    expect((await read()).body.returnable[0].quantity).toBe(1)
+    const events = await prisma.outboxEvent.findMany({ where: { type: 'RETURN_UPDATED' } })
+    expect(events).toHaveLength(1)
+  })
+
+  it('FR-RET-01: two requests at once cannot return more than was bought', async () => {
+    const { send } = await setup()
+
+    const results = await Promise.all([send(2), send(2)])
+
+    expect(results.map((r) => r.status).toSorted()).toEqual([201, 409])
+    expect(await prisma.orderReturn.count()).toBe(1)
+  })
+
+  it('FR-RET-01: is closed after 30 days', async () => {
+    const { send, read } = await setup(new Date(Date.now() - 31 * 24 * 60 * 60_000))
+
+    expect((await read()).body.returnableUntil).toBeNull()
+    expect((await send(1)).body.code).toBe('RETURN_NOT_ALLOWED')
+  })
+
+  it('FR-RET-01: refuses more than the number left', async () => {
+    const { send } = await setup()
+
+    expect((await send(3)).body.errors[0].path).toBe('items')
+  })
+
+  it('FR-RET-02: restocks once on receipt, even when clicked twice', async () => {
+    const { send, skuId } = await setup()
+    const admin = await staff()
+    const { id } = (await send(2)).body.requests[0]
+    await admin.move(id, { to: 'APPROVED' })
+    const before = await stockOf(skuId)
+
+    const clicks = await Promise.all([
+      admin.move(id, { to: 'RECEIVED' }),
+      admin.move(id, { to: 'RECEIVED' }),
+    ])
+
+    expect(clicks.map((r) => r.status).toSorted()).toEqual([200, 409])
+    expect(await stockOf(skuId)).toBe(before + 2)
+    expect((await admin.move(id, { to: 'REFUNDED' })).body.nextStatuses).toEqual([])
+    expect((await admin.list('?status=REFUNDED')).body.data).toHaveLength(1)
+  })
+
+  it('FR-RET-02: rejecting needs a reason and frees the items again', async () => {
+    const { send, read } = await setup()
+    const admin = await staff()
+    const { id } = (await send(2)).body.requests[0]
+
+    expect((await admin.move(id, { to: 'REJECTED' })).status).toBe(400)
+    expect((await admin.move(id, { to: 'REFUNDED' })).status).toBe(409)
+    await admin.move(id, { to: 'REJECTED', note: 'Hàng đã qua sử dụng' })
+
+    expect((await read()).body.returnable[0].quantity).toBe(2)
+  })
+})

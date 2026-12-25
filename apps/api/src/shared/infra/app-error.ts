@@ -20,6 +20,7 @@ export type ErrorCode =
   | 'REFUND_NOT_ALLOWED'
   | 'VERSION_CONFLICT'
   | 'ORDER_NOT_PAID'
+  | 'RETURN_NOT_ALLOWED'
   | 'PAYMENT_NOT_ALLOWED'
   | 'PAYLOAD_TOO_LARGE'
   | 'INVALID_QUANTITY'
@@ -56,6 +57,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   REFUND_NOT_ALLOWED: 409,
   VERSION_CONFLICT: 409,
   ORDER_NOT_PAID: 409,
+  RETURN_NOT_ALLOWED: 409,
   PAYMENT_NOT_ALLOWED: 409,
   PAYLOAD_TOO_LARGE: 413,
   INVALID_QUANTITY: 422,
@@ -93,6 +95,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   REFUND_NOT_ALLOWED: 'Giao dịch này không cần hoàn tiền',
   VERSION_CONFLICT: 'Dữ liệu vừa được người khác thay đổi',
   ORDER_NOT_PAID: 'Đơn chưa được thanh toán',
+  RETURN_NOT_ALLOWED: 'Đơn không còn đổi trả được',
   PAYMENT_NOT_ALLOWED: 'Đơn không thanh toán được nữa',
   PAYLOAD_TOO_LARGE: 'Dữ liệu gửi lên quá lớn',
   INVALID_QUANTITY: 'Số lượng không hợp lệ',

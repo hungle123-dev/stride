@@ -99,7 +99,8 @@ erDiagram
 | `payment_method` | `COD`, `ONLINE` (PAY-01) |
 | `payment_status` | `UNPAID`, `PAID` (thêm `REFUNDED` ở bản 2) |
 | `payment_transaction_status` | `PENDING`, `SUCCEEDED`, `FAILED`, `EXPIRED` (SRS mục 3.2) |
-| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED`, `PAYMENT_SUCCEEDED` (PAY-03) |
+| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED`, `PAYMENT_SUCCEEDED` (PAY-03), `RETURN_UPDATED` (RET-01) |
+| `return_status` | `REQUESTED`, `APPROVED`, `REJECTED`, `RECEIVED`, `REFUNDED` (SRS mục 3.3) |
 
 ## 3. Bảng
 
@@ -218,6 +219,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 **`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`.
 
 **`order_status_history`**: `order_id`, `from_status` (NULL ở dòng đầu tiên), `to_status`, `changed_by_user_id` (NULL khi hệ thống đổi, ví dụ huỷ đơn quá hạn thanh toán, BR-14), `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá: trigger `order_status_history_no_update_delete` từ chối mọi `UPDATE` và `DELETE`, kể cả câu SQL chạy tay.
+
+**`order_returns`** (FR-RET-01): `order_id` (FK, cascade), `status`, `reason`, `note` (lý do từ chối), `refund_amount` (chốt lúc gửi, BR-28), `created_at`, `updated_at`. **`order_return_items`**: khoá chính (`return_id`, `sku_id`), `quantity` (CHECK > 0). Tạo yêu cầu khoá đơn trước nên không trả quá số đã mua; đổi trạng thái là `UPDATE … WHERE status = <cũ>` nên hàng chỉ nhập kho một lần.
 
 ### 3.5. Outbox
 
