@@ -5,7 +5,7 @@ import { GENDER_MENU, productListPath } from '@/features/catalog/index.ts'
 // Tính một lần khi tải trang; render thuần, không đọc đồng hồ (react/purity).
 const YEAR = new Date().getFullYear()
 
-// Chỉ trỏ tới trang có thật; chưa có trang trợ giúp hay điều khoản thì không đặt liên kết giả.
+// Chỉ trỏ tới trang có thật, không đặt liên kết giả.
 // Tên khác với menu tài khoản trên header, để mỗi tên liên kết chỉ dẫn tới một chỗ
 const COLUMNS = [
   {
@@ -27,12 +27,21 @@ const COLUMNS = [
       { to: '/tai-khoan/dia-chi', label: 'Địa chỉ giao hàng' },
     ],
   },
+  {
+    title: 'Hỗ trợ',
+    links: [
+      { to: '/giao-hang', label: 'Giao hàng và thanh toán' },
+      { to: '/doi-tra', label: 'Đổi trả' },
+      { to: '/bao-mat', label: 'Bảo mật thông tin' },
+      { to: '/lien-he', label: 'Liên hệ' },
+    ],
+  },
 ]
 
 export function SiteFooter() {
   return (
     <footer className="mt-12 bg-ink px-6 pt-9 pb-6 lg:px-12 text-white">
-      <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-5">
         {COLUMNS.map(({ title, links }) => (
           <nav key={title} aria-label={title}>
             <h2 className="mb-4 font-medium">{title}</h2>
