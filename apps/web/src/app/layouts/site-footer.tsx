@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Logo } from '@/components/display/logo.tsx'
 import { GENDER_MENU, productListPath } from '@/features/catalog/index.ts'
+import { SupportButton } from '@/features/support/index.ts'
 
 // Tính một lần khi tải trang; render thuần, không đọc đồng hồ (react/purity).
 const YEAR = new Date().getFullYear()
@@ -20,20 +21,15 @@ const COLUMNS = [
     ],
   },
   {
-    title: 'Tài khoản',
-    links: [
-      { to: '/tai-khoan/don-hang', label: 'Tra cứu đơn hàng' },
-      { to: '/tai-khoan/yeu-thich', label: 'Sản phẩm đã lưu' },
-      { to: '/tai-khoan/dia-chi', label: 'Địa chỉ giao hàng' },
-    ],
+    title: 'Hỗ trợ',
+    links: [{ to: '/tai-khoan/don-hang', label: 'Tra cứu đơn hàng' }],
+    extra: <SupportButton label="Giao hàng và đổi trả" tone="inverse" />,
   },
   {
-    title: 'Hỗ trợ',
+    title: 'Tài khoản',
     links: [
-      { to: '/giao-hang', label: 'Giao hàng và thanh toán' },
-      { to: '/doi-tra', label: 'Đổi trả' },
-      { to: '/bao-mat', label: 'Bảo mật thông tin' },
-      { to: '/lien-he', label: 'Liên hệ' },
+      { to: '/tai-khoan/yeu-thich', label: 'Sản phẩm đã lưu' },
+      { to: '/tai-khoan/dia-chi', label: 'Địa chỉ giao hàng' },
     ],
   },
 ]
@@ -42,7 +38,7 @@ export function SiteFooter() {
   return (
     <footer className="mt-12 bg-ink px-6 pt-9 pb-6 lg:px-12 text-white">
       <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-5">
-        {COLUMNS.map(({ title, links }) => (
+        {COLUMNS.map(({ title, links, extra }) => (
           <nav key={title} aria-label={title}>
             <h2 className="mb-4 font-medium">{title}</h2>
             <ul className="space-y-3 text-sm font-medium text-neutral-300">
@@ -53,6 +49,7 @@ export function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              {extra && <li>{extra}</li>}
             </ul>
           </nav>
         ))}

@@ -4,6 +4,8 @@ const TONES = {
   plain: 'hover:text-neutral-500',
   muted: 'text-neutral-500 hover:text-ink',
   underline: 'underline underline-offset-4 hover:text-neutral-500',
+  // Trên nền tối (footer)
+  inverse: 'hover:text-white',
 } as const
 
 interface TextButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
