@@ -37,6 +37,8 @@ export interface AdminOrderDetail extends OrderDetail {
   /** Trạng thái chuyển tới được theo SRS mục 3.1, để web không phải chép bảng */
   allowedTransitions: OrderStatus[]
   needsRefund: boolean
+  /** Tiền đã hoàn qua yêu cầu đổi trả */
+  returnRefunded: number
   /** Các khoản đã thu */
   payments: AdminPayment[]
 }

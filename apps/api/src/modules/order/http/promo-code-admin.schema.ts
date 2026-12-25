@@ -11,11 +11,15 @@ const percentRange = `Phần trăm giảm từ ${MIN_PROMO_PERCENT} đến ${MAX
 
 const editable = {
   percent: z
-    .number()
+    .number(percentRange)
     .int(percentRange)
     .min(MIN_PROMO_PERCENT, percentRange)
     .max(MAX_PROMO_PERCENT, percentRange),
-  maxUses: z.number().int().min(1, 'Ít nhất 1 lượt').max(1_000_000),
+  maxUses: z
+    .number('Nhập số lượt')
+    .int('Số lượt là số nguyên')
+    .min(1, 'Ít nhất 1 lượt')
+    .max(1_000_000, 'Tối đa 1.000.000 lượt'),
   /** ISO 8601 kèm múi giờ; mã hết hạn từ đúng thời điểm này */
   expiresAt: z.iso
     .datetime({ offset: true, error: 'Thời điểm không hợp lệ' })
@@ -26,6 +30,8 @@ const editable = {
 export const createPromoCodeSchema = z.strictObject({
   ...editable,
   code: promoCodeValue,
+  // Chỉ chặn lúc tạo; khi sửa thì đặt hạn về quá khứ là một cách kết thúc mã
+  expiresAt: editable.expiresAt.refine((at) => at.getTime() > Date.now(), 'Hạn phải ở tương lai'),
   isActive: editable.isActive.default(true),
 })
 

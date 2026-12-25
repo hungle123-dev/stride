@@ -10,7 +10,7 @@ import { StockTable, useSkus } from '@/features/admin/index.ts'
 import { readPage } from '@/utils/url-params.ts'
 
 const STOCK_FILTERS = [
-  { value: '', label: 'Tất cả SKU' },
+  { value: '', label: 'Mọi size' },
   { value: 'low', label: 'Sắp hết (≤ 3)' },
   { value: 'out', label: 'Hết hàng' },
 ]
@@ -25,7 +25,7 @@ export function AdminStockPage() {
   return (
     <section className="space-y-6">
       <title>Tồn kho | Quản trị Stride</title>
-      <PageHeading title="Tồn kho" subtitle={rows.data && `${rows.data.meta.total} biến thể`} />
+      <PageHeading title="Tồn kho" subtitle={rows.data && `${rows.data.meta.total} size`} />
       <StockFilters q={filters.q} stock={stock} />
       {rows.isPending ? (
         <LoadingMessage />
@@ -44,10 +44,9 @@ export function AdminStockPage() {
 }
 
 function StockFilters({ q, stock }: { q: string; stock: string }) {
-  const [params, setParams] = useSearchParams()
+  const [, setParams] = useSearchParams()
   return (
     <FilterBar
-      key={params.toString()}
       label="Lọc tồn kho"
       search={{
         name: 'q',

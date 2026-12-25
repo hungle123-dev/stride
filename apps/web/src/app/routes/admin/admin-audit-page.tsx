@@ -24,7 +24,6 @@ export function AdminAuditPage() {
       <title>Nhật ký | Quản trị Stride</title>
       <PageHeading title="Nhật ký" subtitle="Ai đã đổi gì. Không sửa, không xoá được." />
       <FilterBar
-        key={params.toString()}
         label="Lọc nhật ký"
         search={{ name: 'actor', placeholder: 'Người làm', defaultValue: filters.actor }}
         onApply={setParams}
@@ -43,7 +42,12 @@ export function AdminAuditPage() {
       ) : logs.isError ? (
         <ErrorMessage what="nhật ký" error={logs.error} />
       ) : logs.data.meta.total === 0 ? (
-        <EmptyState icon="clock" title="Chưa có thao tác nào" />
+        <EmptyState
+          icon="clock"
+          title={
+            filters.actor || filters.target ? 'Không có thao tác nào khớp' : 'Chưa có thao tác nào'
+          }
+        />
       ) : (
         <>
           <AuditTable logs={logs.data.data} />

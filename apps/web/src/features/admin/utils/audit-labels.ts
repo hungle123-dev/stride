@@ -1,7 +1,8 @@
 import type { AuditLog } from '@/features/admin/api/admin-audit-api.ts'
 import { ROLE_LABELS } from '@/features/admin/utils/role-labels.ts'
+import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
-import { GENDER_LABELS } from '@/utils/labels.ts'
+import { COLOR_LABELS, GENDER_LABELS } from '@/utils/labels.ts'
 
 export const AUDIT_TARGETS = [
   { value: 'product', label: 'Sản phẩm' },
@@ -44,7 +45,7 @@ const FIELD_LABELS: Record<string, string> = {
   category: 'Danh mục',
   sports: 'Môn',
   isActive: 'Đang hiện',
-  styleCode: 'Mã style',
+  styleCode: 'Mã phối màu',
   colors: 'Nhóm màu',
   price: 'Giá',
   salePrice: 'Giá sale',
@@ -72,6 +73,7 @@ const FIELD_LABELS: Record<string, string> = {
 const VALUE_LABELS: Record<string, Record<string, string>> = {
   role: ROLE_LABELS,
   gender: GENDER_LABELS,
+  colors: COLOR_LABELS,
   status: {
     REQUESTED: 'Chờ duyệt',
     APPROVED: 'Đã chấp nhận',
@@ -81,6 +83,9 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
   },
 }
 
+const ISO_TIME = /^\d{4}-\d\d-\d\dT/
+const HIDDEN_FIELDS = new Set(['parentId', 'paymentId', 'slug'])
+
 const MONEY_FIELDS = new Set(['price', 'salePrice', 'amount', 'refundAmount'])
 
 function formatValue(field: string, value: unknown): string {
@@ -88,13 +93,25 @@ function formatValue(field: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'có' : 'không'
   if (typeof value === 'number' && MONEY_FIELDS.has(field)) return formatVnd(value)
   if (field === 'images' && Array.isArray(value)) return `${value.length} ảnh`
-  if (Array.isArray(value)) return value.join(', ') || 'trống'
+  if (Array.isArray(value)) {
+    return value.map((item) => formatValue(field, item)).join(', ') || 'trống'
+  }
+  if (typeof value === 'string' && ISO_TIME.test(value)) return formatDateTime(value)
   return VALUE_LABELS[field]?.[String(value)] ?? String(value)
 }
 
 /** Mỗi trường một dòng: "Giá: 500.000₫ → 600.000₫"; lúc tạo thì chỉ có giá trị mới. */
 export function describeChange({ before, after }: Pick<AuditLog, 'before' | 'after'>): string[] {
-  return Object.entries(after ?? {}).map(([field, value]) => {
+  // Form gửi mọi trường: chỉ kể trường thật sự đổi. Id nội bộ không giúp người đọc.
+  const changed = Object.entries(after ?? {}).filter(
+    ([field, value]) =>
+      !HIDDEN_FIELDS.has(field) &&
+      !(
+        before &&
+        JSON.stringify((before as Record<string, unknown>)[field]) === JSON.stringify(value)
+      ),
+  )
+  return changed.map(([field, value]) => {
     const next = formatValue(field, value)
     const change =
       before && field in before ? `${formatValue(field, before[field])} → ${next}` : next

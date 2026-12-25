@@ -63,8 +63,18 @@ describe('admin exports', () => {
     const [header, row] = res.text.split('\r\n')
     expect(header).toContain('Mã đơn,Ngày đặt')
     expect(row).toContain(order.code)
+    expect(row).toContain('Đã giao,Khi nhận hàng,')
     expect(row).toContain(`"'=HYPERLINK(""x"")"`)
     expect(row?.endsWith(',900000')).toBe(true)
+  })
+
+  it('FR-RET-02: the order shows how much went back through returns', async () => {
+    const get = await signIn()
+    const order = await deliveredWithReturn()
+
+    const res = await get(`/orders/${order.code}`)
+
+    expect(res.body.returnRefunded).toBe(900_000)
   })
 
   it('FR-ADM-16: refuses a backwards range or more than a year', async () => {

@@ -1,6 +1,7 @@
 import { vietnamDayRange, vietnamTime } from '../../../shared/models/vietnam-day.ts'
 import type { ExportRangeQuery } from '../http/export.schema.ts'
 import { CSV_BOM, csvLine } from '../models/csv.ts'
+import { METHOD_TEXT, PAYMENT_TEXT, STATUS_TEXT } from '../models/order-labels.ts'
 import { findOrdersToExport, type ExportOrderRow } from '../repositories/export.repository.ts'
 import { findDailySales } from '../repositories/sales.repository.ts'
 
@@ -25,9 +26,9 @@ const orderLine = (order: ExportOrderRow) =>
   csvLine([
     order.code,
     vietnamTime(order.createdAt),
-    order.status,
-    order.paymentMethod,
-    order.paymentStatus,
+    STATUS_TEXT[order.status],
+    METHOD_TEXT[order.paymentMethod],
+    PAYMENT_TEXT[order.paymentStatus],
     order.user.fullName,
     order.user.email,
     order.subtotal,

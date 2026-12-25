@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError } from '@/lib/api-client.ts'
-import { fetchLowStock, fetchSkus, setStock, type SkuFilters } from './admin-inventory-api.ts'
+import { ApiError, type Paged } from '@/lib/api-client.ts'
+import {
+  fetchLowStock,
+  fetchSkus,
+  setStock,
+  type SkuFilters,
+  type SkuRow,
+} from './admin-inventory-api.ts'
 import type { AdminProduct, AdminSku } from './admin-products-api.ts'
 import { lowStockKeys, refreshInventory } from './inventory-cache.ts'
 import { adminProductKeys } from './use-admin-products.ts'
@@ -15,7 +21,7 @@ export function useLowStock(threshold: number, page: number, enabled = true) {
 
 export function useSkus(filters: SkuFilters) {
   return useQuery({
-    queryKey: [...lowStockKeys.all, 'skus', filters] as const,
+    queryKey: [...lowStockKeys.skus, filters] as const,
     queryFn: ({ signal }) => fetchSkus(filters, signal),
   })
 }
@@ -47,6 +53,18 @@ export function useSetStock() {
     queryClient.setQueriesData<AdminProduct>(
       { queryKey: adminProductKeys.details() },
       (product) => product && withSku(product, sku),
+    )
+    queryClient.setQueriesData<Paged<SkuRow>>(
+      { queryKey: lowStockKeys.skus },
+      (page) =>
+        page && {
+          ...page,
+          data: page.data.map((row) =>
+            row.id === sku.id && sku.version >= row.version
+              ? { ...row, stock: sku.stock, version: sku.version }
+              : row,
+          ),
+        },
     )
     refreshInventory(queryClient)
   }

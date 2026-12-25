@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Card } from '@/components/display/card.tsx'
 import { Tag } from '@/components/display/tag.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { BackLink } from '@/components/navigation/back-link.tsx'
@@ -28,7 +28,12 @@ export function AdminProductPage() {
 
   if (product.isPending) return <LoadingMessage what="sản phẩm" />
   if (product.isError) {
-    if (isNotFound(product.error)) return <NotFoundPage />
+    if (isNotFound(product.error))
+      return (
+        <EmptyState icon="box" title="Không tìm thấy sản phẩm">
+          <ButtonLink to="/admin/san-pham">Về danh sách sản phẩm</ButtonLink>
+        </EmptyState>
+      )
     return <ErrorMessage what="sản phẩm" error={product.error} />
   }
   const colors = product.data.colorways

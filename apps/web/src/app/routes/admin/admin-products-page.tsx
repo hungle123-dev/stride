@@ -33,7 +33,6 @@ export function AdminProductsPage() {
         </ButtonLink>
       </PageHeading>
       <FilterBar
-        key={q}
         label="Tìm sản phẩm"
         search={{
           name: 'q',

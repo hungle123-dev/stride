@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
@@ -10,6 +9,7 @@ import { LinkTabs } from '@/components/navigation/link-tabs.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import { ReturnActions, useAdminReturns, type AdminReturn } from '@/features/admin/index.ts'
 import { ReturnStatusBadge } from '@/features/orders/index.ts'
+import { usePageNotice } from '@/hooks/use-page-notice.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { readPage } from '@/utils/url-params.ts'
@@ -28,7 +28,7 @@ export function AdminReturnsPage() {
   const [params] = useSearchParams()
   const filters = { status: params.get('status') ?? '', page: readPage(params) }
   const returns = useAdminReturns(filters)
-  const [notice, setNotice] = useState<Notice>(null)
+  const [notice, setNotice] = usePageNotice()
 
   return (
     <section className="space-y-6">

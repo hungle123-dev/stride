@@ -23,12 +23,21 @@ export function OrderQuickFilters({
     })),
     { label: 'Cần hoàn tiền', query: 'needsRefund=true', count: counts.refund },
   ]
+  // Đổi tab vẫn giữ từ khoá, khoảng ngày và cách sắp xếp
+  const href = (query: string) => {
+    const params = new URLSearchParams(query)
+    for (const key of ['q', 'from', 'to', 'sort'] as const) {
+      if (filters[key] !== '') params.set(key, filters[key])
+    }
+    const search = params.toString()
+    return `/admin/don-hang${search && `?${search}`}`
+  }
   return (
     <LinkTabs
       label="Lọc nhanh"
       tabs={tabs.map(({ label, query, count }) => ({
         label: count === undefined ? label : `${label} · ${count}`,
-        to: `/admin/don-hang${query && `?${query}`}`,
+        to: href(query),
         current: current === query,
       }))}
     />

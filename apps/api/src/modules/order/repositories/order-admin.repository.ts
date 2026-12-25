@@ -20,10 +20,10 @@ export interface AdminOrderFilter {
 async function searchOr(q: string, db: Db): Promise<Prisma.OrderWhereInput[]> {
   const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
   const named = await db.$queryRaw<{ id: string }[]>`
-    SELECT id FROM users WHERE unaccent(lower(full_name)) LIKE ${pattern}`
+    SELECT id FROM users
+    WHERE unaccent(lower(full_name)) LIKE ${pattern} OR lower(email) LIKE ${pattern}`
   return [
-    { code: { contains: q.toUpperCase() } },
-    { user: { email: { contains: q, mode: 'insensitive' } } },
+    { code: { contains: escapeLikePattern(q.toUpperCase()) } },
     { userId: { in: named.map((user) => user.id) } },
   ]
 }
@@ -99,6 +99,7 @@ const ADMIN_DETAIL_SELECT = {
   ...ORDER_DETAIL_SELECT,
   version: true,
   payments: CHARGES,
+  returns: { where: { status: 'REFUNDED' }, select: { refundAmount: true } },
   user: { select: { email: true, fullName: true } },
 } satisfies Prisma.OrderSelect
 

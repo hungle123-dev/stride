@@ -32,7 +32,7 @@ describe('admin colorways', () => {
     const ui = userEvent.setup()
 
     await ui.click(await screen.findByRole('button', { name: 'Thêm phối màu' }))
-    await fill(ui, screen.getByLabelText('Mã style'), 'SPR-010')
+    await fill(ui, screen.getByLabelText('Mã phối màu'), 'SPR-010')
     await fill(ui, screen.getByLabelText('Tên phối màu'), 'Xanh lá')
     await fill(ui, screen.getByLabelText('Giá gốc (VND)'), '2500000')
     await ui.click(screen.getByRole('checkbox', { name: 'Xanh lá' }))

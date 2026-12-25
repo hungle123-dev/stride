@@ -11,8 +11,8 @@ const LOG = {
   action: 'colorway.update',
   targetId: 'cw1',
   targetLabel: 'STD-001',
-  before: { price: 500_000, status: 'REQUESTED' },
-  after: { price: 600_000, status: 'REJECTED' },
+  before: { price: 500_000, status: 'REQUESTED', name: 'Đỏ' },
+  after: { price: 600_000, status: 'REJECTED', name: 'Đỏ' },
   createdAt: '2026-12-25T03:00:00.000Z',
   actor: { fullName: 'Lê Quản Trị', email: 'qt@stride.local' },
 }
@@ -37,6 +37,9 @@ describe('admin audit log', () => {
     expect(within(row).getByText(/^Giá: 500\.000.* → 600\.000/)).toBeInTheDocument()
 
     expect(within(row).getByText('Trạng thái: Chờ duyệt → Từ chối')).toBeInTheDocument()
+
+    // Trường gửi lại mà không đổi thì không kể
+    expect(within(row).queryByText(/^Tên/)).not.toBeInTheDocument()
 
     await ui.selectOptions(screen.getByLabelText('Loại'), 'colorway')
     await ui.click(screen.getByRole('button', { name: 'Tìm' }))

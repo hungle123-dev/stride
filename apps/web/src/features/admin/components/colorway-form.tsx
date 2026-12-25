@@ -25,6 +25,7 @@ export function ColorwayForm({
   onSave: (input: ColorwayInput) => Promise<unknown>
 }) {
   const [changed, setChanged] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const images = useImageRows(initial?.images ?? [])
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
 
@@ -45,12 +46,17 @@ export function ColorwayForm({
       <FormAlert message={errors.form} />
       <ColorwayFields initial={initial} errors={errors.fields} />
       <ColorPills chosen={initial?.colors ?? []} error={errors.fields['colors']} />
-      <ImageListField images={images} errors={errors.fields} onChange={() => setChanged(true)} />
+      <ImageListField
+        images={images}
+        errors={errors.fields}
+        onChange={() => setChanged(true)}
+        onBusy={setUploading}
+      />
       <Checkbox name="isActive" look="small" defaultChecked={initial?.isActive ?? true}>
         Đang bán (bỏ chọn để ẩn phối màu này)
       </Checkbox>
       <div className="flex items-center gap-4">
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving || uploading}>
           {saving ? 'Đang lưu…' : submitLabel}
         </Button>
         <NoticeText notice={saved && !changed ? SAVED : null} />
@@ -79,7 +85,7 @@ function ColorwayFields({ initial, errors }: ColorwayFieldsProps) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <TextField
         name="styleCode"
-        label="Mã style"
+        label="Mã phối màu"
         defaultValue={initial?.styleCode}
         error={errors['styleCode']}
       />

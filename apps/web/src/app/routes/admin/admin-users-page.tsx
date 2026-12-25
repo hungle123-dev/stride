@@ -1,14 +1,14 @@
-import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageHeading } from '@/components/display/page-heading.tsx'
 import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
-import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
+import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { FilterBar } from '@/components/forms/filter-bar.tsx'
 import { InlineSelect } from '@/components/forms/inline-select.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import { ROLE_LABELS, useAdminUsers, UsersTable } from '@/features/admin/index.ts'
+import { usePageNotice } from '@/hooks/use-page-notice.ts'
 import { readPage } from '@/utils/url-params.ts'
 
 /** `/admin/khach-hang?q&role&page` (FR-ADM-14): mọi tài khoản, mới đăng ký trước. */
@@ -20,17 +20,16 @@ export function AdminUsersPage() {
     page: readPage(params),
   }
   const users = useAdminUsers(filters)
-  const [notice, setNotice] = useState<Notice>(null)
+  const [notice, setNotice] = usePageNotice()
 
   return (
     <section className="space-y-6">
-      <title>Khách hàng | Quản trị Stride</title>
+      <title>Tài khoản | Quản trị Stride</title>
       <PageHeading
-        title="Khách hàng"
+        title="Tài khoản"
         subtitle={users.data && `${users.data.meta.total} tài khoản`}
       />
       <FilterBar
-        key={params.toString()}
         label="Lọc tài khoản"
         search={{ name: 'q', placeholder: 'Tên hoặc email', defaultValue: filters.q }}
         onApply={setParams}

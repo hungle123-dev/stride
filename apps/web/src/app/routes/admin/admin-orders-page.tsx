@@ -27,12 +27,7 @@ export function AdminOrdersPage() {
     <section className="space-y-6">
       <title>Đơn hàng | Quản trị Stride</title>
       <PageHeading title="Đơn hàng" subtitle={orders.data && `${orders.data.meta.total} đơn`} />
-      <OrderFilterForm
-        // Đổi URL (Back, liên kết) thì form hiện đúng bộ lọc đang áp dụng
-        key={params.toString()}
-        filters={filters}
-        onApply={(next) => setParams(next)}
-      />
+      <OrderFilterForm filters={filters} onApply={(next) => setParams(next)} />
       <OrderQuickFilters filters={filters} counts={counts} />
       {orders.isPending ? (
         <LoadingMessage />

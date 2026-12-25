@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/actions/button.tsx'
 import { DataTable } from '@/components/display/data-table.tsx'
@@ -19,6 +18,7 @@ import {
   type AdminReviewFilters,
 } from '@/features/admin/index.ts'
 import { productDetailPath } from '@/features/catalog/index.ts'
+import { usePageNotice } from '@/hooks/use-page-notice.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { messageFor } from '@/utils/message-for.ts'
 import { readPage } from '@/utils/url-params.ts'
@@ -33,7 +33,7 @@ export function AdminReviewsPage() {
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
   const reviews = useAdminReviews(filters)
-  const [notice, setNotice] = useState<Notice>(null)
+  const [notice, setNotice] = usePageNotice()
   const filtered = FILTER_KEYS.some((key) => filters[key] !== '')
 
   return (
@@ -44,7 +44,6 @@ export function AdminReviewsPage() {
         subtitle="Khách chỉ đánh giá được sản phẩm đã nhận. Ẩn những đánh giá vi phạm."
       />
       <FilterBar
-        key={params.toString()}
         label="Lọc đánh giá"
         search={{ name: 'q', placeholder: 'Tên sản phẩm', defaultValue: filters.q }}
         onApply={setParams}

@@ -51,6 +51,15 @@ describe('admin users', () => {
     expect((await list('?role=ADMIN')).body.meta.total).toBe(1)
   })
 
+  it('FR-ADM-14: searches without accents and takes % and _ literally', async () => {
+    const { list } = await signIn()
+    await register()
+
+    expect((await list('?q=nguyen')).body.meta.total).toBe(1)
+    expect((await list('?q=%25')).body.meta.total).toBe(0)
+    expect((await list('?q=_')).body.meta.total).toBe(0)
+  })
+
   it('FR-ADM-14: locking ends every session and blocks signing in until unlocked', async () => {
     const { patch } = await signIn()
     const customer = await register()

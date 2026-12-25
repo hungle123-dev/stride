@@ -17,7 +17,7 @@ const fields = {
   description: z.string().trim().max(5000).nullable(),
   gender: z.enum(GENDERS),
   /** Slug của danh mục, như ở API công khai */
-  category: slug,
+  category: z.string().trim().min(1, 'Chọn danh mục').pipe(slug),
   /** Slug các môn; gửi lên là thay cả danh sách */
   sports: z.array(slug).max(10),
   isActive: z.boolean(),
@@ -55,7 +55,11 @@ const styleCode = z
   .regex(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/, 'Mã style chỉ gồm chữ, số và dấu gạch ngang')
 
 // Giá là số nguyên VND (ADR-0004); BR-02 giữa giá gốc và giá sale do service kiểm tra
-const vnd = z.number().int('Giá phải là số nguyên VND').positive('Giá phải lớn hơn 0').max(1e9)
+const vnd = z
+  .number('Nhập giá')
+  .int('Giá phải là số nguyên VND')
+  .positive('Giá phải lớn hơn 0')
+  .max(1e9, 'Giá tối đa 1 tỷ')
 
 /** Ảnh trên CDN ngoài, hay ảnh shop tự phục vụ: một file ngay trong /catalog/. */
 const imageUrl = z.union(

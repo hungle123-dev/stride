@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { buttonClass } from '@/components/actions/button-class.ts'
 import { withParam } from '@/utils/url-params.ts'
 
@@ -14,9 +14,11 @@ export function Pagination({
   page: number
   totalPages: number
 }) {
-  if (totalPages <= 1) return null
   const href = (target: number) =>
     `?${withParam(params, 'page', target === 1 ? '' : String(target))}`
+  // Xử lý xong mục cuối của trang cuối (hay gõ tay ?page=99): về trang cuối thay vì bảng rỗng
+  if (totalPages > 0 && page > totalPages) return <Navigate replace to={href(totalPages)} />
+  if (totalPages <= 1) return null
   return (
     <nav aria-label="Phân trang" className="mt-12 flex items-center justify-center gap-4 text-sm">
       <Step to={page > 1 ? href(page - 1) : null} label="Trang trước" />

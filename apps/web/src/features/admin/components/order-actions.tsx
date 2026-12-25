@@ -3,6 +3,7 @@ import { Button } from '@/components/actions/button.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
+import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
 import type { AdminOrderDetail, TransitionInput } from '@/features/admin/api/admin-orders-api.ts'
 import { isStaleOrder, useTransitionOrder } from '@/features/admin/api/use-admin-orders.ts'
 import type { OrderStatus } from '@/features/orders/index.ts'
@@ -91,8 +92,18 @@ interface ActionButtonsProps {
 /** Huỷ và giao hàng mở form bên dưới; bước khác chạy ngay. */
 function ActionButtons(props: ActionButtonsProps) {
   const label = (to: OrderStatus) => ACTION_LABELS[to] ?? labelOf(ORDER_STATUS_LABELS, to)
+  const [delivering, setDelivering] = useState(false)
   return (
     <div className="flex flex-col gap-2">
+      {delivering && (
+        <ConfirmDialog
+          title="Đơn đã giao xong?"
+          description="Không hoàn tác được. Đơn COD sẽ được ghi là đã thu tiền."
+          action="Đã giao xong"
+          onClose={() => setDelivering(false)}
+          onConfirm={() => props.onStep('DELIVERED')}
+        />
+      )}
       {props.steps.map((to) => {
         if (to === 'CANCELLED')
           return (
@@ -113,7 +124,11 @@ function ActionButtons(props: ActionButtonsProps) {
             </Button>
           )
         return (
-          <Button key={to} disabled={props.pending} onClick={() => props.onStep(to)}>
+          <Button
+            key={to}
+            disabled={props.pending}
+            onClick={() => (to === 'DELIVERED' ? setDelivering(true) : props.onStep(to))}
+          >
             {label(to)}
           </Button>
         )

@@ -33,6 +33,7 @@ export function sampleAdminOrder(
   return {
     ...order,
     needsRefund: owed,
+    returnRefunded: 0,
     payments: owed ? [payment] : [],
     version: 0,
     customer: { email: `khach${n}@stride.local`, fullName: `Khách ${n}` },

@@ -30,7 +30,7 @@ export function AdminTaxonomyPage() {
   const { noun } = KINDS[kind]
   const entries = useTaxonomy(kind)
   /** `null` là đang đóng; `{}` là thêm mới. */
-  const [editing, setEditing] = useState<{ entry?: TaxonomyEntry } | null>(null)
+  const [editing, setEditing] = useState<{ kind: string; entry?: TaxonomyEntry } | null>(null)
   const roots = kind === 'categories' ? entries.data?.filter((e) => e.parentId === null) : undefined
 
   return (
@@ -40,7 +40,7 @@ export function AdminTaxonomyPage() {
         title="Danh mục và môn"
         subtitle="Ẩn chỉ gỡ khỏi menu và bộ lọc; sản phẩm vẫn bán."
       >
-        <Button onClick={() => setEditing({})}>
+        <Button onClick={() => setEditing({ kind })}>
           <Icon name="plus" className="mr-2 size-4" />
           Thêm {noun}
         </Button>
@@ -60,10 +60,10 @@ export function AdminTaxonomyPage() {
       ) : (
         <TaxonomyTable
           entries={roots ? ordered(entries.data, roots) : entries.data}
-          onEdit={(entry) => setEditing({ entry })}
+          onEdit={(entry) => setEditing({ kind, entry })}
         />
       )}
-      {editing && (
+      {editing?.kind === kind && (
         <TaxonomySheet
           kind={kind}
           title={editing.entry ? `Sửa ${noun}` : `Thêm ${noun}`}

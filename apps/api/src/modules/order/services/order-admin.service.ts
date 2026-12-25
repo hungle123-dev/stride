@@ -43,6 +43,8 @@ export interface AdminOrderDetail extends OrderDetail {
   /** Trạng thái nhân viên chuyển tới được, theo SRS mục 3.1 */
   allowedTransitions: OrderStatus[]
   needsRefund: boolean
+  /** Tiền đã hoàn qua yêu cầu đổi trả; 0 nếu không có */
+  returnRefunded: number
   /** Các khoản đã thu; rỗng với đơn COD hay chưa trả */
   payments: (ChargeRow & { needsRefund: boolean })[]
 }
@@ -74,6 +76,7 @@ export async function getAdminOrder(code: string): Promise<AdminOrderDetail> {
   return {
     ...toOrderDetail(row, PAYMENT_TTL_MS),
     needsRefund: refundable.size > 0,
+    returnRefunded: row.returns.reduce((sum, request) => sum + request.refundAmount, 0),
     payments: row.payments.map((charge) => ({ ...charge, needsRefund: refundable.has(charge.id) })),
     version: row.version,
     customer: row.user,

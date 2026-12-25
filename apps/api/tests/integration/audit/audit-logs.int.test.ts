@@ -62,6 +62,8 @@ describe('audit log', () => {
       { before: { percent: 10 }, after: { percent: 20 } },
     ])
     expect(await logs('?actor=quản')).toHaveLength(3)
+    expect(await logs('?actor=le%20quan')).toHaveLength(3)
+    expect(await logs('?actor=%25')).toEqual([])
     expect(await logs('?actor=khong-co')).toEqual([])
   })
 

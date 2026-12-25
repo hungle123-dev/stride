@@ -89,7 +89,7 @@ function Plot({ points, short, index, onInspect }: PlotProps) {
   const every = Math.ceil((points.length - 1) / 5)
   return (
     <svg
-      viewBox={`0 0 ${WIDTH} ${HEIGHT + 24}`}
+      viewBox={`0 -16 ${WIDTH} ${HEIGHT + 40}`}
       aria-hidden="true"
       className="w-full text-2xl sm:text-base"
     >

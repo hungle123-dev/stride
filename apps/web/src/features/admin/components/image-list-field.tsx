@@ -10,9 +10,11 @@ export function ImageListField({
   images,
   errors,
   onChange,
+  onBusy,
 }: {
   images: Images
   onChange: () => void
+  onBusy: (busy: boolean) => void
   errors: Partial<Record<string, string>>
 }) {
   return (
@@ -38,6 +40,7 @@ export function ImageListField({
           Thêm ảnh
         </Button>
         <ImageUpload
+          onBusy={onBusy}
           onUploaded={(url) => {
             images.addUrl(url)
             onChange()

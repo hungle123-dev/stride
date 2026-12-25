@@ -48,6 +48,16 @@ describe('/api/v1/admin/promo-codes', () => {
     expect((await admin.list()).body.data).toEqual([created.body])
   })
 
+  it('FR-ADM-11: refuses an expiry in the past and says why in Vietnamese', async () => {
+    const admin = await asAdmin()
+
+    const res = await admin.create({ ...input, expiresAt: '2020-01-01T00:00:00+07:00' })
+    const blank = await admin.create({ ...input, maxUses: null })
+
+    expect(res.body.errors).toEqual([{ path: 'expiresAt', message: 'Hạn phải ở tương lai' }])
+    expect(blank.body.errors).toEqual([{ path: 'maxUses', message: 'Nhập số lượt' }])
+  })
+
   it('FR-ADM-11: refuses a code that already exists', async () => {
     const admin = await asAdmin()
     await makePromoCode({ code: 'TET2027' })

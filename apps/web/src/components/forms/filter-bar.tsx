@@ -1,4 +1,5 @@
-import type { FormEvent, ReactNode } from 'react'
+import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
+import { useLocation } from 'react-router'
 import { Button } from '@/components/actions/button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
@@ -15,6 +16,17 @@ interface FilterBarProps {
 
 /** Một hàng lọc của bảng quản trị: ô tìm chiếm phần còn lại, ô chọn, nút. */
 export function FilterBar({ label, search, children, onApply }: FilterBarProps) {
+  const form = useRef<HTMLFormElement>(null)
+  const { search: query } = useLocation()
+  // Back hay bấm liên kết đổi URL: gán lại giá trị ô, không dựng lại form (sẽ mất focus)
+  useLayoutEffect(() => {
+    const params = new URLSearchParams(query)
+    for (const field of form.current?.elements ?? []) {
+      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+        if (field.name !== '') field.value = params.get(field.name) ?? ''
+      }
+    }
+  }, [query])
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -28,6 +40,7 @@ export function FilterBar({ label, search, children, onApply }: FilterBarProps) 
   }
   return (
     <form
+      ref={form}
       role="search"
       aria-label={label}
       onSubmit={submit}
@@ -42,6 +55,7 @@ export function FilterBar({ label, search, children, onApply }: FilterBarProps) 
           label={search.label ?? search.placeholder}
           hideLabel
           type="search"
+          maxLength={100}
           name={search.name}
           placeholder={search.placeholder}
           defaultValue={search.defaultValue}
