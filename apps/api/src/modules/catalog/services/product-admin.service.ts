@@ -10,6 +10,7 @@ import type {
   CreateProductInput,
   UpdateProductInput,
 } from '../http/product-admin.schema.ts'
+import { slugify } from '../models/slug.ts'
 import { findCategoryIdBySlug } from '../repositories/category.repository.ts'
 import {
   countAdminProducts,
@@ -146,15 +147,7 @@ async function slugChecked<T>(write: () => Promise<T>): Promise<T> {
 
 // Thử trực tiếp trên ràng buộc unique để hai lần tạo đồng thời không chọn cùng URL.
 async function insertWithSlug(name: string, insert: (candidate: string) => Promise<string>) {
-  const base =
-    name
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .replace(/đ/gi, 'd')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .slice(0, 107)
-      .replace(/^-+|-+$/g, '') || 'san-pham'
+  const base = slugify(name) || 'san-pham'
   try {
     return await insert(base)
   } catch (error) {

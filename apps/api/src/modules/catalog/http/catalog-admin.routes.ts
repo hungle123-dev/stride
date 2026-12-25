@@ -10,6 +10,14 @@ import {
   postAdminProduct,
   postAdminSku,
 } from './product-admin.controller.ts'
+import {
+  getAdminCategories,
+  getAdminSports,
+  patchAdminCategory,
+  patchAdminSport,
+  postAdminCategory,
+  postAdminSport,
+} from './taxonomy-admin.controller.ts'
 
 const manageCatalog = requirePermission('catalog:manage')
 const viewStock = requirePermission('stock:view')
@@ -28,3 +36,9 @@ catalogAdminRouter.post('/admin/colorways/:id/skus', manageCatalog, postAdminSku
 catalogAdminRouter.get('/admin/skus', viewStock, getSkus)
 catalogAdminRouter.put('/admin/skus/:id/stock', editStock, putSkuStock)
 catalogAdminRouter.get('/admin/skus/low-stock', viewStock, getLowStock)
+catalogAdminRouter.get('/admin/categories', manageCatalog, getAdminCategories)
+catalogAdminRouter.post('/admin/categories', manageCatalog, postAdminCategory)
+catalogAdminRouter.patch('/admin/categories/:id', manageCatalog, patchAdminCategory)
+catalogAdminRouter.get('/admin/sports', manageCatalog, getAdminSports)
+catalogAdminRouter.post('/admin/sports', manageCatalog, postAdminSport)
+catalogAdminRouter.patch('/admin/sports/:id', manageCatalog, patchAdminSport)

@@ -10,6 +10,8 @@ export const AUDIT_TARGETS = [
   { value: 'return', label: 'Đổi trả' },
   { value: 'review', label: 'Đánh giá' },
   { value: 'user', label: 'Tài khoản' },
+  { value: 'category', label: 'Danh mục' },
+  { value: 'sport', label: 'Môn thể thao' },
 ]
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
@@ -26,6 +28,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'review.visibility': 'Ẩn hoặc hiện đánh giá',
   'user.role': 'Đổi vai trò',
   'user.lock': 'Khoá hoặc mở tài khoản',
+  'category.create': 'Thêm danh mục',
+  'category.update': 'Sửa danh mục',
+  'sport.create': 'Thêm môn',
+  'sport.update': 'Sửa môn',
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -35,7 +41,7 @@ const FIELD_LABELS: Record<string, string> = {
   gender: 'Giới tính',
   category: 'Danh mục',
   sports: 'Môn',
-  isActive: 'Đang bán',
+  isActive: 'Đang hiện',
   styleCode: 'Mã style',
   colors: 'Nhóm màu',
   price: 'Giá',
@@ -50,6 +56,8 @@ const FIELD_LABELS: Record<string, string> = {
   expiresAt: 'Hạn dùng',
   isHidden: 'Đã ẩn',
   isLocked: 'Đã khoá',
+  parentId: 'Mục cha',
+  position: 'Thứ tự',
   role: 'Vai trò',
   status: 'Trạng thái',
   note: 'Ghi chú',

@@ -581,6 +581,10 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET | `/api/v1/admin/audit-logs` | 🛡️ | Query: `target` (`product`, `colorway`, `sku`, `promo`, `order`, `return`, `review`), `actor` (một phần tên hoặc email), `page`, `limit` | ADM-12 |
 | GET | `/api/v1/admin/users` | 🛡️ | Query: `q` (một phần tên hoặc email), `role`, `page`, `limit` | ADM-15 |
 | PATCH | `/api/v1/admin/users/{id}` | 🛡️ | `{ role?, isLocked? }`, ít nhất một trường | ADM-15 |
+| GET, POST | `/api/v1/admin/categories` | 🛡️ | `{ name, parentId?, position? }` | ADM-13 |
+| PATCH | `/api/v1/admin/categories/{id}` | 🛡️ | `{ name?, parentId?, position?, isActive? }` | ADM-13 |
+| GET, POST | `/api/v1/admin/sports` | 🛡️ | `{ name, position? }` | ADM-13 |
+| PATCH | `/api/v1/admin/sports/{id}` | 🛡️ | `{ name?, position?, isActive? }` | ADM-13 |
 | GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
 | POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
 
@@ -688,5 +692,6 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.
 - `GET /admin/audit-logs` → phân trang, mới nhất trước: `{ id, action, targetId, targetLabel, before, after, createdAt, actor: { fullName, email } }`. Không có đường sửa hay xoá (FR-ADM-13).
 - `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; mã không có → 404.
+- `GET /admin/categories`, `GET /admin/sports` → `{ data: [{ id, name, slug, position, isActive, productCount, parentId? }] }`, kể cả mục đang ẩn. Tên trùng → 409 `SLUG_TAKEN`; danh mục cha không phải cấp một khác → 400 ở `parentId`.
 - `GET /admin/returns` → phân trang; mỗi dòng như yêu cầu của khách, thêm `orderCode`, `customer: { email, fullName }`, `name` của từng món và `nextStatuses`.
 - `POST /admin/returns/{id}/transitions` trả dòng đã đổi. Sai thứ tự ở SRS mục 3.3 → 409 `INVALID_TRANSITION`; `RECEIVED` cộng trả kho trong cùng transaction.

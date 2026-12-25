@@ -13,6 +13,10 @@ export const AUDIT_ACTIONS = [
   'review.visibility',
   'user.role',
   'user.lock',
+  'category.create',
+  'category.update',
+  'sport.create',
+  'sport.update',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]

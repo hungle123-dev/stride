@@ -236,6 +236,19 @@ function colorwayRoute(products: Products, { method, path, body }: Request) {
 }
 
 /** Server giả của trang quản trị, đăng nhập sẵn bằng nhân viên; dữ liệu nằm trong bộ nhớ. */
+const toEntry = ({ id, name, slug }: { id: string; name: string; slug: string }) => ({
+  id,
+  name,
+  slug,
+  position: 0,
+  isActive: true,
+  productCount: 0,
+})
+const CATEGORY_ENTRIES = CATEGORY_TREE.flatMap((root) => [
+  { ...toEntry(root), parentId: null },
+  ...root.children.map((child) => ({ ...toEntry(child), parentId: root.id })),
+])
+
 export function fakeAdmin({
   products = [] as AdminProduct[],
   orders = [] as AdminOrderDetail[],
@@ -256,6 +269,8 @@ export function fakeAdmin({
     if (request.path === '/auth/refresh') return json({ accessToken: 't', user: ADMIN_USER })
     if (request.path === '/categories') return json({ data: CATEGORY_TREE })
     if (request.path === '/sports') return json({ data: SPORTS })
+    if (request.path === '/admin/sports') return json({ data: SPORTS.map(toEntry) })
+    if (request.path === '/admin/categories') return json({ data: CATEGORY_ENTRIES })
     if (request.path.startsWith('/admin/dashboard')) return json(DASHBOARD)
     return (
       productRoute(state.products, request, url) ??

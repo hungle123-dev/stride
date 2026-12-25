@@ -50,6 +50,12 @@ const ROUTE_PERMISSIONS: Record<string, Permission> = {
   'get /admin/audit-logs': 'audit:view',
   'get /admin/users': 'user:manage',
   'patch /admin/users/:id': 'user:manage',
+  'get /admin/categories': 'catalog:manage',
+  'post /admin/categories': 'catalog:manage',
+  'patch /admin/categories/:id': 'catalog:manage',
+  'get /admin/sports': 'catalog:manage',
+  'post /admin/sports': 'catalog:manage',
+  'patch /admin/sports/:id': 'catalog:manage',
   'get /admin/reviews': 'review:moderate',
   'patch /admin/reviews/:id': 'review:moderate',
 }

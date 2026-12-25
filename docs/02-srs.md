@@ -196,8 +196,9 @@ Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở b�
 | FR-ADM-10 | Nhân viên phải xem được mọi SKU kèm tồn kho, tìm theo tên sản phẩm, phối màu hoặc mã style (không phân biệt dấu), lọc hàng sắp hết và đã hết. | US-09 |
 | FR-ADM-11 | Nhân viên phải tạo được mã giảm giá và sửa % giảm, số lượt, hạn dùng, bật hay tắt (BR-24). Không đổi được chữ của mã và không xoá mã. | US-09 |
 | FR-ADM-12 | Hệ thống phải kiểm quyền theo bảng trên bằng vai trò hiện có trong database (hạ quyền có hiệu lực ngay); giao diện chỉ hiện việc người đó được làm. | ADM-16 |
-| FR-ADM-13 | Hệ thống phải ghi ai đổi gì ở trang quản trị (sản phẩm, phối màu, size, tồn kho, mã giảm giá, hoàn tiền, đổi trả, ẩn đánh giá, vai trò, khoá tài khoản) kèm giá trị trước và sau, trong cùng transaction với thay đổi; nhật ký không sửa, không xoá được. Chuyển trạng thái đơn đã có lịch sử riêng (FR-ORD-11). | ADM-12 |
+| FR-ADM-13 | Hệ thống phải ghi ai đổi gì ở trang quản trị (sản phẩm, phối màu, size, tồn kho, mã giảm giá, hoàn tiền, đổi trả, ẩn đánh giá, vai trò, khoá tài khoản, danh mục, môn) kèm giá trị trước và sau, trong cùng transaction với thay đổi; nhật ký không sửa, không xoá được. Chuyển trạng thái đơn đã có lịch sử riêng (FR-ORD-11). | ADM-12 |
 | FR-ADM-14 | Quản trị phải tìm được tài khoản theo tên, email, vai trò; đổi vai trò; khoá và mở khoá (khoá thì thu hồi mọi phiên, đăng nhập trả `ACCOUNT_LOCKED` chỉ sau khi đúng mật khẩu, access token đã cấp còn hạn tối đa 15 phút với API của khách). Không tự đổi vai trò hay khoá chính mình. | ADM-15 |
+| FR-ADM-15 | Nhân viên phải thêm, sửa tên và thứ tự, ẩn hoặc hiện danh mục và môn; không xoá, slug sinh từ tên lúc tạo và không đổi; danh mục tối đa hai cấp. Ẩn chỉ gỡ khỏi menu và bộ lọc, sản phẩm vẫn bán. | ADM-13 |
 
 ### 4.6. Thanh toán online (PAY, từ M5)
 
@@ -288,3 +289,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.9 | 2026-12-25 | Phân quyền nhân viên: FR-ADM-12; FR-AUTH-07 thêm `WAREHOUSE`, `SALES` |
 | 1.0 | 2026-12-25 | Nhật ký thao tác: FR-ADM-13 |
 | 1.1 | 2026-12-25 | Quản lý khách hàng: FR-ADM-14 |
+| 1.2 | 2026-12-25 | Danh mục và môn: FR-ADM-15 |

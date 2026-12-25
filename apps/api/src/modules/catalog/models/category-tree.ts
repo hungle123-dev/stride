@@ -37,3 +37,11 @@ export function buildCategoryTree(rows: readonly CategoryRow[]): CategoryNode[] 
   }
   return roots
 }
+
+/** Danh mục khách thấy (FR-ADM-15): đang bật, và cha (nếu có) cũng đang bật. */
+export function visibleCategories<T extends CategoryRow & { isActive: boolean }>(
+  rows: readonly T[],
+): T[] {
+  const hidden = new Set(rows.filter((row) => !row.isActive).map((row) => row.id))
+  return rows.filter((row) => row.isActive && !hidden.has(row.parentId ?? ''))
+}

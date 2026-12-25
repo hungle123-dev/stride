@@ -471,6 +471,7 @@ Thêm ngày 2026-12-25 (đợt 4, quản trị):
 | ADM-16 | Phân quyền nhân viên | 3 | ba vai trò nhân viên; mỗi route quản trị khai quyền, route chưa khai thì test đỏ; web ẩn mục không được dùng |
 | ADM-12 | Nhật ký thao tác | 3 | ai, việc gì, trước và sau; cùng transaction với thay đổi; không sửa, không xoá được |
 | ADM-15 | Quản lý khách hàng | 3 | tìm, đổi vai trò, khoá và mở; khoá thì mất mọi phiên; không tự sửa mình |
+| ADM-13 | Danh mục và môn | 3 | thêm, sửa, ẩn; hai cấp; ẩn không ngừng bán; web quản trị chọn được cả mục đang ẩn |
 
 ## 13. Rủi ro tiến độ
 

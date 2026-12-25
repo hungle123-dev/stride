@@ -226,6 +226,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 **`audit_logs`** (FR-ADM-13): `actor_id`, `action` (`<đối tượng>.<việc>`), `target_id`, `target_label` (tên đọc được lúc ghi), `before`, `after` (JSONB, NULL được), `created_at`. Chỉ thêm: trigger `audit_logs_no_update_delete`, như `order_status_history`.
 
+**`categories`, `sports`** có `is_active` (FR-ADM-15): false thì không vào menu và bộ lọc, sản phẩm vẫn bán. Danh mục con của mục đang ẩn cũng không hiện.
+
 ### 3.5. Outbox
 
 **`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.

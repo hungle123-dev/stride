@@ -7,10 +7,12 @@ export interface SportRow {
   slug: string
 }
 
+export type CatalogSport = SportRow & { isActive: boolean }
+
 /** Mọi môn, xếp theo `position` rồi theo tên. */
-export async function findAllSports(db: Db = prisma): Promise<SportRow[]> {
+export async function findAllSports(db: Db = prisma): Promise<CatalogSport[]> {
   return db.sport.findMany({
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, isActive: true },
     orderBy: [{ position: 'asc' }, { name: 'asc' }],
   })
 }

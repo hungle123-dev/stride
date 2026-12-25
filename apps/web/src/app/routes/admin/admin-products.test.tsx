@@ -112,7 +112,8 @@ describe('admin product form when something fails', () => {
   it('FR-ADM-01: keeps the sports when the list of sports cannot be loaded', async () => {
     const server = fakeAdmin({
       products: [product()],
-      override: ({ path }) => (path === '/sports' ? problem(500, 'INTERNAL_ERROR') : undefined),
+      override: ({ path }) =>
+        path === '/admin/sports' ? problem(500, 'INTERNAL_ERROR') : undefined,
     })
     renderApp('/admin/san-pham/p1')
 
