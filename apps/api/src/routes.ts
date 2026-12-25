@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { addressRouter, authRouter, meRouter, requireStaff } from './modules/account/index.ts'
+import { auditAdminRouter } from './modules/audit/index.ts'
 import { cartRouter } from './modules/cart/index.ts'
 import { catalogAdminRouter, catalogRouter, productRouter } from './modules/catalog/index.ts'
 import { dashboardAdminRouter } from './modules/dashboard/index.ts'
@@ -15,6 +16,7 @@ export const apiRouter: Router = Router()
 // path không tồn tại cũng 401/403 chứ không 404, nên người ngoài không dò được route nào có thật.
 // Quyền cụ thể của từng việc khai ở từng route (requirePermission).
 apiRouter.use('/admin', authenticate, requireStaff)
+apiRouter.use(auditAdminRouter)
 apiRouter.use(catalogAdminRouter)
 apiRouter.use(dashboardAdminRouter)
 apiRouter.use(orderAdminRouter)

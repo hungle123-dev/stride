@@ -2,6 +2,7 @@ import { AppError, fieldError, notFound } from '../../../shared/infra/app-error.
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import { can, type Role } from '../../../shared/models/role.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { recordAudit } from '../../audit/index.ts'
 import { incrementStock } from '../../catalog/index.ts'
 import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.schema.ts'
 import { bySkuId } from '../models/lock-order.ts'
@@ -57,7 +58,7 @@ export async function listReturns(
 export async function transitionReturn(
   id: string,
   { to, note }: ReturnTransitionInput,
-  role: Role,
+  { userId, role }: { userId: string; role: Role },
 ): Promise<AdminReturn> {
   if (to === 'REFUNDED' && !can(role, 'refund:record')) {
     throw new AppError('FORBIDDEN', { detail: 'Chỉ quản trị mới ghi nhận hoàn tiền.' })
@@ -82,6 +83,9 @@ export async function transitionReturn(
     }
     const payload = { status: to, refundAmount: current.refundAmount, note: note ?? null }
     await insertOutboxEvent({ type: 'RETURN_UPDATED', orderId: current.orderId, payload }, tx)
+    const before = { status: current.status }
+    const log = { actorId: userId, targetId: id, targetLabel: current.order.code, before }
+    await recordAudit({ ...log, action: 'return.transition', after: payload }, tx)
   })
   const updated = await findReturnById(id)
   if (updated === null) throw notFound('yêu cầu đổi trả')

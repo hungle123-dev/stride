@@ -1,6 +1,7 @@
 import { notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { recordAudit } from '../../audit/index.ts'
 import type { AdminReviewListQuery } from '../http/review-admin.schema.ts'
 import { ratingChange } from '../models/review.ts'
 import {
@@ -38,12 +39,21 @@ export async function listAdminReviews({
  * Ẩn hay hiện lại một đánh giá (BR-21). Điểm của sản phẩm đổi trong cùng transaction; đặt lại
  * đúng trạng thái đang có thì không đổi gì, nên bấm hai lần không trừ điểm hai lần.
  */
-export function setReviewVisibility(id: string, isHidden: boolean): Promise<AdminReview> {
+export function setReviewVisibility(
+  id: string,
+  isHidden: boolean,
+  actorId: string,
+): Promise<AdminReview> {
   return runInTransaction(async (tx) => {
     const before = await lockReviewById(id, tx)
     if (before === null) throw notFound('đánh giá')
     const after = await setReviewHidden(id, isHidden, tx)
     await adjustProductRating(before.productId, ratingChange(before, { ...before, isHidden }), tx)
+    if (before.isHidden !== isHidden) {
+      const log = { actorId, targetId: id, targetLabel: after.product.name }
+      const change = { before: { isHidden: before.isHidden }, after: { isHidden } }
+      await recordAudit({ ...log, ...change, action: 'review.visibility' }, tx)
+    }
     return toAdminReview(after)
   })
 }

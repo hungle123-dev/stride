@@ -224,6 +224,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 **`stock_alerts`** (FR-NTF-05): khoá chính (`user_id`, `sku_id`), `sent_at` (NULL là còn chờ), `created_at`; cascade theo người dùng và SKU. Worker quét mỗi phút các dòng còn chờ mà `stock > 0`, đặt `sent_at` bằng `UPDATE … WHERE sent_at IS NULL` rồi mới gửi.
 
+**`audit_logs`** (FR-ADM-13): `actor_id`, `action` (`<đối tượng>.<việc>`), `target_id`, `target_label` (tên đọc được lúc ghi), `before`, `after` (JSONB, NULL được), `created_at`. Chỉ thêm: trigger `audit_logs_no_update_delete`, như `order_status_history`.
+
 ### 3.5. Outbox
 
 **`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.

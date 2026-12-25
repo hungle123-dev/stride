@@ -20,6 +20,7 @@ const PERMISSIONS = {
   'review:moderate': ['SALES', 'ADMIN'],
   'refund:record': ['ADMIN'],
   'report:view': ['ADMIN'],
+  'audit:view': ['ADMIN'],
 } satisfies Record<string, readonly Role[]>
 
 export type Permission = keyof typeof PERMISSIONS

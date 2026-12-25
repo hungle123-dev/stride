@@ -47,6 +47,7 @@ const ROUTE_PERMISSIONS: Record<string, Permission> = {
   'patch /admin/promo-codes/:id': 'promo:manage',
   'get /admin/returns': 'return:manage',
   'post /admin/returns/:id/transitions': 'return:manage',
+  'get /admin/audit-logs': 'audit:view',
   'get /admin/reviews': 'review:moderate',
   'patch /admin/reviews/:id': 'review:moderate',
 }

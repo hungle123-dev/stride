@@ -162,19 +162,19 @@ model ProductImage {
 
 /// Một phối màu ở một size: đơn vị có tồn kho và đơn vị được mua.
 model Sku {
-  id         String      @id @default(uuid(7)) @db.Uuid
-  colorwayId String      @map("colorway_id") @db.Uuid
+  id         String       @id @default(uuid(7)) @db.Uuid
+  colorwayId String       @map("colorway_id") @db.Uuid
   /// "42", "42.5", "M", "ONE_SIZE"
   size       String
   /// Để sắp xếp: "S" < "M" < "L"; "40" < "40.5".
-  sizeOrder  Int         @map("size_order")
+  sizeOrder  Int          @map("size_order")
   /// CHECK stock >= 0: BR-03 được database bảo vệ, không chỉ code.
-  stock      Int         @default(0)
+  stock      Int          @default(0)
   /// Tăng mỗi lần stock đổi (ADR-0005).
-  version    Int         @default(0)
-  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  colorway   Colorway    @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
+  version    Int          @default(0)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  colorway   Colorway     @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
   cartItems  CartItem[]
   orderItems OrderItem[]
   alerts     StockAlert[]
@@ -208,6 +208,7 @@ model User {
   favorites       Favorite[]
   reviews         Review[]
   stockAlerts     StockAlert[]
+  auditLogs       AuditLog[]
 
   @@map("users")
 }
@@ -507,6 +508,23 @@ model OrderReturnItem {
 
   @@id([returnId, skuId])
   @@map("order_return_items")
+}
+
+/// FR-ADM-13: ai đổi gì ở trang quản trị. Trigger trong migration chặn sửa và xoá dòng.
+model AuditLog {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  actorId     String   @map("actor_id") @db.Uuid
+  action      String
+  targetId    String   @map("target_id") @db.Uuid
+  targetLabel String   @map("target_label")
+  before      Json?
+  after       Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  actor       User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
 }
 
 /// Lịch sử trạng thái (FR-ORD-11). Chỉ thêm: trigger chặn UPDATE và DELETE, xem migration.

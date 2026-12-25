@@ -91,6 +91,12 @@ export async function insertPromoCode(
   })
 }
 
+/** Khoá mã rồi đọc, để "trước khi sửa" ghi trong nhật ký đúng là giá trị bị ghi đè. */
+export async function lockPromoCodeById(id: string, db: Db): Promise<AdminPromoCodeRow | null> {
+  await db.$queryRaw`SELECT id FROM promo_codes WHERE id = ${id}::uuid FOR UPDATE`
+  return db.promoCode.findUnique({ where: { id }, select: ADMIN_SELECT })
+}
+
 /** null nếu không có mã mang id này. */
 export async function updatePromoCodeById(
   id: string,

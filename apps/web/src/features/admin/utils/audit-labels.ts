@@ -1,0 +1,74 @@
+import type { AuditLog } from '@/features/admin/api/admin-audit-api.ts'
+import { formatVnd } from '@/utils/format-vnd.ts'
+
+export const AUDIT_TARGETS = [
+  { value: 'product', label: 'Sản phẩm' },
+  { value: 'colorway', label: 'Phối màu' },
+  { value: 'sku', label: 'Size và tồn kho' },
+  { value: 'promo', label: 'Mã giảm giá' },
+  { value: 'order', label: 'Hoàn tiền đơn' },
+  { value: 'return', label: 'Đổi trả' },
+  { value: 'review', label: 'Đánh giá' },
+]
+
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  'product.create': 'Tạo sản phẩm',
+  'product.update': 'Sửa sản phẩm',
+  'colorway.create': 'Thêm phối màu',
+  'colorway.update': 'Sửa phối màu',
+  'sku.create': 'Thêm size',
+  'sku.stock': 'Đặt tồn kho',
+  'promo.create': 'Tạo mã giảm giá',
+  'promo.update': 'Sửa mã giảm giá',
+  'order.refund': 'Ghi nhận hoàn tiền',
+  'return.transition': 'Xử lý đổi trả',
+  'review.visibility': 'Ẩn hoặc hiện đánh giá',
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Tên',
+  slug: 'Slug',
+  description: 'Mô tả',
+  gender: 'Giới tính',
+  category: 'Danh mục',
+  sports: 'Môn',
+  isActive: 'Đang bán',
+  styleCode: 'Mã style',
+  colors: 'Nhóm màu',
+  price: 'Giá',
+  salePrice: 'Giá sale',
+  releasedAt: 'Ngày ra mắt',
+  images: 'Ảnh',
+  size: 'Size',
+  stock: 'Tồn',
+  code: 'Mã',
+  percent: 'Phần trăm',
+  maxUses: 'Số lượt',
+  expiresAt: 'Hạn dùng',
+  isHidden: 'Đã ẩn',
+  status: 'Trạng thái',
+  note: 'Ghi chú',
+  amount: 'Số tiền',
+  refundAmount: 'Tiền hoàn',
+  paymentId: 'Giao dịch',
+}
+
+const MONEY_FIELDS = new Set(['price', 'salePrice', 'amount', 'refundAmount'])
+
+function formatValue(field: string, value: unknown): string {
+  if (value === null || value === undefined || value === '') return 'trống'
+  if (typeof value === 'boolean') return value ? 'có' : 'không'
+  if (typeof value === 'number' && MONEY_FIELDS.has(field)) return formatVnd(value)
+  if (field === 'images' && Array.isArray(value)) return `${value.length} ảnh`
+  return Array.isArray(value) ? value.join(', ') || 'trống' : String(value)
+}
+
+/** Mỗi trường một dòng: "Giá: 500.000₫ → 600.000₫"; lúc tạo thì chỉ có giá trị mới. */
+export function describeChange({ before, after }: Pick<AuditLog, 'before' | 'after'>): string[] {
+  return Object.entries(after ?? {}).map(([field, value]) => {
+    const next = formatValue(field, value)
+    const change =
+      before && field in before ? `${formatValue(field, before[field])} → ${next}` : next
+    return `${FIELD_LABELS[field] ?? field}: ${change}`
+  })
+}

@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express'
+import { authOf } from '../../../shared/http/authenticate.ts'
 import { parseInput } from '../../../shared/http/validate.ts'
 import * as inventoryService from '../services/inventory.service.ts'
 import {
@@ -10,7 +11,8 @@ import {
 
 export const putSkuStock: RequestHandler = async (req, res) => {
   const { id } = parseInput(skuIdParamsSchema, req.params)
-  res.json(await inventoryService.setStock(id, parseInput(setStockSchema, req.body)))
+  const input = parseInput(setStockSchema, req.body)
+  res.json(await inventoryService.setStock(id, input, authOf(req).userId))
 }
 
 export const getLowStock: RequestHandler = async (req, res) => {

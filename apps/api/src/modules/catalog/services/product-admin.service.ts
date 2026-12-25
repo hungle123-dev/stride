@@ -1,6 +1,10 @@
 import { fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
-import { UniqueViolationError } from '../../../shared/repositories/transaction.repository.ts'
+import {
+  runInTransaction,
+  UniqueViolationError,
+} from '../../../shared/repositories/transaction.repository.ts'
+import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   AdminProductListQuery,
   CreateProductInput,
@@ -54,17 +58,21 @@ export async function getAdminProduct(id: string): Promise<AdminProductDetail> {
 }
 
 /** FR-ADM-01, 02: slug duy nhất; danh mục và môn phải có thật. */
-export async function createProduct(input: CreateProductInput): Promise<AdminProductDetail> {
+export async function createProduct(
+  input: CreateProductInput,
+  actorId: string,
+): Promise<AdminProductDetail> {
   const { category, sports, description, slug, ...product } = input
   const categoryId = await resolveCategory(category)
   const sportIds = await resolveSports(sports)
+  // Mỗi lần thử một transaction: slug trùng làm hỏng transaction, không thử lại trong đó được
   const insert = (candidate: string) =>
-    insertProduct({
-      ...product,
-      slug: candidate,
-      description: description ?? null,
-      categoryId,
-      sportIds,
+    runInTransaction(async (tx) => {
+      const data = { ...product, slug: candidate, description: description ?? null }
+      const id = await insertProduct({ ...data, categoryId, sportIds }, tx)
+      const log = { actorId, targetId: id, targetLabel: input.name, after: input }
+      await recordAudit({ ...log, action: 'product.create' }, tx)
+      return id
     })
   const id = await slugChecked(() =>
     slug === undefined ? insertWithSlug(product.name, insert) : insert(slug),
@@ -76,6 +84,7 @@ export async function createProduct(input: CreateProductInput): Promise<AdminPro
 export async function updateProduct(
   id: string,
   input: UpdateProductInput,
+  actorId: string,
 ): Promise<AdminProductDetail> {
   const current = await getAdminProduct(id)
   if (
@@ -88,11 +97,23 @@ export async function updateProduct(
   const { category, sports, ...changes } = input
   const categoryId = category === undefined ? undefined : await resolveCategory(category)
   const sportIds = sports === undefined ? undefined : await resolveSports(sports)
+  const before = pickChanged(
+    {
+      ...current,
+      category: current.category.slug,
+      sports: current.sports.map(({ slug }) => slug),
+    },
+    input,
+  )
+  const log = { actorId, targetId: id, targetLabel: current.name, before, after: input }
   await slugChecked(() =>
-    updateProductById(id, {
-      ...changes,
-      ...(categoryId !== undefined && { categoryId }),
-      ...(sportIds !== undefined && { sportIds }),
+    runInTransaction(async (tx) => {
+      const ids = {
+        ...(categoryId !== undefined && { categoryId }),
+        ...(sportIds !== undefined && { sportIds }),
+      }
+      await updateProductById(id, { ...changes, ...ids }, tx)
+      await recordAudit({ ...log, action: 'product.update' }, tx)
     }),
   )
   return getAdminProduct(id)

@@ -469,6 +469,7 @@ Thêm ngày 2026-12-25 (đợt 4, quản trị):
 | ID | Story | Điểm | Acceptance criteria |
 |---|---|---|---|
 | ADM-16 | Phân quyền nhân viên | 3 | ba vai trò nhân viên; mỗi route quản trị khai quyền, route chưa khai thì test đỏ; web ẩn mục không được dùng |
+| ADM-12 | Nhật ký thao tác | 3 | ai, việc gì, trước và sau; cùng transaction với thay đổi; không sửa, không xoá được |
 
 ## 13. Rủi ro tiến độ
 

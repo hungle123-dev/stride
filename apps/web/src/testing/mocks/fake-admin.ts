@@ -28,6 +28,7 @@ export const ADMIN_USER = {
     'review:moderate',
     'refund:record',
     'report:view',
+    'audit:view',
   ],
 } as const
 
