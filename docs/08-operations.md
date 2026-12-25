@@ -228,7 +228,7 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 ## 8. Sao lưu
 
 Ở `local` không cần. Ở `production`, service `backup` của `compose.prod.yaml` chạy `pg_dump` mỗi ngày (và mỗi khi container khởi động lại, ghi đè bản cùng ngày), giữ 7 bản trong volume `backups`. Quá 26 giờ không có bản mới thì Grafana gửi cảnh báo. 
-**Bản sao ngoài máy** (khi đã khai ba biến `R2_BACKUP*`): mỗi giờ worker kiểm bản mới nhất đã có trên R2 chưa, thiếu hoặc khác cỡ thì đẩy lên. Quá 26 giờ không đẩy được thì Grafana cảnh báo. Xem lần gần nhất: `docker compose exec worker wget -qO- http://127.0.0.1:9465/metrics | grep ^backup`.
+**Bản sao ngoài máy** (khi đã khai ba biến `R2_BACKUP*`): mỗi giờ worker kiểm bản mới nhất đã có trên R2 chưa, thiếu hoặc khác cỡ thì đẩy lên. Quá 26 giờ không đẩy được thì Grafana cảnh báo. Xem lần gần nhất: `docker compose exec prometheus wget -qO- 'http://127.0.0.1:9090/api/v1/query?query=backup_offsite_age_seconds'` (số cuối là tuổi tính bằng giây).
 
 Thiết lập một lần trên Cloudflare: tạo bucket, **không** gắn tên miền công khai và không bật `r2.dev`; thêm luật vòng đời xoá object sau 30 ngày; tạo khoá "Object Read & Write" chỉ cho bucket đó.
 
