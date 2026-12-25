@@ -132,7 +132,7 @@ describe('ProductDetailPage', () => {
     const { user } = setup('/san-pham/stride-pace-men')
     await main().findByRole('heading', { name: 'Stride Pace' })
 
-    expect(main().getByRole('button', { name: 'Thêm vào giỏ' })).toBeInTheDocument()
+    expect(main().getByRole('button', { name: 'Chọn kích cỡ' })).toBeInTheDocument()
     await user.click(main().getByText('Bảng size'))
     expect(main().getByRole('columnheader', { name: 'EU' })).toBeVisible()
   })
@@ -186,7 +186,7 @@ describe('ProductDetailPage, moving between products', () => {
 
     await router.navigate(-1)
     await main().findByRole('heading', { name: 'Stride Pace' })
-    await user.click(main().getByRole('button', { name: 'Thêm vào giỏ' }))
+    await user.click(main().getByRole('button', { name: 'Chọn kích cỡ' }))
 
     expect(main().getByText(/Hãy chọn size/)).toBeInTheDocument()
     expect(localStorage.getItem('stride.guest-cart.v1')).toBeNull()

@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest, type Paged } from '@/lib/api-client.ts'
 
 // Định dạng ở docs/05-api.md mục 4.6, phần "Mã giảm giá"
@@ -21,7 +21,6 @@ export function usePromoCodes(page: number) {
     queryKey: [...keys.all, page],
     queryFn: ({ signal }) =>
       apiRequest<Paged<PromoCode>>(`/admin/promo-codes?page=${page}&limit=20`, { signal }),
-    placeholderData: keepPreviousData,
   })
 }
 

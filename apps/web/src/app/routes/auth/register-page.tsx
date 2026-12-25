@@ -13,7 +13,7 @@ import { readText } from '@/utils/form-data.ts'
 export function RegisterPage() {
   const { user } = useSession()
   const form = useAuthForm(register, readRegister)
-  if (user !== null) return <Navigate to={form.next} replace />
+  if (user !== null) return <Navigate to={form.next} state={form.intent} replace />
 
   const emailError = form.errors.fields['email']
   return (
@@ -29,7 +29,11 @@ export function RegisterPage() {
       footer={
         <>
           Đã có tài khoản?{' '}
-          <Link to={loginPath(form.next)} className="font-medium text-ink underline">
+          <Link
+            state={form.intent}
+            to={loginPath(form.next)}
+            className="font-medium text-ink underline"
+          >
             Đăng nhập
           </Link>
         </>

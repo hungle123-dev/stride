@@ -2,7 +2,11 @@ import { Link } from 'react-router'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { Checkbox } from '@/components/forms/checkbox.tsx'
 import type { AdminOrderSummary } from '@/features/admin/api/admin-orders-api.ts'
-import { adminPaymentLabel, PAYMENT_METHOD_SHORT } from '@/features/admin/utils/admin-payment.ts'
+import {
+  adminPaymentLabel,
+  canConfirmOrder,
+  PAYMENT_METHOD_SHORT,
+} from '@/features/admin/utils/admin-payment.ts'
 import { OrderStatusBadge } from '@/features/orders/index.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
@@ -21,19 +25,21 @@ const ORDER_COLUMNS = [
 interface OrdersTableProps {
   orders: AdminOrderSummary[]
   selected: ReadonlySet<string>
+  busy: boolean
   onSelect: (code: string, checked: boolean) => void
 }
 
 /** Đơn của mọi khách (WEB-16); đơn cần hoàn tiền có nền cam nhạt, đơn chờ xác nhận chọn được. */
-export function OrdersTable({ orders, selected, onSelect }: OrdersTableProps) {
+export function OrdersTable({ orders, selected, onSelect, busy }: OrdersTableProps) {
   return (
     <DataTable mobileRows columns={ORDER_COLUMNS}>
       {orders.map((order) => (
         <tr key={order.code} className={order.needsRefund ? 'bg-accent/5' : ''}>
           <td data-layout="actions">
-            {order.status === 'PENDING' && (
+            {canConfirmOrder(order) && (
               <Checkbox
                 look="small"
+                disabled={busy}
                 checked={selected.has(order.code)}
                 onChange={(event) => onSelect(order.code, event.target.checked)}
               >

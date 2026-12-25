@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchAdminReviews, setReviewHidden, type AdminReviewFilters } from './admin-reviews-api.ts'
 
 /** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
@@ -11,7 +11,6 @@ export function useAdminReviews(filters: AdminReviewFilters) {
   return useQuery({
     queryKey: adminReviewKeys.list(filters),
     queryFn: ({ signal }) => fetchAdminReviews(filters, signal),
-    placeholderData: keepPreviousData,
   })
 }
 

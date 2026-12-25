@@ -108,7 +108,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 |---|---|---|---|---|
 | GET | `/api/v1/categories` | 🔓 | Cây danh mục | CAT-01 |
 | GET | `/api/v1/sports` | 🔓 | Danh sách môn | CAT-01 |
-| GET | `/api/v1/products` | 🔓 | Danh sách thẻ (mỗi thẻ là một Colorway). Query: `gender, category, sport, size, color, minPrice, maxPrice, onSale, q, sort, page, limit` | CAT-02 → 06, 09 |
+| GET | `/api/v1/products` | 🔓 | Danh sách thẻ (mỗi thẻ là một Colorway; `group=product` thì mỗi Product một thẻ, `meta.total` và facets đếm theo Product). Query: `group, gender, category, sport, size, color, minPrice, maxPrice, onSale, q, sort, page, limit` | CAT-02 → 06, 09 |
 | GET | `/api/v1/products/{slug}` | 🔓 | Chi tiết sản phẩm, mọi phối màu, size và trạng thái kho | CAT-07, 08 |
 | GET | `/api/v1/products/{slug}/reviews` | 🔓 | Đánh giá đang hiện, điểm, số theo từng mức sao | REV-02 → 04 |
 | GET, PUT, DELETE | `/api/v1/products/{slug}/reviews/me` | 🔑 | Đánh giá của mình | REV-01 |

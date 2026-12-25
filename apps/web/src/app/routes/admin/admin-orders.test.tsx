@@ -70,6 +70,9 @@ describe('admin orders', () => {
     const ui = userEvent.setup()
 
     expect(await screen.findByText('Khách chưa trả online')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('checkbox', { name: 'Chọn đơn ' + waiting.code }),
+    ).not.toBeInTheDocument()
     expect(screen.getByText('Đã thu tiền, cần hoàn tiền')).toBeInTheDocument()
     await ui.click(screen.getByRole('link', { name: 'Cần hoàn tiền · 1' }))
 

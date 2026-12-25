@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { OrderStatus } from '@/features/orders/index.ts'
 import { ApiError } from '@/lib/api-client.ts'
 import {
@@ -24,7 +24,6 @@ export function useAdminOrders(filters: AdminOrderFilters) {
   return useQuery({
     queryKey: adminOrderKeys.list(filters),
     queryFn: ({ signal }) => fetchAdminOrders(filters, signal),
-    placeholderData: keepPreviousData,
   })
 }
 

@@ -54,11 +54,15 @@ export function fetchProducts(
   query: string,
   signal?: AbortSignal,
 ): Promise<Paged<ProductCardData>> {
-  return apiRequest<Paged<ProductCardData>>(`/products${query ? `?${query}` : ''}`, { signal })
+  return apiRequest<Paged<ProductCardData>>(`/products?group=product${query ? `&${query}` : ''}`, {
+    signal,
+  })
 }
 
 export function fetchFacets(query: string, signal?: AbortSignal): Promise<ProductFacets> {
-  return apiRequest<ProductFacets>(`/products/facets${query ? `?${query}` : ''}`, { signal })
+  return apiRequest<ProductFacets>(`/products/facets?group=product${query ? `&${query}` : ''}`, {
+    signal,
+  })
 }
 
 export function fetchProduct(slug: string, signal?: AbortSignal): Promise<ProductDetail> {

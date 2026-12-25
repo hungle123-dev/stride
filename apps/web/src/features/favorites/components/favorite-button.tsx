@@ -36,14 +36,19 @@ export function FavoriteButton({
 
   const onClick = () => {
     if (user === null) {
-      void navigate(loginPath(location))
+      void navigate(loginPath(location), { state: { favoriteSlug: slug } })
       return
     }
     toggle.mutate({ slug, favorite: !pressed })
   }
 
   const label = `Yêu thích ${productName}`
-  const toggleProps = { 'aria-pressed': pressed, 'aria-label': label, disabled: isPending, onClick }
+  const toggleProps = {
+    'aria-pressed': pressed,
+    'aria-label': label,
+    disabled: isPending || toggle.isPending || (user !== null && slugs.isPending),
+    onClick,
+  }
   const heart = <Icon name="heart" filled={pressed} className="size-5.5" />
   return (
     <div className="flex flex-col items-end gap-1">

@@ -98,7 +98,7 @@ function useSubmitOrder({ cart, place, setError }: BodyProps, shipping: Shipping
 
   const submit = (addressId: string | null, { note, paymentMethod }: PlaceOrderChoice) => {
     if (addressId === null) return setError('Hãy chọn hoặc thêm địa chỉ giao hàng.')
-    if (total === undefined) return
+    if (total === undefined || place.isPending || place.isSuccess) return
     setError(null)
     const promoCode = quote.data?.promoCode
     const input = {

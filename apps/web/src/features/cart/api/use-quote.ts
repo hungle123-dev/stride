@@ -6,7 +6,14 @@ import { fetchQuote, type Cart, type Quote, type ShippingMethod } from './cart-a
 import { cartKeys } from './cart-keys.ts'
 
 // Mã nhập ở giỏ phải còn khi sang trang thanh toán
-const STORAGE_KEY = 'stride.promo-code'
+function savedCode(key: string) {
+  try {
+    return sessionStorage.getItem(key) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 const REJECTIONS: Record<string, string> = {
   NOT_FOUND: 'Mã không tồn tại hoặc đã ngừng áp dụng.',
   EXPIRED: 'Mã đã hết hạn.',
@@ -34,7 +41,9 @@ async function load(
 /** Tổng tiền do API tính theo cách giao và mã ưu đãi (FR-ORD-12, 13). */
 export function useQuote(cart: Cart | undefined, method: ShippingMethod = 'STANDARD') {
   const { user } = useSession()
-  const [code, setCode] = useState(() => sessionStorage.getItem(STORAGE_KEY) ?? '')
+  const key = 'stride.promo-code:' + (user?.id ?? 'guest')
+  const [draft, setDraft] = useState<{ key: string; value: string }>()
+  const code = draft?.key === key ? draft.value : savedCode(key)
   const quote = useQuery({
     queryKey: [
       ...cartKeys.all,
@@ -49,8 +58,13 @@ export function useQuote(cart: Cart | undefined, method: ShippingMethod = 'STAND
     placeholderData: keepPreviousData,
   })
   const applyCode = (value: string) => {
-    sessionStorage.setItem(STORAGE_KEY, value)
-    setCode(value)
+    setDraft({ key, value })
+    try {
+      if (value) sessionStorage.setItem(key, value)
+      else sessionStorage.removeItem(key)
+    } catch {
+      // Vẫn dùng được mã trên trang hiện tại khi trình duyệt chặn lưu trữ.
+    }
   }
   return { ...quote, code, applyCode }
 }
