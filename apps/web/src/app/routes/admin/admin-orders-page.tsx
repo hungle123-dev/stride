@@ -3,7 +3,6 @@ import { PageHeading } from '@/components/display/page-heading.tsx'
 import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
-import { InlineSelect } from '@/components/forms/inline-select.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import {
   OrderBulkList,
@@ -13,16 +12,9 @@ import {
   useOrderCounts,
   type AdminOrderFilters,
 } from '@/features/admin/index.ts'
-import { readPage, withParam } from '@/utils/url-params.ts'
+import { readPage } from '@/utils/url-params.ts'
 
 const FILTER_KEYS = ['status', 'from', 'to', 'q', 'needsRefund'] as const
-const SORTS = [
-  { value: '', label: 'Mới nhất' },
-  { value: 'oldest', label: 'Cũ nhất' },
-  { value: 'total_desc', label: 'Tổng tiền cao' },
-  { value: 'total_asc', label: 'Tổng tiền thấp' },
-]
-
 /** `/admin/don-hang?status&from&to&q&page` (WEB-16, FR-ADM-05): đơn của mọi khách, mới nhất trước. */
 export function AdminOrdersPage() {
   const [params, setParams] = useSearchParams()
@@ -34,14 +26,7 @@ export function AdminOrdersPage() {
   return (
     <section className="space-y-6">
       <title>Đơn hàng | Quản trị Stride</title>
-      <PageHeading
-        title="Đơn hàng"
-        subtitle={
-          counts.pending !== undefined &&
-          counts.refund !== undefined &&
-          `${counts.pending} đơn chờ xác nhận · ${counts.refund} đơn cần hoàn tiền`
-        }
-      />
+      <PageHeading title="Đơn hàng" subtitle={orders.data && `${orders.data.meta.total} đơn`} />
       <OrderFilterForm
         // Đổi URL (Back, liên kết) thì form hiện đúng bộ lọc đang áp dụng
         key={params.toString()}
@@ -49,20 +34,6 @@ export function AdminOrdersPage() {
         onApply={(next) => setParams(next)}
       />
       <OrderQuickFilters filters={filters} counts={counts} />
-      <div className="flex items-center justify-between gap-3 text-sm text-neutral-500">
-        <span>{orders.data && `${orders.data.meta.total} kết quả`}</span>
-        <InlineSelect
-          label="Sắp xếp đơn"
-          value={filters.sort}
-          onChange={(event) => setParams(withParam(params, 'sort', event.target.value))}
-        >
-          {SORTS.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </InlineSelect>
-      </div>
       {orders.isPending ? (
         <LoadingMessage />
       ) : orders.isError ? (

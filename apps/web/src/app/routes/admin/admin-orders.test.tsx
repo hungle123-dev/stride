@@ -29,8 +29,10 @@ describe('admin orders', () => {
     )
 
     await ui.click(screen.getByRole('link', { name: 'Tất cả' }))
+    await ui.click(screen.getByRole('button', { name: 'Ngày đặt' }))
     await ui.type(screen.getByLabelText('Từ ngày'), '2026-12-01')
     await ui.type(screen.getByLabelText('Đến ngày'), '2026-12-05')
+    await ui.click(screen.getByRole('button', { name: 'Áp dụng' }))
     await ui.type(screen.getByLabelText('Mã đơn, tên hoặc email'), 'khach1')
     await ui.click(screen.getByRole('button', { name: 'Tìm' }))
 
