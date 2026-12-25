@@ -425,6 +425,8 @@ model Order {
   version           Int                  @default(0)
   cancelledAt       DateTime?            @map("cancelled_at") @db.Timestamptz
   cancelReason      String?              @map("cancel_reason")
+  /// Nhân viên nhập khi giao cho vận chuyển (FR-ORD-14); đơn giao trước đó thì NULL
+  trackingCode      String?              @map("tracking_code")
   createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)

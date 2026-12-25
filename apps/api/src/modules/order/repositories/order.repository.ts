@@ -120,6 +120,7 @@ export interface StatusChange {
   cancelledAt: Date | null
   /** BR-12: đơn COD được trả tiền khi giao xong */
   paid: boolean
+  trackingCode?: string | undefined
 }
 
 /**
@@ -139,6 +140,7 @@ export async function updateOrderStatusIfVersion(
       cancelledAt: change.cancelledAt,
       cancelReason: change.cancelledAt === null ? null : change.reason,
       ...(change.paid && { paymentStatus: 'PAID' }),
+      ...(change.trackingCode !== undefined && { trackingCode: change.trackingCode }),
     },
   })
   return count === 1

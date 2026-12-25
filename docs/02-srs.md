@@ -155,6 +155,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-ORD-11 | Mỗi lần đổi trạng thái, hệ thống phải ghi một dòng lịch sử: trạng thái cũ, trạng thái mới, ai đổi, lý do, thời điểm. | US-08, 10 |
 | FR-ORD-12 | Khách phải chọn được cách giao (BR-23) và xem tổng tiền của giỏ trước khi đặt (báo giá, không ghi gì). Tổng khi đặt do server tính lại theo cách giao đã chọn; lệch thì `PRICE_CHANGED`. Cách giao hiện trên đơn của khách, đơn ở quản trị và email. | US-07 |
 | FR-ORD-13 | Khách phải dùng được mã giảm giá khi báo giá và đặt hàng (BR-24); mã không dùng được → `PROMO_CODE_INVALID`. Đơn chụp lại mã và số tiền giảm; khi nhiều đơn giành lượt cuối, chỉ một đơn thành công. | US-07 |
+| FR-ORD-14 | Nhân viên phải nhập mã vận đơn khi giao đơn cho vận chuyển; mã hiện ở đơn của khách, đơn quản trị và email "đang giao". Đơn giao từ trước không có mã. | US-07 |
 
 ### 4.5. Quản trị (ADM)
 

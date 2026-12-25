@@ -48,6 +48,7 @@ const ORDER: OrderDetail = {
   history: [],
   cancelledAt: null,
   cancelReason: null,
+  trackingCode: null,
   createdAt: new Date('2026-12-23T03:00:00Z'),
 }
 
@@ -170,6 +171,13 @@ describe('renderOrderEmail', () => {
     expect(html).toContain('Chào &lt;img src&#x3D;x onerror&#x3D;alert(1)&gt;,')
     expect(html).toContain('&lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;')
     expect(html).toContain('1 &quot;A&quot; &amp; &lt;B&gt;')
+  })
+
+  it('FR-ORD-14: the shipping email carries the tracking code', () => {
+    const order = { ...ORDER, trackingCode: 'GHN123456' }
+
+    expect(render({ event: changed('SHIPPING'), order }).text).toContain('Mã vận đơn: GHN123456')
+    expect(render({ event: changed('DELIVERED'), order }).text).not.toContain('Mã vận đơn')
   })
 
   it('NTF-05: shows progress and the product photo with a full address', () => {

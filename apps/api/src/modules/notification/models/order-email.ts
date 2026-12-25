@@ -121,6 +121,7 @@ function extraParagraphs(event: OrderEvent, order: OrderDetail): string[] {
     return ['Đơn này đã bị huỷ trước khi tiền về, nên Stride sẽ hoàn lại toàn bộ số tiền cho bạn.']
   if (event.type !== 'ORDER_STATUS_CHANGED') return []
   const { to, reason } = event.payload
+  if (to === 'SHIPPING' && order.trackingCode !== null) return [`Mã vận đơn: ${order.trackingCode}`]
   const refund = 'Bạn đã trả tiền cho đơn này, nên Stride sẽ hoàn lại toàn bộ số tiền cho bạn.'
   return [
     ...(reason !== null ? [`Lý do: ${reason}`] : []),
