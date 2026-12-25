@@ -176,7 +176,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `expires_at`, `revoked_at`, `replaced_by_id` | |
 | `user_agent`, `ip` | Để người dùng xem phiên đăng nhập (sau) |
 
-**`password_resets`**: `user_id`, `token_hash` UNIQUE NULL, `expires_at`, `sent_at`, `used_at`. Vừa là yêu cầu vừa là hàng đợi: API ghi dòng chưa có token, worker sinh token lúc gửi email và chỉ lưu SHA-256. Job dọn xoá dòng đã hết hạn.
+**`password_resets`**: link một lần gửi qua email. `user_id`, `purpose` (`RESET_PASSWORD`, `VERIFY_EMAIL`), `token_hash` UNIQUE NULL, `expires_at`, `sent_at`, `used_at`. Vừa là yêu cầu vừa là hàng đợi: API ghi dòng chưa có token, worker sinh token lúc gửi email và chỉ lưu SHA-256. Job dọn xoá dòng đã hết hạn. `users.email_verified_at` NULL nghĩa là chưa xác minh.
 
 **`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index.
 

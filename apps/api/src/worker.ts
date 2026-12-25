@@ -1,6 +1,6 @@
 import type { Worker } from 'bullmq'
 import { config } from './config.ts'
-import { deliverPasswordResetsJob, purgeAuthDataJob } from './modules/account/index.ts'
+import { deliverEmailLinksJob, purgeAuthDataJob } from './modules/account/index.ts'
 import {
   closeMailer,
   closeNotificationQueue,
@@ -9,8 +9,8 @@ import {
   outboxLagJob,
   purgeOutboxJob,
   relayOutboxJob,
+  sendAccountEmail,
   sendOrderEmailJob,
-  sendPasswordResetEmail,
 } from './modules/notification/index.ts'
 import { expireOverdueOrdersJob, reconcilePaymentsJob } from './modules/order/index.ts'
 import { newestBackupAgeSeconds } from './shared/infra/backup-age.ts'
@@ -27,8 +27,8 @@ const RELAY_INTERVAL_MS = 1_000
 const PURGE_INTERVAL_MS = 60 * 60 * 1_000
 // FR-PAY-07: đơn quá hạn bị huỷ trễ nhất một phút sau hạn
 const EXPIRY_INTERVAL_MS = 60 * 1_000
-// Người quên mật khẩu đang chờ thư ở màn hình
-const RESET_INTERVAL_MS = 5_000
+// Người quên mật khẩu hay vừa đăng ký đang chờ thư ở màn hình
+const ACCOUNT_EMAIL_INTERVAL_MS = 5_000
 
 const redis = createRedisConnection(config.REDIS_URL, 'consumer')
 redis.on('error', (error) => logger.warn({ err: error }, 'redis connection error'))
@@ -63,10 +63,10 @@ const loops = [
     logger.error({ err: error }, 'auth data purge failed')
   }),
   repeatEvery(
-    RESET_INTERVAL_MS,
-    () => deliverPasswordResetsJob(sendPasswordResetEmail),
+    ACCOUNT_EMAIL_INTERVAL_MS,
+    () => deliverEmailLinksJob(sendAccountEmail),
     (error) => {
-      logger.error({ err: error }, 'password reset email failed')
+      logger.error({ err: error }, 'account email failed')
     },
   ),
   repeatEvery(EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {

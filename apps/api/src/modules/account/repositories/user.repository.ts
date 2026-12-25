@@ -11,6 +11,7 @@ export interface UserRow {
   fullName: string
   role: Role
   passwordHash: string
+  emailVerifiedAt: Date | null
 }
 
 export const USER_SELECT = {
@@ -19,6 +20,7 @@ export const USER_SELECT = {
   fullName: true,
   role: true,
   passwordHash: true,
+  emailVerifiedAt: true,
 } as const
 
 /** Email là citext nên tìm không phân biệt hoa thường. */
@@ -67,4 +69,9 @@ export async function updateUserPassword(
   db: Db = prisma,
 ): Promise<void> {
   await db.user.update({ where: { id }, data: { passwordHash } })
+}
+
+/** Giữ lần xác minh đầu tiên. */
+export async function markEmailVerified(id: string, at: Date, db: Db = prisma): Promise<void> {
+  await db.user.updateMany({ where: { id, emailVerifiedAt: null }, data: { emailVerifiedAt: at } })
 }

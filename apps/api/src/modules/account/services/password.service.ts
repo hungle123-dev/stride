@@ -5,7 +5,8 @@ import { hashPassword, verifyPassword } from '../infra/password.ts'
 import { deleteHits } from '../repositories/rate-limit.repository.ts'
 import { revokeUserTokens } from '../repositories/refresh-token.repository.ts'
 import { findUserById, updateUserPassword } from '../repositories/user.repository.ts'
-import { guardPasswordAttempt, type AuthRequest } from './auth.service.ts'
+import { guardPasswordAttempt } from './attempt-limit.service.ts'
+import type { AuthRequest } from './auth.service.ts'
 import { startSession, type Session } from './session.service.ts'
 
 /**

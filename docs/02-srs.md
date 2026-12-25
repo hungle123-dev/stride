@@ -123,6 +123,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-09 | Hệ thống phải cho người đã đăng nhập đổi mật khẩu khi nhập đúng mật khẩu hiện tại; mật khẩu mới theo luật của FR-AUTH-01. Đổi xong, mọi phiên khác bị thu hồi. Thử sai quá 5 lần trong 15 phút thì bị chặn. | US-05 |
 | FR-AUTH-10 | Hệ thống phải cho người đã đăng nhập xem các thiết bị đang đăng nhập (trình duyệt, IP, lần dùng gần nhất), đăng xuất từng thiết bị hoặc mọi thiết bị khác. Chỉ tác động lên phiên của chính mình. | US-05 |
 | FR-AUTH-11 | Hệ thống phải cho người quên mật khẩu đặt mật khẩu mới qua link gửi tới email: dùng một lần, hết hạn sau 30 phút, chỉ lưu bản băm. Email chưa đăng ký nhận cùng câu trả lời. Đặt lại xong thì mọi phiên bị thu hồi. Tối đa 5 yêu cầu trong 15 phút cho một email. | US-05 |
+| FR-AUTH-12 | Đăng ký xong, hệ thống phải gửi link xác minh tới email: dùng một lần, hết hạn sau 24 giờ, chỉ lưu bản băm; người đang đăng nhập gửi lại được (tối đa 5 lần trong 15 phút). Tài khoản chưa xác minh vẫn mua được, chỉ được nhắc. Đặt lại mật khẩu qua email cũng tính là đã xác minh. | US-05 |
 
 ### 4.3. Giỏ hàng (CART)
 
