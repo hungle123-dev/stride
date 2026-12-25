@@ -102,6 +102,24 @@ describe('admin product form', () => {
   })
 })
 
+describe('admin product form with unsaved changes', () => {
+  it('WEB-14: asks before leaving, and only then', async () => {
+    fakeAdmin({ products: [sampleProduct(1, { name: 'Pegasus 41' })] })
+    const { router } = renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+    const leave = async () => ui.click(screen.getAllByRole('link', { name: 'Đơn hàng' })[0]!)
+
+    await ui.type(await screen.findByLabelText('Tên sản phẩm'), ' mới')
+    await leave()
+    await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Huỷ' }))
+    expect(router.state.location.pathname).toBe('/admin/san-pham/p1')
+
+    await leave()
+    await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Rời đi' }))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/admin/don-hang'))
+  })
+})
+
 describe('admin product form when something fails', () => {
   const product = () => sampleProduct(1, { name: 'Pegasus 41' })
   const save = async () => {

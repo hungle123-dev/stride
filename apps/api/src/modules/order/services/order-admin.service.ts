@@ -37,6 +37,7 @@ export interface AdminOrderSummary {
 }
 
 export interface AdminOrderDetail extends OrderDetail {
+  history: (OrderDetail['history'][number] & { actor: string | null })[]
   /** Gửi lại khi chuyển trạng thái (FR-ADM-07) */
   version: number
   customer: Customer
@@ -76,6 +77,11 @@ export async function getAdminOrder(code: string): Promise<AdminOrderDetail> {
   return {
     ...toOrderDetail(row, PAYMENT_TTL_MS),
     needsRefund: refundable.size > 0,
+    // Người thao tác chỉ trả cho nhân viên; hệ thống tự đổi thì null (BR-14)
+    history: row.history.map(({ changedBy, ...entry }) => ({
+      ...entry,
+      actor: changedBy?.fullName ?? null,
+    })),
     returnRefunded: row.returns.reduce((sum, request) => sum + request.refundAmount, 0),
     payments: row.payments.map((charge) => ({ ...charge, needsRefund: refundable.has(charge.id) })),
     version: row.version,

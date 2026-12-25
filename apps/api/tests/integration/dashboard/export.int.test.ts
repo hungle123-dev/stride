@@ -75,6 +75,8 @@ describe('admin exports', () => {
     const res = await get(`/orders/${order.code}`)
 
     expect(res.body.returnRefunded).toBe(900_000)
+    // Lịch sử ở trang quản trị nói ai đã thao tác
+    expect(res.body.history[0]).toHaveProperty('actor')
   })
 
   it('FR-ADM-16: refuses a backwards range or more than a year', async () => {

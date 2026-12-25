@@ -220,11 +220,11 @@ describe('CheckoutPage', () => {
       ['Tên người nhận', 'Lê Hùng'],
       ['Số điện thoại', '0912345678'],
       ['Số nhà, tên đường', '12 Lê Lợi'],
-      ['Phường, xã', 'Bến Nghé'],
-      ['Quận, huyện', 'Quận 1'],
-      ['Tỉnh, thành phố', 'TP. Hồ Chí Minh'],
     ]
     for (const [label, value] of fields) await user.type(await main().findByLabelText(label), value)
+    await main().findByRole('option', { name: 'Thành phố Hồ Chí Minh' })
+    await user.selectOptions(main().getByLabelText('Tỉnh, thành phố'), 'Thành phố Hồ Chí Minh')
+    await user.selectOptions(main().getByLabelText('Phường, xã'), 'Phường Sài Gòn')
     await user.click(main().getByRole('button', { name: 'Lưu địa chỉ' }))
     expect(await main().findByRole('radio', { name: /Lê Hùng/ })).toBeChecked()
     await placeOrder(user)

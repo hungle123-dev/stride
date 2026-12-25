@@ -1,10 +1,12 @@
 import { vi } from 'vitest'
 import type { Address } from '@/features/account/api/addresses-api.ts'
+import { REGIONS_PATH } from '@/features/account/api/regions-api.ts'
 import type { Cart, CartLine } from '@/features/cart/api/cart-api.ts'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
 import type { SessionUser } from '@/lib/api-client.ts'
 import { CATEGORY_TREE, SPORTS } from './fake-api.ts'
 import { json, noContent, problem, readRequest, type Request } from './fake-http.ts'
+import { REGIONS } from './fake-regions.ts'
 
 export const SIGNED_IN_USER = {
   id: 'u1',
@@ -69,9 +71,9 @@ export const sampleAddress = (n: number, overrides: Partial<Address> = {}): Addr
   id: `a${n}`,
   recipientName: `Người nhận ${n}`,
   phone: '0901234567',
-  province: 'Hà Nội',
-  district: 'Quận Ba Đình',
-  ward: 'Phường Kim Mã',
+  province: 'Thành phố Hà Nội',
+  district: '',
+  ward: 'Phường Ba Đình',
   street: `${n} Kim Mã`,
   isDefault: false,
   ...overrides,
@@ -367,6 +369,7 @@ export function fakeStore({
     }
     if (path === '/categories') return json({ data: CATEGORY_TREE })
     if (path === '/sports') return json({ data: SPORTS })
+    if (path === REGIONS_PATH) return json(REGIONS)
     if (path in routes) return json(routes[path])
     return (
       override(request) ??

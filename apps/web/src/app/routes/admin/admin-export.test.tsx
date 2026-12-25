@@ -29,6 +29,10 @@ describe('admin exports', () => {
     const ui = userEvent.setup()
 
     await ui.click(await screen.findByRole('button', { name: 'Xuất CSV' }))
+    // Điền sẵn từ mùng 1 tới hôm nay; đổi được
+    expect(screen.getByLabelText<HTMLInputElement>('Từ ngày').value).toMatch(/-01$/)
+    await ui.clear(screen.getByLabelText('Từ ngày'))
+    await ui.clear(screen.getByLabelText('Đến ngày'))
     await ui.type(screen.getByLabelText('Từ ngày'), '2026-12-01')
     await ui.type(screen.getByLabelText('Đến ngày'), '2026-12-25')
     await ui.click(screen.getByRole('button', { name: 'Tải doanh thu' }))

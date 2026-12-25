@@ -8,6 +8,7 @@ import { TextField } from '@/components/forms/text-field.tsx'
 import type { AdminColorway, ColorwayInput } from '@/features/admin/api/admin-products-api.ts'
 import { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
+import { useUnsaved } from '@/hooks/use-unsaved.ts'
 import { readText } from '@/utils/form-data.ts'
 import { COLOR_LABELS } from '@/utils/labels.ts'
 import { ImageListField } from './image-list-field.tsx'
@@ -28,6 +29,8 @@ export function ColorwayForm({
   const [uploading, setUploading] = useState(false)
   const images = useImageRows(initial?.images ?? [])
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
+  const failed = errors.form !== undefined || Object.keys(errors.fields).length > 0
+  useUnsaved(changed || (failed && !saving))
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

@@ -307,15 +307,16 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
   "id": "0190f0e0-…",
   "recipientName": "Nguyễn An",
   "phone": "0901234567",
-  "province": "Hà Nội",
-  "district": "Quận Ba Đình",
-  "ward": "Phường Kim Mã",
+  "province": "Thành phố Hà Nội",
+  "district": "",
+  "ward": "Phường Ba Đình",
   "street": "12 Kim Mã",
   "isDefault": true
 }
 ```
 
 - `GET /me/addresses` → `{ "data": [...] }`, địa chỉ mặc định đứng đầu, sau đó mới nhất trước.
+- `district` là di sản của địa giới trước 1/7/2025: không gửi thì để trống; `PATCH` đổi `ward` mà không gửi `district` thì xoá.
 - `POST /me/addresses` nhận mọi trường trừ `id`; `isDefault` tuỳ chọn → 201. Địa chỉ đầu tiên luôn là mặc định. Đã có 10 địa chỉ → 422 `ADDRESS_LIMIT_REACHED`.
 - `PATCH /me/addresses/{id}` nhận một phần các trường. `isDefault` chỉ nhận `true`: đặt địa chỉ này làm mặc định và bỏ mặc định của địa chỉ cũ. Muốn đổi mặc định thì đặt địa chỉ khác, không bỏ trực tiếp.
 - `DELETE /me/addresses/{id}` → 204. Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại thành mặc định.
@@ -463,8 +464,8 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "shippingFee": 0,
   "total": 5264000,
   "shippingAddress": {
-    "recipientName": "Lê Hùng", "phone": "0901234567", "province": "TP. Hồ Chí Minh",
-    "district": "Quận 1", "ward": "Phường Bến Nghé", "street": "12 Lê Lợi"
+    "recipientName": "Lê Hùng", "phone": "0901234567", "province": "Thành phố Hồ Chí Minh",
+    "district": "", "ward": "Phường Sài Gòn", "street": "12 Lê Lợi"
   },
   "note": "Giao giờ hành chính",
   "items": [
@@ -672,6 +673,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - `version` (gửi lại khi chuyển trạng thái);
   - `customer`;
   - `returnRefunded`: tổng tiền đã hoàn qua yêu cầu đổi trả;
+  - mỗi dòng `history` thêm `actor`: tên người thao tác, `null` nếu hệ thống tự đổi;
   - `needsRefund` và `payments`: các khoản đã thu, mỗi khoản `{ id, amount, gatewayTransactionNo, createdAt, refundedAt, needsRefund }`;
   - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng. Đơn `ONLINE` chưa trả không có `CONFIRMED` (BR-18).
 - `POST /admin/orders/{code}/payments/{paymentId}/refund` ghi nhận nhân viên đã hoàn khoản đó ở cổng (không gọi VNPay), trả chi tiết đơn. Khoản không thuộc đơn → 404; không chờ hoàn → 409 `REFUND_NOT_ALLOWED` (BR-27).

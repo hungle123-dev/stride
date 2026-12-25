@@ -5,6 +5,7 @@ import { TextButton } from '@/components/actions/text-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { Logo } from '@/components/display/logo.tsx'
 import { SkipLink } from '@/components/navigation/skip-link.tsx'
+import { UnsavedGuard } from '@/components/overlays/unsaved-guard.tsx'
 import { DEFAULT_THRESHOLD, useLowStock, useOrderCounts } from '@/features/admin/index.ts'
 import { useCan, useLogout, useSession } from '@/features/auth/index.ts'
 import { ADMIN_SECTIONS, type AdminSection } from './admin-sections.ts'
@@ -37,6 +38,7 @@ export function AdminLayout() {
       <main id="main" className="min-w-0 flex-1 px-4 py-6 lg:px-12 lg:py-9">
         <Outlet />
       </main>
+      <UnsavedGuard />
     </div>
   )
 }

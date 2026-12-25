@@ -2,9 +2,11 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Address } from '@/features/account/api/addresses-api.ts'
+import { REGIONS_PATH } from '@/features/account/api/regions-api.ts'
 import { setSession } from '@/lib/api-client.ts'
 import { CATEGORY_TREE, SPORTS } from '@/testing/mocks/fake-api.ts'
 import { json, noContent, problem, readRequest, type Request } from '@/testing/mocks/fake-http.ts'
+import { REGIONS } from '@/testing/mocks/fake-regions.ts'
 import { sampleAddress, SIGNED_IN_USER } from '@/testing/mocks/fake-store.ts'
 import { renderApp } from '@/testing/render.tsx'
 
@@ -24,6 +26,7 @@ function fakeServer(
     const request = readRequest(input, init)
     const { method, path } = request
     const body = request.body as Partial<Address>
+    if (path === REGIONS_PATH) return json(REGIONS)
     if (path === '/categories') return json({ data: CATEGORY_TREE })
     if (path === '/sports') return json({ data: SPORTS })
     if (path === '/auth/refresh')
@@ -99,12 +102,11 @@ describe('address book page', () => {
     for (const [label, value] of [
       ['Tên người nhận', 'Nguyễn An'],
       ['Số nhà, tên đường', '12 Kim Mã'],
-      ['Phường, xã', 'Phường Kim Mã'],
-      ['Quận, huyện', 'Quận Ba Đình'],
-      ['Tỉnh, thành phố', 'Hà Nội'],
     ] as const) {
       await ui.type(screen.getByLabelText(label), value)
     }
+    await ui.selectOptions(screen.getByLabelText('Tỉnh, thành phố'), 'Thành phố Hà Nội')
+    await ui.selectOptions(screen.getByLabelText('Phường, xã'), 'Phường Ba Đình')
     await ui.clear(screen.getByLabelText('Số điện thoại'))
     await ui.type(screen.getByLabelText('Số điện thoại'), '0901 234 567')
     await ui.click(screen.getByRole('button', { name: 'Lưu địa chỉ' }))
@@ -181,6 +183,9 @@ describe('address book page', () => {
     await ui.click(await screen.findByRole('button', { name: 'Thêm địa chỉ' }))
     const form = screen.getByRole('button', { name: 'Lưu địa chỉ' }).closest('form') as HTMLElement
     for (const input of within(form).getAllByRole('textbox')) await ui.type(input, '0901234567')
+    await within(form).findByRole('option', { name: 'Thành phố Hà Nội' })
+    await ui.selectOptions(screen.getByLabelText('Tỉnh, thành phố'), 'Thành phố Hà Nội')
+    await ui.selectOptions(screen.getByLabelText('Phường, xã'), 'Phường Ba Đình')
     await ui.click(screen.getByRole('button', { name: 'Lưu địa chỉ' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('đã đủ 10 địa chỉ')

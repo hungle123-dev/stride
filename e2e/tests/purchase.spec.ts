@@ -106,9 +106,8 @@ async function addAddress(page: Page): Promise<void> {
   await page.getByLabel('Tên người nhận').fill('Nguyễn Văn Minh')
   await page.getByLabel('Số điện thoại').fill('0912345678')
   await page.getByLabel('Số nhà, tên đường').fill(street)
-  await page.getByLabel('Phường, xã').fill('Bến Nghé')
-  await page.getByLabel('Quận, huyện').fill('Quận 1')
-  await page.getByLabel('Tỉnh, thành phố').fill('TP. Hồ Chí Minh')
+  await page.getByLabel('Tỉnh, thành phố').selectOption('Thành phố Hồ Chí Minh')
+  await page.getByLabel('Phường, xã').selectOption('Phường Sài Gòn')
   await page.getByRole('button', { name: 'Lưu địa chỉ' }).click()
   await expect(page.getByRole('radio', { name: `Nguyễn Văn Minh, ${street}` })).toBeChecked()
 }

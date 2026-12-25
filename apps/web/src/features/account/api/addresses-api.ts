@@ -11,7 +11,8 @@ export interface Address {
   isDefault: boolean
 }
 
-export type AddressFields = Omit<Address, 'id' | 'isDefault'>
+/** Không gửi `district`: cấp quận, huyện đã bỏ, API tự để trống. */
+export type AddressFields = Omit<Address, 'id' | 'isDefault' | 'district'>
 
 /** FR-AUTH-06; server cũng chặn, giao diện chỉ dùng để nói trước cho khách. */
 export const MAX_ADDRESSES = 10

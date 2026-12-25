@@ -97,7 +97,7 @@ export function orderEmail({ event, order, customerName, orderUrl }: OrderEmailI
       ],
       address: [
         `${to.recipientName}, ${to.phone}`,
-        [to.street, to.ward, to.district, to.province].join(', '),
+        [to.street, to.ward, to.district, to.province].filter(Boolean).join(', '),
       ],
     },
   }

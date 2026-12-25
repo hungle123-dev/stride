@@ -179,7 +179,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 **`password_resets`**: link một lần gửi qua email. `user_id`, `purpose` (`RESET_PASSWORD`, `VERIFY_EMAIL`), `token_hash` UNIQUE NULL, `expires_at`, `sent_at`, `used_at`. Vừa là yêu cầu vừa là hàng đợi: API ghi dòng chưa có token, worker sinh token lúc gửi email và chỉ lưu SHA-256. Job dọn xoá dòng đã hết hạn. `users.email_verified_at` NULL nghĩa là chưa xác minh.
 
-**`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index.
+**`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index. `district` để trống với địa chỉ mới (bỏ cấp quận, huyện từ 1/7/2025); đơn chụp địa chỉ cũng vậy. Danh sách tỉnh và phường là file tĩnh của web (`public/dia-gioi/`, từ kho `thanglequoc/vietnamese-provinces-database`, MIT); API không đối chiếu.
 
 **`favorites`** (M7): khoá chính `(user_id, product_id)`, `created_at`. Yêu thích theo sản phẩm, không theo phối màu. Khoá chính làm thêm lại thành không đổi gì (`ON CONFLICT DO NOTHING`, FR-FAV-01). Tối đa 100 dòng mỗi khách (BR-22), kiểm trong service dưới khoá dòng `users` như sổ địa chỉ; không có CHECK vì CHECK không đếm được nhiều dòng. Sản phẩm bị ẩn thì dòng vẫn giữ, chỉ không hiện. FK `ON DELETE CASCADE` cả hai phía. Không có index riêng: mỗi khách tối đa 100 dòng, đếm và sắp theo `created_at` trên phần đầu khoá chính là đủ.
 

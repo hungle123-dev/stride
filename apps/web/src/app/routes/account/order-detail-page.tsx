@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { NotFoundPage } from '@/app/routes/not-found-page.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
@@ -11,8 +11,10 @@ import {
   OrderReturns,
   paymentStateLabel,
   useOrder,
+  type OrderDetail,
   type ReturnState,
 } from '@/features/orders/index.ts'
+import { ReviewLink } from '@/features/reviews/index.ts'
 import { useNow } from '@/hooks/use-now.ts'
 import { isNotFound } from '@/lib/api-client.ts'
 
@@ -45,6 +47,8 @@ export function OrderDetailPage() {
       back={{ to: '/tai-khoan/don-hang', label: 'Tất cả đơn hàng' }}
       paymentNote={paymentStateLabel(order.data, now) ?? undefined}
       afterItems={order.data.status === 'DELIVERED' && <OrderReturns order={order.data} />}
+      // BR-19: món đã nhận mới đánh giá được
+      itemAction={order.data.status === 'DELIVERED' ? reviewAction : undefined}
       // BR-08: khách chỉ huỷ được đơn còn chờ xác nhận
       action={
         order.data.status === 'PENDING' && (
@@ -54,6 +58,19 @@ export function OrderDetailPage() {
     >
       <OnlinePayment now={now} order={order.data} returning={returning} />
     </OrderDetailView>
+  )
+}
+
+/** BR-19: món đã nhận mới đánh giá được. */
+function reviewAction(item: OrderDetail['items'][number]) {
+  return (
+    <Suspense fallback={null}>
+      <ReviewLink
+        slug={item.productSlug}
+        styleCode={item.styleCode}
+        productName={item.productName}
+      />
+    </Suspense>
   )
 }
 

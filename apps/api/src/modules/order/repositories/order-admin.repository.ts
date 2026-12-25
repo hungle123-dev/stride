@@ -99,6 +99,10 @@ const ADMIN_DETAIL_SELECT = {
   ...ORDER_DETAIL_SELECT,
   version: true,
   payments: CHARGES,
+  history: {
+    ...ORDER_DETAIL_SELECT.history,
+    select: { ...ORDER_DETAIL_SELECT.history.select, changedBy: { select: { fullName: true } } },
+  },
   returns: { where: { status: 'REFUNDED' }, select: { refundAmount: true } },
   user: { select: { email: true, fullName: true } },
 } satisfies Prisma.OrderSelect

@@ -13,6 +13,7 @@ import type { AdminProduct, ProductInput } from '@/features/admin/api/admin-prod
 import { useTaxonomy } from '@/features/admin/api/use-taxonomy.ts'
 import { categoryOptions } from '@/features/admin/utils/category-options.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
+import { useUnsaved } from '@/hooks/use-unsaved.ts'
 import { readText } from '@/utils/form-data.ts'
 import { GENDER_LABELS, GENDERS, type Gender } from '@/utils/labels.ts'
 
@@ -46,6 +47,9 @@ export function ProductForm({
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
   const [changed, setChanged] = useState(false)
   const sportsLoaded = useTaxonomy('sports').data !== undefined
+  // Đang gửi thì không tính là dở: tạo xong trang tự chuyển đi
+  const failed = errors.form !== undefined || Object.keys(errors.fields).length > 0
+  useUnsaved(changed || (failed && !saving))
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

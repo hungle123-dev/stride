@@ -104,7 +104,20 @@ function formatValue(field: string, value: unknown): string {
 }
 
 /** Mỗi trường một dòng: "Giá: 500.000₫ → 600.000₫"; lúc tạo thì chỉ có giá trị mới. */
-export function describeChange({ before, after }: Pick<AuditLog, 'before' | 'after'>): string[] {
+/** Nhật ký lưu slug; không còn mục đó thì giữ slug. */
+function withNames(names: Record<string, string>) {
+  return (field: string, value: unknown): unknown => {
+    if (field === 'category' && typeof value === 'string') return names[value] ?? value
+    if (field !== 'sports' || !Array.isArray(value)) return value
+    return value.map((slug) => names[String(slug)] ?? slug)
+  }
+}
+
+export function describeChange(
+  { before, after }: Pick<AuditLog, 'before' | 'after'>,
+  /** Slug danh mục, môn sang tên. */
+  names: Record<string, string> = {},
+): string[] {
   // Form gửi mọi trường: chỉ kể trường thật sự đổi. Id nội bộ không giúp người đọc.
   const changed = Object.entries(after ?? {}).filter(
     ([field, value]) =>
@@ -116,10 +129,13 @@ export function describeChange({ before, after }: Pick<AuditLog, 'before' | 'aft
         JSON.stringify((before as Record<string, unknown>)[field]) === JSON.stringify(value)
       ),
   )
+  const named = withNames(names)
   return changed.map(([field, value]) => {
-    const next = formatValue(field, value)
+    const next = formatValue(field, named(field, value))
     const change =
-      before && field in before ? `${formatValue(field, before[field])} → ${next}` : next
+      before && field in before
+        ? `${formatValue(field, named(field, before[field]))} → ${next}`
+        : next
     return `${FIELD_LABELS[field] ?? field}: ${change}`
   })
 }

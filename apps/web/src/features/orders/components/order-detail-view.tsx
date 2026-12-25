@@ -21,6 +21,8 @@ interface OrderDetailViewProps {
   paymentNote?: string | undefined
   /** Đặt ngay dưới tiêu đề: phần thanh toán online. */
   children?: ReactNode
+  /** Lối đi thêm dưới mỗi dòng sản phẩm. */
+  itemAction?: ((item: OrderDetail['items'][number]) => ReactNode) | undefined
   /** Đặt sau danh sách sản phẩm: đổi trả. */
   afterItems?: ReactNode
   /** Góc phải tiêu đề: nút huỷ của khách. */
@@ -35,6 +37,7 @@ export function OrderDetailView({
   paymentNote,
   children,
   afterItems,
+  itemAction,
   action,
 }: OrderDetailViewProps) {
   return (
@@ -45,7 +48,7 @@ export function OrderDetailView({
       {order.status !== 'CANCELLED' && <OrderProgress status={order.status} />}
       <div>
         <h2 className={SECTION_TITLE}>Sản phẩm</h2>
-        <OrderItems items={order.items} reviewable={order.status === 'DELIVERED'} />
+        <OrderItems items={order.items} {...(itemAction && { action: itemAction })} />
       </div>
       {afterItems}
       <div className="grid gap-9 md:grid-cols-2">

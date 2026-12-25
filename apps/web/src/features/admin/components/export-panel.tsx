@@ -40,6 +40,10 @@ export function ExportButton() {
 function ExportSheet({ onClose }: { onClose: () => void }) {
   const [notice, setNotice] = useState<Notice>(null)
   const [busy, setBusy] = useState(false)
+  // Kế toán thường lấy tháng này: điền sẵn từ mùng 1 tới hôm nay, giờ Việt Nam
+  const [today] = useState(() =>
+    new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }),
+  )
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -63,8 +67,14 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="Xuất CSV" onClose={onClose}>
       <form onSubmit={submit} className="space-y-5 py-5">
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="Từ ngày" type="date" name="from" required />
-          <TextField label="Đến ngày" type="date" name="to" required />
+          <TextField
+            label="Từ ngày"
+            type="date"
+            name="from"
+            defaultValue={`${today.slice(0, 8)}01`}
+            required
+          />
+          <TextField label="Đến ngày" type="date" name="to" defaultValue={today} required />
         </div>
         <p className="text-sm text-neutral-500">Tối đa một năm. Mở được bằng Excel.</p>
         <NoticeText notice={notice} />
