@@ -119,6 +119,8 @@ function Swatches({ card, selected, onSelect }: SwatchesProps) {
                 src={colorway.image.url}
                 alt=""
                 loading="lazy"
+                // Ảnh nhỏ xếp sau ảnh thẻ: mỗi thẻ một mẫu nên chúng không có sẵn trong cache
+                fetchPriority="low"
                 className="size-full object-cover"
               />
             )}
