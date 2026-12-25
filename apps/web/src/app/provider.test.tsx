@@ -6,7 +6,13 @@ import { ApiError, setSession } from '@/lib/api-client.ts'
 import { renderApp } from '@/testing/render.tsx'
 import { AppProvider } from './provider.tsx'
 
-const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' as const }
+const user = {
+  id: 'u1',
+  email: 'an@example.com',
+  fullName: 'Nguyễn An',
+  role: 'CUSTOMER' as const,
+  emailVerified: true,
+}
 const unavailable = () => new Response('', { status: 503 })
 
 afterEach(() => {

@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiRequest, onSessionChange, setSession } from './api-client.ts'
 
-const user = { id: 'u1', email: 'an@example.com', fullName: 'Nguyễn An', role: 'CUSTOMER' as const }
+const user = {
+  id: 'u1',
+  email: 'an@example.com',
+  fullName: 'Nguyễn An',
+  role: 'CUSTOMER' as const,
+  emailVerified: true,
+}
 const problem = (status: number, code: string) =>
   new Response(JSON.stringify({ status, code, title: code }), {
     status,

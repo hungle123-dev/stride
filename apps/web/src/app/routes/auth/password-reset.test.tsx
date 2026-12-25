@@ -12,7 +12,8 @@ afterEach(() => {
 })
 
 const main = () => within(screen.getByRole('main'))
-const accepted = () => new Response(null, { status: 204 })
+const accepted = () => new Response(null, { status: 202 })
+const noContent = () => new Response(null, { status: 204 })
 
 describe('forgotten password', () => {
   it('FR-AUTH-11: asks for a link from the sign-in page', async () => {
@@ -32,7 +33,7 @@ describe('forgotten password', () => {
   })
 
   it('FR-AUTH-11: sets a new password with the token after #', async () => {
-    const store = fakeStore({ signedIn: false, override: accepted })
+    const store = fakeStore({ signedIn: false, override: noContent })
     renderApp('/dat-lai-mat-khau#ma-bi-mat')
     const user = userEvent.setup()
 
@@ -61,5 +62,27 @@ describe('forgotten password', () => {
     await user.click(main().getByRole('button', { name: 'Đặt mật khẩu mới' }))
 
     expect(await main().findByRole('alert')).toBeInTheDocument()
+  })
+})
+
+describe('email verification', () => {
+  it('FR-AUTH-12: verifies with the token after # only when asked', async () => {
+    const store = fakeStore({
+      signedIn: false,
+      override: ({ path }) => (path === '/auth/verify-email' ? noContent() : undefined),
+    })
+    renderApp('/xac-minh-email#ma-bi-mat')
+    const user = userEvent.setup()
+
+    const button = await main().findByRole('button', { name: 'Xác minh' })
+    expect(store.writes()).toEqual([])
+    await user.click(button)
+
+    expect(await main().findByRole('status')).toHaveTextContent('Email đã được xác minh')
+    expect(store.writes()).toContainEqual({
+      method: 'POST',
+      path: '/auth/verify-email',
+      body: { token: 'ma-bi-mat' },
+    })
   })
 })
