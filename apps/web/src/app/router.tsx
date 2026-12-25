@@ -171,6 +171,13 @@ export const routes: RouteObject[] = [
             lazy: lazyRoute(() => import('./routes/admin/admin-order-page.tsx'), 'AdminOrderPage'),
           },
           {
+            path: 'doi-tra',
+            lazy: lazyRoute(
+              () => import('./routes/admin/admin-returns-page.tsx'),
+              'AdminReturnsPage',
+            ),
+          },
+          {
             path: 'danh-gia',
             lazy: lazyRoute(
               () => import('./routes/admin/admin-reviews-page.tsx'),

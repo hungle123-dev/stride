@@ -8,6 +8,7 @@ import {
   CancelOrder,
   OnlinePayment,
   OrderDetailView,
+  OrderReturns,
   paymentStateLabel,
   useOrder,
   type ReturnState,
@@ -51,6 +52,7 @@ export function OrderDetailPage() {
       }
     >
       <OnlinePayment now={now} order={order.data} returning={returning} />
+      {order.data.status === 'DELIVERED' && <OrderReturns order={order.data} />}
     </OrderDetailView>
   )
 }

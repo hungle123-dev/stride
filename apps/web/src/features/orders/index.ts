@@ -17,3 +17,6 @@ export {
   type ReturnState,
 } from './utils/payment-labels.ts'
 export { OrderItems } from './components/order-items.tsx'
+export { OrderReturns } from './components/order-returns.tsx'
+export { ReturnStatusBadge } from './components/return-status-badge.tsx'
+export type { ReturnStatus } from './api/returns-api.ts'
