@@ -63,6 +63,22 @@ export const routes: RouteObject[] = [
         element: lazyPage(() => import('./routes/auth/verify-email-page.tsx'), 'VerifyEmailPage'),
       },
       {
+        path: '/giao-hang',
+        element: lazyPage(() => import('./routes/info/info-pages.tsx'), 'ShippingPage'),
+      },
+      {
+        path: '/doi-tra',
+        element: lazyPage(() => import('./routes/info/info-pages.tsx'), 'ReturnsPage'),
+      },
+      {
+        path: '/bao-mat',
+        element: lazyPage(() => import('./routes/info/info-pages.tsx'), 'PrivacyPage'),
+      },
+      {
+        path: '/lien-he',
+        element: lazyPage(() => import('./routes/info/info-pages.tsx'), 'ContactPage'),
+      },
+      {
         path: '/dang-ky',
         element: lazyPage(() => import('./routes/auth/register-page.tsx'), 'RegisterPage'),
       },
