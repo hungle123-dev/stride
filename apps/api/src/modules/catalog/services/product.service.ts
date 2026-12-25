@@ -28,7 +28,7 @@ export {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** Danh sách thẻ sản phẩm, mỗi thẻ là một Colorway (FR-CAT-02 → 05, 09). */
+/** Danh sách thẻ sản phẩm, mặc định theo phối màu, group=product theo mẫu (FR-CAT-02 → 05, 09). */
 export async function listProducts(
   { page, limit, sort, ...filters }: ProductListQuery,
   now: Date,

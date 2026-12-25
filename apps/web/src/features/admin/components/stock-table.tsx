@@ -25,7 +25,7 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
                 <img src={sku.colorway.image.url} alt="" className="size-11 rounded object-cover" />
               )}
               <Link
-                to={`/admin/san-pham/${sku.colorway.product.id}`}
+                to={`/admin/san-pham/${sku.colorway.product.id}?mau=${encodeURIComponent(sku.colorway.styleCode)}`}
                 className="font-medium hover:text-neutral-500"
               >
                 {sku.colorway.product.name}

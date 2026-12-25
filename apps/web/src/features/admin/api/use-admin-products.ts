@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createColorway,
   createProduct,
@@ -26,7 +26,6 @@ export function useAdminProducts(q: string, page: number) {
   return useQuery({
     queryKey: adminProductKeys.list(q, page),
     queryFn: ({ signal }) => fetchAdminProducts({ q, page }, signal),
-    placeholderData: keepPreviousData,
   })
 }
 

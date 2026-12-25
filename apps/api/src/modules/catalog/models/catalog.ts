@@ -37,6 +37,7 @@ export type ProductSort = (typeof PRODUCT_SORTS)[number]
  * trong một loại bằng HOẶC; mảng rỗng nghĩa là không lọc theo loại đó.
  */
 export interface ProductFilters {
+  group?: 'product' | undefined
   gender?: Gender[] | undefined
   category?: string[] | undefined
   sport?: string[] | undefined

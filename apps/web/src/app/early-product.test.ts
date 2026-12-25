@@ -18,7 +18,7 @@ describe('early-product.js', () => {
     )
     new Function(script)()
     expect(window.strideEarly?.path).toBe(
-      `/api/v1/products?${apiQuery(new URLSearchParams(search))}`,
+      `/api/v1/products?group=product&${apiQuery(new URLSearchParams(search))}`,
     )
   })
 })

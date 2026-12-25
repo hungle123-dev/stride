@@ -45,6 +45,7 @@ function fakeServer(initial: ProductCardData[], { signedIn = true, putFails = ''
     const { method, path } = request
     if (path === '/categories') return json({ data: CATEGORY_TREE })
     if (path === '/sports') return json({ data: SPORTS })
+    if (path === '/auth/login') return json({ accessToken: 't', user: SIGNED_IN_USER })
     if (path === '/auth/refresh') {
       return signedIn
         ? json({ accessToken: 't', user: SIGNED_IN_USER })
@@ -141,5 +142,12 @@ describe('favorites page and heart button', () => {
     expect(router.state.location.pathname).toBe('/dang-nhap')
     expect(router.state.location.search).toBe(`?tiep=${encodeURIComponent('/san-pham?gender=MEN')}`)
     expect(server.writes).toEqual([])
+    await userEvent.type(await screen.findByLabelText('Email'), 'an@example.com')
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'ValidPassword123')
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+    await vi.waitFor(() => expect(server.writes).toHaveLength(1))
+    expect(server.writes[0]).toMatchObject({ method: 'PUT', path: '/me/favorites/stride-volt' })
+    expect(router.state.location.search).toBe('?gender=MEN')
+    expect(await heart('Stride Volt')).toHaveAttribute('aria-pressed', 'true')
   })
 })

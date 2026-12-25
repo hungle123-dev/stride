@@ -23,7 +23,7 @@ Product (mẫu: "Stride Pace Runner 2")
      └─ Sku (size "42")                        ← có tồn kho
 ```
 
-Khách **mua SKU**, không mua Product. Trên trang danh sách, **mỗi thẻ là một Colorway**, giống cách Nike hiển thị.
+Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗi thẻ là một Product**, hiện phối màu khớp bộ lọc đứng đầu kèm ảnh nhỏ các màu.
 
 ## 3. Luật nghiệp vụ (Business Rules)
 
@@ -99,7 +99,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | ID | Yêu cầu | Story |
 |---|---|---|
 | FR-CAT-01 | Hệ thống phải trả về cây danh mục (tối đa 3 tầng) kèm danh sách môn thể thao, để dựng menu. | US-01 |
-| FR-CAT-02 | Khi khách mở một danh mục, hệ thống phải trả về các Colorway đang bán thuộc danh mục đó **và mọi danh mục con** của nó. | US-01 |
+| FR-CAT-02 | Khi khách mở một danh mục, hệ thống phải trả về các Colorway đang bán thuộc danh mục đó **và mọi danh mục con** của nó; web gộp mỗi Product một thẻ (`group=product`), phân trang và số đếm tính theo Product. | US-01 |
 | FR-CAT-03 | Hệ thống phải cho lọc theo: giới tính, danh mục, môn, size, màu, khoảng giá (theo giá bán, BR-02), chỉ hàng sale. Các bộ lọc khác loại kết hợp bằng **VÀ**; nhiều giá trị trong cùng một bộ lọc kết hợp bằng **HOẶC**. | US-02 |
 | FR-CAT-04 | Khi khách lọc theo size, hệ thống phải chỉ trả về Colorway có **ít nhất một SKU đúng size đó còn hàng**. | US-02 |
 | FR-CAT-05 | Hệ thống phải cho sắp xếp theo: nổi bật (mặc định), mới nhất, giá tăng, giá giảm, bán chạy (BR-26); phân trang mặc định 24, tối đa 48 mục mỗi trang, kèm tổng số kết quả. | US-02 |

@@ -29,6 +29,7 @@ function list<T extends z.ZodType>(item: T) {
 
 /** Bộ lọc dùng chung cho danh sách và facets (FR-CAT-03, 04, 06). */
 const filterShape = {
+  group: z.literal('product').optional(),
   gender: list(z.enum(GENDERS)),
   category: list(slug),
   sport: list(slug),

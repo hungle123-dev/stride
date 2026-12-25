@@ -128,7 +128,7 @@ describe('admin inventory', () => {
     expect(sizeColumn()).toEqual(['44', '43', '42'])
     expect(screen.getAllByRole('link', { name: 'Giày chạy Stride' })[0]).toHaveAttribute(
       'href',
-      '/admin/san-pham/p1',
+      '/admin/san-pham/p1?mau=TST-002',
     )
 
     // Phối màu đang ẩn không tính là sắp hết

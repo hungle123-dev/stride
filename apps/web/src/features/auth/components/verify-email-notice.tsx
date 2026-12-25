@@ -13,10 +13,12 @@ export function VerifyEmailNotice({ email }: { email: string }) {
   return (
     <Card>
       <h2 className="text-lg font-bold">Xác minh email</h2>
-      <p className="my-2 text-sm">Mở link chúng tôi gửi tới {email} để xác minh.</p>
-      <Button variant="secondary" disabled={resend.isPending} onClick={() => resend.mutate()}>
-        Gửi lại email
-      </Button>
+      <p className="my-2 text-sm">Mở liên kết trong email gửi tới {email} để xác minh.</p>
+      {!resend.isSuccess && (
+        <Button variant="secondary" disabled={resend.isPending} onClick={() => resend.mutate()}>
+          Gửi lại email
+        </Button>
+      )}
       <NoticeText notice={notice} />
     </Card>
   )

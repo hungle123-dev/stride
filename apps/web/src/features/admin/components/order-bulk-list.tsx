@@ -3,6 +3,7 @@ import { Button } from '@/components/actions/button.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import type { AdminOrderSummary } from '@/features/admin/api/admin-orders-api.ts'
 import { useConfirmOrders } from '@/features/admin/api/use-admin-orders.ts'
+import { canConfirmOrder } from '../utils/admin-payment.ts'
 import { OrdersTable } from './orders-table.tsx'
 
 /** Bảng đơn kèm xác nhận nhiều đơn một lần. */
@@ -10,9 +11,7 @@ export function OrderBulkList({ orders }: { orders: AdminOrderSummary[] }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const confirm = useConfirmOrders()
   // Đơn đã chọn mà không còn trên trang hay không còn chờ thì không tính
-  const codes = orders
-    .filter((o) => o.status === 'PENDING' && selected.has(o.code))
-    .map((o) => o.code)
+  const codes = orders.filter((o) => canConfirmOrder(o) && selected.has(o.code)).map((o) => o.code)
   const select = (code: string, checked: boolean) => {
     const next = new Set(selected)
     if (checked) next.add(code)
@@ -42,7 +41,7 @@ export function OrderBulkList({ orders }: { orders: AdminOrderSummary[] }) {
                 }
         }
       />
-      <OrdersTable orders={orders} selected={selected} onSelect={select} />
+      <OrdersTable busy={confirm.isPending} orders={orders} selected={selected} onSelect={select} />
     </div>
   )
 }

@@ -11,17 +11,27 @@ import {
 } from '@/features/auth/index.ts'
 import { readText } from '@/utils/form-data.ts'
 
+function loginIntro(next: string) {
+  if (next.startsWith('/admin')) return 'Đăng nhập bằng tài khoản quản trị để tiếp tục.'
+  if (next.startsWith('/thanh-toan') || next.startsWith('/gio-hang'))
+    return 'Giỏ hàng bạn đã chọn vẫn được giữ sau khi đăng nhập.'
+  if (next.startsWith('/tai-khoan/yeu-thich')) return 'Đăng nhập để xem sản phẩm đã lưu.'
+  return 'Sử dụng email đã đăng ký với Stride.'
+}
+
 export function LoginPage() {
   const { user } = useSession()
   const form = useAuthForm(login, readLogin)
   const logoutFailed = useLogoutFailed()
-  if (user !== null) return <Navigate to={form.next} replace />
+  if (user !== null) return <Navigate to={form.next} state={form.intent} replace />
 
   return (
     <AuthFormShell
       title="Đăng nhập"
       heading="Đăng nhập"
-      intro="Giỏ hàng bạn đã chọn vẫn được giữ sau khi đăng nhập."
+      intro={
+        form.intent ? 'Đăng nhập để lưu sản phẩm vào danh sách yêu thích.' : loginIntro(form.next)
+      }
       formRef={form.formRef}
       formError={
         form.errors.form ??
@@ -35,7 +45,11 @@ export function LoginPage() {
       footer={
         <>
           Chưa có tài khoản?{' '}
-          <Link to={registerPath(form.next)} className="font-medium text-ink underline">
+          <Link
+            state={form.intent}
+            to={registerPath(form.next)}
+            className="font-medium text-ink underline"
+          >
             Tham gia Stride
           </Link>
         </>

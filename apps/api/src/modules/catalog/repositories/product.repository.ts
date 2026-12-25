@@ -99,7 +99,7 @@ function filterSql(filters: ProductFilters): Sql {
 /** Số Colorway khớp bộ lọc. */
 export async function countProducts(filters: ProductFilters, db: Db = prisma): Promise<number> {
   const rows = await db.$queryRaw<{ total: number }[]>`
-    SELECT count(*)::int AS total
+    SELECT ${filters.group ? Prisma.sql`count(DISTINCT p.id)` : Prisma.sql`count(*)`}::int AS total
     FROM colorways c JOIN products p ON p.id = c.product_id
     WHERE ${filterSql(filters)}`
   return rows[0]?.total ?? 0
@@ -108,31 +108,31 @@ export async function countProducts(filters: ProductFilters, db: Db = prisma): P
 export type FacetDimension = 'gender' | 'category' | 'sport' | 'size' | 'color'
 
 // Phần SELECT, JOIN và GROUP BY của từng nhóm facet; viết sẵn trong code, không lấy từ client.
-const FACET_SQL: Record<FacetDimension, { select: Sql; join: Sql; group: Sql }> = {
+const FACET_SQL: Record<FacetDimension, { select: (unit: Sql) => Sql; join: Sql; group: Sql }> = {
   gender: {
-    select: Prisma.sql`p.gender::text AS key, count(*)::int AS count`,
+    select: (unit) => Prisma.sql`p.gender::text AS key, count(DISTINCT ${unit})::int AS count`,
     join: Prisma.empty,
     group: Prisma.sql`GROUP BY p.gender ORDER BY p.gender`,
   },
   category: {
-    select: Prisma.sql`p.category_id::text AS key, count(*)::int AS count`,
+    select: (unit) => Prisma.sql`p.category_id::text AS key, count(DISTINCT ${unit})::int AS count`,
     join: Prisma.empty,
     group: Prisma.sql`GROUP BY p.category_id ORDER BY p.category_id`,
   },
   sport: {
-    select: Prisma.sql`s.slug AS key, count(DISTINCT c.id)::int AS count`,
+    select: (unit) => Prisma.sql`s.slug AS key, count(DISTINCT ${unit})::int AS count`,
     join: Prisma.sql`JOIN product_sports ps ON ps.product_id = p.id
       JOIN sports s ON s.id = ps.sport_id`,
     group: Prisma.sql`GROUP BY s.slug ORDER BY min(s.position), s.slug`,
   },
   size: {
     // Chỉ size còn hàng, khớp với ý nghĩa của bộ lọc size (FR-CAT-04)
-    select: Prisma.sql`k.size AS key, count(DISTINCT c.id)::int AS count`,
+    select: (unit) => Prisma.sql`k.size AS key, count(DISTINCT ${unit})::int AS count`,
     join: Prisma.sql`JOIN skus k ON k.colorway_id = c.id AND k.stock > 0`,
     group: Prisma.sql`GROUP BY k.size ORDER BY min(k.size_order), k.size`,
   },
   color: {
-    select: Prisma.sql`color::text AS key, count(DISTINCT c.id)::int AS count`,
+    select: (unit) => Prisma.sql`color::text AS key, count(DISTINCT ${unit})::int AS count`,
     join: Prisma.sql`CROSS JOIN LATERAL unnest(c.colors) AS color`,
     group: Prisma.sql`GROUP BY color ORDER BY color`,
   },
@@ -146,7 +146,7 @@ export async function countByDimension(
 ): Promise<{ key: string; count: number }[]> {
   const { select, join, group } = FACET_SQL[dimension]
   return db.$queryRaw`
-    SELECT ${select}
+    SELECT ${select(filters.group ? Prisma.sql`p.id` : Prisma.sql`c.id`)}
     FROM colorways c JOIN products p ON p.id = c.product_id ${join}
     WHERE ${filterSql(filters)}
     ${group}`
@@ -210,14 +210,27 @@ export async function findProductCards(
   { skip, take }: PageWindow,
   db: Db = prisma,
 ): Promise<ProductCardRow[]> {
+  // Lọc trước khi chọn phối màu đại diện. Thứ tự toàn cục quyết định cả phân trang và màu hiển thị.
+  const order = ORDER_BY[sort]
+  const sales = sort === 'bestselling' ? salesJoin(soldSince) : Prisma.empty
+  const firstOnly = filters.group ? Prisma.sql`WHERE color_rank = 1` : Prisma.empty
+  const rank = filters.group
+    ? Prisma.sql`, row_number() OVER (PARTITION BY p.id ORDER BY ${order}) AS color_rank`
+    : Prisma.empty
   return db.$queryRaw<ProductCardRow[]>`
+    WITH ranked AS (
+      SELECT c.id, row_number() OVER (ORDER BY ${order}) AS position ${rank}
+      FROM colorways c JOIN products p ON p.id = c.product_id
+      ${sales}
+      WHERE ${filterSql(filters)}
+    ), page AS (
+      SELECT id, position FROM ranked ${firstOnly}
+      ORDER BY position LIMIT ${take} OFFSET ${skip}
+    )
     SELECT ${CARD_COLUMNS}
-    FROM colorways c
+    FROM page JOIN colorways c ON c.id = page.id
     JOIN products p ON p.id = c.product_id
     JOIN categories cat ON cat.id = p.category_id
     ${FIRST_IMAGE}
-    ${sort === 'bestselling' ? salesJoin(soldSince) : Prisma.empty}
-    WHERE ${filterSql(filters)}
-    ORDER BY ${ORDER_BY[sort]}
-    LIMIT ${take} OFFSET ${skip}`
+    ORDER BY page.position`
 }

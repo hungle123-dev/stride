@@ -18,3 +18,9 @@ export const PAYMENT_METHOD_SHORT: Record<OrderDetail['paymentMethod'], string> 
   COD: 'COD',
   ONLINE: 'VNPay',
 }
+
+export function canConfirmOrder(order: PaymentFields) {
+  return (
+    order.status === 'PENDING' && (order.paymentMethod === 'COD' || order.paymentStatus === 'PAID')
+  )
+}

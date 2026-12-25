@@ -59,7 +59,10 @@ describe('HomePage', () => {
     expect(await rail.findByRole('link', { name: 'Stride Pace' })).toBeInTheDocument()
     expect(rail.getByText('Mới')).toBeInTheDocument()
     for (const query of ['sort=newest&limit=12', 'sort=featured&limit=12']) {
-      expect(fetch).toHaveBeenCalledWith(`/api/v1/products?${query}`, expect.anything())
+      expect(fetch).toHaveBeenCalledWith(
+        `/api/v1/products?group=product&${query}`,
+        expect.anything(),
+      )
     }
   })
 

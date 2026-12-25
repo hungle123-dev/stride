@@ -32,9 +32,11 @@ export function ProductCard({
 
   return (
     <>
-      <article className="relative text-sm lg:text-base">
+      <article
+        className={`relative flex flex-col text-sm lg:text-base ${showSizeLink ? '' : 'h-full'}`}
+      >
         <CardImage card={card} priority={priority} />
-        <div className="pt-3">
+        <div className="flex flex-1 flex-col pt-3">
           <CardDetails card={card} href={href} />
           {card.colorways.length > 1 && (
             <Swatches card={card} selected={card.styleCode} onSelect={setSelected} />
@@ -102,7 +104,7 @@ function Swatches({ card, selected, onSelect }: SwatchesProps) {
     // Nổi trên liên kết phủ thẻ, để bấm ảnh nhỏ không mở trang chi tiết
     <ul
       aria-label={`Màu của ${card.name}`}
-      className="relative z-10 mt-2.5 flex flex-wrap gap-1.5 [&_button]:max-w-full"
+      className="relative z-10 mt-auto pt-2.5 flex flex-wrap gap-1.5 [&_button]:max-w-full"
     >
       {card.colorways.slice(0, 5).map((colorway) => (
         <li key={colorway.styleCode} className="w-11 max-w-[calc((100%_-_0.75rem)/3)]">
@@ -117,6 +119,8 @@ function Swatches({ card, selected, onSelect }: SwatchesProps) {
                 src={colorway.image.url}
                 alt=""
                 loading="lazy"
+                // Ảnh nhỏ xếp sau ảnh thẻ: mỗi thẻ một mẫu nên chúng không có sẵn trong cache
+                fetchPriority="low"
                 className="size-full object-cover"
               />
             )}

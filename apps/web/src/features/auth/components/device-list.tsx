@@ -7,14 +7,25 @@ import { deviceLabel } from '../utils/device-label.ts'
 export function DeviceList() {
   const devices = useDevices()
   const signOut = useSignOutDevices()
-  if (devices.isError) return <p>Không tải được danh sách thiết bị.</p>
-  if (!devices.data) return null
+  if (devices.isError)
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <p role="alert">Không tải được danh sách thiết bị.</p>
+        <Button size="sm" variant="secondary" onClick={() => void devices.refetch()}>
+          Thử lại
+        </Button>
+      </div>
+    )
+  if (!devices.data) return <p role="status">Đang tải thiết bị…</p>
   return (
     <div className="space-y-3 text-sm">
       <FormAlert message={signOut.isError ? 'Không đăng xuất được. Hãy thử lại.' : undefined} />
       <ul aria-label="Thiết bị" className="divide-y divide-neutral-200">
         {devices.data.map((device) => (
-          <li key={device.id} className="flex items-center justify-between gap-4 py-2">
+          <li
+            key={device.id}
+            className="flex flex-wrap items-center justify-between gap-3 py-2 wrap-anywhere"
+          >
             <span>
               <span className="font-medium">{deviceLabel(device.userAgent)}</span>
               <span className="block text-neutral-600">

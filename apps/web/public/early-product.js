@@ -34,7 +34,7 @@
       })
     })
     var text = query.toString()
-    return '/api/v1/products' + (text ? '?' + text : '')
+    return '/api/v1/products?group=product' + (text ? '&' + text : '')
   }
 
   function firstCardImage(list) {

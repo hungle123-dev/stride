@@ -29,6 +29,21 @@ async function orderedStyleCodes(query: string): Promise<string[]> {
 const styleCodes = async (query: string) => (await orderedStyleCodes(query)).toSorted()
 
 describe('GET /api/v1/products', () => {
+  it('FR-CAT-02: groups matching colors before paging and counts products in facets', async () => {
+    const a = await makeProduct({ gender: 'MEN' })
+    const b = await makeProduct({ gender: 'MEN' })
+    await makeColorway({ productId: a.id, styleCode: 'A-BLK', colors: ['BLACK'], price: 100000 })
+    await makeColorway({ productId: a.id, styleCode: 'A-RED', colors: ['RED'], price: 200000 })
+    await makeColorway({ productId: b.id, styleCode: 'B-BLK', colors: ['BLACK'], price: 300000 })
+    const query = '?group=product&sort=price_asc&limit=1'
+    expect(await orderedStyleCodes(query)).toEqual(['A-BLK'])
+    expect(await orderedStyleCodes(query + '&page=2')).toEqual(['B-BLK'])
+    expect(await orderedStyleCodes('?group=product&color=RED')).toEqual(['A-RED'])
+    const facets = await request(app).get('/api/v1/products/facets?group=product')
+    expect(facets.body.total).toBe(2)
+    expect(facets.body.gender).toContainEqual({ value: 'MEN', count: 2 })
+  })
+
   it('FR-CAT-03: TC-CAT-02 combines values with OR and filters with AND', async () => {
     const men = await makeProduct({ gender: 'MEN' })
     const women = await makeProduct({ gender: 'WOMEN' })

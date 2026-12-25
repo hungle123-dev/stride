@@ -106,7 +106,7 @@ describe('Add to cart', () => {
   it('FR-CART-02: asks for a size first', async () => {
     const { user, store } = setup()
     await main().findByRole('heading', { name: 'Stride Pace' })
-    const button = main().getByRole('button', { name: 'Thêm vào giỏ' })
+    const button = main().getByRole('button', { name: 'Chọn kích cỡ' })
     await vi.waitFor(() => expect(button).toBeEnabled())
 
     await user.click(button)

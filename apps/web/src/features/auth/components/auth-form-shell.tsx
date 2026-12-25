@@ -14,7 +14,7 @@ interface AuthFormShellProps {
   submitLabel: string
   isPending: boolean
   footer: ReactNode
-  children: ReactNode
+  children?: ReactNode
 }
 
 /** Khung chung của trang đăng nhập, đăng ký. `noValidate` để mọi lỗi hiện cùng một kiểu. */

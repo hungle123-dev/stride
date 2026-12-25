@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { sessionKeys } from '@/features/auth/api/use-session.ts'
 import { useFocusFirstError } from '@/hooks/use-focus-first-error.ts'
 import type { SessionUser } from '@/lib/api-client.ts'
@@ -16,6 +16,9 @@ export function useAuthForm<T>(
   read: (data: FormData) => { input: T; errors: FormErrors['fields'] },
 ) {
   const navigate = useNavigate()
+  const state = useLocation().state as { favoriteSlug?: string } | null
+  const intent =
+    typeof state?.favoriteSlug === 'string' ? { favoriteSlug: state.favoriteSlug } : null
   const [params] = useSearchParams()
   const next = safeNextPath(params.get('tiep'))
   const queryClient = useQueryClient()
@@ -26,7 +29,7 @@ export function useAuthForm<T>(
     mutationFn: action,
     onSuccess: (user) => {
       queryClient.setQueryData(sessionKeys.all, user)
-      void navigate(next, { replace: true })
+      void navigate(next, { replace: true, state: intent })
     },
     onError: (error) => setErrors(formErrorsFrom(error)),
   })
@@ -39,5 +42,5 @@ export function useAuthForm<T>(
     mutation.mutate(input)
   }
 
-  return { formRef, errors, onSubmit, isPending: mutation.isPending, next }
+  return { intent, formRef, errors, onSubmit, isPending: mutation.isPending, next }
 }

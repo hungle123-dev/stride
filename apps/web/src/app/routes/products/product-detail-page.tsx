@@ -69,6 +69,8 @@ function ProductView({ product }: { product: ProductDetail }) {
     product.colorways.find((c) => c.styleCode === params.get('mau')) ?? product.colorways[0]
   if (colorway === undefined) return null
 
+  const available = colorway.sizes.filter((size) => size.stockStatus !== 'OUT_OF_STOCK')
+  const selected = available.find((size) => size.skuId === skuId)?.skuId ?? null
   const selectColorway = (styleCode: string) => {
     const size = colorway.sizes.find((s) => s.skuId === skuId)?.size
     const next = product.colorways.find((c) => c.styleCode === styleCode)
@@ -104,11 +106,15 @@ function ProductView({ product }: { product: ProductDetail }) {
             onSelect={selectColorway}
           />
           <div className="border-t border-neutral-200 pt-5">
-            <SizeGrid sizes={colorway.sizes} selected={skuId} onSelect={setSkuId} />
+            <SizeGrid sizes={colorway.sizes} selected={selected} onSelect={setSkuId} />
           </div>
           <StickyBar>
             {/* key: đổi size thì bỏ thông báo của size trước */}
-            <AddToCart key={skuId ?? 'none'} skuId={skuId} />
+            <AddToCart
+              key={selected ?? colorway.styleCode}
+              skuId={selected}
+              soldOut={!available.length}
+            />
           </StickyBar>
           <ProductInfo product={product} colorway={colorway} />
         </div>
