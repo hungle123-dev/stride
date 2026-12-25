@@ -40,6 +40,7 @@ export interface OrderDetail {
   }[]
   cancelledAt: Date | null
   cancelReason: string | null
+  trackingCode: string | null
   createdAt: Date
 }
 
@@ -85,6 +86,7 @@ export interface OrderDetailSource {
   history: OrderDetail['history']
   cancelledAt: Date | null
   cancelReason: string | null
+  trackingCode: string | null
   createdAt: Date
 }
 
@@ -126,6 +128,7 @@ export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): Ord
     history: row.history,
     cancelledAt: row.cancelledAt,
     cancelReason: row.cancelReason,
+    trackingCode: row.trackingCode,
     createdAt: row.createdAt,
   }
 }

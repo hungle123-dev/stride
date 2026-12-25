@@ -17,6 +17,7 @@ export interface Transition {
   /** null: hệ thống chuyển (BR-14) */
   userId: string | null
   reason: string | null
+  trackingCode?: string | undefined
   now: Date
 }
 
@@ -38,6 +39,7 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
     reason: transition.reason,
     cancelledAt: to === 'CANCELLED' ? transition.now : null,
     paid: to === 'DELIVERED',
+    trackingCode: transition.trackingCode,
   }
   const changed = await updateOrderStatusIfVersion(change, tx)
   if (!changed) return false

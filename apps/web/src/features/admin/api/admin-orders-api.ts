@@ -70,9 +70,15 @@ export function fetchAdminOrder(code: string, signal?: AbortSignal): Promise<Adm
   return apiRequest(`/admin/orders/${encodeURIComponent(code)}`, { signal })
 }
 
+export interface TransitionInput {
+  to: OrderStatus
+  reason?: string
+  trackingCode?: string
+}
+
 export function transitionOrder(
   code: string,
-  input: { to: OrderStatus; reason?: string; version: number },
+  input: TransitionInput & { version: number },
 ): Promise<AdminOrderDetail> {
   return apiRequest(`/admin/orders/${encodeURIComponent(code)}/transitions`, {
     method: 'POST',

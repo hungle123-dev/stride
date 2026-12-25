@@ -82,6 +82,7 @@ describe('toOrderDetail', () => {
     history: [{ fromStatus: null, toStatus: 'PENDING', reason: null, createdAt: new Date(0) }],
     cancelledAt: null,
     cancelReason: null,
+    trackingCode: null,
     createdAt: new Date('2026-12-23T10:00:00Z'),
   }
 

@@ -49,6 +49,7 @@ export interface OrderDetail {
   }[]
   cancelledAt: string | null
   cancelReason: string | null
+  trackingCode: string | null
   createdAt: string
 }
 

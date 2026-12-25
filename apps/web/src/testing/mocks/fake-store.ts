@@ -217,6 +217,7 @@ function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): 
     ],
     cancelledAt: null,
     cancelReason: null,
+    trackingCode: null,
     createdAt: '2026-12-22T08:00:00.000Z',
   }
   state.orders.set(code, order)
@@ -272,6 +273,7 @@ export function sampleOrder(n: number, overrides: Partial<OrderDetail> = {}): Or
     history: [{ fromStatus: null, toStatus: 'PENDING', reason: null, createdAt }],
     cancelledAt: null,
     cancelReason: null,
+    trackingCode: null,
     createdAt,
     ...overrides,
   }

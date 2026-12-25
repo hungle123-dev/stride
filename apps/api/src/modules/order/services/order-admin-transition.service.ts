@@ -42,7 +42,18 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
     if (requiresReason(order.status, input.to) && input.reason === undefined) {
       throw fieldError('reason', 'Nhập lý do huỷ đơn')
     }
-    const transition = { order, to: input.to, userId, reason: input.reason ?? null, now }
+    if (input.to === 'SHIPPING' && input.trackingCode === undefined) {
+      throw fieldError('trackingCode', 'Nhập mã vận đơn')
+    }
+    const transition = {
+      order,
+      to: input.to,
+      userId,
+      reason: input.reason ?? null,
+      // Mã gửi kèm bước khác thì bỏ qua
+      trackingCode: input.to === 'SHIPPING' ? input.trackingCode : undefined,
+      now,
+    }
     // Yêu cầu khác đổi đơn giữa lúc đọc và lúc ghi: đọc lại để trả số mới nhất
     if (!(await applyTransition(transition, tx))) {
       throw versionConflict(await orderOrNotFound(code, tx))

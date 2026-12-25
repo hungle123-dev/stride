@@ -90,6 +90,11 @@ function OrderHeading({
             · {SHIPPING_LABELS[order.shippingMethod]}
             {paymentNote !== undefined && ` · ${paymentNote}`}
           </p>
+          {order.trackingCode && (
+            <p className="mt-1 text-sm">
+              Mã vận đơn: <span className="font-medium">{order.trackingCode}</span>
+            </p>
+          )}
         </div>
         {action}
       </div>

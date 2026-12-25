@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
+import { TextField } from '@/components/forms/text-field.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
-import type { AdminOrderDetail } from '@/features/admin/api/admin-orders-api.ts'
+import type { AdminOrderDetail, TransitionInput } from '@/features/admin/api/admin-orders-api.ts'
 import { isStaleOrder, useTransitionOrder } from '@/features/admin/api/use-admin-orders.ts'
 import type { OrderStatus } from '@/features/orders/index.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -25,11 +26,14 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
   const [cancelling, setCancelling] = useState(false)
   const [reasonError, setReasonError] = useState<string | undefined>()
 
-  const run = async (to: OrderStatus, reason?: string) => {
+  const [shipping, setShipping] = useState(false)
+
+  const run = async (to: OrderStatus, extra: Omit<TransitionInput, 'to'> = {}) => {
     setNotice(null)
     try {
-      await transition.mutateAsync({ to, ...(reason !== undefined && { reason }) })
+      await transition.mutateAsync({ to, ...extra })
       setCancelling(false)
+      setShipping(false)
       setNotice({ tone: 'success', text: `Đã chuyển sang "${labelOf(ORDER_STATUS_LABELS, to)}".` })
     } catch (error) {
       const errors = formErrorsFrom(error)
@@ -43,25 +47,22 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
   return (
     <div className="space-y-3">
       {final && <p className="text-sm">Đơn đã ở trạng thái cuối, không còn thao tác nào.</p>}
-      <div className="flex flex-col gap-2">
-        {order.allowedTransitions.map((to) =>
-          to === 'CANCELLED' ? (
-            <Button
-              key={to}
-              variant="secondary"
-              className="text-danger"
-              aria-expanded={cancelling}
-              onClick={() => setCancelling((open) => !open)}
-            >
-              Huỷ đơn
-            </Button>
-          ) : (
-            <Button key={to} disabled={transition.isPending} onClick={() => void run(to)}>
-              {ACTION_LABELS[to] ?? labelOf(ORDER_STATUS_LABELS, to)}
-            </Button>
-          ),
-        )}
-      </div>
+      <ActionButtons
+        steps={order.allowedTransitions}
+        pending={transition.isPending}
+        shipping={shipping}
+        cancelling={cancelling}
+        onShip={() => setShipping((open) => !open)}
+        onCancel={() => setCancelling((open) => !open)}
+        onStep={(to) => void run(to)}
+      />
+      {/* Đơn đổi ở nơi khác thì không còn bước giao: form đóng theo */}
+      {shipping && order.allowedTransitions.includes('SHIPPING') && (
+        <ShipForm
+          pending={transition.isPending}
+          onSubmit={(trackingCode) => run('SHIPPING', { trackingCode })}
+        />
+      )}
       {cancelling && (
         <CancelForm
           // FR-ADM-06: huỷ đơn đã xác nhận phải có lý do; đơn còn chờ thì không bắt buộc
@@ -69,10 +70,54 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
           pending={transition.isPending}
           error={reasonError}
           onError={setReasonError}
-          onSubmit={(reason) => run('CANCELLED', reason)}
+          onSubmit={(reason) => run('CANCELLED', reason === undefined ? {} : { reason })}
         />
       )}
       <NoticeText notice={notice} />
+    </div>
+  )
+}
+
+interface ActionButtonsProps {
+  steps: OrderStatus[]
+  pending: boolean
+  shipping: boolean
+  cancelling: boolean
+  onShip: () => void
+  onCancel: () => void
+  onStep: (to: OrderStatus) => void
+}
+
+/** Huỷ và giao hàng mở form bên dưới; bước khác chạy ngay. */
+function ActionButtons(props: ActionButtonsProps) {
+  const label = (to: OrderStatus) => ACTION_LABELS[to] ?? labelOf(ORDER_STATUS_LABELS, to)
+  return (
+    <div className="flex flex-col gap-2">
+      {props.steps.map((to) => {
+        if (to === 'CANCELLED')
+          return (
+            <Button
+              key={to}
+              variant="secondary"
+              className="text-danger"
+              aria-expanded={props.cancelling}
+              onClick={props.onCancel}
+            >
+              Huỷ đơn
+            </Button>
+          )
+        if (to === 'SHIPPING')
+          return (
+            <Button key={to} aria-expanded={props.shipping} onClick={props.onShip}>
+              {label(to)}
+            </Button>
+          )
+        return (
+          <Button key={to} disabled={props.pending} onClick={() => props.onStep(to)}>
+            {label(to)}
+          </Button>
+        )
+      })}
     </div>
   )
 }
@@ -108,6 +153,30 @@ function CancelForm({ required, pending, error, onError, onSubmit }: CancelFormP
       />
       <Button type="submit" variant="danger" disabled={pending}>
         Xác nhận huỷ
+      </Button>
+    </form>
+  )
+}
+
+function ShipForm({
+  pending,
+  onSubmit,
+}: {
+  pending: boolean
+  onSubmit: (trackingCode: string) => Promise<void>
+}) {
+  const [error, setError] = useState<string>()
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const trackingCode = readText(new FormData(event.currentTarget), 'trackingCode')
+    if (trackingCode === '') return setError('Nhập mã vận đơn.')
+    void onSubmit(trackingCode)
+  }
+  return (
+    <form noValidate onSubmit={submit} className="space-y-3">
+      <TextField name="trackingCode" label="Mã vận đơn" maxLength={50} error={error} />
+      <Button type="submit" disabled={pending}>
+        Xác nhận giao
       </Button>
     </form>
   )

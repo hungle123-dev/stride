@@ -565,7 +565,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund, sort` | ADM-05, 09 |
 | POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
-| POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, version }` | ADM-06, 07 |
+| POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, trackingCode?, version }`; `trackingCode` bắt buộc khi `to` là `SHIPPING` | ADM-06, 07 |
 | GET, POST | `/api/v1/admin/promo-codes` | 🛡️ | `?page, limit` · `{ code, percent, maxUses, expiresAt, isActive? }` | ADM-11 |
 | PATCH | `/api/v1/admin/promo-codes/{id}` | 🛡️ | `{ percent?, maxUses?, expiresAt?, isActive? }` | ADM-11 |
 | GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `q` (một phần tên sản phẩm, không phân biệt dấu), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
@@ -654,7 +654,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
   - `needsRefund` và `payments`: các khoản đã thu, mỗi khoản `{ id, amount, gatewayTransactionNo, createdAt, refundedAt, needsRefund }`;
   - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng. Đơn `ONLINE` chưa trả không có `CONFIRMED` (BR-18).
 - `POST /admin/orders/{code}/payments/{paymentId}/refund` ghi nhận nhân viên đã hoàn khoản đó ở cổng (không gọi VNPay), trả chi tiết đơn. Khoản không thuộc đơn → 404; không chờ hoàn → 409 `REFUND_NOT_ALLOWED` (BR-27).
-- `POST /admin/orders/{code}/transitions` nhận `{ to, reason?, version }`, trả chi tiết đơn như `GET /admin/orders/{code}`. Kiểm tra theo thứ tự:
+- `POST /admin/orders/{code}/transitions` nhận `{ to, reason?, trackingCode?, version }`, trả chi tiết đơn như `GET /admin/orders/{code}`. Kiểm tra theo thứ tự:
   1. `version` khác số đang lưu → 409 `VERSION_CONFLICT`, `errors: [{ status, version }]` là số hiện tại. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi này và chỉ có một dòng lịch sử (FR-ADM-07).
   2. Chuyển không có trong bảng SRS mục 3.1 → 409 `INVALID_TRANSITION`, `errors: [{ from, to }]`.
   3. Xác nhận đơn `ONLINE` chưa trả → 409 `ORDER_NOT_PAID` (BR-18).

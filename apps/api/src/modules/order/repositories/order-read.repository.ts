@@ -26,6 +26,7 @@ export const ORDER_DETAIL_SELECT = {
   shipStreet: true,
   cancelledAt: true,
   cancelReason: true,
+  trackingCode: true,
   createdAt: true,
   items: {
     orderBy: { id: 'asc' },

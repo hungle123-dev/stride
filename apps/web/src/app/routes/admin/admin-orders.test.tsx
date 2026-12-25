@@ -145,10 +145,12 @@ describe('admin orders', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/Đã tải lại đơn/)
     // Trang đã có trạng thái thật: bước tiếp theo gửi đúng `version` mới
     await ui.click(await screen.findByRole('button', { name: 'Giao cho vận chuyển' }))
+    await ui.type(screen.getByLabelText('Mã vận đơn'), 'GHN1')
+    await ui.click(screen.getByRole('button', { name: 'Xác nhận giao' }))
     expect(await screen.findByText('Đã chuyển sang "Đang giao".')).toBeInTheDocument()
     expect(server.writes().map((w) => w.body)).toEqual([
       { to: 'CONFIRMED', version: 0 },
-      { to: 'SHIPPING', version: 1 },
+      { to: 'SHIPPING', version: 1, trackingCode: 'GHN1' },
     ])
   })
 })

@@ -34,13 +34,17 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
     const { code } = await makeOrder()
 
     const confirmed = await transition(code, { to: 'CONFIRMED', version: 0 })
-    const shipping = await transition(code, { to: 'SHIPPING', version: 1 })
+    const shipping = await transition(code, {
+      to: 'SHIPPING',
+      version: 1,
+      trackingCode: 'GHN123456',
+    })
     const delivered = await transition(code, { to: 'DELIVERED', version: 2 })
 
     expect(confirmed.status).toBe(200)
     expect(confirmed.body).toMatchObject({ status: 'CONFIRMED', version: 1 })
     expect(confirmed.body.allowedTransitions).toEqual(['SHIPPING', 'CANCELLED'])
-    expect(shipping.body.status).toBe('SHIPPING')
+    expect(shipping.body).toMatchObject({ status: 'SHIPPING', trackingCode: 'GHN123456' })
     expect(delivered.body).toMatchObject({ status: 'DELIVERED', allowedTransitions: [] })
     expect(delivered.body.history.map((h: { toStatus: string }) => h.toStatus)).toEqual([
       'PENDING',
@@ -48,6 +52,17 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
       'SHIPPING',
       'DELIVERED',
     ])
+  })
+
+  it('FR-ORD-14: refuses to ship without a tracking code', async () => {
+    const transition = await admin()
+    const { code } = await makeOrder({ status: 'CONFIRMED' })
+
+    const res = await transition(code, { to: 'SHIPPING', version: 0, trackingCode: '  ' })
+    const missing = await transition(code, { to: 'SHIPPING', version: 0 })
+
+    expect(res.status).toBe(400)
+    expect(missing.body.errors).toEqual([{ path: 'trackingCode', message: 'Nhập mã vận đơn' }])
   })
 
   it('BR-12: delivering a COD order marks it paid (TC-ST-06)', async () => {

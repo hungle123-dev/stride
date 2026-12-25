@@ -107,7 +107,9 @@ describe('outbox events', () => {
 
     expect((await transition({ to: 'CONFIRMED', version: 0 })).status).toBe(200)
     expect((await transition({ to: 'SHIPPING', version: 0 })).status).toBe(409)
-    expect((await transition({ to: 'SHIPPING', version: 1 })).status).toBe(200)
+    expect((await transition({ to: 'SHIPPING', version: 1, trackingCode: 'GHN1' })).status).toBe(
+      200,
+    )
 
     expect((await events()).map((event) => event.payload)).toEqual([
       { from: 'PENDING', to: 'CONFIRMED', reason: null },

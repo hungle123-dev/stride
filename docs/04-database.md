@@ -209,6 +209,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `request_hash` | text | SHA-256 của body; khác thì trả `IDEMPOTENCY_KEY_REUSED` |
 | `version` | int | Chống hai nhân viên cùng chuyển trạng thái (FR-ADM-07) |
 | `cancelled_at`, `cancel_reason` | | |
+| `tracking_code` | TEXT NULL | Mã vận đơn, nhân viên nhập khi giao (FR-ORD-14) |
 
 Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + shipping_fee`), `orders_discount_range`, `orders_amounts_nonnegative`, `orders_code_format` (`^STR-[0-9]{6}-[2-9A-HJ-NP-Z]{6}$`), `orders_note_length` (≤ 500), `orders_cancelled_at_matches_status` (có `cancelled_at` khi và chỉ khi `CANCELLED`). `user_id` là `ON DELETE RESTRICT`: không xoá được người dùng đã có đơn.
 

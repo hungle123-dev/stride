@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { OrderStatus } from '@/features/orders/index.ts'
 import { ApiError } from '@/lib/api-client.ts'
 import {
   fetchAdminOrder,
@@ -8,6 +7,7 @@ import {
   transitionOrder,
   type AdminOrderDetail,
   type AdminOrderFilters,
+  type TransitionInput,
 } from './admin-orders-api.ts'
 import { refreshInventory } from './inventory-cache.ts'
 import { adminProductKeys } from './use-admin-products.ts'
@@ -79,12 +79,8 @@ export function useTransitionOrder(order: AdminOrderDetail) {
   const queryClient = useQueryClient()
   const refreshList = () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() })
   return useMutation({
-    mutationFn: ({ to, reason }: { to: OrderStatus; reason?: string }) =>
-      transitionOrder(order.code, {
-        to,
-        version: order.version,
-        ...(reason !== undefined && { reason }),
-      }),
+    mutationFn: (input: TransitionInput) =>
+      transitionOrder(order.code, { ...input, version: order.version }),
     onSuccess: (next) => {
       queryClient.setQueryData(adminOrderKeys.detail(next.code), next)
       if (next.status === 'CANCELLED') {
