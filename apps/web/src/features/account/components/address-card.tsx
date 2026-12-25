@@ -16,7 +16,7 @@ export function AddressCard({ address, busy, onEdit, onMakeDefault, onDelete }: 
   const border = isDefault ? 'border-[1.5px] border-ink' : 'border border-neutral-200'
   return (
     <li className={`flex flex-col gap-1 rounded-xl p-6 ${border}`}>
-      <h2 className="flex items-center justify-between gap-2 font-medium">
+      <h2 className="flex items-center justify-between gap-2 font-semibold">
         {recipientName}
         {isDefault && <Tag tone="plain">Mặc định</Tag>}
       </h2>

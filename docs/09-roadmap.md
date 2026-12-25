@@ -462,6 +462,7 @@ Thêm ngày 2026-12-25 (tài khoản):
 | RET-01 | API đổi trả | 5 | BR-28; hai yêu cầu cùng lúc không trả quá số đã mua; nhận hàng cộng kho một lần; email mỗi bước |
 | RET-02 | Đổi trả trên web | 3 | khách gửi và theo dõi ở trang đơn; nhân viên xử lý ở trang quản trị |
 | NTF-04 | Báo khi có hàng lại | 3 | đăng ký ở size hết hàng; mỗi đăng ký gửi đúng một email khi có hàng |
+| UI-32 | Bám mock sát hơn | 3 | font và độ khít tiêu đề như mock; banner ba slide bấm tay; tài khoản, tiến độ đơn, tổng quan quản trị gọn trên điện thoại |
 
 ## 13. Rủi ro tiến độ
 

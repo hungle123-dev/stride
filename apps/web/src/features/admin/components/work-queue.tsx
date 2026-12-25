@@ -18,7 +18,7 @@ export function WorkQueue({ queue }: { queue: Dashboard['queue'] }) {
   ]
   return (
     <Card>
-      <h2 className="mb-2 text-lg font-bold">Việc cần làm</h2>
+      <h2 className="mb-2 text-lg font-semibold">Việc cần làm</h2>
       <ul className="divide-y divide-neutral-200">
         {rows.map(({ label, count, to }) => (
           <li key={label}>
@@ -41,7 +41,7 @@ export function BestSellers({ items, days }: { items: Dashboard['bestSellers']; 
   return (
     <Card>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">Bán chạy</h2>
+        <h2 className="text-lg font-semibold">Bán chạy</h2>
         <span className="text-xs text-neutral-500">{days} ngày</span>
       </div>
       {items.length === 0 && (

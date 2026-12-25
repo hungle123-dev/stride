@@ -21,7 +21,7 @@ export function ReviewSection({ slug }: { slug: string }) {
     <section id="danh-gia" ref={showIfLinked} aria-label="Đánh giá" className="pt-6">
       <Disclosure
         title={
-          <h2 className="inline font-medium">Đánh giá{count !== undefined && ` (${count})`}</h2>
+          <h2 className="inline font-semibold">Đánh giá{count !== undefined && ` (${count})`}</h2>
         }
       >
         <div className="space-y-6">

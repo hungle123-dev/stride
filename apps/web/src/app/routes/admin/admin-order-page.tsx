@@ -45,7 +45,7 @@ export function AdminOrderPage() {
       <div className="space-y-2">
         <BackLink to="/admin/don-hang" label="Danh sách đơn" />
         <div className="flex flex-wrap items-center gap-4">
-          <h1 className="text-2xl sm:text-3xl font-medium break-words">{data.code}</h1>
+          <h1 className="text-2xl sm:text-3xl font-semibold break-words">{data.code}</h1>
           <OrderStatusBadge status={data.status} />
           <p className="text-sm text-neutral-500">Đặt lúc {formatDateTime(data.createdAt)}</p>
         </div>
@@ -75,7 +75,7 @@ export function AdminOrderPage() {
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card aria-label={title} className="text-sm">
-      <h2 className="mb-3 text-base font-medium">{title}</h2>
+      <h2 className="mb-3 text-base font-semibold">{title}</h2>
       {children}
     </Card>
   )

@@ -40,7 +40,7 @@ export function SiteFooter() {
       <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-5">
         {COLUMNS.map(({ title, links, extra }) => (
           <nav key={title} aria-label={title}>
-            <h2 className="mb-4 font-medium">{title}</h2>
+            <h2 className="mb-4 font-semibold">{title}</h2>
             <ul className="space-y-3 text-sm font-medium text-neutral-300">
               {links.map(({ to, label }) => (
                 <li key={to}>

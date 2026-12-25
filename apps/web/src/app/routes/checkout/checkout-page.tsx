@@ -51,7 +51,7 @@ export function CheckoutPage() {
     <section className="space-y-6">
       <title>Thanh toán | Stride</title>
       <Steps current={2} />
-      <h1 className="text-4xl font-bold">Thanh toán</h1>
+      <h1 className="text-4xl font-semibold">Thanh toán</h1>
       <MergeNotice />
       {unsure && <UnknownResult />}
       {cart.data.canCheckout ? (
@@ -144,7 +144,7 @@ function CheckoutBody(props: BodyProps) {
     <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_32rem] lg:gap-18">
       <div>
         <section className="pb-6">
-          <h2 className="mb-4 text-xl font-bold">Thông tin giao hàng</h2>
+          <h2 className="mb-4 text-xl font-semibold">Thông tin giao hàng</h2>
           <AddressPicker addresses={addresses} selected={addressId} onSelect={setAddressId} />
         </section>
         <PlaceOrderForm

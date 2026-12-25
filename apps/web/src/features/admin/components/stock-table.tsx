@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { Tag } from '@/components/display/tag.tsx'
 import type { SkuRow } from '@/features/admin/api/admin-inventory-api.ts'
+import { sizeLabel } from '@/utils/size-label.ts'
 import { StockEditor } from './stock-editor.tsx'
 
 /** Tồn từng size (WEB-15), sửa ngay trên dòng. */
@@ -36,14 +37,14 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
           <td data-title="Màu">
             {sku.colorway.styleCode} · {sku.colorway.name}
           </td>
-          <td data-title="Size">{sku.size}</td>
+          <td data-title="Size">{sizeLabel(sku.size)}</td>
           <td data-title="Đang có" className="font-medium">
             {sku.stock === 0 ? <Tag tone="danger">Hết hàng</Tag> : sku.stock}
           </td>
           <td data-layout="full" data-title="Tồn mới">
             <StockEditor
               sku={sku}
-              label={`Tồn ${sku.colorway.styleCode} size ${sku.size}`}
+              label={`Tồn ${sku.colorway.styleCode} ${sizeLabel(sku.size, 'size ')}`}
               hideLabel
             />
           </td>

@@ -18,7 +18,7 @@ export function OrderProgress({
 }) {
   const current = STEPS.indexOf(status)
   return (
-    <ol aria-label="Tiến độ đơn hàng" className="grid grid-cols-4 gap-2 text-sm">
+    <ol aria-label="Tiến độ đơn hàng" className="grid grid-cols-4 gap-2 text-xs sm:text-sm">
       {STEPS.map((step, index) => {
         const reachedAt = history?.find((entry) => entry.toStatus === step)?.createdAt
         return (
@@ -31,7 +31,15 @@ export function OrderProgress({
               {ORDER_STATUS_LABELS[step]}
             </span>
             {reachedAt !== undefined && (
-              <span className="block text-neutral-500">{formatDateTime(reachedAt)}</span>
+              <time dateTime={reachedAt} className="flex flex-wrap gap-x-1 text-neutral-500">
+                {formatDateTime(reachedAt)
+                  .split(' ')
+                  .map((part) => (
+                    <span key={part} className="whitespace-nowrap">
+                      {part}
+                    </span>
+                  ))}
+              </time>
             )}
           </li>
         )

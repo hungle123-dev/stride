@@ -35,6 +35,13 @@ const PATHS = {
       <circle cx="12" cy="10" r="2.5" />
     </>
   ),
+  return: <path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" />,
+  tag: (
+    <>
+      <path d="M3 12V4h8l10 10-8 8L3 12z" />
+      <path d="M7.5 8.5h.01" />
+    </>
+  ),
   box: <path d="m12 3.5 8 4.3v8.4l-8 4.3-8-4.3V7.8l8-4.3zM4 7.8l8 4.4 8-4.4M12 12.2v8.3" />,
   home: <path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4v-9z" />,
   external: <path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9" />,

@@ -13,7 +13,7 @@ export function AdminProductNewPage() {
         heading={
           <div>
             <BackLink to="/admin/san-pham" label="Sản phẩm" />
-            <h1 className="text-2xl sm:text-3xl font-medium">Thêm sản phẩm</h1>
+            <h1 className="text-2xl sm:text-3xl font-semibold">Thêm sản phẩm</h1>
           </div>
         }
         submitLabel="Tạo sản phẩm"

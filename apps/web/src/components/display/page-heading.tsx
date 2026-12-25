@@ -13,7 +13,7 @@ export function PageHeading({ title, subtitle, children }: PageHeadingProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-medium">{title}</h1>
+        <h1 className="text-2xl sm:text-3xl font-semibold">{title}</h1>
         <p className="min-h-5 text-sm text-neutral-500 empty:hidden">{subtitle}</p>
       </div>
       {children}

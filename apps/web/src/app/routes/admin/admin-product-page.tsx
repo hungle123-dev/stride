@@ -67,7 +67,7 @@ function Heading({ product }: { product: AdminProduct }) {
   return (
     <div>
       <BackLink to="/admin/san-pham" label="Sản phẩm" />
-      <h1 className="text-2xl sm:text-3xl font-medium">
+      <h1 className="text-2xl sm:text-3xl font-semibold">
         {product.name}
         {!product.isActive && (
           <>
@@ -92,7 +92,7 @@ function StockSummary({
   const low = stocks.filter((stock) => stock > 0 && stock <= DEFAULT_THRESHOLD).length
   return (
     <Card className="space-y-1 text-sm">
-      <h2 className="mb-2 text-base font-medium">Tóm tắt</h2>
+      <h2 className="mb-2 text-base font-semibold">Tóm tắt</h2>
       {current?.images[0] && (
         <figure className="pb-3">
           <img

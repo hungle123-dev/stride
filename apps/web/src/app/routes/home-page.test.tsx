@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CATEGORY_TREE, fakeApi, SPORTS } from '@/testing/mocks/fake-api.ts'
 import { renderApp } from '@/testing/render.tsx'
@@ -127,5 +128,16 @@ describe('layout', () => {
 
     expect(screen.getByRole('navigation', { name: 'Danh mục chính' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument()
+  })
+
+  it('NFR-11: the banner changes only when the shopper asks', async () => {
+    fakeApi({ '/categories': { data: CATEGORY_TREE }, '/sports': { data: SPORTS } })
+    renderApp('/')
+    const ui = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Ra khỏi lối quen.')
+    await ui.click(screen.getByRole('button', { name: 'Ảnh trước' }))
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Đón gió đầu ngày.')
   })
 })

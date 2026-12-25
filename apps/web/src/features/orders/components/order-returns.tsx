@@ -28,7 +28,7 @@ export function OrderReturns({ order }: { order: OrderDetail }) {
   )
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-medium">Đổi trả</h2>
+      <h2 className="text-xl font-semibold">Đổi trả</h2>
       {requests.length > 0 && (
         <ul aria-label="Yêu cầu đổi trả" className="space-y-3">
           {requests.map((request) => (
