@@ -208,6 +208,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-NTF-02 | Hệ thống phải gửi cho khách một email tiếng Việt cho mỗi sự kiện: đặt hàng thành công, đã xác nhận, đang giao, đã giao, đã huỷ (kèm lý do), thanh toán thành công. | US-14 |
 | FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 5 lần thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
+| FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. | NTF-04 |
 
 ### 4.8. Yêu thích (FAV, từ M7)
 
@@ -270,4 +271,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.5 | 2026-12-23 | Backlog M6: BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-14 (cache), NFR-15 (rate limit khi chạy nhiều bản) |
 | 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
 | 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13, FR-CART-07, FR-CART-08, FR-AUTH-08, BR-25, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-ADM-11 |
-| 0.8 | 2026-12-25 | Đổi trả: BR-28, mục 3.3, FR-RET-01, FR-RET-02 |
+| 0.8 | 2026-12-25 | Đổi trả: BR-28, mục 3.3, FR-RET-01, FR-RET-02; báo có hàng: FR-NTF-05 |

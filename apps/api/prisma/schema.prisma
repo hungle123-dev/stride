@@ -175,6 +175,7 @@ model Sku {
   colorway   Colorway    @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
   cartItems  CartItem[]
   orderItems OrderItem[]
+  alerts     StockAlert[]
 
   // Unique (colorway_id, size) cũng phục vụ truy vấn theo colorway_id, nên không thêm index riêng.
   // Index (size, colorway_id) WHERE stock > 0: partial index, xem migration
@@ -204,6 +205,7 @@ model User {
   refunds         Payment[]
   favorites       Favorite[]
   reviews         Review[]
+  stockAlerts     StockAlert[]
 
   @@map("users")
 }
@@ -584,4 +586,18 @@ model Payment {
 
   @@index([orderId])
   @@map("payments")
+}
+
+/// Đăng ký "báo khi có hàng" (FR-NTF-05). `sentAt` NULL là còn chờ; đăng ký lại thì về NULL.
+model StockAlert {
+  userId    String    @map("user_id") @db.Uuid
+  skuId     String    @map("sku_id") @db.Uuid
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sku       Sku       @relation(fields: [skuId], references: [id], onDelete: Cascade)
+
+  @@id([userId, skuId])
+  @@index([skuId])
+  @@map("stock_alerts")
 }

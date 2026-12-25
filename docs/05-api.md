@@ -327,6 +327,8 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `GET /me/favorites?page&limit` → cùng dạng với `GET /products` (`data` là thẻ, `meta`), mới thêm trước. Thẻ là phối màu đang bán đầu tiên theo thứ tự của trang chi tiết. Sản phẩm đang ẩn không hiện, không tính vào `total`, và hiện lại khi bán tiếp.
 - `GET /me/favorites/slugs` → `{ "data": ["stride-pace-runner-2-men", …] }`, mới thêm trước, tối đa 100: web dùng để đánh dấu nút tim trên trang danh sách và chi tiết.
 
+**Báo khi có hàng** (FR-NTF-05): `POST /me/stock-alerts` 🔒 nhận `{ skuId }`, trả 204. Size còn hàng thì không ghi gì; đã có đăng ký thì đặt lại để báo lần nữa. SKU không tồn tại hay đã ẩn → 404.
+
 ### 4.4. Giỏ hàng
 
 | Method | Path | | Mô tả | FR |

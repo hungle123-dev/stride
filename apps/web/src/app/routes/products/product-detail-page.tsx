@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react'
+import { lazy, useState, type ComponentProps } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { StickyBar } from '@/components/display/sticky-bar.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
@@ -14,6 +14,7 @@ import {
   useProduct,
   type ProductDetail,
 } from '@/features/catalog/index.ts'
+import { StockAlert } from '@/features/favorites/index.ts'
 import { isNotFound } from '@/lib/api-client.ts'
 import { ProductHeading } from './product-heading.tsx'
 import { ProductInfo } from './product-info.tsx'
@@ -105,9 +106,7 @@ function ProductView({ product }: { product: ProductDetail }) {
             selected={colorway.styleCode}
             onSelect={selectColorway}
           />
-          <div className="border-t border-neutral-200 pt-5">
-            <SizeGrid sizes={colorway.sizes} selected={selected} onSelect={setSkuId} />
-          </div>
+          <SizeSection sizes={colorway.sizes} selected={selected} onSelect={setSkuId} />
           <StickyBar>
             {/* key: đổi size thì bỏ thông báo của size trước */}
             <AddToCart
@@ -121,6 +120,16 @@ function ProductView({ product }: { product: ProductDetail }) {
       </article>
       <Related product={product} />
     </>
+  )
+}
+
+/** Chọn size, và đăng ký báo cho những size đã hết. */
+function SizeSection({ sizes, selected, onSelect }: ComponentProps<typeof SizeGrid>) {
+  return (
+    <div className="space-y-4 border-t border-neutral-200 pt-5">
+      <SizeGrid sizes={sizes} selected={selected} onSelect={onSelect} />
+      <StockAlert sizes={sizes.filter((size) => size.stockStatus === 'OUT_OF_STOCK')} />
+    </div>
   )
 }
 

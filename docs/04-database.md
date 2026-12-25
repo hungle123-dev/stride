@@ -222,6 +222,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 **`order_returns`** (FR-RET-01): `order_id` (FK, cascade), `status`, `reason`, `note` (lý do từ chối), `refund_amount` (chốt lúc gửi, BR-28), `created_at`, `updated_at`. **`order_return_items`**: khoá chính (`return_id`, `sku_id`), `quantity` (CHECK > 0). Tạo yêu cầu khoá đơn trước nên không trả quá số đã mua; đổi trạng thái là `UPDATE … WHERE status = <cũ>` nên hàng chỉ nhập kho một lần.
 
+**`stock_alerts`** (FR-NTF-05): khoá chính (`user_id`, `sku_id`), `sent_at` (NULL là còn chờ), `created_at`; cascade theo người dùng và SKU. Worker quét mỗi phút các dòng còn chờ mà `stock > 0`, đặt `sent_at` bằng `UPDATE … WHERE sent_at IS NULL` rồi mới gửi.
+
 ### 3.5. Outbox
 
 **`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.

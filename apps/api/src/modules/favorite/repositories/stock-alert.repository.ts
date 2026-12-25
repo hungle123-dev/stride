@@ -1,0 +1,65 @@
+import { prisma } from '../../../shared/infra/prisma.ts'
+import type { Db } from '../../../shared/repositories/transaction.repository.ts'
+
+const ON_SALE = { colorway: { isActive: true, product: { isActive: true } } } as const
+
+export async function findAlertSku(skuId: string, db: Db = prisma) {
+  return db.sku.findFirst({ where: { id: skuId, ...ON_SALE }, select: { stock: true } })
+}
+
+export async function saveStockAlert(
+  data: { userId: string; skuId: string },
+  db: Db = prisma,
+): Promise<void> {
+  await db.stockAlert.upsert({
+    where: { userId_skuId: data },
+    create: data,
+    update: { sentAt: null },
+  })
+}
+
+/** Đăng ký đang chờ mà size đã có hàng trở lại, cũ nhất trước. */
+export async function findDueStockAlerts(take: number, db: Db = prisma) {
+  return db.stockAlert.findMany({
+    where: { sentAt: null, sku: { stock: { gt: 0 }, ...ON_SALE } },
+    select: {
+      userId: true,
+      skuId: true,
+      user: { select: { email: true, fullName: true } },
+      sku: {
+        select: {
+          size: true,
+          colorway: {
+            select: {
+              name: true,
+              styleCode: true,
+              product: { select: { name: true, slug: true } },
+            },
+          },
+        },
+      },
+    },
+    orderBy: { createdAt: 'asc' },
+    take,
+  })
+}
+
+/** false khi worker khác đã nhận dòng này: hai bản worker không gửi trùng. */
+export async function claimStockAlert(
+  { userId, skuId }: { userId: string; skuId: string },
+  at: Date,
+  db: Db = prisma,
+): Promise<boolean> {
+  const { count } = await db.stockAlert.updateMany({
+    where: { userId, skuId, sentAt: null },
+    data: { sentAt: at },
+  })
+  return count === 1
+}
+
+export async function releaseStockAlert(
+  { userId, skuId }: { userId: string; skuId: string },
+  db: Db = prisma,
+): Promise<void> {
+  await db.stockAlert.updateMany({ where: { userId, skuId }, data: { sentAt: null } })
+}
