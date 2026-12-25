@@ -212,3 +212,19 @@ describe('renderOrderEmail and online payment', () => {
     expect(render({ event, order: online }).text).not.toContain('hoàn lại')
   })
 })
+
+describe('return emails', () => {
+  const updated = (status: 'APPROVED' | 'REJECTED', note: string | null): OrderEvent => ({
+    type: 'RETURN_UPDATED',
+    orderId: 'order-1',
+    payload: { status, refundAmount: 900_000, note },
+  })
+
+  it('FR-RET-02: tells the customer the outcome, with the amount or the reason', () => {
+    expect(render({ event: updated('APPROVED', null) }).text).toMatch(/Số tiền hoàn: 900\.000\s₫/)
+    const rejected = render({ event: updated('REJECTED', 'Đã qua sử dụng') })
+    expect(rejected.subject).toBe('Yêu cầu bị từ chối: đơn DH-20261223-0001')
+    expect(rejected.text).toContain('Lý do: Đã qua sử dụng')
+    expect(rejected.text).not.toContain('Số tiền hoàn')
+  })
+})

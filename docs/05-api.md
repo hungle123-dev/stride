@@ -79,9 +79,9 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `REFUND_NOT_ALLOWED` | 409 | Giao dịch không chờ hoàn: đã ghi nhận, hoặc đơn còn sống và chỉ thu một lần (BR-27) |
 | `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
 | `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
+| `RETURN_NOT_ALLOWED` | 409 | BR-28: đơn chưa giao, quá 30 ngày hoặc không còn món để trả |
 | `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
-| `PROMO_CODE_INVALID` | 422 | FR-ORD-13, BR-24 |
 | `PROMO_CODE_INVALID` | 422 | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24) |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `FAVORITES_FULL` | 422 | FR-FAV-01, BR-22 |
@@ -327,6 +327,8 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `GET /me/favorites?page&limit` → cùng dạng với `GET /products` (`data` là thẻ, `meta`), mới thêm trước. Thẻ là phối màu đang bán đầu tiên theo thứ tự của trang chi tiết. Sản phẩm đang ẩn không hiện, không tính vào `total`, và hiện lại khi bán tiếp.
 - `GET /me/favorites/slugs` → `{ "data": ["stride-pace-runner-2-men", …] }`, mới thêm trước, tối đa 100: web dùng để đánh dấu nút tim trên trang danh sách và chi tiết.
 
+**Báo khi có hàng** (FR-NTF-05): `POST /me/stock-alerts` 🔒 nhận `{ skuId }`, trả 204. Size còn hàng thì không ghi gì; đã có đăng ký thì đặt lại để báo lần nữa. SKU không tồn tại hay đã ẩn → 404.
+
 ### 4.4. Giỏ hàng
 
 | Method | Path | | Mô tả | FR |
@@ -528,6 +530,11 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 - Khách lỡ trả cả giao dịch cũ thì IPN của nó vẫn được ghi nhận (`EXPIRED → SUCCEEDED`, SRS mục 3.2).
 - Nhiều yêu cầu cùng lúc chạy lần lượt (khoá đơn), luôn còn đúng một giao dịch `PENDING`.
 
+**Đổi trả** (FR-RET-01, BR-28), chỉ đơn của chính mình (đơn khác → 404):
+
+- `GET /orders/{code}/returns` → `{ returnableUntil, returnable: [{ skuId, quantity }], requests }`; `returnableUntil` là `null` khi không còn gửi được. Mỗi yêu cầu: `{ id, status, reason, note, refundAmount, createdAt, items: [{ skuId, quantity }] }`.
+- `POST /orders/{code}/returns` nhận `{ reason, items: [{ skuId, quantity }] }`, trả 201 cùng dạng trên. Không đủ điều kiện → 409 `RETURN_NOT_ALLOWED`; quá số còn trả → 400 ở `items`.
+
 ### 4.6. Thanh toán
 
 | Method | Path | | Mô tả |
@@ -570,6 +577,8 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | PATCH | `/api/v1/admin/promo-codes/{id}` | 🛡️ | `{ percent?, maxUses?, expiresAt?, isActive? }` | ADM-11 |
 | GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `q` (một phần tên sản phẩm, không phân biệt dấu), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
 | PATCH | `/api/v1/admin/reviews/{id}` | 🛡️ | `{ isHidden }` | REV-05 |
+| GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
+| POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
 
 Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRole('ADMIN')` trước khi tới route con. Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 
@@ -673,3 +682,5 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireRol
 
 - `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.
+- `GET /admin/returns` → phân trang; mỗi dòng như yêu cầu của khách, thêm `orderCode`, `customer: { email, fullName }`, `name` của từng món và `nextStatuses`.
+- `POST /admin/returns/{id}/transitions` trả dòng đã đổi. Sai thứ tự ở SRS mục 3.3 → 409 `INVALID_TRANSITION`; `RECEIVED` cộng trả kho trong cùng transaction.

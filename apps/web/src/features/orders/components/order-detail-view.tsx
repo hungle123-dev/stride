@@ -21,6 +21,8 @@ interface OrderDetailViewProps {
   paymentNote?: string | undefined
   /** Đặt ngay dưới tiêu đề: phần thanh toán online. */
   children?: ReactNode
+  /** Đặt sau danh sách sản phẩm: đổi trả. */
+  afterItems?: ReactNode
   /** Góc phải tiêu đề: nút huỷ của khách. */
   action?: ReactNode
 }
@@ -32,6 +34,7 @@ export function OrderDetailView({
   back,
   paymentNote,
   children,
+  afterItems,
   action,
 }: OrderDetailViewProps) {
   return (
@@ -46,6 +49,7 @@ export function OrderDetailView({
         <h2 className={SECTION_TITLE}>Sản phẩm</h2>
         <OrderItems items={order.items} reviewable={order.status === 'DELIVERED'} />
       </div>
+      {afterItems}
       <div className="grid gap-9 md:grid-cols-2">
         <div className="space-y-4">
           <ShippingAddress address={order.shippingAddress} />

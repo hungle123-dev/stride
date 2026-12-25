@@ -1,0 +1,88 @@
+import { prisma } from '../../../shared/infra/prisma.ts'
+import type { Db } from '../../../shared/repositories/transaction.repository.ts'
+import type { ReturnLine, ReturnStatus } from '../models/return.ts'
+
+const RETURN_SELECT = {
+  id: true,
+  status: true,
+  reason: true,
+  note: true,
+  refundAmount: true,
+  createdAt: true,
+  items: { select: { skuId: true, quantity: true }, orderBy: { skuId: 'asc' } },
+} as const
+
+/** Đơn kèm những gì cần để xét đổi trả; `userId` để khách chỉ thấy đơn của mình. */
+export async function findOrderForReturn(
+  { code, userId }: { code: string; userId: string },
+  db: Db = prisma,
+) {
+  return db.order.findFirst({
+    where: { code, userId },
+    select: {
+      id: true,
+      status: true,
+      subtotal: true,
+      discount: true,
+      items: { select: { skuId: true, quantity: true, unitPrice: true } },
+      history: { where: { toStatus: 'DELIVERED' }, select: { createdAt: true } },
+      returns: { select: RETURN_SELECT, orderBy: { createdAt: 'desc' } },
+    },
+  })
+}
+
+export async function insertReturn(
+  data: { orderId: string; reason: string; refundAmount: number; items: ReturnLine[] },
+  db: Db = prisma,
+): Promise<void> {
+  const { items, ...request } = data
+  await db.orderReturn.create({ data: { ...request, items: { create: items } } })
+}
+
+const ADMIN_SELECT = {
+  ...RETURN_SELECT,
+  orderId: true,
+  order: {
+    select: {
+      code: true,
+      user: { select: { email: true, fullName: true } },
+      items: {
+        select: { skuId: true, productName: true, colorwayName: true, size: true },
+      },
+    },
+  },
+} as const
+
+export async function findReturnById(id: string, db: Db = prisma) {
+  return db.orderReturn.findUnique({ where: { id }, select: ADMIN_SELECT })
+}
+
+export async function findReturns(
+  { status, skip, take }: { status?: ReturnStatus | undefined; skip: number; take: number },
+  db: Db = prisma,
+) {
+  const where = status === undefined ? {} : { status }
+  // Cũ nhất trước: khách gửi sớm được xử lý sớm
+  return Promise.all([
+    db.orderReturn.count({ where }),
+    db.orderReturn.findMany({
+      where,
+      select: ADMIN_SELECT,
+      orderBy: { createdAt: 'asc' },
+      skip,
+      take,
+    }),
+  ])
+}
+
+/** false khi người khác đã chuyển trước: điều kiện `status` nằm trong chính câu UPDATE. */
+export async function updateReturnStatus(
+  { id, from, to, note }: { id: string; from: ReturnStatus; to: ReturnStatus; note: string | null },
+  db: Db = prisma,
+): Promise<boolean> {
+  const { count } = await db.orderReturn.updateMany({
+    where: { id, status: from },
+    data: { status: to, ...(note !== null && { note }) },
+  })
+  return count === 1
+}

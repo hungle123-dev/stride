@@ -1,0 +1,82 @@
+import { useState } from 'react'
+import { Button } from '@/components/actions/button.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
+import type { ReturnRequest } from '@/features/orders/api/returns-api.ts'
+import { useReturns } from '@/features/orders/api/use-returns.ts'
+import { formatDateTime } from '@/utils/format-date.ts'
+import { formatVnd } from '@/utils/format-vnd.ts'
+import { sizeLabel } from '@/utils/size-label.ts'
+import { ReturnForm } from './return-form.tsx'
+import { ReturnStatusBadge } from './return-status-badge.tsx'
+
+/** Đổi trả của một đơn đã giao (FR-RET-01): yêu cầu đã gửi và lối gửi yêu cầu mới. */
+export function OrderReturns({ order }: { order: OrderDetail }) {
+  const returns = useReturns(order.code)
+  const [asking, setAsking] = useState(false)
+
+  if (returns.isPending) return null
+  if (returns.isError) return <ErrorMessage what="đổi trả" error={returns.error} />
+  const { returnableUntil, returnable, requests } = returns.data
+  if (returnableUntil === null && requests.length === 0) return null
+
+  const names = new Map(
+    order.items.map((item) => [
+      item.skuId,
+      `${item.productName} (${item.colorwayName}, ${sizeLabel(item.size, 'size ')})`,
+    ]),
+  )
+  return (
+    <div className="space-y-4">
+      <h2 className="text-xl font-medium">Đổi trả</h2>
+      {requests.length > 0 && (
+        <ul aria-label="Yêu cầu đổi trả" className="space-y-3">
+          {requests.map((request) => (
+            <RequestCard key={request.id} request={request} names={names} />
+          ))}
+        </ul>
+      )}
+      {returnableUntil !== null &&
+        (asking ? (
+          <ReturnForm
+            code={order.code}
+            lines={returnable.map((line) => ({ ...line, name: names.get(line.skuId) ?? '' }))}
+            onClose={() => setAsking(false)}
+          />
+        ) : (
+          <div className="space-y-2">
+            <p className="text-sm text-neutral-500">
+              Gửi yêu cầu trước {formatDateTime(returnableUntil)}. Phí giao không được hoàn.
+            </p>
+            <Button variant="secondary" onClick={() => setAsking(true)}>
+              Yêu cầu đổi trả
+            </Button>
+          </div>
+        ))}
+    </div>
+  )
+}
+
+function RequestCard({ request, names }: { request: ReturnRequest; names: Map<string, string> }) {
+  return (
+    <li className="space-y-2 rounded-xl border border-neutral-200 p-4 text-sm wrap-anywhere">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ReturnStatusBadge status={request.status} />
+        <span className="text-neutral-500">{formatDateTime(request.createdAt)}</span>
+      </div>
+      <ul>
+        {request.items.map((line) => (
+          <li key={line.skuId}>
+            {line.quantity} × {names.get(line.skuId)}
+          </li>
+        ))}
+      </ul>
+      <p className="text-neutral-500">Lý do: {request.reason}</p>
+      {request.status === 'REJECTED' ? (
+        <p>Stride từ chối: {request.note}</p>
+      ) : (
+        <p className="font-medium">Số tiền hoàn: {formatVnd(request.refundAmount)}</p>
+      )}
+    </li>
+  )
+}

@@ -8,6 +8,7 @@ import {
   CancelOrder,
   OnlinePayment,
   OrderDetailView,
+  OrderReturns,
   paymentStateLabel,
   useOrder,
   type ReturnState,
@@ -43,6 +44,7 @@ export function OrderDetailPage() {
       title={`Đơn ${order.data.code} | Stride`}
       back={{ to: '/tai-khoan/don-hang', label: 'Tất cả đơn hàng' }}
       paymentNote={paymentStateLabel(order.data, now) ?? undefined}
+      afterItems={order.data.status === 'DELIVERED' && <OrderReturns order={order.data} />}
       // BR-08: khách chỉ huỷ được đơn còn chờ xác nhận
       action={
         order.data.status === 'PENDING' && (

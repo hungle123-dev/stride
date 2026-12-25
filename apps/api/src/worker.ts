@@ -1,6 +1,7 @@
 import type { Worker } from 'bullmq'
 import { config } from './config.ts'
 import { deliverEmailLinksJob, purgeAuthDataJob } from './modules/account/index.ts'
+import { deliverStockAlertsJob } from './modules/favorite/index.ts'
 import {
   closeMailer,
   closeNotificationQueue,
@@ -11,6 +12,7 @@ import {
   relayOutboxJob,
   sendAccountEmail,
   sendOrderEmailJob,
+  sendStockEmail,
 } from './modules/notification/index.ts'
 import { expireOverdueOrdersJob, reconcilePaymentsJob } from './modules/order/index.ts'
 import { newestBackupAgeSeconds } from './shared/infra/backup-age.ts'
@@ -29,6 +31,8 @@ const PURGE_INTERVAL_MS = 60 * 60 * 1_000
 const EXPIRY_INTERVAL_MS = 60 * 1_000
 // Người quên mật khẩu hay vừa đăng ký đang chờ thư ở màn hình
 const ACCOUNT_EMAIL_INTERVAL_MS = 5_000
+// Hàng về không gấp tới từng giây
+const STOCK_ALERT_INTERVAL_MS = 60 * 1_000
 
 const redis = createRedisConnection(config.REDIS_URL, 'consumer')
 redis.on('error', (error) => logger.warn({ err: error }, 'redis connection error'))
@@ -67,6 +71,13 @@ const loops = [
     () => deliverEmailLinksJob(sendAccountEmail),
     (error) => {
       logger.error({ err: error }, 'account email failed')
+    },
+  ),
+  repeatEvery(
+    STOCK_ALERT_INTERVAL_MS,
+    () => deliverStockAlertsJob(sendStockEmail),
+    (error) => {
+      logger.error({ err: error }, 'stock alert email failed')
     },
   ),
   repeatEvery(EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {

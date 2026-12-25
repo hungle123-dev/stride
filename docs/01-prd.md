@@ -37,7 +37,7 @@ Stride là thương hiệu đồ thể thao (giày, quần áo, phụ kiện) b�
 | Thanh toán online (thẻ, ví, VNPay, MoMo) | Cần webhook, idempotency, đối soát; làm riêng cho kỹ | M5 (VNPay sandbox) |
 | Sàn nhiều người bán | Gấp đôi khối lượng (tách đơn, hoa hồng, trả tiền người bán) | Sau bản 2 |
 | Đợt ra mắt giới hạn (drop, mở bán theo giờ) | Cần hàng đợi và chống bot; bản 1 chỉ cần không bán quá số hàng còn | M8 |
-| Đổi trả, hoàn hàng | Quy trình nghiệp vụ riêng (nhận hàng, kiểm tra, hoàn kho) | Bản 2 |
+| Đổi trả, hoàn hàng | Trả hàng hoàn tiền có ở bản 2 (FR-RET-01, 02); đổi size hay đổi món thì chưa | Bản 2 |
 | Mã giảm giá, chương trình thành viên | Luật cộng dồn phức tạp, không phải vấn đề cốt lõi | Bản 2 |
 | Đánh giá sản phẩm, danh sách yêu thích | Không chặn luồng mua hàng | M7 (US-15, US-16) |
 | Giỏ hàng khi chưa đăng nhập | Phải gộp giỏ khi đăng nhập; làm sau khi luồng chính ổn định | M5 (P1), Q5 đã chốt |

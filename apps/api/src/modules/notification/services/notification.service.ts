@@ -4,6 +4,7 @@ import { findOrderEmailById, toOrderDetail, type StoredOrderEvent } from '../../
 import { sendMail, type MailMessage } from '../infra/mailer.ts'
 import { accountEmail, type AccountEmail } from '../models/account-email.ts'
 import { orderEmail } from '../models/order-email.ts'
+import { stockEmail, type StockEmail } from '../models/stock-email.ts'
 import { renderEmail } from '../templates/render.ts'
 
 export type SendMail = (message: MailMessage) => Promise<void>
@@ -41,4 +42,13 @@ export async function sendAccountEmail(
 ): Promise<void> {
   const email = renderEmail(accountEmail(content))
   await send({ to, ...email, messageId: `<${requestId}@${MESSAGE_ID_DOMAIN}>` })
+}
+
+/** FR-NTF-05. */
+export async function sendStockEmail(
+  { to, alertId, ...content }: StockEmail & { to: string; alertId: string },
+  send: SendMail = sendMail,
+): Promise<void> {
+  const email = renderEmail(stockEmail(content))
+  await send({ to, ...email, messageId: `<${alertId}@${MESSAGE_ID_DOMAIN}>` })
 }

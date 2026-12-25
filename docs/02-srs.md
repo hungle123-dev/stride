@@ -56,6 +56,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-25 | Doanh thu là tiền hàng trừ giảm giá (không gồm phí giao) của đơn **`DELIVERED`**, tính vào ngày giao theo giờ Việt Nam. Kỳ trước bằng 0 thì không tính phần trăm. |
 | BR-26 | Bán chạy của một phối màu là số món trong các đơn **`DELIVERED`** được giao trong 30 ngày gần nhất. |
 | BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
+| BR-28 | Đổi trả trong **30 ngày** kể từ lúc giao; chọn món và số lượng kèm lý do; tổng số lượng ở các yêu cầu không bị từ chối không quá số đã mua. Tiền hoàn là giá các món trả trừ phần giảm giá chia theo tỷ lệ (làm tròn phần trừ lên), **không hoàn phí giao**. |
 
 ### 3.1. Máy trạng thái đơn hàng
 
@@ -91,6 +92,16 @@ Mỗi lần khách bấm thanh toán online là một giao dịch (`payments`). 
 | SUCCEEDED, FAILED | ✗ | ✗ | ✗ |
 
 Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành công") thì bỏ qua, trả 200 cho cổng và ghi log `info`: cổng gửi lại không làm sai trạng thái.
+
+### 3.3. Máy trạng thái yêu cầu đổi trả
+
+| Từ | Tới | Ai |
+|---|---|---|
+| REQUESTED | APPROVED, REJECTED (kèm lý do) | Nhân viên |
+| APPROVED | RECEIVED (cộng trả kho) | Nhân viên |
+| RECEIVED | REFUNDED (nhân viên hoàn tiền tay rồi ghi nhận) | Nhân viên |
+
+`REJECTED` và `REFUNDED` là trạng thái cuối. Chuyển khác → `INVALID_TRANSITION`.
 
 ## 4. Yêu cầu chức năng
 
@@ -197,6 +208,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-NTF-02 | Hệ thống phải gửi cho khách một email tiếng Việt cho mỗi sự kiện: đặt hàng thành công, đã xác nhận, đang giao, đã giao, đã huỷ (kèm lý do), thanh toán thành công. | US-14 |
 | FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 5 lần thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
+| FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. | NTF-04 |
 
 ### 4.8. Yêu thích (FAV, từ M7)
 
@@ -215,6 +227,13 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-REV-03 | Thẻ sản phẩm ở trang danh sách phải hiện điểm trung bình và số đánh giá. Điểm được giữ sẵn trên sản phẩm và cập nhật trong cùng transaction với đánh giá, để trang danh sách không phải tính lại mỗi lần. | US-16 |
 | FR-REV-04 | Mỗi đánh giá hiện tên khách đã rút gọn (ví dụ "Nguyễn A."), không bao giờ hiện email. | US-16 |
 | FR-REV-05 | Nhân viên phải xem được mọi đánh giá, lọc theo sản phẩm và theo trạng thái hiện, ẩn; ẩn và hiện lại được (BR-21). | US-16 |
+
+### 4.10. Đổi trả (RET)
+
+| ID | Yêu cầu | Story |
+|---|---|---|
+| FR-RET-01 | Khách phải gửi được yêu cầu đổi trả cho đơn đã giao của mình theo BR-28 và xem trạng thái của nó; không đủ điều kiện → `RETURN_NOT_ALLOWED`. | RET-01 |
+| FR-RET-02 | Nhân viên phải duyệt, từ chối, nhận hàng (cộng trả kho đúng một lần) và ghi nhận hoàn tiền theo mục 3.3; khách được báo qua email ở mỗi bước. | RET-01 |
 
 ## 5. Yêu cầu phi chức năng
 
@@ -252,3 +271,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 0.5 | 2026-12-23 | Backlog M6: BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-14 (cache), NFR-15 (rate limit khi chạy nhiều bản) |
 | 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
 | 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13, FR-CART-07, FR-CART-08, FR-AUTH-08, BR-25, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-ADM-11 |
+| 0.8 | 2026-12-25 | Đổi trả: BR-28, mục 3.3, FR-RET-01, FR-RET-02; báo có hàng: FR-NTF-05 |

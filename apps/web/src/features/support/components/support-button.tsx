@@ -12,7 +12,10 @@ const SECTIONS = [
   ['Giao nhanh', '40.000₫ · 1–2 ngày.'],
   ['Thanh toán', 'Khi nhận hàng hoặc qua VNPay. Đơn VNPay chưa trả sau 15 phút sẽ tự huỷ.'],
   ['Huỷ đơn', 'Tự huỷ được khi đơn còn chờ xác nhận. Đơn đã trả qua VNPay được hoàn tiền.'],
-  ['Đổi trả', 'Gửi email cho chúng tôi kèm mã đơn, món muốn đổi trả và lý do.'],
+  [
+    'Đổi trả',
+    'Trong 30 ngày từ lúc nhận: mở đơn ở “Đơn mua”, bấm “Yêu cầu đổi trả”. Phí giao không được hoàn.',
+  ],
   [
     'Thông tin của bạn',
     'Chúng tôi lưu thông tin tài khoản và đơn hàng, thiết bị và địa chỉ IP khi đăng nhập. VNPay xử lý thanh toán, Resend gửi email. Muốn sửa hoặc xoá dữ liệu, hãy gửi email.',
