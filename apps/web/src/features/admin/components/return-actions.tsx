@@ -60,7 +60,7 @@ export function ReturnActions({
     )
   }
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div className="flex flex-wrap justify-end gap-2 md:flex-nowrap">
       {request.nextStatuses.map((to) => (
         <Button
           key={to}

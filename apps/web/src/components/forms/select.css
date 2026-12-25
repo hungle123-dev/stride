@@ -39,6 +39,12 @@ select:not([multiple]) {
     border-radius: 5px;
     gap: 8px;
   }
+  /* Trang quản trị: danh sách dài (loại nhật ký, danh mục) phải gọn */
+  [data-density='compact'] select option {
+    min-height: 32px;
+    padding-block: 4px;
+    font-size: 14px;
+  }
   select option:checked {
     font-weight: 600;
     background: var(--color-neutral-100);

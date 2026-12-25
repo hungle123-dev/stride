@@ -32,7 +32,7 @@ describe('admin orders', () => {
     await ui.type(screen.getByLabelText('Từ ngày'), '2026-12-01')
     await ui.type(screen.getByLabelText('Đến ngày'), '2026-12-05')
     await ui.type(screen.getByLabelText('Mã đơn, tên hoặc email'), 'khach1')
-    await ui.click(screen.getByRole('button', { name: 'Lọc' }))
+    await ui.click(screen.getByRole('button', { name: 'Tìm' }))
 
     expect(await screen.findByRole('link', { name: pending.code })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: confirmed.code })).not.toBeInTheDocument()

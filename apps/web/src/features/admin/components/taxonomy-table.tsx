@@ -4,6 +4,13 @@ import { Icon } from '@/components/display/icon.tsx'
 import { Tag } from '@/components/display/tag.tsx'
 import type { TaxonomyEntry } from '@/features/admin/api/admin-taxonomy-api.ts'
 
+/** Danh mục cấp một thường không chứa sản phẩm trực tiếp: hiện tổng cả mục con. */
+function totalProducts(entries: TaxonomyEntry[], { id, productCount }: TaxonomyEntry) {
+  return entries
+    .filter((entry) => entry.parentId === id)
+    .reduce((sum, child) => sum + child.productCount, productCount)
+}
+
 /** Danh mục (mục con thụt vào dưới cha) hoặc môn thể thao (FR-ADM-15). */
 export function TaxonomyTable({
   entries,
@@ -28,7 +35,7 @@ export function TaxonomyTable({
           <td data-layout="primary" data-title="Tên">
             <span className={entry.parentId ? 'block pl-6' : 'font-semibold'}>{entry.name}</span>
           </td>
-          <td data-title="Sản phẩm">{entry.productCount}</td>
+          <td data-title="Sản phẩm">{totalProducts(entries, entry)}</td>
           <td className="hidden sm:table-cell">{entry.position}</td>
           <td data-title="Trạng thái">
             {entry.isActive ? (

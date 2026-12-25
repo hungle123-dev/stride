@@ -1,15 +1,13 @@
 import { useSearchParams } from 'react-router'
-import { Button } from '@/components/actions/button.tsx'
-import { Icon } from '@/components/display/icon.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
+import { FilterBar } from '@/components/forms/filter-bar.tsx'
 import { InlineSelect } from '@/components/forms/inline-select.tsx'
-import { TextInput } from '@/components/forms/text-input.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import { StockTable, useSkus } from '@/features/admin/index.ts'
-import { readText } from '@/utils/form-data.ts'
-import { readPage, withParam } from '@/utils/url-params.ts'
+import { readPage } from '@/utils/url-params.ts'
 
 const STOCK_FILTERS = [
   { value: '', label: 'Tất cả SKU' },
@@ -34,7 +32,7 @@ export function AdminStockPage() {
       ) : rows.isError ? (
         <ErrorMessage what="tồn kho" error={rows.error} />
       ) : rows.data.meta.total === 0 ? (
-        <p>Không có size nào khớp.</p>
+        <EmptyState icon="box" title="Không có size nào khớp" />
       ) : (
         <>
           <StockTable skus={rows.data.data} />
@@ -48,41 +46,24 @@ export function AdminStockPage() {
 function StockFilters({ q, stock }: { q: string; stock: string }) {
   const [params, setParams] = useSearchParams()
   return (
-    <div className="flex flex-wrap gap-3">
-      <form
-        role="search"
-        key={q}
-        className="flex min-w-0 basis-full gap-3 sm:flex-1"
-        onSubmit={(event) => {
-          event.preventDefault()
-          setParams(withParam(params, 'q', readText(new FormData(event.currentTarget), 'q')))
-        }}
-      >
-        <TextInput
-          type="search"
-          autoComplete="off"
-          name="q"
-          aria-label="Tìm theo tên, màu hoặc mã style"
-          placeholder="Tên, màu hoặc mã style"
-          defaultValue={q}
-          className="min-w-0 flex-1"
-        />
-        <Button type="submit" variant="secondary">
-          <Icon name="search" className="mr-2 size-4" />
-          Tìm
-        </Button>
-      </form>
-      <InlineSelect
-        label="Lọc theo tồn"
-        value={stock}
-        onChange={(event) => setParams(withParam(params, 'stock', event.target.value))}
-      >
+    <FilterBar
+      key={params.toString()}
+      label="Lọc tồn kho"
+      search={{
+        name: 'q',
+        placeholder: 'Tên, màu hoặc mã style',
+        label: 'Tìm theo tên, màu hoặc mã style',
+        defaultValue: q,
+      }}
+      onApply={setParams}
+    >
+      <InlineSelect label="Lọc theo tồn" name="stock" defaultValue={stock}>
         {STOCK_FILTERS.map(({ value, label }) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
       </InlineSelect>
-    </div>
+    </FilterBar>
   )
 }

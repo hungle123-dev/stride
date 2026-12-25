@@ -99,11 +99,14 @@ export const routes: RouteObject[] = [
                   'OrderDetailPage',
                 ),
               },
+              {
+                path: '/tai-khoan/yeu-thich',
+                element: lazyPage(
+                  () => import('./routes/account/favorites-page.tsx'),
+                  'FavoritesPage',
+                ),
+              },
             ],
-          },
-          {
-            path: '/tai-khoan/yeu-thich',
-            element: lazyPage(() => import('./routes/account/favorites-page.tsx'), 'FavoritesPage'),
           },
           {
             path: '/thanh-toan',

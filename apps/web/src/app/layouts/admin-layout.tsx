@@ -10,7 +10,7 @@ import { useCan, useLogout, useSession } from '@/features/auth/index.ts'
 import { ADMIN_SECTIONS, type AdminSection } from './admin-sections.ts'
 
 const NAV_ITEM =
-  'flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-neutral-300 hover:bg-neutral-800 hover:text-white'
+  'flex h-10 max-md:h-11 items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-neutral-300 hover:bg-neutral-800 hover:text-white'
 
 /**
  * Khung `/admin` (WEB-13): chỉ nhân viên vào được. API vẫn tự chặn mọi route `/admin`; kiểm ở
@@ -46,7 +46,7 @@ function AdminSidebar({ name, sections }: { name: string; sections: readonly Adm
   const toggle = useRef<HTMLButtonElement>(null)
   return (
     <aside
-      className="bg-neutral-900 px-3 py-2 text-white md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:overflow-y-auto md:p-4 md:py-6"
+      className="bg-neutral-900 px-3 py-2 text-white md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:overflow-y-auto md:p-4 md:[scrollbar-color:var(--color-neutral-700)_transparent] md:[scrollbar-width:thin]"
       onKeyDown={(event) => {
         if (open && event.key === 'Escape') {
           setOpen(false)
@@ -73,7 +73,7 @@ function AdminSidebar({ name, sections }: { name: string; sections: readonly Adm
       </div>
       <div
         id="admin-menu"
-        className={`mt-3 space-y-3 md:mt-6 md:block md:space-y-6 ${open ? 'block' : 'hidden'}`}
+        className={`mt-3 space-y-3 md:mt-4 md:block md:space-y-4 ${open ? 'block' : 'hidden'}`}
       >
         <AdminNav sections={sections} onNavigate={() => setOpen(false)} />
         <StaffFooter name={name} />
@@ -98,7 +98,7 @@ function AdminNav({
   }
   return (
     <nav aria-label="Quản trị">
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-0.5">
         {sections.map(({ to, label, icon, badge }) => {
           const { count = 0, unit, color } = badge ? badges[badge] : {}
           return (
@@ -132,12 +132,12 @@ function AdminNav({
 function StaffFooter({ name }: { name: string }) {
   const logout = useLogout()
   return (
-    <div className="max-md:flex max-md:items-center max-md:justify-between md:space-y-3">
+    <div className="max-md:flex max-md:items-center max-md:justify-between md:space-y-2">
       <Link to="/" className={NAV_ITEM}>
         <Icon name="external" className="size-5" />
         Xem cửa hàng
       </Link>
-      <div className="flex min-w-0 items-center gap-3 border-neutral-700 px-3 text-sm md:border-t md:pt-4">
+      <div className="flex min-w-0 items-center gap-3 border-neutral-700 px-3 text-sm md:border-t md:pt-3">
         <span
           aria-hidden="true"
           className="hidden md:grid size-8 shrink-0 place-items-center rounded-full bg-neutral-700 text-xs font-medium"

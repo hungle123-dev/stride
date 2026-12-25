@@ -50,7 +50,7 @@ export function OrdersTable({ orders, selected, onSelect, busy }: OrdersTablePro
           <td data-layout="primary" data-title="Mã đơn">
             <Link
               to={`/admin/don-hang/${order.code}`}
-              className="font-medium hover:text-neutral-500"
+              className="font-medium whitespace-nowrap hover:text-neutral-500"
             >
               {order.code}
             </Link>

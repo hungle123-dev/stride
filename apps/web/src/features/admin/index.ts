@@ -23,7 +23,7 @@ export type { AdminReview, AdminReviewFilters } from './api/admin-reviews-api.ts
 export { RefundList } from './components/refund-list.tsx'
 export { adminPaymentLabel, PAYMENT_METHOD_SHORT } from './utils/admin-payment.ts'
 export type { AdminOrderDetail } from './api/admin-orders-api.ts'
-export { PromoCodeForm } from './components/promo-code-form.tsx'
+export { PromoCodeSheet } from './components/promo-code-form.tsx'
 export { PromoCodeTable } from './components/promo-code-table.tsx'
 export { usePromoCodes } from './api/admin-promo-api.ts'
 export { useDashboard } from './api/dashboard-api.ts'

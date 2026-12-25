@@ -3,6 +3,7 @@ import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Button } from '@/components/actions/button.tsx'
 import { Steps } from '@/components/display/steps.tsx'
 import { StickyBar } from '@/components/display/sticky-bar.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
@@ -40,8 +41,9 @@ function EmptyCart() {
   return (
     <div className="space-y-6 border-b border-neutral-200 pb-15">
       <h1 className="text-4xl font-semibold">Giỏ hàng</h1>
-      <p>Giỏ hàng của bạn đang trống.</p>
-      <ButtonLink to={productListPath()}>Tiếp tục mua sắm</ButtonLink>
+      <EmptyState icon="bag" title="Giỏ hàng của bạn đang trống">
+        <ButtonLink to={productListPath()}>Tiếp tục mua sắm</ButtonLink>
+      </EmptyState>
     </div>
   )
 }

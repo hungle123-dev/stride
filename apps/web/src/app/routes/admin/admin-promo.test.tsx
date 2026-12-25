@@ -35,12 +35,14 @@ describe('admin promo codes', () => {
     const ui = userEvent.setup()
 
     expect(await screen.findByText('Hết lượt')).toBeInTheDocument()
+    await ui.click(screen.getByRole('button', { name: 'Thêm mã' }))
     await ui.type(screen.getByLabelText('Mã'), 'sale10')
     await ui.type(screen.getByLabelText('Giảm (%)'), '10')
     await ui.type(screen.getByLabelText('Số lượt'), '5')
     await ui.type(screen.getByLabelText('Hết hạn sau ngày'), '2030-01-01')
-    await ui.click(screen.getByRole('button', { name: 'Thêm mã' }))
+    await ui.click(screen.getByRole('button', { name: 'Tạo mã' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await ui.click(screen.getByRole('button', { name: 'Đóng' }))
     await ui.click(screen.getByRole('button', { name: 'Tắt mã SALE10' }))
 
     await vi.waitFor(() => expect(server.writes()).toHaveLength(2))

@@ -44,7 +44,7 @@ function FavoriteList({ favorites, params, page }: ListProps) {
     <>
       <ul
         aria-label="Sản phẩm yêu thích"
-        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4"
+        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3"
       >
         {favorites.data.data.map((card) => (
           <li key={card.productSlug}>

@@ -111,7 +111,7 @@ describe('CartPage', () => {
     await user.click(main().getByRole('button', { name: 'Xoá cả giỏ' }))
     await user.click(screen.getByRole('button', { name: 'Xoá tất cả' }))
 
-    expect(await main().findByText('Giỏ hàng của bạn đang trống.')).toBeInTheDocument()
+    expect(await main().findByText('Giỏ hàng của bạn đang trống')).toBeInTheDocument()
     expect(store.writes().map(({ method, path }) => `${method} ${path}`)).toEqual([
       'DELETE /cart/items/a',
       'DELETE /cart',

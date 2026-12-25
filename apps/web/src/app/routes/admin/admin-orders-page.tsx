@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { PageHeading } from '@/components/display/page-heading.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { InlineSelect } from '@/components/forms/inline-select.tsx'
@@ -67,7 +68,10 @@ export function AdminOrdersPage() {
       ) : orders.isError ? (
         <ErrorMessage what="đơn hàng" error={orders.error} />
       ) : orders.data.meta.total === 0 ? (
-        <p>{filtered ? 'Không có đơn nào khớp bộ lọc.' : 'Chưa có đơn nào.'}</p>
+        <EmptyState
+          icon="bag"
+          title={filtered ? 'Không có đơn nào khớp bộ lọc' : 'Chưa có đơn nào'}
+        />
       ) : (
         <>
           <OrderBulkList orders={orders.data.data} />

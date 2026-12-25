@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-const HEAD_CELL = 'px-4 py-3 font-medium text-neutral-500'
+const HEAD_CELL = 'px-4 py-3 font-medium whitespace-nowrap text-neutral-500'
 
 interface Column {
   label: string

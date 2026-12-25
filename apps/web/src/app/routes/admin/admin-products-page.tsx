@@ -1,15 +1,14 @@
-import { useSearchParams, type SetURLSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
-import { Button } from '@/components/actions/button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
+import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
-import { TextField } from '@/components/forms/text-field.tsx'
+import { FilterBar } from '@/components/forms/filter-bar.tsx'
 import { Pagination } from '@/components/navigation/pagination.tsx'
 import { ProductsTable, useAdminProducts } from '@/features/admin/index.ts'
-import { readText } from '@/utils/form-data.ts'
-import { readPage, withParam } from '@/utils/url-params.ts'
+import { readPage } from '@/utils/url-params.ts'
 
 /** `/admin/san-pham?q&page` (WEB-14): có cả sản phẩm đang ẩn, mới tạo trước. */
 export function AdminProductsPage() {
@@ -33,13 +32,26 @@ export function AdminProductsPage() {
           Thêm sản phẩm
         </ButtonLink>
       </PageHeading>
-      <SearchForm key={q} q={q} params={params} setParams={setParams} />
+      <FilterBar
+        key={q}
+        label="Tìm sản phẩm"
+        search={{
+          name: 'q',
+          placeholder: 'Tên hoặc mã phối màu',
+          label: 'Tên, mã phối màu hoặc đường dẫn',
+          defaultValue: q,
+        }}
+        onApply={setParams}
+      />
       {products.isPending ? (
         <LoadingMessage />
       ) : products.isError ? (
         <ErrorMessage what="sản phẩm" error={products.error} />
       ) : products.data.meta.total === 0 ? (
-        <p>Không có sản phẩm nào{q && ` khớp "${q}"`}.</p>
+        <EmptyState
+          icon="box"
+          title={q ? `Không có sản phẩm nào khớp "${q}"` : 'Chưa có sản phẩm nào'}
+        />
       ) : (
         <>
           <ProductsTable query={q} products={products.data.data} />
@@ -47,41 +59,5 @@ export function AdminProductsPage() {
         </>
       )}
     </section>
-  )
-}
-
-function SearchForm({
-  q,
-  params,
-  setParams,
-}: {
-  q: string
-  params: URLSearchParams
-  setParams: SetURLSearchParams
-}) {
-  return (
-    <form
-      role="search"
-      className="flex items-center gap-2"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const value = readText(new FormData(event.currentTarget), 'q')
-        // withParam bỏ `page`: tìm mới thì về trang 1
-        setParams(withParam(params, 'q', value))
-      }}
-    >
-      <TextField
-        label="Tên, mã phối màu hoặc đường dẫn"
-        hideLabel
-        name="q"
-        type="search"
-        defaultValue={q}
-        placeholder="Tên, mã phối màu hoặc đường dẫn"
-      />
-      <Button type="submit" variant="secondary">
-        <Icon name="search" className="mr-2 size-4" />
-        Tìm
-      </Button>
-    </form>
   )
 }
