@@ -25,7 +25,7 @@ export function OrderSummary({ cart, quote, withLines = false, children }: Order
       aria-labelledby={titleId}
       className="space-y-5 rounded-[10px] bg-neutral-100 p-6 lg:sticky lg:top-6"
     >
-      <h2 id={titleId} className="text-lg font-bold">
+      <h2 id={titleId} className="text-lg font-semibold">
         Tóm tắt đơn
       </h2>
       {withLines && <SummaryLines cart={cart} />}

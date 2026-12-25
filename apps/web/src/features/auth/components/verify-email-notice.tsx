@@ -12,7 +12,7 @@ export function VerifyEmailNotice({ email }: { email: string }) {
   if (resend.isError) notice = { tone: 'error', text: 'Chưa gửi được. Hãy thử lại sau ít phút.' }
   return (
     <Card>
-      <h2 className="text-lg font-bold">Xác minh email</h2>
+      <h2 className="text-lg font-semibold">Xác minh email</h2>
       <p className="my-2 text-sm">Mở liên kết trong email gửi tới {email} để xác minh.</p>
       {!resend.isSuccess && (
         <Button variant="secondary" disabled={resend.isPending} onClick={() => resend.mutate()}>

@@ -53,7 +53,7 @@ type HeaderProps = Omit<RailProps, 'query' | 'excludeSlug'>
 function RailHeader({ id, title, moreHref, children }: HeaderProps & { children?: ReactNode }) {
   return (
     <div className="mb-6 flex items-center justify-between gap-4">
-      <h2 id={id} className="text-2xl font-medium">
+      <h2 id={id} className="text-2xl font-semibold">
         {title}
       </h2>
       <div className="flex items-center gap-3">

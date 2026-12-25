@@ -16,7 +16,7 @@ export function FavoritesPage() {
   return (
     <section className="space-y-9">
       <title>Đã lưu | Stride</title>
-      <h1 className="text-4xl font-bold">
+      <h1 className="text-4xl font-semibold">
         Đã lưu{favorites.data && ` (${favorites.data.meta.total})`}
       </h1>
       <FavoriteList favorites={favorites} params={params} page={page} />

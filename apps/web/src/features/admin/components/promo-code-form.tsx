@@ -19,7 +19,7 @@ export function PromoCodeForm() {
   }
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-bold">Thêm mã</h2>
+      <h2 className="mb-4 text-lg font-semibold">Thêm mã</h2>
       <form
         // Tạo xong thì form về trống
         key={create.data?.id}

@@ -38,7 +38,7 @@ export function Sheet({ id, closeLabel = 'Đóng', title, onClose, children, foo
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
-          <h2 className="text-xl font-bold">{title}</h2>
+          <h2 className="text-xl font-semibold">{title}</h2>
           <IconButton label={closeLabel} onClick={onClose}>
             <Icon name="close" />
           </IconButton>

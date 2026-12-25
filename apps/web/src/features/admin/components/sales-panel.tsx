@@ -119,7 +119,7 @@ function SalesControls({ metric, setMetric, days, onDaysChange }: ControlsProps)
     <>
       {' '}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">Hiệu quả bán hàng</h2>
+        <h2 className="text-lg font-semibold">Hiệu quả bán hàng</h2>
         <InlineSelect
           label="Khoảng thời gian"
           value={days}

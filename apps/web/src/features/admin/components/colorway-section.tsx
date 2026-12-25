@@ -24,7 +24,7 @@ export function ColorwaySection({
   return (
     <Card aria-labelledby="colorways-title" className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="colorways-title" className="font-medium">
+        <h2 id="colorways-title" className="font-semibold">
           Phối màu
         </h2>
         <Button variant="secondary" size="sm" onClick={() => setAdding(!adding)}>

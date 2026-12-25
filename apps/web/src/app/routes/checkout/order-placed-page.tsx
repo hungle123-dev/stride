@@ -37,7 +37,7 @@ export function OrderPlacedPage() {
         <span className="grid size-12 place-items-center rounded-full bg-success text-white">
           <Icon name="check" />
         </span>
-        <h1 className="pt-1 text-3xl font-bold lg:text-4xl">Cảm ơn, đơn đã đặt</h1>
+        <h1 className="pt-1 text-3xl font-semibold lg:text-4xl">Cảm ơn, đơn đã đặt</h1>
         <p className="text-lg lg:text-xl">
           Mã đơn <strong className="font-medium">{order.data.code}</strong>. Stride sẽ gửi email cho
           bạn mỗi khi đơn đổi trạng thái.

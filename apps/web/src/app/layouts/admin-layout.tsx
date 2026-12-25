@@ -153,7 +153,7 @@ function Forbidden() {
       <p aria-hidden="true" className="font-display-caps text-8xl text-neutral-200">
         403
       </p>
-      <h1 className="text-3xl font-medium">Bạn không có quyền vào trang quản trị</h1>
+      <h1 className="text-3xl font-semibold">Bạn không có quyền vào trang quản trị</h1>
       <p className="text-neutral-600">Trang này chỉ dành cho nhân viên Stride.</p>
       <Link to="/" className="inline-block font-medium underline underline-offset-4">
         Về trang chủ

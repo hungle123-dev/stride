@@ -39,7 +39,7 @@ export function CartPage() {
 function EmptyCart() {
   return (
     <div className="space-y-6 border-b border-neutral-200 pb-15">
-      <h1 className="text-4xl font-bold">Giỏ hàng</h1>
+      <h1 className="text-4xl font-semibold">Giỏ hàng</h1>
       <p>Giỏ hàng của bạn đang trống.</p>
       <ButtonLink to={productListPath()}>Tiếp tục mua sắm</ButtonLink>
     </div>
@@ -53,7 +53,7 @@ function CartBody({ cart }: { cart: Cart }) {
   return (
     <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_32rem] lg:gap-18">
       <div>
-        <h1 className="text-4xl font-bold">Giỏ hàng ({cart.itemCount})</h1>
+        <h1 className="text-4xl font-semibold">Giỏ hàng ({cart.itemCount})</h1>
         <ul aria-label="Sản phẩm trong giỏ">
           {cart.items.map((line) => (
             <CartLineRow key={line.skuId} line={line} />

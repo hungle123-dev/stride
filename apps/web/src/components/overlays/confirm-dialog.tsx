@@ -38,7 +38,7 @@ export function ConfirmDialog({
       className="fixed inset-0 m-auto w-[min(26rem,calc(100%-2rem))] rounded-xl bg-white text-ink backdrop:bg-ink/45"
     >
       <div className="p-6">
-        <h2 id={label} className="text-xl font-bold">
+        <h2 id={label} className="text-xl font-semibold">
           {title}
         </h2>
         <p id={message} className="mt-3 text-sm text-neutral-500 wrap-anywhere">

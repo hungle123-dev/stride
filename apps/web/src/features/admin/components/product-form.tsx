@@ -102,7 +102,7 @@ function readInput(form: HTMLFormElement, sportsLoaded: boolean): ProductInput {
 function InfoCard({ initial, errors }: { initial: AdminProduct | undefined; errors: FieldErrors }) {
   return (
     <Card className="space-y-4">
-      <h2 className="font-medium">Thông tin sản phẩm</h2>
+      <h2 className="font-semibold">Thông tin sản phẩm</h2>
       <TextField
         name="name"
         label="Tên sản phẩm"
@@ -151,7 +151,7 @@ function VisibilityCard({ initial }: { initial: AdminProduct | undefined }) {
     ) ?? false
   return (
     <Card className="space-y-3 text-sm">
-      <h2 className="text-base font-medium">Hiển thị</h2>
+      <h2 className="text-base font-semibold">Hiển thị</h2>
       <Switch
         name="isActive"
         disabled={!initial?.isActive && !canPublish}

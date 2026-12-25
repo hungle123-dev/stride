@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Button } from '@/components/actions/button.tsx'
 import { Card } from '@/components/display/card.tsx'
+import { Disclosure } from '@/components/display/disclosure.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import { useAddresses } from '@/features/account/index.ts'
@@ -26,18 +27,21 @@ export function AccountPage() {
   return (
     <section className="space-y-4">
       <title>Tài khoản | Stride</title>
-      <h1 className="pb-4 text-4xl font-bold">Chào {user.fullName}</h1>
+      <h1 className="pb-4 text-4xl font-semibold">Chào {user.fullName}</h1>
       {!user.emailVerified && <VerifyEmailNotice email={user.email} />}
       <Profile fullName={user.fullName} email={user.email} />
       <LatestOrder />
       <DefaultAddress />
+      {/* Ít dùng nên gập lại, để hồ sơ, đơn và địa chỉ nằm trong một màn hình */}
       <Card>
-        <h2 className="mb-3 text-lg font-bold">Đổi mật khẩu</h2>
-        <ChangePasswordForm />
-      </Card>
-      <Card>
-        <h2 className="mb-3 text-lg font-bold">Thiết bị đang đăng nhập</h2>
-        <DeviceList />
+        <Disclosure title="Đổi mật khẩu" open={false}>
+          <ChangePasswordForm />
+        </Disclosure>
+        <div className="pt-6">
+          <Disclosure title="Thiết bị đang đăng nhập" open={false}>
+            <DeviceList />
+          </Disclosure>
+        </div>
       </Card>
     </section>
   )
@@ -47,7 +51,7 @@ function Block({ title, action, children }: BlockProps) {
   return (
     <Card>
       <div className="flex items-start justify-between gap-4">
-        <h2 className="text-lg font-bold">{title}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         {action}
       </div>
       <div className="mt-2 text-sm">{children}</div>

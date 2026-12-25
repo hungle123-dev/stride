@@ -10,7 +10,7 @@ import { OrderStatusBadge } from './order-status-badge.tsx'
 import { ShippingAddress } from './shipping-address.tsx'
 import { StatusHistory } from './status-history.tsx'
 
-const SECTION_TITLE = 'mb-4 text-xl font-medium'
+const SECTION_TITLE = 'mb-4 text-xl font-semibold'
 
 interface OrderDetailViewProps {
   order: OrderDetail
@@ -86,7 +86,7 @@ function OrderHeading({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-medium">Đơn {order.code}</h1>
+            <h1 className="text-2xl sm:text-3xl font-semibold">Đơn {order.code}</h1>
             <OrderStatusBadge status={order.status} />
           </div>
           <p className="mt-1 text-sm text-neutral-500">

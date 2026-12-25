@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/actions/button.tsx'
+import { TextButton } from '@/components/actions/text-button.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
 import { Select } from '@/components/forms/select.tsx'
 import { loginPath, useSession } from '@/features/auth/index.ts'
@@ -12,11 +13,19 @@ export function StockAlert({ sizes }: { sizes: { skuId: string; size: string }[]
   const { user, isPending } = useSession()
   const subscribe = useSubscribeStockAlert()
   const [chosen, setChosen] = useState('')
+  const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   // Đổi phối màu thì size đã chọn không còn trong danh sách: lấy size đầu
   const skuId = sizes.find((size) => size.skuId === chosen)?.skuId ?? sizes[0]?.skuId
   if (skuId === undefined) return null
+  if (!open) {
+    return (
+      <TextButton tone="muted" onClick={() => setOpen(true)} className="min-h-11 underline">
+        Size bạn cần đã hết? Báo khi có hàng
+      </TextButton>
+    )
+  }
 
   const onClick = () => {
     if (user === null) void navigate(loginPath(location))

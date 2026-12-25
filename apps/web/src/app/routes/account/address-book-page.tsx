@@ -27,7 +27,7 @@ export function AddressBookPage() {
     <section className="space-y-9">
       <title>Địa chỉ giao hàng | Stride</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl font-bold">Địa chỉ giao hàng</h1>
+        <h1 className="text-4xl font-semibold">Địa chỉ giao hàng</h1>
         <Button
           disabled={(addresses.isError && !addresses.data) || full || editing === 'new'}
           aria-describedby={full ? 'address-limit' : undefined}

@@ -247,7 +247,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 Token khai một lần trong `src/index.css` (ADR-0017); component dùng tên token, không ghi mã màu.
 
 - **Màu.** Thang `neutral-50 → 950` là xám ngả xanh của bản mock; chữ là `ink`. `brand` chỉ để trang trí (vạch ở logo, chấm), `accent` cho chữ đỏ nhỏ và nền có chữ trắng. Trạng thái dùng cặp chữ/nền `warning`/`warning-soft`, `info`, `success`, `danger`. Không dùng `red-*`, `green-*`, `amber-*`, `blue-*` mặc định của Tailwind. Màu không đứng một mình: trạng thái luôn có chữ (`Tag`).
-- **Chữ.** Inter cho mọi chữ, số dạng `tabular-nums` (đặt sẵn ở `body`). Barlow 800 chỉ cho tiêu đề lớn viết hoa, qua utility `font-display-caps`.
+- **Chữ.** Inter cho mọi chữ, số dạng `tabular-nums` (đặt sẵn ở `body`). Barlow Condensed 800 chỉ cho tiêu đề lớn viết hoa, qua utility `font-display-caps`.
 - **Bo góc.** `--control-radius`: nút viên thuốc ở trang khách, 6 px ở trang quản trị; khung `rounded-[10px]`; hộp thoại `rounded-[14px]`. Một bóng duy nhất `shadow-float` cho thứ nổi trên trang.
 - **Mật độ.** Trang quản trị đặt `data-density="compact"` ở khung trang: ô nhập 48 px, nút 40 px, chữ 14 px. `components/` đọc biến `--field-height`, `--button-height`, `--control-text`, `--control-radius`, nên tính năng không truyền cỡ.
 - **Chuyển động.** Chỉ CSS (ADR-0018): 160 ms mặc định, 260 ms (`duration-slow`) cho tấm trượt và phần mở rộng, đường cong `ease-studio`. `index.css` tắt hết khi người dùng chọn giảm chuyển động.

@@ -7,7 +7,7 @@
    class `neutral-*` cũ tự theo bảng màu mới; màu có nghĩa (nhấn, lỗi, thành công) có tên riêng. */
 @theme {
   --font-sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Barlow', 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Inter Variable', system-ui, sans-serif;
 
   /* Xám ngả xanh của bản mock Studio (ADR-0017) */
   --color-neutral-50: #f8f9f7;
@@ -66,6 +66,12 @@
     @apply bg-white font-sans text-ink tabular-nums antialiased;
   }
 
+  /* Tiêu đề khít chữ như mock; lớp tracking-* vẫn đè được */
+  h1,
+  h2 {
+    letter-spacing: -0.025em;
+  }
+
   /* Giữ focus rõ khi điều hướng bằng bàn phím và công nghệ hỗ trợ. */
   :focus-visible {
     outline: 2px solid var(--color-focus);
@@ -73,11 +79,12 @@
   }
 }
 
-/* Tiêu đề quảng cáo viết hoa. Line-height 1 chứ không 0,9: dấu chồng của Ố, Ể, Ỗ cần chỗ. */
+/* Tiêu đề quảng cáo viết hoa, khít như mock. Line-height 0,98 chứ không 0,9: dấu chồng của Ố, Ể cần chỗ. */
 @utility font-display-caps {
   font-family: var(--font-display);
   font-weight: 800;
-  line-height: 1;
+  letter-spacing: -0.032em;
+  line-height: 0.98;
   text-transform: uppercase;
 }
 

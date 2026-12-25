@@ -46,7 +46,7 @@ export function AdminHomePage() {
           <LatestOrders />
         </div>
         {data && (
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-4 max-xl:order-first">
             <WorkQueue queue={data.queue} />
             <BestSellers items={data.bestSellers} days={data.days} />
           </div>
@@ -65,7 +65,7 @@ function Panel({
   return (
     <section aria-label={title} className="space-y-3">
       <div className="flex items-baseline justify-between px-1">
-        <h2 className="font-medium">{title}</h2>
+        <h2 className="font-semibold">{title}</h2>
         <Link to={to} className="text-sm font-medium hover:text-neutral-500">
           {all}
         </Link>

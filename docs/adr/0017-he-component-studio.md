@@ -29,7 +29,7 @@ Chọn 3.
 
 **Kiểm tra.** `pnpm ui:guard` chạy trong job `check`: ngoài `components/` mà viết tay thẻ kể trên (trừ `type="hidden"`), ghi mã màu hex (trừ bảng màu sản phẩm) hay import hằng class thì báo lỗi. Chỗ cũ chưa chuyển nằm trong danh sách ngoại lệ, chỉ được ngắn đi.
 
-**Token.** Chữ `#191a18`, đỏ nhấn `#e73812` (`#be3414` cho chữ nhỏ và nền có chữ trắng), viền `#e1e2df`, chữ phụ `#60635e`, nền quản trị `#f5f6f5`; trạng thái có cặp chữ/nền vàng, xanh dương, xanh lá, đỏ. Chữ Inter; Barlow 800 (bản thường, thay Barlow Condensed) cho tiêu đề lớn; số `tabular-nums`. Nút trang khách dạng viên thuốc; nút và ô nhập quản trị bo 6 px, khung 10 px, hộp thoại 14 px. Font vẫn tự host qua Fontsource, chỉ gói latin và vietnamese, như ADR-0015.
+**Token.** Chữ `#191a18`, đỏ nhấn `#e73812` (`#be3414` cho chữ nhỏ và nền có chữ trắng), viền `#e1e2df`, chữ phụ `#60635e`, nền quản trị `#f5f6f5`; trạng thái có cặp chữ/nền vàng, xanh dương, xanh lá, đỏ. Chữ Inter; Barlow Condensed 800 cho tiêu đề lớn (sửa 2026-12-25: mock ghi tên font là "Barlow" nhưng nhúng bản Condensed, dùng bản thường thì tiêu đề rộng và nhạt hơn hẳn); số `tabular-nums`. Nút trang khách dạng viên thuốc; nút và ô nhập quản trị bo 6 px, khung 10 px, hộp thoại 14 px. Font vẫn tự host qua Fontsource, chỉ gói latin và vietnamese, như ADR-0015.
 
 ## Hệ quả
 

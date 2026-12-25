@@ -1,6 +1,6 @@
 import { ButtonLink } from '@/components/actions/button-link.tsx'
-import { Icon } from '@/components/display/icon.tsx'
 import { productListPath, ProductRail, ShopBySport } from '@/features/catalog/index.ts'
+import { HomeHero } from './home-hero.tsx'
 
 // Mỗi băng chuyền 12 sản phẩm: đủ vài lần bấm "xem tiếp", vẫn nhẹ cho trang chủ
 const RAIL_LIMIT = 12
@@ -15,49 +15,12 @@ export function HomePage() {
   return (
     <div className="space-y-11">
       <title>Stride: đồ thể thao</title>
-      <Hero />
+      <HomeHero />
       <Rail kind="new" />
       <Editorial />
       <ShopBySport />
       <Rail kind="featured" />
     </div>
-  )
-}
-
-/**
- * Banner chính, kín bề ngang, ảnh tự host. Ảnh là phần tử LCP nên tải ưu tiên; màn hẹp lấy bản nhỏ.
- * Không tự chuyển ảnh (NFR-11).
- */
-function Hero() {
-  return (
-    <section
-      aria-labelledby="hero-title"
-      className="relative isolate -mx-6 -mt-6 flex h-[clamp(30rem,68vh,51rem)] flex-col items-start justify-end gap-6 px-6 pb-12 text-white lg:-mx-12 lg:px-[4vw]"
-    >
-      <img
-        src="/campaign/trail-1280.webp"
-        srcSet="/campaign/trail-768.webp 768w, /campaign/trail-1280.webp 1280w"
-        sizes="100vw"
-        fetchPriority="high"
-        alt=""
-        className="absolute inset-0 -z-20 size-full object-cover"
-      />
-      <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink/70 to-transparent" />
-      <p className="flex items-center gap-2.5 text-xs font-semibold tracking-widest uppercase">
-        <span aria-hidden="true" className="h-0.75 w-6.5 bg-brand" />
-        Stride / Chạy bộ địa hình
-      </p>
-      <h1 id="hero-title" className="font-display-caps max-w-2xl text-7xl md:text-9xl">
-        Ra khỏi lối quen.
-      </h1>
-      <ButtonLink
-        to={productListPath({ sport: 'chay-bo' })}
-        variant="secondary"
-        className="text-ink"
-      >
-        Khám phá đồ chạy bộ <Icon name="arrow-right" className="ml-4 size-5" />
-      </ButtonLink>
-    </section>
   )
 }
 

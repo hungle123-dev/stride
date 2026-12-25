@@ -23,7 +23,7 @@ export function MyOrdersPage() {
   return (
     <section className="space-y-9">
       <title>Đơn mua | Stride</title>
-      <h1 className="text-4xl font-bold">Đơn mua</h1>
+      <h1 className="text-4xl font-semibold">Đơn mua</h1>
       <OrderList />
     </section>
   )

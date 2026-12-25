@@ -5,6 +5,7 @@ import { DEFAULT_THRESHOLD } from '@/features/admin/api/admin-inventory-api.ts'
 import type { AdminColorway } from '@/features/admin/api/admin-products-api.ts'
 import type { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'
 import { formErrorsFrom } from '@/utils/form-errors.ts'
+import { sizeLabel } from '@/utils/size-label.ts'
 import { StockEditor } from './stock-editor.tsx'
 
 interface SizeListProps {
@@ -22,7 +23,7 @@ export function SizeList({ colorway, save }: SizeListProps) {
       >
         {colorway.skus.map((sku) => (
           <li key={sku.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-            <StockEditor sku={sku} label={`Tồn size ${sku.size}`} />
+            <StockEditor sku={sku} label={`Tồn ${sizeLabel(sku.size, 'size ')}`} />
             <StockWarning stock={sku.stock} />
           </li>
         ))}
