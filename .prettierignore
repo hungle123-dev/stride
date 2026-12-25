@@ -6,3 +6,6 @@ pnpm-lock.yaml
 **/coverage/
 **/generated/
 **/migrations/
+
+# Mẫu email Handlebars: prettier không đọc được khối {{#if}} trong thuộc tính style
+*.hbs

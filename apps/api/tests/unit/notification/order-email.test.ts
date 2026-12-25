@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  renderOrderEmail,
+  orderEmail,
   type OrderEmailInput,
 } from '../../../src/modules/notification/models/order-email.ts'
+import { renderEmail } from '../../../src/modules/notification/templates/render.ts'
 import type { OrderDetail } from '../../../src/modules/order/models/order-detail.ts'
 import type { OrderStatus } from '../../../src/modules/order/models/order-status.ts'
 import type { OrderEvent } from '../../../src/modules/order/models/outbox-event.ts'
@@ -62,20 +63,22 @@ function changed(to: OrderStatus, reason: string | null = null): OrderEvent {
 }
 
 function render(overrides: Partial<OrderEmailInput> = {}) {
-  return renderOrderEmail({
-    event: PLACED,
-    order: ORDER,
-    customerName: 'An',
-    orderUrl: 'http://localhost:5173/tai-khoan/don-hang/DH-20261223-0001',
-    ...overrides,
-  })
+  return renderEmail(
+    orderEmail({
+      event: PLACED,
+      order: ORDER,
+      customerName: 'An',
+      orderUrl: 'http://localhost:5173/tai-khoan/don-hang/DH-20261223-0001',
+      ...overrides,
+    }),
+  )
 }
 
 describe('renderOrderEmail', () => {
   it('FR-ORD-13: shows the discount and its code', () => {
     const order = { ...ORDER, promoCode: 'SALE10', discount: toMoney(658_000) }
 
-    const email = renderOrderEmail({
+    const email = render({
       event: { type: 'ORDER_PLACED', orderId: 'order-1', payload: {} },
       order,
       customerName: 'An',
@@ -88,7 +91,7 @@ describe('renderOrderEmail', () => {
   it('FR-ORD-12: names the shipping method and its delivery time', () => {
     const order = { ...ORDER, shippingMethod: 'EXPRESS' as const, shippingFee: toMoney(40_000) }
 
-    const email = renderOrderEmail({
+    const email = render({
       event: { type: 'ORDER_PLACED', orderId: 'order-1', payload: {} },
       order,
       customerName: 'An',
@@ -125,7 +128,7 @@ describe('renderOrderEmail', () => {
     const { text, html } = render({ event: changed('CANCELLED', 'Khách đổi ý') })
 
     expect(text).toContain('Lý do: Khách đổi ý')
-    expect(html).toContain('<p>Lý do: Khách đổi ý</p>')
+    expect(html).toContain('Lý do: Khách đổi ý')
     expect(render({ event: changed('CANCELLED') }).text).not.toContain('Lý do')
   })
 
@@ -164,9 +167,18 @@ describe('renderOrderEmail', () => {
     })
 
     expect(html).not.toMatch(/<img|<script|<B>/)
-    expect(html).toContain('Chào &lt;img src=x onerror=alert(1)&gt;,')
-    expect(html).toContain('&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;')
+    expect(html).toContain('Chào &lt;img src&#x3D;x onerror&#x3D;alert(1)&gt;,')
+    expect(html).toContain('&lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;')
     expect(html).toContain('1 &quot;A&quot; &amp; &lt;B&gt;')
+  })
+
+  it('NTF-05: shows progress and the product photo with a full address', () => {
+    const items = ORDER.items.map((item) => ({ ...item, imageUrl: '/catalog/VPR-001.webp' }))
+    const { html } = render({ event: changed('SHIPPING'), order: { ...ORDER, items } })
+
+    expect(html).toContain('src="http://localhost:5173/catalog/VPR-001.webp"')
+    expect(html).toContain('Đang giao đến bạn')
+    expect(render({ event: changed('CANCELLED') }).html).not.toContain('Đang giao</td>')
   })
 
   it('NTF-02: refuses an event moving an order back to PENDING, which the state machine forbids', () => {

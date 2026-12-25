@@ -1,14 +1,7 @@
 import { formatVnd } from '../../../shared/models/money.ts'
 import { DELIVERY_DAYS } from '../../../shared/models/shipping.ts'
 import type { OrderDetail, OrderEvent, OrderStatus } from '../../order/index.ts'
-import { escapeHtml } from './escape-html.ts'
-
-/** Email gửi khách. Luôn có bản text, cho trình đọc mail không hiện HTML. */
-export interface OrderEmail {
-  subject: string
-  text: string
-  html: string
-}
+import type { EmailView } from './email-view.ts'
 
 export interface OrderEmailInput {
   event: OrderEvent
@@ -20,50 +13,90 @@ export interface OrderEmailInput {
 
 type EmailKind = 'PLACED' | 'PAID' | Exclude<OrderStatus, 'PENDING'>
 
-// FR-NTF-02: mỗi sự kiện một tiêu đề và một câu mở đầu; phần đơn hàng bên dưới giống nhau.
-const COPY: Record<EmailKind, { subject: (code: string) => string; lead: string }> = {
+// FR-NTF-02: mỗi sự kiện một tiêu đề, một câu mở đầu và một bước trên thanh tiến trình;
+// phần đơn hàng bên dưới giống nhau.
+const COPY: Record<
+  EmailKind,
+  { subject: (code: string) => string; heading: string; lead: string; step?: number }
+> = {
   PLACED: {
     subject: (code) => `Stride đã nhận đơn ${code}`,
+    heading: 'Đã nhận đơn',
     lead: 'Cảm ơn bạn đã đặt hàng. Stride sẽ xác nhận đơn sớm nhất có thể.',
+    step: 1,
   },
   PAID: {
     subject: (code) => `Stride đã nhận thanh toán đơn ${code}`,
+    heading: 'Đã nhận thanh toán',
     lead: 'Stride đã nhận đủ tiền cho đơn của bạn qua VNPay.',
+    step: 1,
   },
   CONFIRMED: {
     subject: (code) => `Đơn ${code} đã được xác nhận`,
+    heading: 'Đơn đã xác nhận',
     lead: 'Stride đang chuẩn bị hàng để giao cho bạn.',
+    step: 2,
   },
   SHIPPING: {
     subject: (code) => `Đơn ${code} đang được giao`,
+    heading: 'Đang giao đến bạn',
     lead: 'Đơn đã rời kho và đang trên đường tới địa chỉ của bạn.',
+    step: 3,
   },
   DELIVERED: {
     subject: (code) => `Đơn ${code} đã giao thành công`,
+    heading: 'Giao thành công',
     lead: 'Cảm ơn bạn đã mua sắm tại Stride.',
+    step: 4,
   },
-  CANCELLED: { subject: (code) => `Đơn ${code} đã bị huỷ`, lead: 'Đơn của bạn đã bị huỷ.' },
+  CANCELLED: {
+    subject: (code) => `Đơn ${code} đã bị huỷ`,
+    heading: 'Đơn đã huỷ',
+    lead: 'Đơn của bạn đã bị huỷ.',
+  },
 }
 
-/** Nội dung chung của hai bản text và HTML, để hai bản không bao giờ nói khác nhau. */
-interface Content {
-  greeting: string
-  paragraphs: string[]
-  code: string
-  items: string[]
-  totals: [label: string, value: string][]
-  address: string[]
-  orderUrl: string
-}
+const STEPS = ['Đã đặt', 'Đã xác nhận', 'Đang giao', 'Đã giao']
 
 /** Email cho một sự kiện của đơn (FR-NTF-02). Đọc trạng thái từ sự kiện, không từ đơn hiện tại. */
-export function renderOrderEmail(input: OrderEmailInput): OrderEmail {
-  const copy = COPY[emailKind(input.event)]
-  const content = toContent(input, copy.lead)
+export function orderEmail({ event, order, customerName, orderUrl }: OrderEmailInput): EmailView {
+  const { subject, heading, lead, step } = COPY[emailKind(event)]
+  const { shippingAddress: to } = order
   return {
-    subject: copy.subject(input.order.code),
-    text: renderText(content),
-    html: renderHtml(content),
+    subject: subject(order.code),
+    heading,
+    greeting: `Chào ${customerName},`,
+    paragraphs: [lead, ...extraParagraphs(event, order)],
+    button: { label: 'Xem đơn', url: orderUrl },
+    order: {
+      code: order.code,
+      ...(step !== undefined && {
+        steps: STEPS.map((label, index) => ({ label, done: index < step })),
+      }),
+      items: order.items.map((item) => ({
+        name: item.productName,
+        detail: `${item.colorwayName}, size ${item.size}`,
+        quantity: item.quantity,
+        total: formatVnd(item.lineTotal),
+        // Ảnh trong repo là đường dẫn từ gốc web; trình đọc mail cần địa chỉ đầy đủ
+        imageUrl: item.imageUrl === null ? null : new URL(item.imageUrl, orderUrl).href,
+      })),
+      totals: [
+        { label: 'Tạm tính', value: formatVnd(order.subtotal) },
+        ...discountRows(order),
+        { label: 'Cách giao', value: shippingLabel(order) },
+        {
+          label: 'Phí giao hàng',
+          value: order.shippingFee === 0 ? 'Miễn phí' : formatVnd(order.shippingFee),
+        },
+        { label: 'Tổng cộng', value: formatVnd(order.total), strong: true },
+        { label: 'Thanh toán', value: paymentLabel(order) },
+      ],
+      address: [
+        `${to.recipientName}, ${to.phone}`,
+        [to.street, to.ward, to.district, to.province].join(', '),
+      ],
+    },
   }
 }
 
@@ -74,35 +107,6 @@ function emailKind(event: OrderEvent): EmailKind {
   // Máy trạng thái (SRS mục 3.1) không có cạnh nào quay về PENDING
   if (to === 'PENDING') throw new Error('Không có email cho đơn chuyển về PENDING')
   return to
-}
-
-function toContent(
-  { event, order, customerName, orderUrl }: OrderEmailInput,
-  lead: string,
-): Content {
-  const { shippingAddress: to } = order
-  return {
-    greeting: `Chào ${customerName},`,
-    paragraphs: [lead, ...extraParagraphs(event, order)],
-    code: order.code,
-    items: order.items.map(
-      (item) =>
-        `${item.productName} (${item.colorwayName}, size ${item.size}) × ${item.quantity}: ${formatVnd(item.lineTotal)}`,
-    ),
-    totals: [
-      ['Tạm tính', formatVnd(order.subtotal)],
-      ...discountRows(order),
-      ['Cách giao', shippingLabel(order)],
-      ['Phí giao hàng', order.shippingFee === 0 ? 'Miễn phí' : formatVnd(order.shippingFee)],
-      ['Tổng cộng', formatVnd(order.total)],
-      ['Thanh toán', paymentLabel(order)],
-    ],
-    address: [
-      `${to.recipientName}, ${to.phone}`,
-      [to.street, to.ward, to.district, to.province].join(', '),
-    ],
-    orderUrl,
-  }
 }
 
 /** Câu nói thêm theo sự kiện và tình trạng tiền: nhắc trả, lý do huỷ, hoàn tiền. */
@@ -124,9 +128,9 @@ function extraParagraphs(event: OrderEvent, order: OrderDetail): string[] {
   ]
 }
 
-function discountRows({ promoCode, discount }: OrderDetail): Content['totals'] {
+function discountRows({ promoCode, discount }: OrderDetail) {
   if (discount === 0) return []
-  return [[`Giảm giá (${promoCode ?? ''})`, `-${formatVnd(discount)}`]]
+  return [{ label: `Giảm giá (${promoCode ?? ''})`, value: `-${formatVnd(discount)}` }]
 }
 
 function shippingLabel({ shippingMethod }: OrderDetail): string {
@@ -138,43 +142,4 @@ function shippingLabel({ shippingMethod }: OrderDetail): string {
 function paymentLabel(order: OrderDetail): string {
   if (order.paymentStatus === 'PAID') return 'Đã thanh toán'
   return order.paymentMethod === 'ONLINE' ? 'Online, chưa thanh toán' : 'Khi nhận hàng (COD)'
-}
-
-function renderText(content: Content): string {
-  return [
-    content.greeting,
-    '',
-    ...content.paragraphs,
-    '',
-    `Đơn ${content.code}`,
-    ...content.items.map((item) => `- ${item}`),
-    '',
-    ...content.totals.map(([label, value]) => `${label}: ${value}`),
-    '',
-    `Giao tới: ${content.address.join('\n')}`,
-    '',
-    `Xem đơn: ${content.orderUrl}`,
-    '',
-    'Stride',
-  ].join('\n')
-}
-
-// Tên, địa chỉ, lý do huỷ do người dùng nhập: phải escape, nếu không một dòng "<img onerror>"
-// trong tên sẽ chạy trong trình đọc mail của khách.
-function renderHtml(content: Content): string {
-  const e = escapeHtml
-  const rows = content.totals
-    .map(([label, value]) => `<tr><td>${e(label)}</td><td align="right">${e(value)}</td></tr>`)
-    .join('')
-  return [
-    '<!DOCTYPE html><html lang="vi"><body style="font-family:sans-serif;line-height:1.5">',
-    `<p>${e(content.greeting)}</p>`,
-    ...content.paragraphs.map((paragraph) => `<p>${e(paragraph)}</p>`),
-    `<h2 style="font-size:16px">Đơn ${e(content.code)}</h2>`,
-    `<ul>${content.items.map((item) => `<li>${e(item)}</li>`).join('')}</ul>`,
-    `<table cellpadding="4">${rows}</table>`,
-    `<p>Giao tới:<br>${content.address.map(e).join('<br>')}</p>`,
-    `<p><a href="${e(content.orderUrl)}">Xem đơn</a></p>`,
-    '<p>Stride</p></body></html>',
-  ].join('\n')
 }

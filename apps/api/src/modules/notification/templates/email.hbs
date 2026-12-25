@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{subject}}</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2f0;color:#191a18;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6">
+<div style="display:none;max-height:0;overflow:hidden">{{paragraphs.[0]}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f2f0">
+<tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff">
+
+<tr><td style="background:#191a18;padding:20px 32px;font-size:22px;font-weight:800;font-style:italic;letter-spacing:1px;color:#ffffff">
+<span style="color:#e73812">//</span>STRIDE
+</td></tr>
+
+<tr><td style="padding:36px 32px 8px">
+<h1 style="margin:0 0 16px;font-family:Barlow,Arial,Helvetica,sans-serif;font-size:32px;line-height:1.15;font-weight:800;text-transform:uppercase">{{heading}}</h1>
+<p style="margin:0 0 8px">{{greeting}}</p>
+{{#each paragraphs}}<p style="margin:0 0 8px">{{this}}</p>
+{{/each}}
+</td></tr>
+
+{{#if order.steps}}
+<tr><td style="padding:20px 32px 0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+{{#each order.steps}}
+<td width="25%" style="border-top:4px solid {{#if done}}#191a18{{else}}#e1e2df{{/if}};padding:8px 8px 0 0;font-size:12px;{{#if done}}font-weight:700{{else}}color:#60635e{{/if}}">{{label}}</td>
+{{/each}}
+</tr></table>
+</td></tr>
+{{/if}}
+
+<tr><td style="padding:28px 32px">
+<a href="{{button.url}}" style="display:inline-block;background:#191a18;color:#ffffff;text-decoration:none;font-weight:600;padding:14px 32px;border-radius:999px">{{button.label}}</a>
+{{#if footnote}}<p style="margin:20px 0 0;font-size:13px;color:#60635e">{{footnote}}</p>{{/if}}
+</td></tr>
+
+{{#if order}}
+<tr><td style="padding:0 32px">
+<p style="margin:0;padding:16px 0;border-top:2px solid #191a18;font-weight:700">Đơn {{order.code}}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{{#each order.items}}
+<tr>
+<td width="88" valign="top" style="padding:0 16px 16px 0">{{#if imageUrl}}<img src="{{imageUrl}}" width="88" height="88" alt="" style="display:block;background:#f2f2f0;object-fit:cover">{{/if}}</td>
+<td valign="top" style="padding:0 0 16px"><strong>{{name}}</strong><br><span style="font-size:13px;color:#60635e">{{detail}}<br>Số lượng: {{quantity}}</span></td>
+<td valign="top" align="right" style="padding:0 0 16px 12px;white-space:nowrap">{{total}}</td>
+</tr>
+{{/each}}
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e1e2df">
+{{#each order.totals}}
+<tr>
+<td style="padding:{{#if strong}}12px 0 4px;font-size:18px;font-weight:700{{else}}4px 0;color:#60635e{{/if}}">{{label}}</td>
+<td align="right" style="padding:{{#if strong}}12px 0 4px;font-size:18px;font-weight:700{{else}}4px 0{{/if}}">{{value}}</td>
+</tr>
+{{/each}}
+</table>
+<p style="margin:20px 0 28px;padding:16px;background:#f2f2f0;font-size:14px"><strong>Giao tới</strong>{{#each order.address}}<br>{{this}}{{/each}}</p>
+</td></tr>
+{{/if}}
+
+<tr><td style="padding:20px 32px;border-top:1px solid #e1e2df;font-size:12px;color:#60635e">
+Cần giúp? <a href="mailto:hotro@stride.huzgle.me" style="color:#191a18">hotro@stride.huzgle.me</a><br>
+Stride · Đồ thể thao cho chạy bộ, tập luyện và sân bóng
+</td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

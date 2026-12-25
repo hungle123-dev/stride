@@ -456,6 +456,7 @@ Thêm ngày 2026-12-25 (tài khoản):
 | AUTH-11 | Quên mật khẩu | 5 | link dùng một lần, hết hạn 30 phút, chỉ lưu bản băm; email lạ nhận cùng câu trả lời; có giới hạn số lần |
 | AUTH-12 | Xác minh email | 3 | link một lần hết hạn 24 giờ; chưa xác minh vẫn mua được, chỉ được nhắc |
 | UI-31 | Trang chính sách và liên hệ | 3 | một bảng "Giao hàng và đổi trả" (kèm bảo mật, liên hệ) mở từ footer và trang chi tiết; chỉ viết điều cửa hàng làm thật |
+| NTF-05 | Email dùng mẫu Handlebars | 2 | một mẫu chung; email đơn có tiến trình, ảnh, bảng tiền; giữ bản text; chữ do khách nhập được escape |
 | AUTH-13 | Phiên đăng nhập | 2 | xem thiết bị đang đăng nhập, đăng xuất từng cái hoặc mọi thiết bị khác; không đụng được phiên người khác |
 
 ## 13. Rủi ro tiến độ

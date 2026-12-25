@@ -2,8 +2,9 @@ import { config, PAYMENT_TTL_MS } from '../../../config.ts'
 import { notFound } from '../../../shared/infra/app-error.ts'
 import { findOrderEmailById, toOrderDetail, type StoredOrderEvent } from '../../order/index.ts'
 import { sendMail, type MailMessage } from '../infra/mailer.ts'
-import { renderAccountEmail, type AccountEmail } from '../models/account-email.ts'
-import { renderOrderEmail } from '../models/order-email.ts'
+import { accountEmail, type AccountEmail } from '../models/account-email.ts'
+import { orderEmail } from '../models/order-email.ts'
+import { renderEmail } from '../templates/render.ts'
 
 export type SendMail = (message: MailMessage) => Promise<void>
 
@@ -22,12 +23,14 @@ export async function sendOrderEmail(
   const row = await findOrderEmailById(event.orderId)
   if (row === null) throw notFound('đơn hàng')
   const { user, ...order } = row
-  const email = renderOrderEmail({
-    event,
-    order: toOrderDetail(order, PAYMENT_TTL_MS),
-    customerName: user.fullName,
-    orderUrl: new URL(`/tai-khoan/don-hang/${order.code}`, config.WEB_ORIGIN).href,
-  })
+  const email = renderEmail(
+    orderEmail({
+      event,
+      order: toOrderDetail(order, PAYMENT_TTL_MS),
+      customerName: user.fullName,
+      orderUrl: new URL(`/tai-khoan/don-hang/${order.code}`, config.WEB_ORIGIN).href,
+    }),
+  )
   await send({ to: user.email, ...email, messageId: `<${event.id}@${MESSAGE_ID_DOMAIN}>` })
 }
 
@@ -36,6 +39,6 @@ export async function sendAccountEmail(
   { to, requestId, ...content }: AccountEmail & { to: string; requestId: string },
   send: SendMail = sendMail,
 ): Promise<void> {
-  const email = renderAccountEmail(content)
+  const email = renderEmail(accountEmail(content))
   await send({ to, ...email, messageId: `<${requestId}@${MESSAGE_ID_DOMAIN}>` })
 }
