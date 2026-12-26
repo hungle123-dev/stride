@@ -1,18 +1,19 @@
 // Cửa duy nhất để phần ngoài module dùng module này (ADR-0019)
-export { postVnpayApi, serverIpv4 } from './infra/vnpay-api.ts'
-export { createVnpayCircuit, vnpayCircuit, type VnpayCircuit } from './infra/vnpay-circuit.ts'
+import { createVnpayGateway } from './infra/vnpay-gateway.ts'
+
+/** Cổng đang dùng: đổi nhà cung cấp là đổi dòng này. */
+export const paymentGateway = createVnpayGateway()
+
 export {
-  type GatewayOutcome,
-  type GatewayResult,
-  type VnpayIpnCode,
-  paymentIdFromTxnRef,
-  querydrResult,
-  vnpayAmount,
-  vnpayIpnReply,
-  vnpayOutcome,
-  vnpayPaymentUrl,
-  vnpayQuerydrRequest,
-  vnpayQuerydrResponseValid,
-  vnpaySignatureValid,
-  vnpayTxnRef,
-} from './models/vnpay.ts'
+  createGatewayCircuit,
+  gatewayCircuit,
+  type GatewayCircuit,
+} from './infra/gateway-circuit.ts'
+export { answerVnpayIpn, createVnpayGateway } from './infra/vnpay-gateway.ts'
+export type {
+  GatewayOutcome,
+  GatewayResult,
+  LookupAnswer,
+  PaymentGateway,
+  SettleOutcome,
+} from './models/gateway.ts'

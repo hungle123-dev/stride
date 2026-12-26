@@ -32,9 +32,9 @@ export const catalogCacheRequests = new Counter({
   registers: [registry],
 })
 
-export const vnpayCalls = new Counter({
-  name: 'vnpay_calls_total',
-  help: 'Lần tra cứu VNPay theo kết quả; skipped là bỏ qua vì đang ngắt mạch',
+export const gatewayCalls = new Counter({
+  name: 'payment_gateway_calls_total',
+  help: 'Lần tra cứu cổng thanh toán theo kết quả; skipped là bỏ qua vì đang ngắt mạch',
   labelNames: ['result'] as const,
   registers: [registry],
 })

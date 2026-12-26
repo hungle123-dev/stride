@@ -142,7 +142,7 @@ describe('querydr', () => {
       vnp_Amount: '1000000',
       vnp_TransactionNo: transactionNo ?? '',
     })
-    expect(result).toEqual({ vnpAmount: '1000000', outcome, transactionNo })
+    expect(result).toEqual({ amount: 10_000, outcome, transactionNo })
   })
 
   it.each([
@@ -155,7 +155,7 @@ describe('querydr', () => {
 
   it('FR-PAY-06: an answer without amount still reads as an empty amount', () => {
     expect(querydrResult({ vnp_ResponseCode: '00', vnp_TransactionStatus: '00' })).toEqual({
-      vnpAmount: '',
+      amount: 0,
       outcome: 'SUCCEEDED',
       transactionNo: null,
     })
