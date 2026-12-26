@@ -30,6 +30,7 @@ import { imageUploadSchema } from './upload.schema.ts'
 export const catalogDocs: RouteDocs = {
   'get /categories': {},
   'get /sports': {},
+  'get /drops': {},
   'get /products': { query: productListQuerySchema },
   'get /products/facets': { query: productFacetsQuerySchema },
   'get /products/pairings': { query: productPairingsQuerySchema },
