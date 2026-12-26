@@ -70,7 +70,7 @@ describe('AppProvider', () => {
 
     const { router } = renderApp('/thanh-toan')
 
-    expect(await screen.findByRole('button', { name: 'Tải lại' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/thanh-toan')
   })
 })

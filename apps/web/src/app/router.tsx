@@ -5,6 +5,7 @@ import { SiteLayout } from './layouts/site-layout.tsx'
 import { HomePage } from './routes/home-page.tsx'
 import { ProductDetailPage } from './routes/products/product-detail-page.tsx'
 import { ProductListPage } from './routes/products/product-list-page.tsx'
+import { UnexpectedErrorPage } from './routes/unexpected-error-page.tsx'
 
 /**
  * Trang tải riêng (WEB-13): `name` là tên component export trong module, nên đổi tên trang mà quên
@@ -29,7 +30,7 @@ function lazyPage<K extends string, M extends Record<K, ComponentType>>(
   return <Page />
 }
 
-export const routes: RouteObject[] = [
+const pages: RouteObject[] = [
   {
     element: <SiteLayout />,
     children: [
@@ -211,6 +212,8 @@ export const routes: RouteObject[] = [
     ],
   },
 ]
+
+export const routes: RouteObject[] = [{ errorElement: <UnexpectedErrorPage />, children: pages }]
 
 export const router = createBrowserRouter([
   {
