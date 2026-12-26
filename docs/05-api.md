@@ -87,6 +87,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `PROMO_CODE_INVALID` | 422 | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24) |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `FAVORITES_FULL` | 422 | FR-FAV-01, BR-22 |
+| `STOCK_ALERTS_FULL` | 422 | FR-NTF-05 |
 | `REVIEW_NOT_ALLOWED` | 403 | FR-REV-01, BR-19 |
 | `PAYLOAD_TOO_LARGE` | 413 | `express.json({ limit: '100kb' })` |
 | `TOO_MANY_REQUESTS` | 429 | NFR-05; kèm header `Retry-After` |
@@ -286,13 +287,14 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 
 - Refresh thành công → 200 cùng định dạng đăng nhập và cookie mới; token cũ bị thu hồi.
 - Thiếu cookie, token không tồn tại hoặc hết hạn → 401 `UNAUTHENTICATED`.
+- Phiên kết thúc 30 ngày sau lúc đăng nhập, dù vẫn làm mới đều → 401 `UNAUTHENTICATED`. Request mang hai cookie `stride_rt` cũng vậy.
 - Token đã thu hồi bị dùng lại → 401 `TOKEN_REUSED`, mọi token cùng family bị thu hồi. Hai lần refresh đồng thời với cùng một token cũng rơi vào trường hợp này, nên client chỉ gọi refresh một lần mỗi lúc (WEB-06).
 - Mọi 401 của refresh đều xoá cookie.
 - Logout → 204 và xoá cookie, kể cả khi không có cookie.
 
-`POST /auth/forgot-password` chỉ ghi yêu cầu; worker gửi email sau vài giây. Lần thứ 6 trong 15 phút cho cùng email → 429. `POST /auth/reset-password`: link sai, hết hạn hay đã dùng → 400 `VALIDATION_ERROR` ở trường `token`; thành công thì mọi refresh token và link khác của người đó hết tác dụng.
+`POST /auth/forgot-password` chỉ ghi yêu cầu; worker gửi email sau vài giây. Từ lần thứ 6 trong 15 phút cho cùng email: vẫn 202, không gửi thêm thư. `POST /auth/reset-password`: link sai, hết hạn hay đã dùng → 400 `VALIDATION_ERROR` ở trường `token`; thành công thì mọi refresh token và link khác của người đó hết tác dụng.
 
-Đăng ký xong worker gửi link xác minh. `user` trong mọi phản hồi có `emailVerified` và `permissions` (quyền ở trang quản trị, rỗng với khách). `POST /auth/verify-email` không cần đăng nhập; link sai, hết hạn hay đã dùng → 400 ở trường `token`. Gửi lại quá 5 lần trong 15 phút → 429.
+Đăng ký xong worker gửi link xác minh. `user` trong mọi phản hồi có `emailVerified` và `permissions` (quyền ở trang quản trị, rỗng với khách). `POST /auth/verify-email` không cần đăng nhập; link sai, hết hạn hay đã dùng → 400 ở trường `token`; mở lại link đã dùng khi email đã xác minh → 204. Gửi lại quá 5 lần trong 15 phút → 429.
 
 `POST /me/password` nhận `{ currentPassword, newPassword }`. Thành công → 200 cùng định dạng đăng nhập và cookie mới; mọi refresh token cũ bị thu hồi (access token đã phát ở máy khác còn dùng được tới khi hết hạn, tối đa 15 phút). Sai mật khẩu hiện tại → 400 `VALIDATION_ERROR` ở ô `currentPassword`. Lần thử thứ 6 trong 15 phút → 429.
 
@@ -402,7 +404,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 - Cùng SKU thì cộng dồn với dòng đang có, nhưng không vượt 5, không vượt tồn kho và không quá 20 dòng (BR-10). Dòng đang có mà đã quá tồn kho thì giữ nguyên, không bị bớt (BR-04).
 - `adjustments` chỉ có các dòng vào một phần (`added` < `requested`) hoặc không vào được (`added` = 0). `reason`: `QUANTITY_LIMIT` (chạm 5 một dòng), `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `UNAVAILABLE` (ngừng bán hoặc SKU không tồn tại), `CART_FULL` (giỏ đã đủ 20 dòng). Gộp trọn vẹn thì `adjustments` rỗng.
-- Không có `mergeId` thì gửi lại cùng body sẽ cộng thêm lần nữa. Web xoá giỏ tạm sau khi gộp xong, hoặc khi server từ chối hẳn (400, 422). Dòng nào có `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY` cho cả request, không ghi gì. SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`.
+- Không có `mergeId` thì gửi lại cùng body sẽ cộng thêm lần nữa. Web xoá giỏ tạm sau khi gộp xong, hoặc khi server từ chối hẳn (400, 422). Dòng nào vượt 5 thì cắt về 5 và nằm trong `adjustments`; dòng dưới 1 không thêm gì. SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`.
 
 `POST /cart/preview` (công khai) tính giỏ tạm của khách chưa đăng nhập (FR-CART-07). Body `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. 200 cùng dạng `GET /cart`, dòng theo thứ tự gửi lên, thêm `missing`: các `skuId` không còn tồn tại (web bỏ khỏi giỏ tạm). Sản phẩm ngừng bán vẫn trả về với `issue: "UNAVAILABLE"`. `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY`.
 
@@ -660,7 +662,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 **Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
 - `GET /admin/promo-codes?page&limit`: mọi mã, mới tạo trước.
 - `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`. `expiresAt` phải ở tương lai lúc tạo (`PATCH` thì không ràng buộc, để kết thúc sớm một mã).
-- `PATCH /admin/promo-codes/{id}` sửa một phần; gửi `code` → 400. Hạ `maxUses` xuống dưới `usedCount` là hết lượt. Đơn đã đặt giữ số tiền giảm cũ.
+- `PATCH /admin/promo-codes/{id}` sửa một phần; gửi `code` → 400. `maxUses` thấp hơn `usedCount` → 400 ở trường `maxUses`. Đơn đã đặt giữ số tiền giảm cũ.
 
 **Đơn hàng.**
 - `GET /admin/orders?status&from&to&q&needsRefund&sort&page&limit`:

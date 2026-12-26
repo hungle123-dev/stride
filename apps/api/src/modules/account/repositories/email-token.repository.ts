@@ -51,6 +51,23 @@ export async function findUsableTokenUserId(
   return row?.userId ?? null
 }
 
+/** Token đã dùng của một người đã xác minh email: mở lại link thì không phải lỗi. */
+export async function findVerifiedByUsedToken(
+  tokenHash: string,
+  db: Db = prisma,
+): Promise<boolean> {
+  const row = await db.emailToken.findFirst({
+    where: {
+      tokenHash,
+      purpose: 'VERIFY_EMAIL',
+      usedAt: { not: null },
+      user: { emailVerifiedAt: { not: null } },
+    },
+    select: { id: true },
+  })
+  return row !== null
+}
+
 /** Việc đã xong thì mọi link cùng loại đã gửi cho người này hết tác dụng. */
 export async function useUserEmailTokens(
   { userId, purpose }: { userId: string; purpose: EmailTokenPurpose },

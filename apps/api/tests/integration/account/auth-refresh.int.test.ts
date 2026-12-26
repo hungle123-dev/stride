@@ -94,6 +94,26 @@ describe('POST /api/v1/auth/refresh', () => {
     }
   })
 
+  it('FR-AUTH-04: a session ends 30 days after sign-in, however often it was refreshed', async () => {
+    const token = await signUp()
+    const monthAgo = new Date(Date.now() - 31 * 24 * 60 * 60_000)
+    await prisma.refreshToken.updateMany({ data: { familyCreatedAt: monthAgo } })
+
+    expect((await refresh(token)).body.code).toBe('UNAUTHENTICATED')
+  })
+
+  it('FR-AUTH-04: refuses a request carrying two refresh cookies', async () => {
+    const token = await signUp()
+    const planted = await signUp('ke-gian@example.com')
+
+    const res = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Origin', origin)
+      .set('Cookie', `stride_rt=${planted}; stride_rt=${token}`)
+
+    expect(res.status).toBe(401)
+  })
+
   it('FR-AUTH-04: rejects a missing or foreign Origin with 403 and keeps the token', async () => {
     const token = await signUp()
 

@@ -179,7 +179,7 @@ export async function mergeCart(
   items: readonly GuestLine[],
   mergeId?: string,
 ): Promise<MergedCart> {
-  for (const item of items) assertQuantity(item.quantity)
+  // Không kiểm 1–5 ở đây: planCartMerge cắt dòng quá giới hạn, một dòng sai không làm mất cả giỏ
   const adjustments = await withUserLock(userId, async (tx) => {
     const cartId = await upsertCart(userId, tx)
     if (mergeId !== undefined && !(await claimCartMerge(cartId, mergeId, tx))) return []

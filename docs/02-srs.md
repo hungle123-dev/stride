@@ -126,7 +126,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-01 | Hệ thống phải cho đăng ký bằng email (duy nhất, không phân biệt hoa thường), mật khẩu (8–72 ký tự), họ tên. Email trùng → `EMAIL_TAKEN`. | US-05 |
 | FR-AUTH-02 | Khi đăng nhập đúng, hệ thống phải cấp access token (hạn 15 phút) và refresh token (hạn 7 ngày, trong cookie `httpOnly`, `Secure`, `SameSite=Strict`). | US-05 |
 | FR-AUTH-03 | Nếu đăng nhập sai, thì hệ thống phải trả cùng một thông báo `INVALID_CREDENTIALS`, dù sai email hay sai mật khẩu. | US-05 |
-| FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token cùng family với nó (sinh ra từ cùng một lần đăng nhập). | US-05 |
+| FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token cùng family với nó (sinh ra từ cùng một lần đăng nhập). Một phiên kéo dài tối đa 30 ngày từ lúc đăng nhập. | US-05 |
 | FR-AUTH-05 | Khi đăng xuất, hệ thống phải vô hiệu refresh token hiện tại và xoá cookie. | US-05 |
 | FR-AUTH-06 | Hệ thống phải cho khách thêm, sửa, xoá tối đa 10 địa chỉ và đặt một địa chỉ mặc định. | US-11 |
 | FR-AUTH-07 | Hệ thống phải có vai trò khách `CUSTOMER` và các vai trò nhân viên `WAREHOUSE`, `SALES`, `ADMIN` (FR-ADM-12). Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
@@ -224,7 +224,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-NTF-02 | Hệ thống phải gửi cho khách một email tiếng Việt cho mỗi sự kiện: đặt hàng thành công, đã xác nhận, đang giao, đã giao, đã huỷ (kèm lý do), thanh toán thành công. | US-14 |
 | FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 5 lần thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
-| FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. | NTF-04 |
+| FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. Một khách có tối đa 100 đăng ký đang chờ (`STOCK_ALERTS_FULL`). | NTF-04 |
 
 ### 4.8. Yêu thích (FAV, từ M7)
 

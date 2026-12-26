@@ -1,7 +1,7 @@
 import type { Worker } from 'bullmq'
 import { BACKUP_STORAGE, config } from './config.ts'
 import { deliverEmailLinksJob, purgeAuthDataJob } from './modules/account/index.ts'
-import { deliverStockAlertsJob } from './modules/favorite/index.ts'
+import { deliverStockAlertsJob, purgeStockAlertsJob } from './modules/favorite/index.ts'
 import {
   closeMailer,
   closeNotificationQueue,
@@ -65,6 +65,9 @@ const loops = [
   }),
   repeatEvery(PURGE_INTERVAL_MS, purgeOutboxJob, (error) => {
     logger.error({ err: error }, 'outbox purge failed')
+  }),
+  repeatEvery(PURGE_INTERVAL_MS, purgeStockAlertsJob, (error) => {
+    logger.error({ err: error }, 'stock alert purge failed')
   }),
   repeatEvery(PURGE_INTERVAL_MS, purgeAuthDataJob, (error) => {
     logger.error({ err: error }, 'auth data purge failed')

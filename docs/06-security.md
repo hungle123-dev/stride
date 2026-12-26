@@ -41,7 +41,7 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 |---|---|
 | Mật khẩu | argon2id (`@node-rs/argon2`), tham số theo khuyến nghị OWASP (m = 19 MiB, t = 2, p = 1); 8–72 ký tự; chặn 1.000 mật khẩu phổ biến nhất |
 | Access token | JWT HS256, hạn 15 phút, chứa `sub` (userId), `role`; **chỉ giữ trong bộ nhớ** ở web (không dùng `localStorage`) |
-| Refresh token | Chuỗi ngẫu nhiên 256 bit; DB lưu SHA-256; cookie `stride_rt`, `httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, hạn 7 ngày |
+| Refresh token | Chuỗi ngẫu nhiên 256 bit; DB lưu SHA-256; cookie `stride_rt`, `httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, hạn 7 ngày; phiên tối đa 30 ngày từ lúc đăng nhập. Request có hai cookie cùng tên thì bỏ cả hai |
 | Xoay vòng | Mỗi lần refresh: thu hồi token cũ, cấp token mới cùng `family_id`. Token đã thu hồi mà bị dùng lại → thu hồi cả family, trả `TOKEN_REUSED` |
 | CSRF | API chỉ đọc access token từ header (cookie không tự gửi được header) → miễn nhiễm CSRF. Endpoint dùng cookie (`/auth/refresh`, `/auth/logout`) được bảo vệ bằng `SameSite=Strict` và kiểm tra header `Origin` |
 | Giới hạn đăng nhập | Bảng `rate_limits` trong PostgreSQL, khoá `login:{email}:{ip}`, cửa sổ cố định 15 phút. Mọi lần thử đều được đếm, kể cả lần đúng, và đếm **trước** khi băm; lần thứ 6 → 429 `TOO_MANY_REQUESTS` kèm `Retry-After`. Đăng nhập đúng thì xoá bộ đếm (NFR-05) |

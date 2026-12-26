@@ -252,6 +252,8 @@ model RefreshToken {
   familyId     String    @map("family_id") @db.Uuid
   expiresAt    DateTime  @map("expires_at") @db.Timestamptz
   revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
+  /// Lúc đăng nhập mở family này; phiên kết thúc 30 ngày sau đó (FR-AUTH-04)
+  familyCreatedAt DateTime @default(now()) @map("family_created_at") @db.Timestamptz
   replacedById String?   @map("replaced_by_id") @db.Uuid
   userAgent    String?   @map("user_agent")
   ip           String?

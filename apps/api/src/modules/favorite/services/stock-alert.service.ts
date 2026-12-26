@@ -1,7 +1,10 @@
 import { config } from '../../../config.ts'
-import { notFound } from '../../../shared/infra/app-error.ts'
+import { AppError, notFound } from '../../../shared/infra/app-error.ts'
+import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import {
   claimStockAlert,
+  countPendingStockAlerts,
+  deleteStockAlertsSentBefore,
   findAlertSku,
   findDueStockAlerts,
   releaseStockAlert,
@@ -9,12 +12,27 @@ import {
 } from '../repositories/stock-alert.repository.ts'
 
 const BATCH = 50
+const MAX_PENDING = 100
+/** Đã gửi thì giữ 30 ngày để tra khi khách hỏi, rồi xoá. */
+const KEEP_SENT_MS = 30 * 24 * 60 * 60_000
 
 /** Size còn hàng thì không ghi gì: nếu ghi, gọi lặp lại sẽ tự gửi thư cho mình liên tục. */
 export async function subscribeStockAlert(userId: string, skuId: string): Promise<void> {
   const sku = await findAlertSku(skuId)
   if (sku === null) throw notFound('size này')
-  if (sku.stock === 0) await saveStockAlert({ userId, skuId })
+  if (sku.stock !== 0) return
+  await withUserLock(userId, async (tx) => {
+    if ((await countPendingStockAlerts({ userId, skuId }, tx)) >= MAX_PENDING) {
+      throw new AppError('STOCK_ALERTS_FULL', {
+        detail: `Bạn đang chờ báo hàng cho ${MAX_PENDING} size. Hãy đợi có hàng rồi đăng ký thêm.`,
+      })
+    }
+    await saveStockAlert({ userId, skuId }, tx)
+  })
+}
+
+export function purgeStockAlerts(now: Date): Promise<number> {
+  return deleteStockAlertsSentBefore(new Date(now.getTime() - KEEP_SENT_MS))
 }
 
 export interface StockAlertMail {

@@ -109,18 +109,32 @@ describe('POST /api/v1/cart/merge', () => {
     expect(res.body.itemCount).toBe(6)
   })
 
+  it('FR-CART-06: cuts a line over the limit to 5 instead of losing the whole cart', async () => {
+    const me = await customer()
+    const sku = await makeSku({ stock: 10 })
+    const other = await makeSku({ stock: 10 })
+
+    const res = await me.merge([
+      { skuId: sku.id, quantity: 6 },
+      { skuId: other.id, quantity: 1 },
+    ])
+
+    expect(res.status).toBe(200)
+    expect(res.body.itemCount).toBe(6)
+    expect(res.body.adjustments).toEqual([
+      { skuId: sku.id, requested: 6, added: 5, reason: 'QUANTITY_LIMIT' },
+    ])
+  })
+
   it('FR-CART-06: rejects a bad guest cart as a whole and writes nothing', async () => {
     const me = await customer()
     const sku = await makeSku({ stock: 10 })
 
-    const quantity = await me.merge([{ skuId: sku.id, quantity: 6 }])
     const duplicate = await me.merge([
       { skuId: sku.id, quantity: 1 },
       { skuId: sku.id, quantity: 1 },
     ])
 
-    expect(quantity.status).toBe(422)
-    expect(quantity.body.code).toBe('INVALID_QUANTITY')
     expect(duplicate.status).toBe(400)
     expect(duplicate.body.code).toBe('VALIDATION_ERROR')
     expect(await lines(me.user.id)).toEqual([])

@@ -86,6 +86,17 @@ describe('POST /api/v1/admin/products/:id/colorways', () => {
     },
   )
 
+  it('FR-ADM-01: refuses an image served over plain http', async () => {
+    const staff = await admin()
+    const colorway = await makeColorway()
+
+    const res = await staff.patch(`/admin/colorways/${colorway.id}`, {
+      images: [{ url: 'http://img.example/a.png', alt: 'Nhìn nghiêng' }],
+    })
+
+    expect(res.status).toBe(400)
+  })
+
   it('FR-ADM-02: rejects a style code already used → 409 STYLE_CODE_TAKEN', async () => {
     const staff = await admin()
     const product = await makeProduct()

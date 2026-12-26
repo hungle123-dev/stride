@@ -68,7 +68,7 @@ export async function findReturns(
     db.orderReturn.findMany({
       where,
       select: ADMIN_SELECT,
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       skip,
       take,
     }),
