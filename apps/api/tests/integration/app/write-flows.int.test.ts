@@ -9,6 +9,7 @@ import {
   makeCategory,
   makeColorway,
   makeProduct,
+  makePromoCode,
   makeSku,
   makeSport,
   makeUser,
@@ -17,6 +18,7 @@ import { waitForBlockedQuery } from '../../support/locks.ts'
 import { deliverMail } from '../../support/mail.ts'
 
 const app = createApp()
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
 const email = 'an@example.com'
 const password = 'Chay-bo-moi-sang-7'
 
@@ -59,6 +61,18 @@ describe('a session is not opened with a password that was just replaced', () =>
     expect(await prisma.refreshToken.count()).toBe(0)
   })
 
+  it('FR-ADM-14: opens no session for an account locked while signing in', async () => {
+    const user = await account()
+
+    const res = await whileAnotherWrites(
+      (tx) => tx.user.update({ where: { id: user.id }, data: { lockedAt: new Date() } }),
+      () => request(app).post('/api/v1/auth/login').send({ email, password }),
+    )
+
+    expect(res?.body.code).toBe('ACCOUNT_LOCKED')
+    expect(await prisma.refreshToken.count()).toBe(0)
+  })
+
   it('FR-AUTH-09: refuses the password change', async () => {
     const user = await account()
     const auth = await bearer(user.id)
@@ -75,6 +89,20 @@ describe('a session is not opened with a password that was just replaced', () =>
   })
 })
 
+/** Một thao tác khác đang giữ dòng: request phải chờ, rồi đọc giá trị sau khi nó xong. */
+async function whileAnotherWrites(
+  change: (tx: Tx) => Promise<unknown>,
+  send: () => PromiseLike<request.Response>,
+) {
+  let pending: Promise<request.Response> | undefined
+  await prisma.$transaction(async (tx) => {
+    await change(tx)
+    pending = Promise.resolve(send())
+    await waitForBlockedQuery()
+  })
+  return pending
+}
+
 describe('the audit log', () => {
   it('FR-ADM-13: records nothing when a save changes nothing', async () => {
     const auth = await asAdmin()
@@ -89,26 +117,57 @@ describe('the audit log', () => {
     expect(await prisma.auditLog.count()).toBe(0)
   })
 
-  it('FR-ADM-13: takes the old value of a product under its lock', async () => {
-    const auth = await asAdmin()
-    const product = await makeProduct({ name: 'Áo cũ' })
-    let pending: Promise<request.Response> | undefined
+  it.each([
+    {
+      what: 'product',
+      make: async () => (await makeProduct({ name: 'Cũ' })).id,
+      rename: (tx: Tx, id: string) =>
+        tx.product.update({ where: { id }, data: { name: 'Vừa đổi' } }),
+      path: '/admin/products',
+      body: { name: 'Mới' },
+      before: { name: 'Vừa đổi' },
+    },
+    {
+      what: 'colorway',
+      make: async () => (await makeColorway({ name: 'Cũ' })).id,
+      rename: (tx: Tx, id: string) =>
+        tx.colorway.update({ where: { id }, data: { name: 'Vừa đổi' } }),
+      path: '/admin/colorways',
+      body: { name: 'Mới' },
+      before: { name: 'Vừa đổi' },
+    },
+    {
+      what: 'sport',
+      make: async () => (await makeSport({ name: 'Cũ' })).id,
+      rename: (tx: Tx, id: string) => tx.sport.update({ where: { id }, data: { name: 'Vừa đổi' } }),
+      path: '/admin/sports',
+      body: { name: 'Mới' },
+      before: { name: 'Vừa đổi' },
+    },
+    {
+      what: 'promo code',
+      make: async () => (await makePromoCode({ percent: 10 })).id,
+      rename: (tx: Tx, id: string) => tx.promoCode.update({ where: { id }, data: { percent: 20 } }),
+      path: '/admin/promo-codes',
+      body: { percent: 30 },
+      before: { percent: 20 },
+    },
+  ])(
+    'FR-ADM-13: takes the old value of a $what under its lock',
+    async ({ make, rename, path, body, before }) => {
+      const auth = await asAdmin()
+      const id = await make()
 
-    await prisma.$transaction(async (tx) => {
-      await tx.product.update({ where: { id: product.id }, data: { name: 'Áo vừa đổi' } })
-      pending = Promise.resolve(
-        request(app)
-          .patch(`/api/v1/admin/products/${product.id}`)
-          .set('Authorization', auth)
-          .send({ name: 'Áo mới' }),
+      const res = await whileAnotherWrites(
+        (tx) => rename(tx, id),
+        () => request(app).patch(`/api/v1${path}/${id}`).set('Authorization', auth).send(body),
       )
-      await waitForBlockedQuery()
-    })
-    await pending
 
-    const log = await prisma.auditLog.findFirstOrThrow()
-    expect(log.before).toEqual({ name: 'Áo vừa đổi' })
-  })
+      expect(res?.status).toBe(200)
+      const log = await prisma.auditLog.findFirstOrThrow()
+      expect(log.before).toMatchObject(before)
+    },
+  )
 })
 
 describe('two writes at the same time', () => {
@@ -154,6 +213,32 @@ describe('two writes at the same time', () => {
     expect(first).toBe(200)
     expect(second).toBeGreaterThanOrEqual(400)
     expect(await prisma.category.count({ where: { parentId: null } })).toBe(1)
+  })
+
+  it('FR-NTF-05: two requests for the last stock alert slot add exactly one', async () => {
+    const user = await makeUser()
+    const auth = await bearer(user.id)
+    const { id: colorwayId } = await makeColorway()
+    const skus = await prisma.sku.createManyAndReturn({
+      data: Array.from({ length: 101 }, (_, n) => ({
+        colorwayId,
+        size: `${n}`,
+        sizeOrder: n,
+        stock: 0,
+      })),
+    })
+    const [first, second, ...waiting] = skus.map((sku) => sku.id)
+    await prisma.stockAlert.createMany({
+      data: waiting.map((skuId) => ({ userId: user.id, skuId })),
+    })
+    const ask = (skuId: string | undefined) =>
+      request(app).post('/api/v1/me/stock-alerts').set('Authorization', auth).send({ skuId })
+
+    const [ok, full] = await statuses(ask(first), ask(second))
+
+    expect(ok).toBeLessThan(300)
+    expect(full).toBeGreaterThanOrEqual(400)
+    expect(await prisma.stockAlert.count()).toBe(100)
   })
 
   it('FR-ADM-01: adds a size once', async () => {
