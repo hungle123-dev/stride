@@ -462,6 +462,60 @@ WHERE dispatched_at IS NULL ORDER BY created_at LIMIT 20;
 
 4. Xong thì `queue_jobs{state="waiting"}` và `outbox_lag_seconds` về gần 0 trong vài phút.
 
+### Tìm nguyên nhân sự cố
+
+Vừa deploy xong thì [rollback](#deploy-lỗi-cần-rollback) trước, tìm nguyên nhân sau. Còn lại đi theo cây:
+
+```text
+CÓ SỰ CỐ
+├─ A. LỖI
+│   ├─ 4xx ────────────► thường là luật nghiệp vụ: xem `code` (05-api mục 3)
+│   ├─ 502 / 504 ──────► API chết hay treo: docker compose ps, logs api, logs web
+│   └─ 500 ─► grep log theo mã tra cứu, đọc stack trace
+│        ├─ lỗi Prisma, pg ──► database: hết kết nối, đầy đĩa, vi phạm ràng buộc
+│        ├─ lỗi Redis, SMTP, VNPay, R2 ──► dịch vụ ngoài
+│        └─ lỗi trong code ──► stack chỉ file và dòng
+├─ B. CHẬM
+│   ├─ Dashboard p95: mọi route cùng chậm ──► hết tài nguyên: docker stats, df -h, free -m
+│   └─ Một route ─► mở trace, tìm thanh dài nhất
+│        ├─ một câu SQL dài
+│        │     ├─ FOR UPDATE, UPDATE ──► nghi chờ khoá: pg_stat_activity
+│        │     └─ còn lại ──► EXPLAIN
+│        │           ├─ Seq Scan bảng lớn ──► thiếu index
+│        │           ├─ số dòng ước lượng lệch xa ──► ANALYZE bảng
+│        │           └─ đọc quá nhiều dòng ──► sửa câu, phân trang
+│        ├─ nhiều câu ngắn lặp lại ──► N+1
+│        ├─ lời gọi ra ngoài dài ──► VNPay, Resend
+│        └─ khoảng trống giữa các thanh ──► chờ kết nối pool, hoặc API bận CPU
+└─ C. THIẾU KẾT QUẢ (email, trạng thái đơn)
+      └─ outbox lag ─► hàng đợi (waiting, failed) ─► log worker
+```
+
+Mã tra cứu khách đọc được trên trang là `requestId` trong log; dòng đó có `trace_id` để mở [trace](#trace-adr-0025).
+
+**Câu chậm**, trên VPS trong `/opt/stride`:
+
+```sh
+docker compose logs --since 1h postgres | grep 'duration:'   # câu chậm hơn 500 ms, không kèm tham số
+docker compose exec postgres psql -U stride stride
+```
+
+```sql
+-- Tốn nhiều thời gian nhất, cộng dồn
+SELECT calls, round(mean_exec_time::numeric, 1) AS mean_ms, round(total_exec_time::numeric) AS total_ms,
+       left(query, 100) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10;
+SELECT pg_stat_statements_reset();   -- đếm lại từ đầu, ví dụ sau khi sửa
+
+-- Đang chạy gì, ai chờ khoá của ai
+SELECT pid, state, wait_event_type, pg_blocking_pids(pid), now() - query_start AS lau, left(query, 80)
+FROM pg_stat_activity WHERE state <> 'idle' ORDER BY lau DESC;
+
+-- Câu còn $1, $2 (từ trace hay pg_stat_statements)
+EXPLAIN (GENERIC_PLAN) SELECT * FROM orders WHERE user_id = $1;
+-- Có giá trị thật thì đo thời gian thật. ANALYZE chạy thật câu lệnh: UPDATE, DELETE phải bọc BEGIN … ROLLBACK
+EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM orders ORDER BY created_at DESC LIMIT 20;
+```
+
 ### API trả lỗi 5xx
 
 **Dấu hiệu:** cảnh báo "Hơn 5% request trả lỗi 5xx"; trang báo lỗi khi tải dữ liệu.

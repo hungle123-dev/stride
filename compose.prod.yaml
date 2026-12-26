@@ -51,6 +51,16 @@ services:
   postgres:
     <<: *service
     image: postgres:17-alpine
+    # INF-45: tìm câu tốn thời gian (08-operations, "Tìm nguyên nhân sự cố"). Không ghi giá trị
+    # tham số vào log: trong đó có email, số điện thoại của khách
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - log_min_duration_statement=500
+      - -c
+      - log_parameter_max_length=0
     environment:
       POSTGRES_USER: stride
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
