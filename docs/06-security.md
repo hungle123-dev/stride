@@ -53,6 +53,7 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 
 - **RBAC**: khách `CUSTOMER`; nhân viên `WAREHOUSE`, `SALES`, `ADMIN`, bảng quyền duy nhất ở `shared/models/role.ts` (SRS mục 4.5).
 - **Kiểm tra sở hữu** trong service: `where: { code, userId }`, không phải "tìm theo code rồi so `userId` trong controller". Như vậy không thể quên kiểm tra ở một nhánh nào đó.
+- Vai trò đọc lại từ database ở mỗi request `/admin`; khoá tài khoản thì xem [ADR-0022](adr/0022-phan-quyen-theo-vai-tro.md).
 - Web ẩn menu `/admin` với khách chỉ để **trải nghiệm** dễ chịu hơn. Quyền thật luôn được kiểm tra ở API.
 
 ## 5. Đối chiếu OWASP Top 10 (2021)
@@ -67,13 +68,14 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 | A06 | Vulnerable Components | Thư viện npm | `pnpm audit` trên CI (chặn mức high); Dependabot; khoá phiên bản bằng `pnpm-lock.yaml`. Từ M6: Trivy quét hai image ở mỗi PR và trước khi đẩy lên GHCR, chặn lỗ hổng HIGH, CRITICAL đã có bản vá; image chạy không chứa npm, corepack, yarn |
 | A07 | Identification & Authentication Failures | Đăng nhập | Mục 3; rate limit |
 | A08 | Software & Data Integrity Failures | Pipeline CI | GitHub Actions pin theo SHA; `pnpm install --frozen-lockfile`; gitleaks và Trivy ghim phiên bản, kiểm SHA256. Từ M6: VPS chỉ chạy image có tag là SHA của commit trên `main`; key deploy là forced command, chỉ gửi được SHA |
-| A09 | Logging & Monitoring Failures | Không biết bị tấn công | Log đăng nhập thất bại, `TOKEN_REUSED`, `403` kèm `userId`, `ip`; **không** log mật khẩu, token, header `Authorization`, cookie (pino `redact`) |
+| A09 | Logging & Monitoring Failures | Không biết bị tấn công | Log `warn` cho đăng nhập thất bại, `TOKEN_REUSED`, quá giới hạn; cảnh báo khi 5xx tăng ([08](08-operations.md#cảnh-báo)). Log request **không** có header, query string hay IP, nên không chứa token, email của khách |
 | A10 | SSRF | URL ảnh do admin nhập | Server không tải URL ảnh; chỉ lưu và trả về. Kiểm tra URL phải là `https://` |
 
 ## 6. Secret và cấu hình
 
+- Mỗi container chỉ nhận biến môi trường nó đọc (`compose.prod.yaml`): API và worker không có mật khẩu admin của Grafana.
 - Secret (`JWT_SECRET`, `DATABASE_URL`) chỉ nằm trong biến môi trường. `.env` có trong `.gitignore`; `.env.example` chỉ chứa giá trị cho máy dev.
-- `config.ts` từ chối khởi động nếu `JWT_SECRET` ngắn hơn 32 byte, hoặc vẫn là giá trị mẫu khi `NODE_ENV=production`.
+- `config.ts` từ chối khởi động nếu `JWT_SECRET` ngắn hơn 32 byte, hoặc vẫn là giá trị mẫu khi `NODE_ENV=production`. Ở production còn đòi `WEB_ORIGIN` là `https://`, và worker có sao lưu thì phải khai bucket ngoài máy.
 - CI bật GitHub secret scanning và push protection.
 - Job `secrets` của CI chạy gitleaks trên **toàn bộ lịch sử git** ở mỗi PR và mỗi lần đẩy lên `main` (NFR-10); chạy tay bằng `gitleaks git --redact .`. Luật mặc định của gitleaks cộng allowlist trong `.gitleaks.toml`. Allowlist ghi đúng **giá trị** mẫu (mật khẩu của tài khoản test, `Idempotency-Key` mẫu), không bỏ qua cả file, để secret thật lỡ dán vào file test vẫn bị bắt. Lần quét đầu (INF-18, 109 commit) chỉ thấy hai giá trị mẫu đó.
 - gitleaks báo một secret thật: coi như đã lộ, vì repo công khai. **Xoay khoá trước** (tạo khoá mới ở nơi cấp, thu hồi khoá cũ), rồi mới gỡ khỏi code. Viết lại lịch sử git không thu hồi được bản đã có người clone.

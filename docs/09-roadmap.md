@@ -328,6 +328,8 @@ Tổng 30 điểm. Thứ tự: INF-24 → INF-25 → INF-26 (cần VPS) → INF-
 - **Giữ VNPay sandbox** trên VPS, kèm nhãn bản demo. Cổng thanh toán là cách làm chuẩn (chữ ký trên IPN, `querydr`, hoàn tiền bằng API); khoá thật cần hợp đồng merchant của doanh nghiệp, và khi có thì chỉ đổi biến môi trường. SePay (chuyển khoản VietQR, webhook) để sau, làm như phương thức thanh toán thứ hai.
 - Môi trường trên VPS gọi là `production` (thay cho `staging` trong 08); chỉ có một VPS.
 
+**Tình trạng (2026-12-26):** cửa hàng chạy thật trên VPS, tự deploy khi gộp vào `main`, có sao lưu trên máy và trên R2, có cảnh báo. INF-32 còn bước thử cảnh báo trên VPS; PAY-06 còn chờ một đơn trả thử bằng VNPay sandbox.
+
 **Cần chốt trong M6:**
 
 - ~~Cấu hình VPS và tên miền~~: đã chốt Ubuntu 24.04, 2 vCPU, 4 GB RAM; tên miền `stride.huzgle.me`. CPU loại burstable (dùng credit), cần tính tới khi đo tải ở M7.
@@ -337,6 +339,8 @@ Tổng 30 điểm. Thứ tự: INF-24 → INF-25 → INF-26 (cần VPS) → INF-
 ## 11. Backlog M7
 
 Hiệu năng đo trên VPS, yêu thích, đánh giá. Bảng dưới là thứ tự dự kiến; sau khi deploy xong có thể đổi theo số đo trên VPS. Luật chi tiết: SRS BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-01, NFR-07, NFR-14, NFR-15.
+
+**Tình trạng (2026-12-26):** yêu thích và đánh giá đã chạy (FAV-01, REV-01, REV-02); đo tải và mở rộng chưa làm, là đợt kế tiếp.
 
 **Bắt đầu khi nào.** M7 bắt đầu khi INF-31 đã gộp (#234), không đợi PAY-06 và INF-30: hai story đó chỉ chờ chủ dự án đăng ký VNPay sandbox và tạo bucket R2, làm xen vào lúc có. M6 vẫn chỉ đóng khi PAY-06 xong.
 
@@ -372,9 +376,9 @@ Thứ tự trong bảng là dự đoán. Đo xong mà chỗ nghẽn khác thì l
 | PERF-05 | Rate limit dùng chung | 3 | Test đỏ trước: hai bản API cho qua `2 × max` request của một IP; sau đó bộ đếm chung (Redis hoặc PostgreSQL, chọn trong ADR) và NFR-15 đạt; bộ đếm hỏng thì chọn rõ là cho qua hay chặn, và ghi lý do |
 | PERF-06 | Pool kết nối khi nhiều bản API | 3 | Chỉ làm khi số bản × `DATABASE_POOL_SIZE` gần `max_connections`: dựng lại lỗi `too many clients`, theo runbook "Database đầy kết nối" của 08; thêm pooler (PgBouncer hoặc tương đương, chọn trong ADR) và kiểm chứng transaction, `FOR UPDATE`, NFR-02 vẫn đúng qua pooler |
 | PERF-07 | LCP trang chi tiết có biên an toàn | 2 | Trung vị LCP trang chi tiết ≤ 2,3 s trên job `perf` (NFR-07), để job không đỏ vì dao động quanh 2,5 s; job `perf` xanh 10 lần liên tiếp thì thêm vào ruleset |
-| INF-21 | *(P1)* Xoay vòng `JWT_SECRET` | 2 | Hai khoá chạy song song, mỗi token ghi `kid`; token ký bằng khoá cũ vẫn dùng được tới khi hết hạn; runbook đổi khoá trong 08 ([06. Bảo mật](06-security.md) mục 6) |
+| INF-21 ✅ | *(P1)* Xoay vòng `JWT_SECRET` | 2 | Hai khoá chạy song song, mỗi token ghi `kid`; token ký bằng khoá cũ vẫn dùng được tới khi hết hạn; runbook đổi khoá trong 08 ([06. Bảo mật](06-security.md) mục 6) |
 | INF-22 | *(P1)* Thay `prom-client` | 1 | Đánh giá `@prometheus-io/client`; dùng được thì thay, test NFR-13 vẫn xanh; chưa dùng được thì ghi lý do và mốc xem lại vào 08 |
-| INF-23 | *(P1)* Nâng điểm mutation | 2 | Unit test cho các file điểm thấp (`payment.ts`, `product-card.ts`, `order-detail.ts`, `page.ts`, `user.ts`); điểm chung ≥ 80% |
+| INF-23 ✅ | *(P1)* Nâng điểm mutation | 2 | Unit test cho các file điểm thấp (`payment.ts`, `product-card.ts`, `order-detail.ts`, `page.ts`, `user.ts`); điểm chung ≥ 80% |
 | INF-32 | *(P1)* Cảnh báo khi SLO tụt hay deploy hỏng | 2 | Grafana gửi email qua Resend khi tỉ lệ SLO trong 1 giờ dưới 99%, khi API hay worker không trả `/metrics` quá 5 phút, khi `queue_jobs{state="failed"}` tăng; job `deploy` đỏ thì GitHub đã gửi email sẵn, chỉ cần ghi lại trong 08; mỗi cảnh báo trỏ tới runbook tương ứng; thử bằng cách tạm dừng worker trên VPS |
 | PAY-07 | *(P1)* Chuyển khoản VietQR qua SePay | 5 | Phương thức thanh toán thứ hai cạnh VNPay, ADR riêng; trang đơn hiện mã QR, số tiền, nội dung chuyển khoản; webhook của SePay chống trùng theo `id`; sai số tiền hoặc sai nội dung thì vào danh sách cần xử lý tay; luồng VNPay không đổi |
 
