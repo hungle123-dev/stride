@@ -3,11 +3,7 @@ import { forEachIsolated } from '../../../shared/infra/for-each-isolated.ts'
 import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { canTransition } from '../models/order-status.ts'
 import { awaitsPayment } from '../models/payment.ts'
-import {
-  findOrderForTransition,
-  findOverdueOnlineOrderIds,
-  lockOrder,
-} from '../repositories/order.repository.ts'
+import { findOverdueOnlineOrderIds, lockOrderForUpdate } from '../repositories/order.repository.ts'
 import { applyTransition } from './order-transition.service.ts'
 
 /** Số đơn huỷ tối đa mỗi lần chạy; còn nữa thì lần sau (một phút sau) làm tiếp. */
@@ -28,9 +24,8 @@ export async function expireOverdueOrders(now: Date): Promise<number> {
 }
 
 async function expireOrder(tx: Db, orderId: string, now: Date): Promise<boolean> {
-  // Khoá đơn trước khi đọc: IPN đang ghi nhận tiền thì đợi nó xong, rồi thấy đơn đã trả
-  await lockOrder(orderId, tx)
-  const order = await findOrderForTransition({ id: orderId }, tx)
+  // IPN đang ghi nhận tiền thì đợi nó xong, rồi thấy đơn đã trả
+  const order = await lockOrderForUpdate({ id: orderId }, tx)
   if (order === null || !awaitsPayment(order)) return false
   if (!canTransition(order.status, 'CANCELLED', 'SYSTEM')) return false
   const transition = { order, to: 'CANCELLED' as const, userId: null, reason: EXPIRY_REASON, now }

@@ -1,12 +1,9 @@
 import { fieldError } from '../../../shared/infra/app-error.ts'
 import { hashToken } from '../../../shared/infra/tokens.ts'
+import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { countAttempt } from '../../../shared/services/attempt-limit.service.ts'
-import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { hashPassword } from '../infra/password.ts'
-import {
-  findUsableTokenUserId,
-  useUserEmailTokens,
-} from '../repositories/email-token.repository.ts'
+import { findUsableTokenUserId } from '../repositories/email-token.repository.ts'
 import { revokeUserTokens } from '../repositories/refresh-token.repository.ts'
 import {
   findUserByEmail,
@@ -15,7 +12,7 @@ import {
   updateUserPassword,
 } from '../repositories/user.repository.ts'
 import { clearLoginAttempts } from './auth.service.ts'
-import { requestEmailLink } from './email-link.service.ts'
+import { consumeEmailToken, requestEmailLink } from './email-link.service.ts'
 
 const RESET_TTL_MS = 30 * 60_000
 const purpose = 'RESET_PASSWORD'
@@ -39,18 +36,18 @@ export async function resetPassword(
 ): Promise<void> {
   const usable = { tokenHash: hashToken(token), purpose } as const
   const invalid = () => fieldError('token', 'Link đã hết hạn hoặc đã được dùng')
-  const userId = await findUsableTokenUserId(usable, now)
-  if (userId === null) throw invalid()
+  // Kiểm trước khi băm, để link rác không tốn một lần argon2
+  if ((await findUsableTokenUserId(usable, now)) === null) throw invalid()
   const passwordHash = await hashPassword(newPassword)
-  await withUserLock(userId, async (tx) => {
-    // Kiểm lại dưới khoá: hai request cùng một link thì chỉ một bên đổi được
-    if ((await findUsableTokenUserId(usable, now, tx)) === null) throw invalid()
-    await useUserEmailTokens({ userId, purpose }, now, tx)
+  let changedUserId = ''
+  const change = async (userId: string, tx: Db) => {
     await updateUserPassword(userId, passwordHash, tx)
     // FR-AUTH-12: mở được link trong hộp thư thì email đúng là của họ
     await markEmailVerified(userId, now, tx)
     await revokeUserTokens({ userId }, now, tx)
-  })
-  const user = await findUserById(userId)
+    changedUserId = userId
+  }
+  if (!(await consumeEmailToken(usable, now, change))) throw invalid()
+  const user = await findUserById(changedUserId)
   if (user !== null) await clearLoginAttempts(user.email)
 }

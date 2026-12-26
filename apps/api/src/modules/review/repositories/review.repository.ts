@@ -51,7 +51,7 @@ export async function lockOwnReview(
     SELECT id, rating, comment, is_hidden AS "isHidden", created_at AS "createdAt",
       updated_at AS "updatedAt"
     FROM reviews WHERE product_id = ${productId}::uuid AND user_id = ${userId}::uuid
-    FOR UPDATE`
+    FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
 

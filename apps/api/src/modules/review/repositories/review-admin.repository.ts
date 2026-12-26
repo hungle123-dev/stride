@@ -75,7 +75,7 @@ export async function lockReviewById(
 ): Promise<{ productId: string; rating: number; isHidden: boolean } | null> {
   const rows = await db.$queryRaw<{ productId: string; rating: number; isHidden: boolean }[]>`
     SELECT product_id AS "productId", rating, is_hidden AS "isHidden"
-    FROM reviews WHERE id = ${id}::uuid FOR UPDATE`
+    FROM reviews WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
 

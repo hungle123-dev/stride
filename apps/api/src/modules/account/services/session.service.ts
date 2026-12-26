@@ -83,16 +83,19 @@ export async function startSession({
   user,
   client,
   now,
+  db,
 }: {
   user: UserRow
   client: ClientInfo
   now: Date
+  db: Db
 }): Promise<Session> {
   const { refreshTokenId: _id, ...session } = await issueSession(
     user,
     { familyId: randomUUID(), familyCreatedAt: now },
     client,
     now,
+    db,
   )
   return session
 }

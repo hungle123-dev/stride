@@ -31,18 +31,17 @@ export interface ColorwayForUpdate extends ColorwayWrite {
 /** Khoá sản phẩm tới hết transaction, để hai phối màu thêm cùng lúc không trùng vị trí. */
 export async function lockProduct(id: string, db: Db = prisma): Promise<boolean> {
   const rows = await db.$queryRaw<unknown[]>`
-    SELECT id FROM products WHERE id = ${id}::uuid FOR UPDATE`
+    SELECT id FROM products WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows.length > 0
 }
 
-export async function lockColorway(id: string, db: Db = prisma): Promise<void> {
-  await db.$queryRaw`SELECT id FROM colorways WHERE id = ${id}::uuid FOR UPDATE`
+/** Khoá phối màu rồi mới đọc; null khi không có. */
+export async function lockColorwayForUpdate(id: string, db: Db): Promise<ColorwayForUpdate | null> {
+  await db.$queryRaw`SELECT id FROM colorways WHERE id = ${id}::uuid FOR NO KEY UPDATE`
+  return findColorwayForUpdate(id, db)
 }
 
-export async function findColorwayForUpdate(
-  id: string,
-  db: Db = prisma,
-): Promise<ColorwayForUpdate | null> {
+async function findColorwayForUpdate(id: string, db: Db): Promise<ColorwayForUpdate | null> {
   return db.colorway.findUnique({
     where: { id },
     select: {

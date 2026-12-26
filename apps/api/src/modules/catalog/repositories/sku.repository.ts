@@ -44,7 +44,7 @@ export async function findSkuLabel(id: string, db: Db = prisma): Promise<string>
 /** Khoá dòng SKU tới hết transaction, để số đọc được đúng là số sắp bị ghi đè. */
 export async function lockSkuStock(id: string, db: Db): Promise<SkuStockRow | null> {
   const rows = await db.$queryRaw<SkuStockRow[]>`
-    SELECT id, size, stock, version FROM skus WHERE id = ${id}::uuid FOR UPDATE`
+    SELECT id, size, stock, version FROM skus WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
 

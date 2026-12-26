@@ -2,9 +2,12 @@ import { config } from '../../../config.ts'
 import { hashToken, newRefreshToken } from '../../../shared/infra/tokens.ts'
 import type { MailEvent } from '../../../shared/models/mail-event.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
-import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
+import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import {
+  consumeUserEmailTokens,
   findPendingEmailToken,
+  findUsableTokenUserId,
   insertEmailToken,
   updateEmailTokenHash,
   type EmailTokenPurpose,
@@ -23,15 +26,34 @@ export interface EmailLink {
 }
 
 /** Ghi yêu cầu gửi link cùng sự kiện outbox của nó (FR-AUTH-11, 12). */
-export async function requestEmailLink(data: {
-  userId: string
-  purpose: EmailTokenPurpose
-  expiresAt: Date
-}): Promise<void> {
-  await runInTransaction(async (tx) => {
+export async function requestEmailLink(
+  data: { userId: string; purpose: EmailTokenPurpose; expiresAt: Date },
+  db?: Db,
+): Promise<void> {
+  const write = async (tx: Db) => {
     const tokenId = await insertEmailToken(data, tx)
     const event: MailEvent = { type: 'EMAIL_LINK_REQUESTED', payload: { tokenId } }
     await insertOutboxEvent(event, tx)
+  }
+  await (db === undefined ? runInTransaction(write) : write(db))
+}
+
+/**
+ * Dùng link một lần: trong khoá khách, kiểm lại rồi đánh dấu mọi link cùng loại và làm `apply`.
+ * false khi link sai, hết hạn hay đã dùng, kể cả bị request khác dùng ngay trước đó.
+ */
+export async function consumeEmailToken(
+  usable: { tokenHash: string; purpose: EmailTokenPurpose },
+  now: Date,
+  apply: (userId: string, tx: Db) => Promise<void>,
+): Promise<boolean> {
+  const userId = await findUsableTokenUserId(usable, now)
+  if (userId === null) return false
+  return withUserLock(userId, async (tx) => {
+    if ((await findUsableTokenUserId(usable, now, tx)) === null) return false
+    await consumeUserEmailTokens({ userId, purpose: usable.purpose }, now, tx)
+    await apply(userId, tx)
+    return true
   })
 }
 

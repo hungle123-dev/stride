@@ -41,7 +41,7 @@ export async function lockPaymentForSettlement(
     SELECT id, order_id AS "orderId", amount, status::text AS status
     FROM payments
     WHERE id = ${id}::uuid
-    FOR UPDATE
+    FOR NO KEY UPDATE
   `
   return rows[0] ?? null
 }

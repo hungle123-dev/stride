@@ -6,5 +6,5 @@ import type { Db } from './transaction.repository.ts'
  * địa chỉ) chạy lần lượt: hai request thêm địa chỉ cùng lúc không cùng đếm được 9.
  */
 export async function lockUser(userId: string, db: Db = prisma): Promise<void> {
-  await db.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`
+  await db.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`
 }

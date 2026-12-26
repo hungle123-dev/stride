@@ -321,7 +321,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `district` là di sản của địa giới trước 1/7/2025: không gửi thì để trống; `PATCH` đổi `ward` mà không gửi `district` thì xoá.
 - `POST /me/addresses` nhận mọi trường trừ `id`; `isDefault` tuỳ chọn → 201. Địa chỉ đầu tiên luôn là mặc định. Đã có 10 địa chỉ → 422 `ADDRESS_LIMIT_REACHED`.
 - `PATCH /me/addresses/{id}` nhận một phần các trường. `isDefault` chỉ nhận `true`: đặt địa chỉ này làm mặc định và bỏ mặc định của địa chỉ cũ. Muốn đổi mặc định thì đặt địa chỉ khác, không bỏ trực tiếp.
-- `DELETE /me/addresses/{id}` → 204. Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại thành mặc định.
+- `DELETE /me/addresses/{id}` → 204. Không có địa chỉ đó (hay là của người khác) thì vẫn 204 và không xoá gì: mọi `DELETE` đều vậy. Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại thành mặc định.
 - Số điện thoại là di động Việt Nam, nhận dạng `+84…` và có khoảng trắng, dấu chấm hay gạch; lưu thành `0xxxxxxxxx`.
 - Địa chỉ của người khác hoặc mã không tồn tại → 404.
 

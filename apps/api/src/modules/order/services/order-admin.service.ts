@@ -3,6 +3,7 @@ import { notFound } from '../../../shared/infra/app-error.ts'
 import { toMoney, type Money } from '../../../shared/models/money.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import { vietnamDayRange } from '../../../shared/models/vietnam-day.ts'
+import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { AdminOrderListQuery } from '../http/order-admin.schema.ts'
 import { toOrderDetail, type OrderDetail } from '../models/order-detail.ts'
 import { allowedTransitions, type OrderStatus } from '../models/order-status.ts'
@@ -70,8 +71,8 @@ export async function listAdminOrders(
   return toPage(rows.map(toAdminSummary), { page, limit }, total)
 }
 
-export async function getAdminOrder(code: string): Promise<AdminOrderDetail> {
-  const row = await findAdminOrderByCode(code)
+export async function getAdminOrder(code: string, db?: Db): Promise<AdminOrderDetail> {
+  const row = await findAdminOrderByCode(code, db)
   if (row === null) throw notFound('đơn hàng')
   const refundable = refundableIds(row.status, row.payments)
   return {

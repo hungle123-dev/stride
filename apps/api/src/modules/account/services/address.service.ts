@@ -68,7 +68,9 @@ export function updateAddress({
 /** Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại lên làm mặc định. */
 export function deleteAddress(userId: string, id: string): Promise<void> {
   return withUserLock(userId, async (tx) => {
-    const current = await findOrNotFound(userId, id, tx)
+    const current = await findOwnedAddress(userId, id, tx)
+    // DELETE luôn thành công: không có (hay không phải của mình) thì không xoá gì
+    if (current === null) return
     await deleteAddressById(id, tx)
     if (!current.isDefault) return
     const nextId = await findNewestAddressId(userId, tx)

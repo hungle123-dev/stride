@@ -2,12 +2,13 @@ import { AppError, fieldError, notFound } from '../../../shared/infra/app-error.
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import { can, type Role } from '../../../shared/models/role.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
-import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { recordAudit } from '../../audit/index.ts'
 import { incrementStock } from '../../catalog/index.ts'
 import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.schema.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import { nextReturnStatuses, type ReturnStatus } from '../models/return.ts'
+import { lockOrder } from '../repositories/order.repository.ts'
 import {
   findReturnById,
   findReturns,
@@ -24,9 +25,12 @@ export interface AdminReturn extends Omit<ReturnSummary, 'items'> {
 
 type ReturnRow = NonNullable<Awaited<ReturnType<typeof findReturnById>>>
 
-/** Bước tiếp theo mà người có vai trò này làm được: ghi nhận hoàn tiền cần quyền riêng. */
+/** Ghi nhận hoàn tiền cần quyền riêng. */
+const mayMoveTo = (to: ReturnStatus, role: Role) => to !== 'REFUNDED' || can(role, 'refund:record')
+
+/** Bước tiếp theo mà người có vai trò này làm được. */
 const nextStatusesFor = (from: ReturnStatus, role: Role) =>
-  nextReturnStatuses(from).filter((to) => to !== 'REFUNDED' || can(role, 'refund:record'))
+  nextReturnStatuses(from).filter((to) => mayMoveTo(to, role))
 
 function toAdminReturn(row: ReturnRow, role: Role): AdminReturn {
   const { order, orderId: _orderId, items, ...request } = row
@@ -60,13 +64,16 @@ export async function transitionReturn(
   { to, note }: ReturnTransitionInput,
   { userId, role }: { userId: string; role: Role },
 ): Promise<AdminReturn> {
-  if (to === 'REFUNDED' && !can(role, 'refund:record')) {
+  if (!mayMoveTo(to, role)) {
     throw new AppError('FORBIDDEN', { detail: 'Chỉ quản trị mới ghi nhận hoàn tiền.' })
   }
   if (to === 'REJECTED' && note === undefined) throw fieldError('note', 'Nhập lý do từ chối')
-  await runInTransaction(async (tx) => {
-    const current = await findReturnById(id, tx)
-    if (current === null) throw notFound('yêu cầu đổi trả')
+  return runInTransaction(async (tx) => {
+    const found = await findReturnById(id, tx)
+    if (found === null) throw notFound('yêu cầu đổi trả')
+    // Khoá đơn trước như mọi luồng đụng tới đơn, rồi đọc lại yêu cầu
+    await lockOrder(found.orderId, tx)
+    const current = await returnOrNotFound(id, tx)
     const change = { id, from: current.status, to, note: note ?? null }
     const allowed = nextReturnStatuses(current.status).includes(to)
     if (!allowed || !(await updateReturnStatus(change, tx))) {
@@ -86,8 +93,12 @@ export async function transitionReturn(
     const before = { status: current.status }
     const log = { actorId: userId, targetId: id, targetLabel: current.order.code, before }
     await recordAudit({ ...log, action: 'return.transition', after: payload }, tx)
+    return toAdminReturn(await returnOrNotFound(id, tx), role)
   })
-  const updated = await findReturnById(id)
-  if (updated === null) throw notFound('yêu cầu đổi trả')
-  return toAdminReturn(updated, role)
+}
+
+async function returnOrNotFound(id: string, tx: Db): Promise<ReturnRow> {
+  const row = await findReturnById(id, tx)
+  if (row === null) throw notFound('yêu cầu đổi trả')
+  return row
 }

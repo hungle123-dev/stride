@@ -13,11 +13,10 @@ import type {
 } from '../http/product-admin.schema.ts'
 import { sizeOrder } from '../models/size.ts'
 import {
-  findColorwayForUpdate,
   findNextColorwayPosition,
   insertColorway,
   insertSku,
-  lockColorway,
+  lockColorwayForUpdate,
   lockProduct,
   updateColorwayById,
   type ColorwayForUpdate,
@@ -60,8 +59,7 @@ export async function updateColorway(
 ): Promise<AdminProductDetail> {
   const productId = await duplicateChecked(() =>
     runInTransaction(async (tx) => {
-      // Khoá trước khi đọc: giá còn lại dùng để so phải là giá lúc ghi
-      await lockColorway(id, tx)
+      // Khoá rồi mới đọc: giá còn lại dùng để so phải là giá lúc ghi
       const current = await colorwayOrNotFound(id, tx)
       assertPrices({
         price: input.price ?? current.price,
@@ -83,21 +81,22 @@ export async function createSku(
   input: CreateSkuInput,
   actorId: string,
 ): Promise<AdminProductDetail> {
-  const current = await colorwayOrNotFound(colorwayId)
-  const targetLabel = `${current.styleCode} size ${input.size}`
-  await duplicateChecked(() =>
+  const productId = await duplicateChecked(() =>
     runInTransaction(async (tx) => {
+      const current = await colorwayOrNotFound(colorwayId, tx)
       const sku = { ...input, sizeOrder: sizeOrder(input.size) }
       const id = await insertSku(colorwayId, sku, tx)
+      const targetLabel = `${current.styleCode} size ${input.size}`
       const log = { actorId, targetId: id, targetLabel, after: input }
       await recordAudit({ ...log, action: 'sku.create' }, tx)
+      return current.productId
     }),
   )
-  return getAdminProduct(current.productId)
+  return getAdminProduct(productId)
 }
 
-async function colorwayOrNotFound(id: string, db?: Db): Promise<ColorwayForUpdate> {
-  const colorway = await findColorwayForUpdate(id, db)
+async function colorwayOrNotFound(id: string, tx: Db): Promise<ColorwayForUpdate> {
+  const colorway = await lockColorwayForUpdate(id, tx)
   if (colorway === null) throw notFound('phối màu')
   return colorway
 }

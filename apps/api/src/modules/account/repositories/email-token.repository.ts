@@ -59,7 +59,7 @@ export async function findVerifiedByUsedToken(
 }
 
 /** Việc đã xong thì mọi link cùng loại đã gửi cho người này hết tác dụng. */
-export async function useUserEmailTokens(
+export async function consumeUserEmailTokens(
   { userId, purpose }: { userId: string; purpose: EmailTokenPurpose },
   now: Date,
   db: Db = prisma,
