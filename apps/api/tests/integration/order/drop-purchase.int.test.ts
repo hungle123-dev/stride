@@ -53,6 +53,18 @@ describe('POST /api/v1/drops/:id/orders', () => {
     expect(await prisma.order.count({ where: { dropId: drop.dropId } })).toBe(10)
   })
 
+  it('FR-DROP-03: the buyer of the last pair can resend and still gets the order', async () => {
+    const drop = await makeDrop(1)
+    const buy = await buyer(drop)
+    const key = randomUUID()
+
+    const first = await buy(key)
+    const again = await buy(key)
+
+    expect(again.status).toBe(200)
+    expect(again.body.code).toBe(first.body.code)
+  })
+
   it('FR-DROP-03: one account clicking twice at once gets one order', async () => {
     const drop = await makeDrop(5)
     const buy = await buyer(drop)

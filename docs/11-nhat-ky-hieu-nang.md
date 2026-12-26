@@ -32,6 +32,7 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | 2026-12-26 | PERF-03 (cache) | Mọi khách hỏi cùng vài câu danh mục, database phải tính lại mỗi lần | Gãy ở 120 người dùng, khoảng 270 request/s | Cache danh mục trên Redis riêng (ADR-0023) | 200 người dùng vẫn đạt, trần khoảng 540 request/s |
 | 2026-12-26 | PERF-04 (hai bản API) | API chạm trần một nhân CPU; thêm bản thứ hai trên cùng 2 nhân có lợi không? | 200 người dùng đạt, trần khoảng 540 request/s | Chạy `api` hai bản sau Nginx | Không thêm: 200 người dùng p95 639 ms (một bản: 195 ms), trần vẫn khoảng 500–575 request/s |
 | 2026-12-26 | PERF-06 (pooler) | Có cần pooler trước PostgreSQL không? | API 10 kết nối, worker 10, `max_connections` 100; ở trần tải PostgreSQL dùng 39% một nhân | Không thêm | Một bản API không tới gần giới hạn kết nối; xem lại khi chạy nhiều bản hay nhiều worker |
+| 2026-12-26 | DROP-03 (mở bán) | 1.000 người cùng bấm mua 100 đôi: có đúng 100 đơn, không lỗi, và người đang xem hàng có bị chậm không? | [Bảng bên dưới](#mở-bán-2026-12-26) | Ba thay đổi | Đúng 100 đơn, 0 lỗi 5xx; p99 của người xem từ khoảng 4 s còn dưới 1,5 s. Không thêm hàng đợi Redis |
 
 ## Mốc gốc 2026-12-26
 
@@ -99,6 +100,24 @@ Tỉ lệ trúng 93% (49.304 trên 52.732), cache dùng 3,5 MB, tổng thời gi
 | 400 | 1633 ms | 1649 ms | 565 | 576 |
 
 Cả hai bản đều nhận request (mỗi bản khoảng 65% một nhân), nhưng API, PostgreSQL và Nginx chia nhau đúng 2 nhân: thêm tiến trình không thêm CPU. Giữ một bản. Xem lại khi máy có từ 4 nhân.
+
+## Mở bán 2026-12-26
+
+**Môi trường.** `compose.perf.yaml` cộng `infra/perf/drop.compose.yaml` trên máy dev, API, PostgreSQL, Redis và Nginx ghim 2 nhân, pool 10 kết nối. **Kịch bản** `apps/api/perf/drop-k6.js`: 20 người xem hàng liên tục; ở giây 20, 1.000 tài khoản cùng bấm mua 100 đôi (chia 5 size, hoặc dồn một size). Mỗi ô là hai lượt.
+
+| Thay đổi (cộng dồn) | Mua p95, chia size | Mua p95, một size | Xem p99 lúc mở bán, chia size | Xem p99 lúc mở bán, một size | Mất kết nối |
+|---|---|---|---|---|---|
+| Ban đầu | 6,0 · 5,6 s | 5,0 · 4,8 s | 6,1 · 3,7 s | 5,4 · 4,3 s | 23–48 |
+| Nginx `worker_connections` 1.024 → 4.096 | 5,5 · 5,4 s | 4,6 · 4,6 s | 4,3 · 3,7 s | 3,9 · 4,6 s | 0 |
+| Hết hàng thì trả lời bằng một câu đọc | 3,9 · 3,9 s | 5,0 · 4,3 s | 2,1 · 2,0 s | 4,7 · 3,1 s | 0 |
+| Tối đa 5 lượt mua cùng lúc (nửa pool) | 3,1 · 3,6 s | 2,8 · 2,8 s | 0,7 · 1,4 s | 0,6 · 0,6 s | 0 |
+
+Mọi lượt: 100 đơn của 100 người, tồn về 0, không 5xx, không 503. p95 của người xem luôn dưới 50 ms; chỉ đuôi p99 bị kéo, vì `GET /drops` không cache nên phải chờ kết nối database.
+
+- **Chỗ nghẽn thấy được:** log Nginx ghi `1024 worker_connections are not enough`; khi hết hàng, gần 900 lượt vẫn mở transaction và chiếm cả 10 kết nối.
+- **Vì sao đọc trước một mình chưa đủ:** 1.000 người tới gần như cùng lúc, phần lớn đọc khi còn hàng rồi mới xếp hàng chờ kết nối. Xếp hàng trong tiến trình trước, đọc sau, thì người chờ lâu thấy ngay là đã hết.
+- **Không thử trừ kho muộn hơn trong transaction:** khoá dòng SKU chỉ kéo dài ở 100 lượt thành công, còn người hết hàng sẽ phải tạo đơn rồi mới rollback.
+- **Không thêm hàng đợi vào cửa bằng Redis:** ai cũng có câu trả lời trong khoảng 3 giây, không lỗi. Xem lại nếu số người bấm lớn hơn nhiều lần, hoặc chạy nhiều bản API (giới hạn 5 hiện tính riêng từng tiến trình).
 
 ## Chưa đo trên VPS
 

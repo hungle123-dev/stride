@@ -20,6 +20,7 @@
 - Chỉ trả bằng VNPay, để giữ suất luôn có hạn.
 - Mỗi tài khoản một đơn mỗi đợt, kể cả đơn đã huỷ, để không giữ suất lặp lại.
 - Từ lúc tạo đợt tới giờ đóng, phối màu không bán qua giỏ.
+- Mỗi tiến trình API chỉ cho nửa pool database chạy lượt mua cùng lúc; lượt đến sau xếp hàng, không giữ kết nối (số đo ở [11](../11-nhat-ky-hieu-nang.md#mở-bán-2026-12-26)).
 
 ## Hệ quả
 
