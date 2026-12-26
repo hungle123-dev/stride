@@ -110,6 +110,13 @@ function ReturnRow({
       </td>
       <td data-layout="full" data-title="Tiền hoàn" className="whitespace-nowrap">
         {formatVnd(request.refundAmount)}
+        {request.bankAccount && (
+          <p className="text-xs text-neutral-500">
+            {request.bankAccount.bank} · {request.bankAccount.number}
+            <br />
+            {request.bankAccount.holder}
+          </p>
+        )}
       </td>
       <td data-layout="full" data-title="Trạng thái">
         <ReturnStatusBadge status={request.status} />

@@ -2,6 +2,7 @@ import { formatVnd } from '../../../shared/models/money.ts'
 import { DELIVERY_DAYS } from '../../../shared/models/shipping.ts'
 import type { OrderDetail, OrderEvent, OrderStatus } from '../../order/index.ts'
 import type { EmailView } from './email-view.ts'
+import { refundEmail } from './refund-email.ts'
 import { returnEmail } from './return-email.ts'
 
 export interface OrderEmailInput {
@@ -11,6 +12,9 @@ export interface OrderEmailInput {
   /** Trang chi tiết đơn trên web. */
   orderUrl: string
 }
+
+/** Sự kiện có email kèm tóm tắt đơn; đổi trả và hoàn tiền có thư riêng. */
+type SummaryEvent = Exclude<OrderEvent, { type: 'RETURN_UPDATED' | 'PAYMENT_REFUNDED' }>
 
 type EmailKind = 'PLACED' | 'PAID' | Exclude<OrderStatus, 'PENDING'>
 
@@ -63,6 +67,8 @@ const STEPS = ['Đã đặt', 'Đã xác nhận', 'Đang giao', 'Đã giao']
 export function orderEmail({ event, order, customerName, orderUrl }: OrderEmailInput): EmailView {
   if (event.type === 'RETURN_UPDATED')
     return returnEmail({ ...event.payload, code: order.code, customerName, orderUrl })
+  if (event.type === 'PAYMENT_REFUNDED')
+    return refundEmail({ ...event.payload, code: order.code, customerName, orderUrl })
   const { subject, heading, lead, step } = COPY[emailKind(event)]
   const { shippingAddress: to } = order
   return {
@@ -103,7 +109,7 @@ export function orderEmail({ event, order, customerName, orderUrl }: OrderEmailI
   }
 }
 
-function emailKind(event: Exclude<OrderEvent, { type: 'RETURN_UPDATED' }>): EmailKind {
+function emailKind(event: SummaryEvent): EmailKind {
   if (event.type === 'ORDER_PLACED') return 'PLACED'
   if (event.type === 'PAYMENT_SUCCEEDED') return 'PAID'
   const { to } = event.payload
@@ -113,10 +119,7 @@ function emailKind(event: Exclude<OrderEvent, { type: 'RETURN_UPDATED' }>): Emai
 }
 
 /** Câu nói thêm theo sự kiện và tình trạng tiền: nhắc trả, lý do huỷ, hoàn tiền. */
-function extraParagraphs(
-  event: Exclude<OrderEvent, { type: 'RETURN_UPDATED' }>,
-  order: OrderDetail,
-): string[] {
+function extraParagraphs(event: SummaryEvent, order: OrderDetail): string[] {
   const paid = order.paymentStatus === 'PAID'
   if (event.type === 'ORDER_PLACED' && order.paymentMethod === 'ONLINE' && !paid)
     return [

@@ -6,6 +6,7 @@ import {
   refundAmount,
   returnableQuantities,
   returnDeadline,
+  type BankAccount,
   type ReturnLine,
   type ReturnStatus,
 } from '../models/return.ts'
@@ -59,6 +60,16 @@ export async function getOrderReturns(
   return toOrderReturns(await ownOrder(userId, code), now)
 }
 
+/** BR-28: đơn COD không có kênh hoàn nên khách phải cho tài khoản; đơn online hoàn qua cổng. */
+function codBankAccount(
+  method: ReturnableOrder['paymentMethod'],
+  account: BankAccount | undefined,
+): BankAccount | null {
+  if (method !== 'COD') return null
+  if (account === undefined) throw fieldError('bankAccount', 'Nhập tài khoản nhận tiền hoàn')
+  return account
+}
+
 /**
  * FR-RET-01. Khoá đơn rồi mới đọc: hai yêu cầu gửi cùng lúc chạy lần lượt, nên không trả được
  * quá số đã mua.
@@ -89,10 +100,9 @@ export async function requestReturn({
       throw fieldError('items', 'Số lượng vượt quá số còn đổi trả được')
     }
     const amount = refundAmount(order, input.items)
-    await insertReturn(
-      { orderId: id, reason: input.reason, refundAmount: amount, items: input.items },
-      tx,
-    )
+    const { reason, items } = input
+    const bank = codBankAccount(order.paymentMethod, input.bankAccount)
+    await insertReturn({ orderId: id, reason, refundAmount: amount, items, bank }, tx)
     const payload = { status: 'REQUESTED' as const, refundAmount: amount, note: null }
     await insertOutboxEvent({ type: 'RETURN_UPDATED', orderId: id, payload }, tx)
     return toOrderReturns(await ownOrder(userId, code, tx), now)

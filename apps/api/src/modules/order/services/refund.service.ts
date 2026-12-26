@@ -1,4 +1,5 @@
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import { recordAudit } from '../../audit/index.ts'
 import { refundableIds } from '../models/refund.ts'
@@ -28,6 +29,8 @@ export async function recordRefund(request: RefundRequest): Promise<AdminOrderDe
     if (!refundableIds(order.status, charges).has(paymentId))
       throw new AppError('REFUND_NOT_ALLOWED')
     await markPaymentRefunded({ id: paymentId, at: now, byUserId: actorId }, tx)
+    const payload = { amount: charge.amount }
+    await insertOutboxEvent({ type: 'PAYMENT_REFUNDED', orderId: order.id, payload }, tx)
     const after = { paymentId, amount: charge.amount }
     const log = { actorId, targetId: order.id, targetLabel: code, after }
     await recordAudit({ ...log, action: 'order.refund' }, tx)

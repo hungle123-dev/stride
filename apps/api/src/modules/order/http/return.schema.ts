@@ -3,7 +3,18 @@ import { idParams } from '../../../shared/http/params.schema.ts'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
 import { RETURN_STATUSES } from '../models/return.ts'
 
+const bankAccountSchema = z.strictObject({
+  bank: z.string().trim().min(1, 'Nhập tên ngân hàng').max(100),
+  number: z
+    .string()
+    .trim()
+    .regex(/^\d{6,20}$/, 'Số tài khoản gồm 6 đến 20 chữ số'),
+  holder: z.string().trim().min(1, 'Nhập tên chủ tài khoản').max(100),
+})
+
 export const returnRequestSchema = z.strictObject({
+  /** Bắt buộc với đơn COD (BR-28) */
+  bankAccount: bankAccountSchema.optional(),
   reason: z.string().trim().min(1, 'Nhập lý do').max(500),
   items: z
     .array(z.strictObject({ skuId: z.uuid(), quantity: z.number().int().min(1) }))

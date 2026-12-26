@@ -23,6 +23,7 @@ const request: AdminReturn = {
   customer: { email: 'khach@example.com', fullName: 'Nguyễn An' },
   items: [{ skuId: 's1', quantity: 1, name: 'Pace (Đen, size 42)' }],
   nextStatuses: ['APPROVED', 'REJECTED'],
+  bankAccount: { bank: 'Vietcombank', number: '0123456789', holder: 'NGUYEN AN' },
 }
 
 describe('admin returns', () => {
@@ -41,6 +42,7 @@ describe('admin returns', () => {
     renderApp('/admin/doi-tra')
     const ui = userEvent.setup()
 
+    expect(await screen.findByText(/Vietcombank · 0123456789/)).toBeInTheDocument()
     await ui.click(await screen.findByRole('button', { name: /^Từ chối: đơn/ }))
     await ui.type(screen.getByLabelText('Lý do từ chối'), 'Đã qua sử dụng')
     await ui.click(screen.getByRole('button', { name: 'Xác nhận từ chối' }))
