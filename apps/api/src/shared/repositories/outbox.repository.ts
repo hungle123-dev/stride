@@ -37,7 +37,7 @@ export async function lockPendingOutboxEvents(
     WHERE dispatched_at IS NULL
     ORDER BY created_at, id
     LIMIT ${limit}
-    FOR UPDATE SKIP LOCKED
+    FOR NO KEY UPDATE SKIP LOCKED
   `
 }
 

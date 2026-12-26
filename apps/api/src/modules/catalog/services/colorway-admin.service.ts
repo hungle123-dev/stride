@@ -1,10 +1,7 @@
 import { fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { priceError } from '../../../shared/models/pricing.ts'
-import {
-  runInTransaction,
-  UniqueViolationError,
-  type Db,
-} from '../../../shared/repositories/transaction.repository.ts'
+import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
+import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
 import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   CreateColorwayInput,
@@ -13,12 +10,11 @@ import type {
 } from '../http/product-admin.schema.ts'
 import { sizeOrder } from '../models/size.ts'
 import {
-  findColorwayForUpdate,
   findNextColorwayPosition,
   insertColorway,
   insertSku,
-  lockColorway,
-  lockProduct,
+  lockColorwayById,
+  lockProductById,
   updateColorwayById,
   type ColorwayForUpdate,
 } from '../repositories/colorway-admin.repository.ts'
@@ -41,7 +37,7 @@ export async function createColorway({
   assertPrices(input)
   await duplicateChecked(() =>
     runInTransaction(async (tx) => {
-      if (!(await lockProduct(productId, tx))) throw notFound('sản phẩm')
+      if (!(await lockProductById(productId, tx))) throw notFound('sản phẩm')
       const position = await findNextColorwayPosition(productId, tx)
       const colorway = { ...input, releasedAt: input.releasedAt ?? now }
       const id = await insertColorway(productId, position, colorway, tx)
@@ -60,8 +56,7 @@ export async function updateColorway(
 ): Promise<AdminProductDetail> {
   const productId = await duplicateChecked(() =>
     runInTransaction(async (tx) => {
-      // Khoá trước khi đọc: giá còn lại dùng để so phải là giá lúc ghi
-      await lockColorway(id, tx)
+      // Khoá rồi mới đọc: giá còn lại dùng để so phải là giá lúc ghi
       const current = await colorwayOrNotFound(id, tx)
       assertPrices({
         price: input.price ?? current.price,
@@ -83,21 +78,22 @@ export async function createSku(
   input: CreateSkuInput,
   actorId: string,
 ): Promise<AdminProductDetail> {
-  const current = await colorwayOrNotFound(colorwayId)
-  const targetLabel = `${current.styleCode} size ${input.size}`
-  await duplicateChecked(() =>
+  const productId = await duplicateChecked(() =>
     runInTransaction(async (tx) => {
+      const current = await colorwayOrNotFound(colorwayId, tx)
       const sku = { ...input, sizeOrder: sizeOrder(input.size) }
       const id = await insertSku(colorwayId, sku, tx)
+      const targetLabel = `${current.styleCode} size ${input.size}`
       const log = { actorId, targetId: id, targetLabel, after: input }
       await recordAudit({ ...log, action: 'sku.create' }, tx)
+      return current.productId
     }),
   )
-  return getAdminProduct(current.productId)
+  return getAdminProduct(productId)
 }
 
-async function colorwayOrNotFound(id: string, db?: Db): Promise<ColorwayForUpdate> {
-  const colorway = await findColorwayForUpdate(id, db)
+async function colorwayOrNotFound(id: string, tx: Db): Promise<ColorwayForUpdate> {
+  const colorway = await lockColorwayById(id, tx)
   if (colorway === null) throw notFound('phối màu')
   return colorway
 }
@@ -109,17 +105,8 @@ function assertPrices(prices: { price: number; salePrice: number | null }): void
   }
 }
 
-const DUPLICATE = {
-  styleCode: { code: 'STYLE_CODE_TAKEN', detail: 'Mã style này đã có phối màu khác dùng' },
-  size: { code: 'SIZE_TAKEN', detail: 'Phối màu này đã có size đó' },
-} as const
-
-async function duplicateChecked<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write()
-  } catch (error) {
-    if (!(error instanceof UniqueViolationError)) throw error
-    const { code, detail } = DUPLICATE[error.field as keyof typeof DUPLICATE]
-    throw fieldError(error.field, detail, code)
-  }
-}
+const duplicateChecked = <T>(write: () => Promise<T>) =>
+  uniqueConflict(write, {
+    styleCode: { code: 'STYLE_CODE_TAKEN', detail: 'Mã style này đã có phối màu khác dùng' },
+    size: { code: 'SIZE_TAKEN', detail: 'Phối màu này đã có size đó' },
+  })

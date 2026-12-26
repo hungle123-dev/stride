@@ -1,7 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
+import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 export interface SkuStockRow {
@@ -18,7 +18,7 @@ const STOCK_SELECT = { id: true, size: true, stock: true, version: true } as con
  * nên nhân viên đang xem số cũ không ghi đè được số vừa bị trừ. Trả đúng dòng vừa ghi (RETURNING,
  * đọc lại bằng câu khác có thể thấy số của người ghi sau); null nếu `version` đã cũ.
  */
-export async function setStockIfVersion(
+export async function updateStockIfVersion(
   id: string,
   stock: number,
   version: number,
@@ -33,7 +33,7 @@ export async function setStockIfVersion(
 }
 
 /** Tên đọc được của một size cho nhật ký: "STD-001 size 42". */
-export async function findSkuLabel(id: string, db: Db = prisma): Promise<string> {
+export async function findSkuLabelById(id: string, db: Db = prisma): Promise<string> {
   const { size, colorway } = await db.sku.findUniqueOrThrow({
     where: { id },
     select: { size: true, colorway: { select: { styleCode: true } } },
@@ -42,9 +42,9 @@ export async function findSkuLabel(id: string, db: Db = prisma): Promise<string>
 }
 
 /** Khoá dòng SKU tới hết transaction, để số đọc được đúng là số sắp bị ghi đè. */
-export async function lockSkuStock(id: string, db: Db): Promise<SkuStockRow | null> {
+export async function lockSkuStockById(id: string, db: Db): Promise<SkuStockRow | null> {
   const rows = await db.$queryRaw<SkuStockRow[]>`
-    SELECT id, size, stock, version FROM skus WHERE id = ${id}::uuid FOR UPDATE`
+    SELECT id, size, stock, version FROM skus WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
 
@@ -53,20 +53,6 @@ const lowStockWhere = (threshold: number): Prisma.SkuWhereInput => ({
   stock: { lte: threshold },
   colorway: { isActive: true, product: { isActive: true } },
 })
-
-const LOW_STOCK_SELECT = {
-  ...STOCK_SELECT,
-  colorway: {
-    select: {
-      id: true,
-      styleCode: true,
-      name: true,
-      product: { select: { id: true, name: true } },
-    },
-  },
-} satisfies Prisma.SkuSelect
-
-export type LowStockRow = Prisma.SkuGetPayload<{ select: typeof LOW_STOCK_SELECT }>
 
 export interface SkuFilter {
   q?: string | undefined
@@ -78,11 +64,10 @@ export interface SkuFilter {
 async function skuWhere({ q, maxStock }: SkuFilter, db: Db): Promise<Prisma.SkuWhereInput> {
   const where = maxStock === undefined ? {} : lowStockWhere(maxStock)
   if (q === undefined || q === '') return where
-  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
+  const matches = matchesText(q, Prisma.sql`p.name`, Prisma.sql`c.name`, Prisma.sql`c.style_code`)
   const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT c.id FROM colorways c JOIN products p ON p.id = c.product_id
-    WHERE unaccent(lower(p.name)) LIKE ${pattern} OR unaccent(lower(c.name)) LIKE ${pattern}
-      OR lower(c.style_code) LIKE ${pattern}`
+    WHERE ${matches}`
   return { AND: [where, { colorwayId: { in: rows.map((row) => row.id) } }] }
 }
 
@@ -121,20 +106,6 @@ export async function findSkus(
 
 export async function countLowStock(threshold: number, db: Db = prisma): Promise<number> {
   return db.sku.count({ where: lowStockWhere(threshold) })
-}
-
-export async function findLowStock(
-  threshold: number,
-  page: PageWindow,
-  db: Db = prisma,
-): Promise<LowStockRow[]> {
-  return db.sku.findMany({
-    where: lowStockWhere(threshold),
-    select: LOW_STOCK_SELECT,
-    // Ít nhất trước; hoà thì theo id để phân trang không lặp hay sót dòng
-    orderBy: [{ stock: 'asc' }, { id: 'asc' }],
-    ...page,
-  })
 }
 
 /**

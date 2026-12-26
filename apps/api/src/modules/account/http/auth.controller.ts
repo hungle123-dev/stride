@@ -1,33 +1,19 @@
-import type { Request, RequestHandler, Response } from 'express'
-import { authOf } from '../../../shared/http/authenticate.ts'
+import type { RequestHandler } from 'express'
 import { parseInput } from '../../../shared/http/validate.ts'
 import { AppError } from '../../../shared/infra/app-error.ts'
 import * as authService from '../services/auth.service.ts'
 import * as verificationService from '../services/email-verification.service.ts'
 import * as resetService from '../services/password-reset.service.ts'
-import * as passwordService from '../services/password.service.ts'
 import * as sessionService from '../services/session.service.ts'
-import type { ClientInfo, Session } from '../services/session.service.ts'
 import {
-  changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
   verifyEmailSchema,
 } from './auth.schema.ts'
-import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie.ts'
-
-const clientInfo = (req: Request): ClientInfo => ({
-  userAgent: req.get('user-agent')?.slice(0, 500) ?? null,
-  ip: req.ip ?? null,
-})
-
-/** Refresh token chỉ đi trong cookie httpOnly, không bao giờ nằm trong body. */
-function sendSession(res: Response, session: Session): void {
-  setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt)
-  res.json({ accessToken: session.accessToken, user: session.user })
-}
+import { clearRefreshCookie, readRefreshCookie } from './refresh-cookie.ts'
+import { clientInfo, sendSession } from './session-response.ts'
 
 export const postRegister: RequestHandler = async (req, res) => {
   const input = parseInput(registerSchema, req.body)
@@ -40,13 +26,6 @@ export const postRegister: RequestHandler = async (req, res) => {
 export const postLogin: RequestHandler = async (req, res) => {
   const input = parseInput(loginSchema, req.body)
   sendSession(res, await authService.login({ input, client: clientInfo(req), now: new Date() }))
-}
-
-export const postPassword: RequestHandler = async (req, res) => {
-  const input = parseInput(changePasswordSchema, req.body)
-  const { userId } = authOf(req)
-  const request = { userId, input, client: clientInfo(req), now: new Date() }
-  sendSession(res, await passwordService.changePassword(request))
 }
 
 export const postForgotPassword: RequestHandler = async (req, res) => {
@@ -64,11 +43,6 @@ export const postVerifyEmail: RequestHandler = async (req, res) => {
   const { token } = parseInput(verifyEmailSchema, req.body)
   await verificationService.verifyEmail(token, new Date())
   res.status(204).end()
-}
-
-export const postEmailVerification: RequestHandler = async (req, res) => {
-  await verificationService.resendEmailVerification(authOf(req).userId, new Date())
-  res.status(202).end()
 }
 
 export const postRefresh: RequestHandler = async (req, res) => {

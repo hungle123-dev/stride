@@ -16,5 +16,5 @@ export const patchAdminUser: RequestHandler = async (req, res) => {
   const { id } = parseInput(userIdParamsSchema, req.params)
   const patch = parseInput(adminUserPatchSchema, req.body)
   const change = { id, patch, actorId: authOf(req).userId, now: new Date() }
-  res.json(await userAdminService.changeUser(change))
+  res.json(await userAdminService.updateUser(change))
 }

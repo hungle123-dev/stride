@@ -31,5 +31,10 @@ export const getAdminReturns: RequestHandler = async (req, res) => {
 export const postReturnTransition: RequestHandler = async (req, res) => {
   const { id } = parseInput(returnIdSchema, req.params)
   const input = parseInput(returnTransitionSchema, req.body)
-  res.json(await returnAdminService.transitionReturn(id, input, authOf(req)))
+  res.json(
+    await returnAdminService.transitionReturn(id, input, {
+      actorId: authOf(req).userId,
+      role: authOf(req).role,
+    }),
+  )
 }

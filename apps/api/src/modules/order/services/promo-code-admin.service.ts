@@ -1,9 +1,7 @@
 import { fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
-import {
-  runInTransaction,
-  UniqueViolationError,
-} from '../../../shared/repositories/transaction.repository.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
 import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type { CreatePromoCodeInput, UpdatePromoCodeInput } from '../http/promo-code-admin.schema.ts'
 import {
@@ -26,21 +24,20 @@ export async function listPromoCodes(query: {
   return toPage(rows, query, total)
 }
 
-export async function createPromoCode(
+export function createPromoCode(
   input: CreatePromoCodeInput,
   actorId: string,
 ): Promise<AdminPromoCode> {
-  try {
-    return await runInTransaction(async (tx) => {
+  const create = () =>
+    runInTransaction(async (tx) => {
       const promo = await insertPromoCode(input, tx)
       const log = { actorId, targetId: promo.id, targetLabel: promo.code, after: input }
       await recordAudit({ ...log, action: 'promo.create' }, tx)
       return promo
     })
-  } catch (error) {
-    if (!(error instanceof UniqueViolationError)) throw error
-    throw fieldError('code', 'Mã giảm giá đã có', 'PROMO_CODE_TAKEN')
-  }
+  return uniqueConflict(create, {
+    code: { code: 'PROMO_CODE_TAKEN', detail: 'Mã giảm giá đã có' },
+  })
 }
 
 /** Đổi % không đụng đơn đã đặt: đơn giữ bản chụp số tiền giảm. */

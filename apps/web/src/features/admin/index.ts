@@ -15,7 +15,7 @@ export {
 } from './api/use-admin-orders.ts'
 export { useAdminProduct, useAdminProducts, useProductMutations } from './api/use-admin-products.ts'
 export { useAdminReviews, useSetReviewHidden } from './api/use-admin-reviews.ts'
-export { useLowStock, useSkus } from './api/use-inventory.ts'
+export { useLowStockCount, useSkus } from './api/use-inventory.ts'
 export { DEFAULT_THRESHOLD } from './api/admin-inventory-api.ts'
 export type { AdminProduct } from './api/admin-products-api.ts'
 export type { AdminOrderFilters } from './api/admin-orders-api.ts'

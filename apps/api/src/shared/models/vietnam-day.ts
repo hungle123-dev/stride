@@ -1,4 +1,4 @@
-const DAY_MS = 24 * 60 * 60 * 1000
+export const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Việt Nam dùng UTC+7 quanh năm, không có giờ mùa hè (ngày của đơn, bộ lọc ngày ở trang quản trị). */
 export const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000

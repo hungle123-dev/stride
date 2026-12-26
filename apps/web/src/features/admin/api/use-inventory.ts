@@ -1,21 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, type Paged } from '@/lib/api-client.ts'
-import {
-  fetchLowStock,
-  fetchSkus,
-  setStock,
-  type SkuFilters,
-  type SkuRow,
-} from './admin-inventory-api.ts'
+import { fetchSkus, setStock, type SkuFilters, type SkuRow } from './admin-inventory-api.ts'
 import type { AdminProduct, AdminSku } from './admin-products-api.ts'
 import { lowStockKeys, refreshInventory } from './inventory-cache.ts'
 import { adminProductKeys } from './use-admin-products.ts'
 
-export function useLowStock(threshold: number, page: number, enabled = true) {
+/** Số size sắp hết cho thanh bên. */
+export function useLowStockCount(enabled: boolean) {
   return useQuery({
-    queryKey: lowStockKeys.list(threshold, page),
+    queryKey: lowStockKeys.count(),
     enabled,
-    queryFn: ({ signal }) => fetchLowStock({ threshold, page }, signal),
+    queryFn: ({ signal }) => fetchSkus({ q: '', stock: 'low', page: 1 }, signal),
+    select: (skus) => skus.meta.total,
   })
 }
 

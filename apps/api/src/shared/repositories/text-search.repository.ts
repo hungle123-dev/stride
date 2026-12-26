@@ -1,0 +1,22 @@
+import { Prisma } from '../../generated/prisma/client.ts'
+import { prisma } from '../infra/prisma.ts'
+import { escapeLikePattern } from '../models/search.ts'
+import type { Db } from './transaction.repository.ts'
+
+/**
+ * Một trong các cột chứa `q`, không phân biệt hoa thường và dấu (FR-CAT-06), `%` và `_` là chữ
+ * thường. `unaccent` không IMMUTABLE nên chưa đánh index được; quét tuần tự đạt NFR-01 với 2.000
+ * phối màu (PRD Q4).
+ */
+export function matchesText(q: string, ...columns: Prisma.Sql[]): Prisma.Sql {
+  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
+  const matches = columns.map((column) => Prisma.sql`unaccent(lower(${column})) LIKE ${pattern}`)
+  return Prisma.sql`(${Prisma.join(matches, ' OR ')})`
+}
+
+/** Người có tên hay email chứa `q`: trang đơn hàng, khách hàng và nhật ký cùng tìm một kiểu. */
+export async function findUserIdsMatching(q: string, db: Db = prisma): Promise<string[]> {
+  const matches = matchesText(q, Prisma.sql`full_name`, Prisma.sql`email::text`)
+  const rows = await db.$queryRaw<{ id: string }[]>`SELECT id FROM users WHERE ${matches}`
+  return rows.map((row) => row.id)
+}

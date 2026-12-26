@@ -1,3 +1,4 @@
+import { DAY_MS } from '../../../shared/models/vietnam-day.ts'
 import {
   deleteOutboxDispatchedBefore,
   findOldestPendingOutboxCreatedAt,
@@ -10,7 +11,7 @@ import { enqueueEvents } from '../queues/notification.queue.ts'
 
 const BATCH_SIZE = 100
 /** Sự kiện đã chuyển giữ 7 ngày để tra cứu khi khách hỏi về email, rồi xoá. */
-const RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+const RETENTION_MS = 7 * DAY_MS
 
 export type Publish = (events: readonly NotificationEvent[]) => Promise<void>
 

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { idParams, nonEmptyPatch } from '../../../shared/http/params.schema.ts'
 
 const text = (max: number, message: string) => z.string().trim().min(1, message).max(max)
 
@@ -29,19 +30,19 @@ export const createAddressSchema = z.strictObject({
  * `isDefault` chỉ nhận `true`: muốn đổi mặc định thì đặt địa chỉ khác làm mặc định, để
  * lúc nào cũng có đúng một địa chỉ mặc định (FR-AUTH-06).
  */
-export const updateAddressSchema = z
-  .strictObject({
+export const updateAddressSchema = nonEmptyPatch(
+  z.strictObject({
     ...z.object(fields).partial().shape,
     district: district.optional(),
     isDefault: z.literal(true, 'Chỉ đặt được một địa chỉ làm mặc định').optional(),
-  })
-  .refine((input) => Object.keys(input).length > 0, 'Không có gì để sửa')
+  }),
+)
   // Đổi phường mà không nói quận thì quận cũ không còn đúng
   .transform((input) =>
     input.ward !== undefined && input.district === undefined ? { ...input, district: '' } : input,
   )
 
-export const addressIdParamsSchema = z.strictObject({ id: z.uuid('Mã địa chỉ không hợp lệ') })
+export const addressIdParamsSchema = idParams('Mã địa chỉ không hợp lệ')
 
 export type CreateAddressInput = z.output<typeof createAddressSchema>
 export type UpdateAddressInput = z.output<typeof updateAddressSchema>

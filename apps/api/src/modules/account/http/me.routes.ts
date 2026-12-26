@@ -1,8 +1,7 @@
 import { Router } from 'express'
 import { authenticate } from '../../../shared/http/authenticate.ts'
-import { postEmailVerification, postPassword } from './auth.controller.ts'
 import { deleteOtherSessions, deleteSession, getSessions } from './device.controller.ts'
-import { getMe, patchMe } from './me.controller.ts'
+import { getMe, patchMe, postEmailVerification, postPassword } from './me.controller.ts'
 
 export const meRouter: Router = Router()
 

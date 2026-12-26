@@ -7,7 +7,6 @@ import { findProductIdBySlug, findVisibleProductId } from '../../catalog/index.t
 import type { ReviewInput } from '../http/review.schema.ts'
 import { ratingChange, shortName, starCounts, type StarCount } from '../models/review.ts'
 import {
-  adjustProductRating,
   countVisibleByStars,
   deleteReviewById,
   findOwnReview,
@@ -16,6 +15,7 @@ import {
   hasDeliveredPurchase,
   insertReview,
   lockOwnReview,
+  updateProductRating,
   updateReviewById,
   type OwnReviewRow,
 } from '../repositories/review.repository.ts'
@@ -66,7 +66,7 @@ export function saveMyReview(
       before === null
         ? await insertReview({ productId, userId, ...input }, tx)
         : await updateReviewById(before.id, input, tx)
-    await adjustProductRating(productId, ratingChange(before, after), tx)
+    await updateProductRating(productId, ratingChange(before, after), tx)
     return { review: toMyReview(after), created: before === null }
   })
 }
@@ -79,7 +79,7 @@ export function deleteMyReview(userId: string, slug: string): Promise<void> {
     const before = await lockOwnReview(productId, userId, tx)
     if (before === null) return
     await deleteReviewById(before.id, tx)
-    await adjustProductRating(productId, ratingChange(before, null), tx)
+    await updateProductRating(productId, ratingChange(before, null), tx)
   })
 }
 

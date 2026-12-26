@@ -2,17 +2,14 @@ import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import { recordAudit } from '../../audit/index.ts'
-import type { LowStockQuery, SetStockInput, SkuListQuery } from '../http/inventory.schema.ts'
+import type { SetStockInput, SkuListQuery } from '../http/inventory.schema.ts'
 import { LOW_STOCK_MAX } from '../models/stock-status.ts'
 import {
-  countLowStock,
   countSkus,
-  findLowStock,
-  findSkuLabel,
+  findSkuLabelById,
   findSkus,
-  lockSkuStock,
-  setStockIfVersion,
-  type LowStockRow,
+  lockSkuStockById,
+  updateStockIfVersion,
   type SkuListRow,
   type SkuStockRow,
 } from '../repositories/sku.repository.ts'
@@ -26,7 +23,6 @@ export {
 } from '../repositories/sku.repository.ts'
 
 export type SkuStock = SkuStockRow
-export type LowStockSku = LowStockRow
 
 /**
  * FR-ADM-03: đặt tồn kho theo `version` nhân viên đang thấy. `version` đã cũ thì trả 409 kèm
@@ -34,31 +30,21 @@ export type LowStockSku = LowStockRow
  */
 export function setStock(skuId: string, input: SetStockInput, actorId: string): Promise<SkuStock> {
   return runInTransaction(async (tx) => {
-    const current = await lockSkuStock(skuId, tx)
+    const current = await lockSkuStockById(skuId, tx)
     if (current === null) throw notFound('SKU')
-    const written = await setStockIfVersion(skuId, input.stock, input.version, tx)
+    const written = await updateStockIfVersion(skuId, input.stock, input.version, tx)
     if (written === null) {
       throw new AppError('VERSION_CONFLICT', {
         detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,
         errors: [{ stock: current.stock, version: current.version }],
       })
     }
-    const targetLabel = await findSkuLabel(skuId, tx)
+    const targetLabel = await findSkuLabelById(skuId, tx)
     const before = { stock: current.stock }
     const log = { actorId, targetId: skuId, targetLabel, before, after: { stock: input.stock } }
     await recordAudit({ ...log, action: 'sku.stock' }, tx)
     return written
   })
-}
-
-/** FR-ADM-04: SKU đang bán có tồn ≤ ngưỡng, ít nhất trước. */
-export async function listLowStock(query: LowStockQuery): Promise<Page<LowStockSku>> {
-  const { threshold, page, limit } = query
-  const [total, rows] = await Promise.all([
-    countLowStock(threshold),
-    findLowStock(threshold, pageWindow({ page, limit })),
-  ])
-  return toPage(rows, { page, limit }, total)
 }
 
 export interface SkuListItem extends SkuStock {
@@ -88,7 +74,7 @@ function toSkuListItem({ colorway, ...sku }: SkuListRow): SkuListItem {
 
 const MAX_STOCK = { all: undefined, low: LOW_STOCK_MAX, out: 0 } as const
 
-/** FR-ADM-10: mọi SKU để kiểm kho, ít nhất trước. */
+/** FR-ADM-04, 10: mọi SKU để kiểm kho, ít nhất trước. */
 export async function listSkus({
   q,
   stock,

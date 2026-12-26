@@ -1,7 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
+import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import {
   definedOnly,
   rethrowUniqueViolation,
@@ -83,12 +83,12 @@ export type ProductChanges = Changes<NewProduct>
 // kiếm của khách (FR-CAT-06): gõ "giay" ra "Giày"
 async function searchWhere(q: string | undefined, db: Db): Promise<Prisma.ProductWhereInput> {
   if (q === undefined || q === '') return {}
-  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
+  const named = matchesText(q, Prisma.sql`name`, Prisma.sql`slug`)
+  const styled = matchesText(q, Prisma.sql`c.style_code`)
   const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT id FROM products
-    WHERE unaccent(lower(name)) LIKE ${pattern} OR lower(slug) LIKE ${pattern}
-      OR EXISTS (SELECT 1 FROM colorways c
-        WHERE c.product_id = products.id AND lower(c.style_code) LIKE ${pattern})`
+    WHERE ${named}
+      OR EXISTS (SELECT 1 FROM colorways c WHERE c.product_id = products.id AND ${styled})`
   return { id: { in: rows.map((row) => row.id) } }
 }
 

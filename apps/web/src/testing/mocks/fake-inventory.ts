@@ -1,4 +1,3 @@
-import type { LowStockRow } from '@/features/admin/api/admin-inventory-api.ts'
 import type { AdminProduct, AdminSku } from '@/features/admin/api/admin-products-api.ts'
 import { json, problem, type Request } from './fake-http.ts'
 
@@ -79,37 +78,7 @@ function listSkus(products: Products, url: URL): Response {
   })
 }
 
-function lowStock(products: Products, url: URL): Response {
-  const threshold = Number(url.searchParams.get('threshold') ?? '3')
-  const page = Number(url.searchParams.get('page') ?? '1')
-  const limit = Number(url.searchParams.get('limit') ?? '20')
-  const rows: LowStockRow[] = [...products.values()]
-    .filter((p) => p.isActive)
-    .flatMap((p) =>
-      p.colorways
-        .filter((c) => c.isActive)
-        .flatMap((c) =>
-          c.skus.map((sku) => ({
-            ...sku,
-            colorway: {
-              id: c.id,
-              styleCode: c.styleCode,
-              name: c.name,
-              product: { id: p.id, name: p.name },
-            },
-          })),
-        ),
-    )
-    .filter((row) => row.stock <= threshold)
-    .toSorted((a, b) => a.stock - b.stock || a.id.localeCompare(b.id))
-  return json({
-    data: rows.slice((page - 1) * limit, page * limit),
-    meta: { page, limit, total: rows.length, totalPages: Math.ceil(rows.length / limit) },
-  })
-}
-
 export function inventoryRoute(products: Products, { method, path, body }: Request, url: URL) {
-  if (path.startsWith('/admin/skus/low-stock')) return lowStock(products, url)
   if (path.startsWith('/admin/skus?')) return listSkus(products, url)
   const skuId = /^\/admin\/skus\/([^/]+)\/stock$/.exec(path)?.[1]
   return skuId !== undefined && method === 'PUT' ? putStock(products, skuId, body) : undefined

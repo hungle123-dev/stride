@@ -6,7 +6,7 @@ import { Icon } from '@/components/display/icon.tsx'
 import { Logo } from '@/components/display/logo.tsx'
 import { SkipLink } from '@/components/navigation/skip-link.tsx'
 import { UnsavedGuard } from '@/components/overlays/unsaved-guard.tsx'
-import { DEFAULT_THRESHOLD, useLowStock, useOrderCounts } from '@/features/admin/index.ts'
+import { useLowStockCount, useOrderCounts } from '@/features/admin/index.ts'
 import { useCan, useLogout, useSession } from '@/features/auth/index.ts'
 import { ADMIN_SECTIONS, type AdminSection } from './admin-sections.ts'
 
@@ -93,7 +93,7 @@ function AdminNav({
   onNavigate: () => void
 }) {
   const { pending } = useOrderCounts(useCan('order:manage'))
-  const lowStock = useLowStock(DEFAULT_THRESHOLD, 1, useCan('stock:view')).data?.meta.total
+  const lowStock = useLowStockCount(useCan('stock:view')).data
   const badges = {
     pending: { count: pending, unit: 'đơn chờ xác nhận', color: 'bg-neutral-600' },
     lowStock: { count: lowStock, unit: 'size sắp hết', color: 'bg-accent' },

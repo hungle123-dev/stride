@@ -57,22 +57,24 @@ export async function findReturnById(id: string, db: Db = prisma) {
   return db.orderReturn.findUnique({ where: { id }, select: ADMIN_SELECT })
 }
 
+const byStatus = (status: ReturnStatus | undefined) => (status === undefined ? {} : { status })
+
+export async function countReturns(status?: ReturnStatus, db: Db = prisma): Promise<number> {
+  return db.orderReturn.count({ where: byStatus(status) })
+}
+
 export async function findReturns(
   { status, skip, take }: { status?: ReturnStatus | undefined; skip: number; take: number },
   db: Db = prisma,
 ) {
-  const where = status === undefined ? {} : { status }
   // Cũ nhất trước: khách gửi sớm được xử lý sớm
-  return Promise.all([
-    db.orderReturn.count({ where }),
-    db.orderReturn.findMany({
-      where,
-      select: ADMIN_SELECT,
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      skip,
-      take,
-    }),
-  ])
+  return db.orderReturn.findMany({
+    where: byStatus(status),
+    select: ADMIN_SELECT,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    skip,
+    take,
+  })
 }
 
 /** false khi người khác đã chuyển trước: điều kiện `status` nằm trong chính câu UPDATE. */

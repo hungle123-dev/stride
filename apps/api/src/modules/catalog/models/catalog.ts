@@ -1,4 +1,4 @@
-// Trùng với enum trong prisma/schema.prisma. Đặt ở models/ để validators, services và
+// Trùng với enum trong prisma/schema.prisma. Đặt ở models/ để schema, services và
 // repositories dùng chung mà không ai phải import Prisma Client.
 export const GENDERS = ['MEN', 'WOMEN', 'KIDS', 'UNISEX'] as const
 export type Gender = (typeof GENDERS)[number]

@@ -71,7 +71,7 @@ export async function deleteAddressById(id: string, db: Db = prisma): Promise<vo
 }
 
 /** Bỏ mặc định trước khi đặt cái mới, vì partial unique index chỉ cho một dòng `is_default`. */
-export async function unsetDefaultAddress(userId: string, db: Db = prisma): Promise<void> {
+export async function revokeDefaultAddress(userId: string, db: Db = prisma): Promise<void> {
   await db.address.updateMany({ where: { userId, isDefault: true }, data: { isDefault: false } })
 }
 

@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+
 /** FR-ADM-13: việc được ghi nhật ký. Phần trước dấu chấm là loại đối tượng, dùng để lọc. */
 export const AUDIT_ACTIONS = [
   'product.create',
@@ -40,4 +42,13 @@ export interface AuditEntry {
 export function pickChanged(current: object, changes: object): object {
   const before = current as Record<string, unknown>
   return Object.fromEntries(Object.keys(changes).map((key) => [key, before[key]]))
+}
+
+/** Lưu lại đúng giá trị đang có thì không phải thay đổi: không ghi nhật ký (FR-ADM-13). */
+export function changesNothing({ before, after }: { before?: object; after?: object }): boolean {
+  if (before === undefined || after === undefined) return false
+  const old = before as Record<string, unknown>
+  return Object.entries(after).every(
+    ([key, value]) => key in old && isDeepStrictEqual(old[key], value),
+  )
 }

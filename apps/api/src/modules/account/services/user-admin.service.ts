@@ -42,7 +42,7 @@ export async function listUsers({
   return toPage(rows.map(toAdminUser), { page, limit }, total)
 }
 
-export interface UserChange {
+export interface UserUpdate {
   id: string
   patch: AdminUserPatch
   actorId: string
@@ -53,7 +53,7 @@ export interface UserChange {
  * Đổi vai trò, khoá hay mở khoá. Không áp dụng cho chính mình, để quản trị không tự khoá cửa.
  * Khoá thì thu hồi mọi phiên trong cùng khoá dòng user với lần xoay token.
  */
-export function changeUser({ id, patch, actorId, now }: UserChange): Promise<AdminUser> {
+export function updateUser({ id, patch, actorId, now }: UserUpdate): Promise<AdminUser> {
   if (id === actorId) {
     throw new AppError('FORBIDDEN', { detail: 'Bạn không tự đổi vai trò hay khoá mình được.' })
   }

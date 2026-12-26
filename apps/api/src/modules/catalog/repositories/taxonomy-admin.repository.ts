@@ -50,7 +50,7 @@ const withCount = <T extends { _count: { products: number } }>({ _count, ...row 
  * bên thấy bên kia còn là gốc và tạo ra cây ba cấp. Bảng chỉ vài chục dòng.
  */
 export async function lockCategories(db: Db): Promise<void> {
-  await db.$queryRaw`SELECT id FROM categories FOR UPDATE`
+  await db.$queryRaw`SELECT id FROM categories FOR NO KEY UPDATE`
 }
 
 export async function findAdminCategories(db: Db = prisma): Promise<AdminCategoryRow[]> {
@@ -109,6 +109,6 @@ export async function updateSportById(
   )
 }
 
-export async function lockSport(id: string, db: Db): Promise<void> {
-  await db.$queryRaw`SELECT id FROM sports WHERE id = ${id}::uuid FOR UPDATE`
+export async function lockSportById(id: string, db: Db): Promise<void> {
+  await db.$queryRaw`SELECT id FROM sports WHERE id = ${id}::uuid FOR NO KEY UPDATE`
 }

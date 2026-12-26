@@ -1,7 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
+import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 export interface AdminReviewFilters {
@@ -26,9 +26,8 @@ export type AdminReviewRow = Prisma.ReviewGetPayload<{ select: typeof SELECT }>
 
 // Bỏ dấu như tìm kiếm của khách (FR-CAT-06)
 async function productIdsNamed(q: string, db: Db): Promise<string[]> {
-  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
-  const rows = await db.$queryRaw<{ id: string }[]>`
-    SELECT id FROM products WHERE unaccent(lower(name)) LIKE ${pattern}`
+  const matches = matchesText(q, Prisma.sql`name`)
+  const rows = await db.$queryRaw<{ id: string }[]>`SELECT id FROM products WHERE ${matches}`
   return rows.map((row) => row.id)
 }
 
@@ -75,11 +74,11 @@ export async function lockReviewById(
 ): Promise<{ productId: string; rating: number; isHidden: boolean } | null> {
   const rows = await db.$queryRaw<{ productId: string; rating: number; isHidden: boolean }[]>`
     SELECT product_id AS "productId", rating, is_hidden AS "isHidden"
-    FROM reviews WHERE id = ${id}::uuid FOR UPDATE`
+    FROM reviews WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
 
-export async function setReviewHidden(
+export async function updateReviewHidden(
   id: string,
   isHidden: boolean,
   db: Db = prisma,

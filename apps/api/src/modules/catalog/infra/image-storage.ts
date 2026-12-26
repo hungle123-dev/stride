@@ -1,10 +1,6 @@
-import { AwsClient } from 'aws4fetch'
+import { createBucket, type BucketSettings } from '../../../shared/infra/r2.ts'
 
-export interface ImageStorageSettings {
-  accountId: string
-  bucket: string
-  accessKeyId: string
-  secretAccessKey: string
+export interface ImageStorageSettings extends BucketSettings {
   /** Địa chỉ công khai của bucket, không có dấu / cuối */
   publicUrl: string
 }
@@ -19,9 +15,8 @@ export async function presignUpload(
   settings: ImageStorageSettings,
   { key, contentType, size }: { key: string; contentType: string; size: number },
 ): Promise<string> {
-  const { accountId, bucket, accessKeyId, secretAccessKey } = settings
-  const client = new AwsClient({ accessKeyId, secretAccessKey, service: 's3', region: 'auto' })
-  const url = new URL(`https://${accountId}.r2.cloudflarestorage.com/${bucket}/${key}`)
+  const { client, baseUrl } = createBucket(settings)
+  const url = new URL(`${baseUrl}/${key}`)
   url.searchParams.set('X-Amz-Expires', String(EXPIRES_SECONDS))
   const signed = await client.sign(url, {
     method: 'PUT',

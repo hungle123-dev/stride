@@ -1,19 +1,16 @@
 import { AppError, fieldError, notFound } from '../../../shared/infra/app-error.ts'
-import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import type { TransitionInput } from '../http/order-admin.schema.ts'
 import { canTransition, requiresReason } from '../models/order-status.ts'
 import { awaitsPayment } from '../models/payment.ts'
-import {
-  findOrderForTransition,
-  type OrderForTransition,
-} from '../repositories/order.repository.ts'
+import { lockOrder, type OrderForTransition } from '../repositories/order.repository.ts'
 import { getAdminOrder, type AdminOrderDetail } from './order-admin.service.ts'
 import { applyTransition } from './order-transition.service.ts'
 
 export interface AdminTransitionRequest {
   code: string
   input: TransitionInput
-  userId: string
+  actorId: string
   now: Date
 }
 
@@ -23,9 +20,10 @@ export interface AdminTransitionRequest {
  * cùng lúc, nên chỉ yêu cầu đầu tiên thành công và chỉ có một dòng lịch sử (FR-ADM-07).
  */
 export async function transitionOrder(request: AdminTransitionRequest): Promise<AdminOrderDetail> {
-  const { code, input, userId, now } = request
-  await runInTransaction(async (tx) => {
-    const order = await orderOrNotFound(code, tx)
+  const { code, input, actorId, now } = request
+  return runInTransaction(async (tx) => {
+    const order = await lockOrder({ code }, tx)
+    if (order === null) throw notFound('đơn hàng')
     // Kiểm `version` trước: số đã cũ thì trạng thái nhân viên đang thấy cũng không còn đúng
     if (order.version !== input.version) throw versionConflict(order)
     if (!canTransition(order.status, input.to, 'STAFF')) {
@@ -48,24 +46,15 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
     const transition = {
       order,
       to: input.to,
-      userId,
+      actorId,
       reason: input.reason ?? null,
       // Mã gửi kèm bước khác thì bỏ qua
       trackingCode: input.to === 'SHIPPING' ? input.trackingCode : undefined,
       now,
     }
-    // Yêu cầu khác đổi đơn giữa lúc đọc và lúc ghi: đọc lại để trả số mới nhất
-    if (!(await applyTransition(transition, tx))) {
-      throw versionConflict(await orderOrNotFound(code, tx))
-    }
+    if (!(await applyTransition(transition, tx))) throw versionConflict(order)
+    return getAdminOrder(code, tx)
   })
-  return getAdminOrder(code)
-}
-
-async function orderOrNotFound(code: string, tx: Db): Promise<OrderForTransition> {
-  const order = await findOrderForTransition({ code }, tx)
-  if (order === null) throw notFound('đơn hàng')
-  return order
 }
 
 function versionConflict(order: OrderForTransition): AppError {

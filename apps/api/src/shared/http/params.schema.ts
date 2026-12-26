@@ -1,5 +1,12 @@
 import { z } from 'zod'
 
+/** `/:id` của một tài nguyên; `message` gọi đúng tên thứ bị sai. */
+export const idParams = (message: string) => z.strictObject({ id: z.uuid(message) })
+
+/** PATCH phải đổi ít nhất một trường. */
+export const nonEmptyPatch = <T extends z.ZodType<object>>(schema: T) =>
+  schema.refine((patch) => Object.keys(patch).length > 0, 'Không có gì để sửa')
+
 /** Một giới hạn cho cả lúc tạo và lúc mở: slug đã tạo được thì trang phải mở được. */
 export const MAX_SLUG_LENGTH = 120
 

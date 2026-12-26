@@ -21,15 +21,19 @@ export async function changePassword({
   const attemptKey = `password:${userId}`
   await guardAttempt(attemptKey, now)
   const user = await findUserById(userId)
+  const wrongPassword = () => fieldError('currentPassword', 'Mật khẩu hiện tại không đúng')
   if (user === null || !(await verifyPassword(user.passwordHash, input.currentPassword))) {
-    throw fieldError('currentPassword', 'Mật khẩu hiện tại không đúng')
+    throw wrongPassword()
   }
   const passwordHash = await hashPassword(input.newPassword)
   // Cùng khoá với lần xoay token (session.service), để token đang xoay dở không lọt qua
-  await withUserLock(userId, async (tx) => {
-    await updateUserPassword(userId, passwordHash, tx)
-    await revokeUserTokens({ userId }, now, tx)
+  const session = await withUserLock(userId, async (db) => {
+    const current = await findUserById(userId, db)
+    if (current?.passwordHash !== user.passwordHash) throw wrongPassword()
+    await updateUserPassword(userId, passwordHash, db)
+    await revokeUserTokens({ userId }, now, db)
+    return startSession({ user: { ...current, passwordHash }, client, now, db })
   })
   await clearAttempts(attemptKey)
-  return startSession({ user: { ...user, passwordHash }, client, now })
+  return session
 }

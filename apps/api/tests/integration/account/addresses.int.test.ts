@@ -138,13 +138,14 @@ describe('address book', () => {
     expect(await defaults(me.user.id)).toHaveLength(1)
   })
 
-  it('FR-AUTH-06: another customer’s address is 404 for update and delete', async () => {
+  it('FR-AUTH-06: another customer’s address is 404 for update and untouched by delete', async () => {
     const me = await signedIn()
     const someoneElse = await makeUser()
     const theirs = await makeAddress({ userId: someoneElse.id, isDefault: true })
 
     expect((await me.update(theirs.id, { street: 'Đổi' })).status).toBe(404)
-    expect((await me.remove(theirs.id)).status).toBe(404)
+    // DELETE luôn 204, kể cả khi không có gì của mình để xoá
+    expect((await me.remove(theirs.id)).status).toBe(204)
     expect(
       (await me.update('0190f0e0-0000-7000-8000-00000000abcd', { street: 'Đổi' })).status,
     ).toBe(404)

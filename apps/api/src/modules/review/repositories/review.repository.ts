@@ -51,7 +51,7 @@ export async function lockOwnReview(
     SELECT id, rating, comment, is_hidden AS "isHidden", created_at AS "createdAt",
       updated_at AS "updatedAt"
     FROM reviews WHERE product_id = ${productId}::uuid AND user_id = ${userId}::uuid
-    FOR UPDATE`
+    FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
 
@@ -89,7 +89,7 @@ export async function deleteReviewById(id: string, db: Db = prisma): Promise<voi
  * Cộng thẳng trong câu UPDATE, không đọc rồi ghi: hai khách đánh giá cùng lúc thì PostgreSQL xếp
  * hai câu lần lượt trên dòng sản phẩm, không mất lần cộng nào (FR-REV-03).
  */
-export async function adjustProductRating(
+export async function updateProductRating(
   productId: string,
   { count, sum }: RatingChange,
   db: Db = prisma,

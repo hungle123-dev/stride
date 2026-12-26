@@ -8,10 +8,10 @@ import {
   countAdminReviews,
   findAdminReviews,
   lockReviewById,
-  setReviewHidden,
+  updateReviewHidden,
   type AdminReviewRow,
 } from '../repositories/review-admin.repository.ts'
-import { adjustProductRating } from '../repositories/review.repository.ts'
+import { updateProductRating } from '../repositories/review.repository.ts'
 
 export type AdminReview = Omit<AdminReviewRow, 'user'> & {
   author: { fullName: string; email: string }
@@ -47,8 +47,8 @@ export function setReviewVisibility(
   return runInTransaction(async (tx) => {
     const before = await lockReviewById(id, tx)
     if (before === null) throw notFound('đánh giá')
-    const after = await setReviewHidden(id, isHidden, tx)
-    await adjustProductRating(before.productId, ratingChange(before, { ...before, isHidden }), tx)
+    const after = await updateReviewHidden(id, isHidden, tx)
+    await updateProductRating(before.productId, ratingChange(before, { ...before, isHidden }), tx)
     if (before.isHidden !== isHidden) {
       const log = { actorId, targetId: id, targetLabel: after.product.name }
       const change = { before: { isHidden: before.isHidden }, after: { isHidden } }

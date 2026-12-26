@@ -2,11 +2,18 @@ import { apiRequest, type Paged } from '@/lib/api-client.ts'
 import type { AdminSku } from './admin-products-api.ts'
 
 // Định dạng ở docs/05-api.md mục 4.6, phần "Tồn kho"
-export interface LowStockRow extends AdminSku {
-  colorway: { id: string; styleCode: string; name: string; product: { id: string; name: string } }
+export interface SkuRow extends AdminSku {
+  isActive: boolean
+  colorway: {
+    id: string
+    styleCode: string
+    name: string
+    product: { id: string; name: string }
+    image: { url: string; alt: string } | null
+  }
 }
 
-const LOW_STOCK_PER_PAGE = 20
+const SKUS_PER_PAGE = 20
 export const DEFAULT_THRESHOLD = 3
 
 export function setStock(
@@ -17,11 +24,6 @@ export function setStock(
     method: 'PUT',
     body: input,
   })
-}
-
-export interface SkuRow extends AdminSku {
-  isActive: boolean
-  colorway: LowStockRow['colorway'] & { image: { url: string; alt: string } | null }
 }
 
 export interface SkuFilters {
@@ -36,20 +38,8 @@ export function fetchSkus(
   { q, stock, page }: SkuFilters,
   signal?: AbortSignal,
 ): Promise<Paged<SkuRow>> {
-  const params = new URLSearchParams({ page: String(page), limit: String(LOW_STOCK_PER_PAGE) })
+  const params = new URLSearchParams({ page: String(page), limit: String(SKUS_PER_PAGE) })
   if (q !== '') params.set('q', q)
   if (stock !== '') params.set('stock', stock)
   return apiRequest(`/admin/skus?${params}`, { signal })
-}
-
-export function fetchLowStock(
-  { threshold, page }: { threshold: number; page: number },
-  signal?: AbortSignal,
-): Promise<Paged<LowStockRow>> {
-  const params = new URLSearchParams({
-    threshold: String(threshold),
-    page: String(page),
-    limit: String(LOW_STOCK_PER_PAGE),
-  })
-  return apiRequest(`/admin/skus/low-stock?${params}`, { signal })
 }

@@ -1,7 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
+import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { ProductFilters, ProductSort } from '../models/catalog.ts'
 import type { ProductCardRow } from '../models/product-card.ts'
@@ -38,13 +38,8 @@ function sizeCondition(sizes: string[]): Sql {
   )`
 }
 
-/**
- * FR-CAT-06: chứa từ khoá, không phân biệt hoa thường và dấu. `unaccent` không IMMUTABLE nên
- * chưa đánh index được; quét tuần tự đạt NFR-01 với 2.000 phối màu (PRD Q4).
- */
 function searchCondition(q: string): Sql {
-  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
-  return Prisma.sql`(unaccent(lower(p.name)) LIKE ${pattern} OR unaccent(lower(c.name)) LIKE ${pattern} OR lower(c.style_code) LIKE ${pattern})`
+  return matchesText(q, Prisma.sql`p.name`, Prisma.sql`c.name`, Prisma.sql`c.style_code`)
 }
 
 // Hoà thì xếp theo id để thứ tự ổn định: phân trang không lặp hay sót thẻ.

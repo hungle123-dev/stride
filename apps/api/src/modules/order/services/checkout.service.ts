@@ -4,8 +4,8 @@ import { shippingOptions, type ShippingOption } from '../../../shared/models/shi
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { findCartLines, orderTotals, toCartLineInput, type CartLineRow } from '../../cart/index.ts'
 import type { CheckoutQuoteInput } from '../http/order.schema.ts'
+import { fitsAmountColumns } from '../models/checkout.ts'
 import { discountedTotals } from '../models/promo-code.ts'
-import { assertOrderAmounts } from './checkout-guard.service.ts'
 import { toOrderLine } from './order-lines.service.ts'
 import { getPromoPercent, guardPromoLookup } from './promo-code.service.ts'
 
@@ -24,7 +24,7 @@ export async function priceCheckout({ userId, input, now }: Checkout, db?: Db) {
   const promoCode = input.promoCode ?? null
   const percent = promoCode === null ? 0 : await getPromoPercent(promoCode, now, db)
   const payable = discountedTotals(totals, percent)
-  assertOrderAmounts(payable)
+  if (!fitsAmountColumns(payable)) throw new AppError('ORDER_TOTAL_LIMIT')
   return { lines, promoCode, percent, totals: payable }
 }
 

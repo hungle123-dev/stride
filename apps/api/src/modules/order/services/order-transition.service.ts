@@ -15,7 +15,7 @@ export interface Transition {
   order: OrderForTransition
   to: OrderStatus
   /** null: hệ thống chuyển (BR-14) */
-  userId: string | null
+  actorId: string | null
   reason: string | null
   trackingCode?: string | undefined
   now: Date
@@ -35,7 +35,7 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
     from: order.status,
     to,
     version: order.version,
-    changedByUserId: transition.userId,
+    changedByUserId: transition.actorId,
     reason: transition.reason,
     cancelledAt: to === 'CANCELLED' ? transition.now : null,
     paid: to === 'DELIVERED',

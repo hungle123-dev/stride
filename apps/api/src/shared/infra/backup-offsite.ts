@@ -1,14 +1,9 @@
 import { readFile } from 'node:fs/promises'
-import { AwsClient } from 'aws4fetch'
 import { newestBackup, type BackupFile } from './backup-age.ts'
 import { logger } from './logger.ts'
+import { createBucket, type BucketSettings } from './r2.ts'
 
-export interface BackupStorageSettings {
-  accountId: string
-  bucket: string
-  accessKeyId: string
-  secretAccessKey: string
-}
+export type BackupStorageSettings = BucketSettings
 
 const TIMEOUT_MS = 60_000
 
@@ -17,16 +12,8 @@ const TIMEOUT_MS = 60_000
  * do luật vòng đời của bucket lo.
  */
 export function createOffsiteBackup(settings: BackupStorageSettings, dir: string) {
-  const { accountId, bucket, accessKeyId, secretAccessKey } = settings
   // Ít lần thử lại: vòng lặp sau chạy lại, không giữ worker chờ lúc tắt
-  const client = new AwsClient({
-    accessKeyId,
-    secretAccessKey,
-    service: 's3',
-    region: 'auto',
-    retries: 2,
-  })
-  const base = `https://${accountId}.r2.cloudflarestorage.com/${bucket}`
+  const { client, baseUrl } = createBucket(settings, { retries: 2 })
   let confirmedAt: number | undefined
 
   async function send(url: string, init: RequestInit): Promise<Response> {
@@ -45,7 +32,7 @@ export function createOffsiteBackup(settings: BackupStorageSettings, dir: string
     async sync(): Promise<void> {
       const file = await newestBackup(dir)
       if (file === undefined) return
-      const url = `${base}/${file.name}`
+      const url = `${baseUrl}/${file.name}`
       if (!(await isStored(url, file))) {
         const stored = await send(url, { method: 'PUT', body: await readFile(file.path) })
         if (!stored.ok) throw new Error(`R2 PUT ${file.name}: ${stored.status}`)

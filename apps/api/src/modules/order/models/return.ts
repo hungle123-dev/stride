@@ -1,3 +1,5 @@
+import { DAY_MS } from '../../../shared/models/vietnam-day.ts'
+
 export const RETURN_STATUSES = [
   'REQUESTED',
   'APPROVED',
@@ -19,7 +21,7 @@ const NEXT: Record<ReturnStatus, readonly ReturnStatus[]> = {
 
 export const nextReturnStatuses = (from: ReturnStatus): readonly ReturnStatus[] => NEXT[from]
 
-const RETURN_WINDOW_MS = 30 * 24 * 60 * 60_000
+const RETURN_WINDOW_MS = 30 * DAY_MS
 
 /** BR-28: hạn gửi yêu cầu, 30 ngày từ lúc giao. */
 export function returnDeadline(deliveredAt: Date): Date {

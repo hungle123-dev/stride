@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { requirePermission } from '../../../shared/http/authenticate.ts'
-import { getLowStock, getSkus, putSkuStock } from './inventory.controller.ts'
+import { getSkus, putSkuStock } from './inventory.controller.ts'
 import {
   getAdminProduct,
   getAdminProducts,
@@ -36,7 +36,6 @@ catalogAdminRouter.patch('/admin/colorways/:id', manageCatalog, patchAdminColorw
 catalogAdminRouter.post('/admin/colorways/:id/skus', manageCatalog, postAdminSku)
 catalogAdminRouter.get('/admin/skus', viewStock, getSkus)
 catalogAdminRouter.put('/admin/skus/:id/stock', editStock, putSkuStock)
-catalogAdminRouter.get('/admin/skus/low-stock', viewStock, getLowStock)
 catalogAdminRouter.get('/admin/categories', manageCatalog, getAdminCategories)
 catalogAdminRouter.post('/admin/categories', manageCatalog, postAdminCategory)
 catalogAdminRouter.patch('/admin/categories/:id', manageCatalog, patchAdminCategory)

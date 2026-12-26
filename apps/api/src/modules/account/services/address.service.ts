@@ -9,7 +9,7 @@ import {
   findOwnedAddress,
   findOwnedAddresses,
   insertAddress,
-  unsetDefaultAddress,
+  revokeDefaultAddress,
   updateAddressById,
   type AddressRow,
 } from '../repositories/address.repository.ts'
@@ -37,7 +37,7 @@ export function createAddress(userId: string, input: CreateAddressInput): Promis
     }
     const { isDefault: wantsDefault, ...fields } = input
     const isDefault = count === 0 || wantsDefault === true
-    if (isDefault) await unsetDefaultAddress(userId, tx)
+    if (isDefault) await revokeDefaultAddress(userId, tx)
     return insertAddress({ ...fields, userId, isDefault }, tx)
   })
 }
@@ -60,7 +60,7 @@ export function updateAddress({
 }): Promise<Address> {
   return withUserLock(userId, async (tx) => {
     const current = await findOrNotFound(userId, id, tx)
-    if (input.isDefault === true && !current.isDefault) await unsetDefaultAddress(userId, tx)
+    if (input.isDefault === true && !current.isDefault) await revokeDefaultAddress(userId, tx)
     return updateAddressById(id, input, tx)
   })
 }
@@ -68,7 +68,9 @@ export function updateAddress({
 /** Xoá địa chỉ mặc định thì địa chỉ mới nhất còn lại lên làm mặc định. */
 export function deleteAddress(userId: string, id: string): Promise<void> {
   return withUserLock(userId, async (tx) => {
-    const current = await findOrNotFound(userId, id, tx)
+    const current = await findOwnedAddress(userId, id, tx)
+    // DELETE luôn thành công: không có (hay không phải của mình) thì không xoá gì
+    if (current === null) return
     await deleteAddressById(id, tx)
     if (!current.isDefault) return
     const nextId = await findNewestAddressId(userId, tx)

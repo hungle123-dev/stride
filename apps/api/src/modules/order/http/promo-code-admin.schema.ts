@@ -1,11 +1,12 @@
 import { z } from 'zod'
+import { idParams } from '../../../shared/http/params.schema.ts'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
 import { MAX_PROMO_PERCENT, MIN_PROMO_PERCENT } from '../models/promo-code.ts'
 import { promoCodeValue } from './order.schema.ts'
 
 export const promoCodeListQuerySchema = z.strictObject(pagingShape)
 
-export const promoCodeIdParamsSchema = z.strictObject({ id: z.uuid('Mã không hợp lệ') })
+export const promoCodeIdParamsSchema = idParams('Mã không hợp lệ')
 
 const percentRange = `Phần trăm giảm từ ${MIN_PROMO_PERCENT} đến ${MAX_PROMO_PERCENT}`
 

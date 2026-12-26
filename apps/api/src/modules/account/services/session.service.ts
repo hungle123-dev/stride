@@ -3,6 +3,7 @@ import { config } from '../../../config.ts'
 import { AppError } from '../../../shared/infra/app-error.ts'
 import { hashToken, newRefreshToken, signAccessToken } from '../../../shared/infra/tokens.ts'
 import { durationToMs } from '../../../shared/models/duration.ts'
+import { DAY_MS } from '../../../shared/models/vietnam-day.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { toPublicUser, type PublicUser } from '../models/user.ts'
@@ -29,7 +30,7 @@ export interface ClientInfo {
 }
 
 /** Phiên kết thúc chừng này sau lúc đăng nhập, dù có làm mới đều (FR-AUTH-04). */
-const SESSION_MAX_MS = 30 * 24 * 60 * 60_000
+const SESSION_MAX_MS = 30 * DAY_MS
 
 /** Cấp một refresh token trong `familyId` và một access token đi kèm. */
 async function issueSession(
@@ -83,16 +84,19 @@ export async function startSession({
   user,
   client,
   now,
+  db,
 }: {
   user: UserRow
   client: ClientInfo
   now: Date
+  db: Db
 }): Promise<Session> {
   const { refreshTokenId: _id, ...session } = await issueSession(
     user,
     { familyId: randomUUID(), familyCreatedAt: now },
     client,
     now,
+    db,
   )
   return session
 }

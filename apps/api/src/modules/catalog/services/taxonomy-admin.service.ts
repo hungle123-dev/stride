@@ -1,8 +1,6 @@
 import { fieldError, notFound } from '../../../shared/infra/app-error.ts'
-import {
-  runInTransaction,
-  UniqueViolationError,
-} from '../../../shared/repositories/transaction.repository.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
 import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   CreateCategoryInput,
@@ -17,7 +15,7 @@ import {
   insertCategory,
   insertSport,
   lockCategories,
-  lockSport,
+  lockSportById,
   updateCategoryById,
   updateSportById,
   type AdminCategoryRow,
@@ -49,14 +47,9 @@ function slugFrom(name: string): string {
   return slug
 }
 
-async function nameChecked<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write()
-  } catch (error) {
-    if (!(error instanceof UniqueViolationError)) throw error
-    throw fieldError('name', 'Đã có mục cùng tên', 'SLUG_TAKEN')
-  }
-}
+// UNIQUE nằm ở slug, mà slug sinh từ tên
+const nameChecked = <T>(write: () => Promise<T>) =>
+  uniqueConflict(write, { name: { code: 'SLUG_TAKEN', detail: 'Đã có mục cùng tên' } })
 
 export function createCategory(
   input: CreateCategoryInput,
@@ -111,7 +104,7 @@ export function updateSport(
   actorId: string,
 ): Promise<AdminSportRow> {
   return runInTransaction(async (tx) => {
-    await lockSport(id, tx)
+    await lockSportById(id, tx)
     const current = (await findAdminSports(tx)).find((row) => row.id === id)
     if (current === undefined) throw notFound('môn thể thao')
     const before = pickChanged(current, input)

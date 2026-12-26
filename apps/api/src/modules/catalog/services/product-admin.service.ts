@@ -3,7 +3,9 @@ import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import {
   runInTransaction,
   UniqueViolationError,
+  type Db,
 } from '../../../shared/repositories/transaction.repository.ts'
+import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
 import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   AdminProductListQuery,
@@ -12,6 +14,7 @@ import type {
 } from '../http/product-admin.schema.ts'
 import { slugify } from '../models/slug.ts'
 import { findCategoryIdBySlug } from '../repositories/category.repository.ts'
+import { lockProductById } from '../repositories/colorway-admin.repository.ts'
 import {
   countAdminProducts,
   findAdminProductById,
@@ -52,8 +55,8 @@ export async function listAdminProducts(
   return toPage(data, { page, limit }, total)
 }
 
-export async function getAdminProduct(id: string): Promise<AdminProductDetail> {
-  const row = await findAdminProductById(id)
+export async function getAdminProduct(id: string, db?: Db): Promise<AdminProductDetail> {
+  const row = await findAdminProductById(id, db)
   if (row === null) throw notFound('sản phẩm')
   return { ...row, sports: row.sports.map(({ sport }) => sport) }
 }
@@ -87,37 +90,37 @@ export async function updateProduct(
   input: UpdateProductInput,
   actorId: string,
 ): Promise<AdminProductDetail> {
-  const current = await getAdminProduct(id)
-  if (
-    input.isActive &&
-    !current.isActive &&
-    !current.colorways.some((color) => color.isActive && color.images.length && color.skus.length)
-  ) {
-    throw fieldError('isActive', 'Cần một phối màu đang bật có ảnh và size trước khi hiển thị.')
-  }
   const { category, sports, ...changes } = input
   const categoryId = category === undefined ? undefined : await resolveCategory(category)
   const sportIds = sports === undefined ? undefined : await resolveSports(sports)
-  const before = pickChanged(
-    {
-      ...current,
-      category: current.category.slug,
-      sports: current.sports.map(({ slug }) => slug),
-    },
-    input,
-  )
-  const log = { actorId, targetId: id, targetLabel: current.name, before, after: input }
-  await slugChecked(() =>
+  const ids = {
+    ...(categoryId !== undefined && { categoryId }),
+    ...(sportIds !== undefined && { sportIds }),
+  }
+  return slugChecked(() =>
     runInTransaction(async (tx) => {
-      const ids = {
-        ...(categoryId !== undefined && { categoryId }),
-        ...(sportIds !== undefined && { sportIds }),
-      }
+      if (!(await lockProductById(id, tx))) throw notFound('sản phẩm')
+      const current = await getAdminProduct(id, tx)
+      if (input.isActive && !current.isActive) assertSellable(current)
       await updateProductById(id, { ...changes, ...ids }, tx)
+      const before = pickChanged(
+        {
+          ...current,
+          category: current.category.slug,
+          sports: current.sports.map(({ slug }) => slug),
+        },
+        input,
+      )
+      const log = { actorId, targetId: id, targetLabel: current.name, before, after: input }
       await recordAudit({ ...log, action: 'product.update' }, tx)
+      return getAdminProduct(id, tx)
     }),
   )
-  return getAdminProduct(id)
+}
+
+function assertSellable({ colorways }: AdminProductDetail): void {
+  if (colorways.some((color) => color.isActive && color.images.length && color.skus.length)) return
+  throw fieldError('isActive', 'Cần một phối màu đang bật có ảnh và size trước khi hiển thị.')
 }
 
 // Slug danh mục, môn sai là lỗi của người nhập: 400 chỉ đúng ô, như lỗi Zod
@@ -134,16 +137,8 @@ async function resolveSports(slugs: string[]): Promise<string[]> {
   return ids
 }
 
-async function slugChecked<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write()
-  } catch (error) {
-    if (error instanceof UniqueViolationError) {
-      throw fieldError('slug', 'Slug đã được dùng', 'SLUG_TAKEN')
-    }
-    throw error
-  }
-}
+const slugChecked = <T>(write: () => Promise<T>) =>
+  uniqueConflict(write, { slug: { code: 'SLUG_TAKEN', detail: 'Slug đã được dùng' } })
 
 // Thử trực tiếp trên ràng buộc unique để hai lần tạo đồng thời không chọn cùng URL.
 async function insertWithSlug(name: string, insert: (candidate: string) => Promise<string>) {

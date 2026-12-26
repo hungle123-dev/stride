@@ -1,7 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
+import { findUserIdsMatching } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { AuditEntry, AuditTarget } from '../models/audit.ts'
 
@@ -37,18 +37,10 @@ export async function insertAuditLog(
   })
 }
 
-async function actorIds(actor: string, db: Db): Promise<string[]> {
-  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(actor)})) || '%'`
-  const rows = await db.$queryRaw<{ id: string }[]>`
-    SELECT id FROM users
-    WHERE unaccent(lower(full_name)) LIKE ${pattern} OR lower(email) LIKE ${pattern}`
-  return rows.map((row) => row.id)
-}
-
 async function where({ target, actor }: AuditFilters, db: Db): Promise<Prisma.AuditLogWhereInput> {
   return {
     ...(target !== undefined && { action: { startsWith: `${target}.` } }),
-    ...(actor !== undefined && { actorId: { in: await actorIds(actor, db) } }),
+    ...(actor !== undefined && { actorId: { in: await findUserIdsMatching(actor, db) } }),
   }
 }
 

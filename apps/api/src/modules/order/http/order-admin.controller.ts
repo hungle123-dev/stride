@@ -29,7 +29,7 @@ export const postAdminTransition: RequestHandler = async (req, res) => {
     await orderAdminTransitionService.transitionOrder({
       code,
       input,
-      userId: authOf(req).userId,
+      actorId: authOf(req).userId,
       now: new Date(),
     }),
   )
@@ -37,6 +37,6 @@ export const postAdminTransition: RequestHandler = async (req, res) => {
 
 export const postRefund: RequestHandler = async (req, res) => {
   const { code, paymentId } = parseInput(refundParamsSchema, req.params)
-  const userId = authOf(req).userId
-  res.json(await refundService.recordRefund({ code, paymentId, userId, now: new Date() }))
+  const actorId = authOf(req).userId
+  res.json(await refundService.recordRefund({ code, paymentId, actorId, now: new Date() }))
 }
