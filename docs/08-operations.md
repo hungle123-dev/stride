@@ -575,6 +575,7 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
 
 6. Mốc gốc của M7 đo API ở commit trước FAV-01 nhưng dữ liệu phải giống các lần sau: thêm `SEED_TAG=<SHA mới nhất>` khi `up`, để migrate và seed chạy bằng image mới còn API chạy bằng `STRIDE_TAG` cũ.
 7. Đo hai mức CPU: lần đầu khi còn credit; lần sau khi credit đã cạn, chỉ còn mức nền. Credit còn nhiều thì chạy `browse-k6.js` với `-e LEVELS=300 -e STEP_SECONDS=600` cho tới khi metric về gần 0, rồi đo lại. Ghi credit trước và sau mỗi lần.
+8. So trước và sau đợt tối ưu 2026-12-26: đo `sha=e63e78301b5a25331bce4e87275f2f120572a7f7` trước (không đặt `SEED_TAG`, để database chưa có index mới), rồi đo `sha` mới nhất của `main`. Số trên máy dev để đối chiếu nằm ở [11](11-nhat-ky-hieu-nang.md).
 
 **Kết thúc.**
 

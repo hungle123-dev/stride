@@ -30,7 +30,7 @@ const attempt = (pw: string, host: number) =>
     .catch((error: { code: string }) => error.code)
 
 describe('rate limits', () => {
-  it('NFR-05: two processes share one counter through Redis', async () => {
+  it('NFR-15: two processes share one counter through Redis', async () => {
     const [first, second] = [
       createRateCounter(config.REDIS_URL),
       createRateCounter(config.REDIS_URL),
