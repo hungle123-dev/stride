@@ -29,5 +29,6 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0023](0023-cache-danh-muc-tren-redis-rieng.md) | Cache danh mục trên một Redis riêng, khoá theo phiên bản, TTL 30 giây | Chấp nhận |
 | [0024](0024-cong-thanh-toan-sau-mot-interface.md) | Cổng thanh toán đứng sau interface `PaymentGateway`, VNPay là một adapter | Chấp nhận |
 | [0025](0025-trace-bang-opentelemetry-va-tempo.md) | Trace bằng OpenTelemetry, lưu ở Tempo, nối qua outbox | Chấp nhận |
+| [0026](0026-giu-suat-bang-don-chua-tra.md) | Đợt mở bán giữ suất bằng đơn chưa trả tiền | Chấp nhận |
 
 **Dự kiến:** chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).

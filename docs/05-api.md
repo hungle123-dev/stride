@@ -88,6 +88,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
 | `PROMO_CODE_INVALID` | 422 | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24) |
+| `DROP_STARTED` | 409 | Xoá đợt mở bán đã mở (FR-DROP-01) |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `FAVORITES_FULL` | 422 | FR-FAV-01, BR-22 |
 | `STOCK_ALERTS_FULL` | 422 | FR-NTF-05 |
@@ -600,6 +601,8 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET, POST | `/api/v1/admin/uploads` | 🛡️ | `{ contentType, size }` | ADM-14 |
 | GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
 | POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
+| GET, POST | `/api/v1/admin/drops` | 🛡️ | `{ colorwayId, opensAt, endsAt }` (ISO 8601) | DROP-01 |
+| PATCH, DELETE | `/api/v1/admin/drops/{id}` | 🛡️ | `{ opensAt?, endsAt? }` | DROP-01 |
 
 Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireStaff` (đọc vai trò từ database) trước khi tới route con; mỗi route kiểm thêm quyền của nó (`requirePermission`). Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 
@@ -697,6 +700,12 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - mã style trùng → 409 `STYLE_CODE_TAKEN`;
   - size đã có trong phối màu → 409 `SIZE_TAKEN`;
   - giá sai BR-02 → 400 `VALIDATION_ERROR` chỉ đúng ô `price` hoặc `salePrice`.
+
+**Đợt mở bán** (quyền `catalog:manage`):
+
+- `GET /admin/drops` → `{ data }`, đợt mới nhất trước; mỗi đợt `{ id, opensAt, endsAt, colorway: { id, name, styleCode, productName }, stock, orderCount }`.
+- `POST` trả 201 cùng dạng. Giờ mở không ở tương lai hoặc chồng đợt khác của phối màu → 400 ở `opensAt`.
+- `PATCH` sau giờ mở chỉ đổi được `endsAt`. `DELETE` trả 204, kể cả khi không có; đợt đã mở → 409 `DROP_STARTED`.
 
 **Đánh giá** *(REV-02, M7)*:
 

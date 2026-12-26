@@ -21,6 +21,9 @@ export const AUDIT_ACTIONS = [
   'category.update',
   'sport.create',
   'sport.update',
+  'drop.create',
+  'drop.update',
+  'drop.delete',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]

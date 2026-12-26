@@ -197,7 +197,7 @@ Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở b�
 | FR-ADM-10 | Nhân viên phải xem được mọi SKU kèm tồn kho, tìm theo tên sản phẩm, phối màu hoặc mã style (không phân biệt dấu), lọc hàng sắp hết và đã hết. | US-09 |
 | FR-ADM-11 | Nhân viên phải tạo được mã giảm giá và sửa % giảm, số lượt, hạn dùng, bật hay tắt (BR-24). Không đổi được chữ của mã và không xoá mã. | US-09 |
 | FR-ADM-12 | Hệ thống phải kiểm quyền theo bảng trên bằng vai trò hiện có trong database (hạ quyền có hiệu lực ngay); giao diện chỉ hiện việc người đó được làm. | US-17 |
-| FR-ADM-13 | Hệ thống phải ghi ai đổi gì ở trang quản trị (sản phẩm, phối màu, size, tồn kho, mã giảm giá, hoàn tiền, đổi trả, ẩn đánh giá, vai trò, khoá tài khoản, danh mục, môn, mã vận đơn) kèm giá trị trước và sau, trong cùng transaction với thay đổi; nhật ký không sửa, không xoá được. Chuyển trạng thái đơn đã có lịch sử riêng (FR-ORD-11). | US-17 |
+| FR-ADM-13 | Hệ thống phải ghi ai đổi gì ở trang quản trị (sản phẩm, phối màu, size, tồn kho, mã giảm giá, hoàn tiền, đổi trả, ẩn đánh giá, vai trò, khoá tài khoản, danh mục, môn, mã vận đơn, đợt mở bán) kèm giá trị trước và sau, trong cùng transaction với thay đổi; nhật ký không sửa, không xoá được. Chuyển trạng thái đơn đã có lịch sử riêng (FR-ORD-11). | US-17 |
 | FR-ADM-14 | Quản trị phải tìm được tài khoản theo tên, email, vai trò; đổi vai trò; khoá và mở khoá (khoá thì thu hồi mọi phiên, đăng nhập trả `ACCOUNT_LOCKED` chỉ sau khi đúng mật khẩu, access token đã cấp còn hạn tối đa 15 phút với API của khách). Không tự đổi vai trò hay khoá chính mình. | US-17 |
 | FR-ADM-15 | Nhân viên phải thêm, sửa tên và thứ tự, ẩn hoặc hiện danh mục và môn; không xoá, slug sinh từ tên lúc tạo và không đổi; danh mục tối đa hai cấp. Ẩn chỉ gỡ khỏi menu và bộ lọc, sản phẩm vẫn bán. | US-17 |
 | FR-ADM-16 | Quản trị phải tải được CSV đơn đặt và doanh thu theo ngày trong khoảng tối đa một năm: UTF-8 có BOM, ghi dần ra phản hồi, ô bắt đầu bằng `= + - @` được vô hiệu để không thành công thức. | US-17 |
@@ -253,6 +253,12 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-RET-01 | Khách phải gửi được yêu cầu đổi trả cho đơn đã giao của mình theo BR-28 và xem trạng thái của nó; không đủ điều kiện → `RETURN_NOT_ALLOWED`. | US-18 |
 | FR-RET-02 | Nhân viên phải duyệt, từ chối, nhận hàng (cộng trả kho đúng một lần) và ghi nhận hoàn tiền theo mục 3.3; khách được báo qua email ở mỗi bước. | US-18 |
 
+### 4.11. Mở bán giới hạn (DROP, M8)
+
+| ID | Yêu cầu | US |
+|---|---|---|
+| FR-DROP-01 | Nhân viên phải đặt được đợt mở bán cho một phối màu (giờ mở, giờ đóng); giờ mở ở tương lai, hai đợt của một phối màu không chồng giờ. Số đôi bán là tồn kho các size. Đợt đã mở chỉ đổi được giờ đóng và không xoá được. | US-19 |
+
 ## 5. Yêu cầu phi chức năng
 
 | ID | Yêu cầu | Cách đo | Mốc |
@@ -298,3 +304,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 1.4 | 2026-12-25 | Tải ảnh lên: FR-ADM-17 |
 | 1.5 | 2026-12-26 | Giao thất bại: `SHIPPING → CANCELLED` (mục 3.1, FR-ADM-06); sửa mã vận đơn: FR-ADM-18 |
 | 1.6 | 2026-12-26 | Email hoàn tiền: FR-NTF-02; tài khoản nhận tiền của đơn COD: BR-28 |
+| 1.7 | 2026-12-26 | Đợt mở bán: FR-DROP-01 |
