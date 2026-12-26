@@ -1,4 +1,5 @@
 import type { ShippingMethod } from '@/features/cart/index.ts'
+import type { OrderDetail } from '@/features/orders/index.ts'
 import { apiRequest } from '@/lib/api-client.ts'
 
 /** 05-api: đợt sắp mở và đang mở (FR-DROP-04). */
@@ -24,6 +25,22 @@ export interface DropList {
   data: Drop[]
 }
 
+export interface DropPurchase {
+  dropId: string
+  skuId: string
+  addressId: string
+  shippingMethod: ShippingMethod
+  expectedTotal: number
+  idempotencyKey: string
+}
+
 export function fetchDrops(signal?: AbortSignal): Promise<DropList> {
   return apiRequest('/drops', { signal })
+}
+
+export function buyDrop({ dropId, idempotencyKey, ...body }: DropPurchase) {
+  return apiRequest<OrderDetail & { paymentUrl: string | null }>(
+    `/drops/${encodeURIComponent(dropId)}/orders`,
+    { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } },
+  )
 }
