@@ -1,13 +1,13 @@
 import { AppError, fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
 import { can, type Role } from '../../../shared/models/role.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import { recordAudit } from '../../audit/index.ts'
 import { incrementStock } from '../../catalog/index.ts'
 import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.schema.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import { nextReturnStatuses, type ReturnStatus } from '../models/return.ts'
-import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import {
   findReturnById,
   findReturns,

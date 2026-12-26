@@ -268,7 +268,7 @@ Ví dụ một thẻ trong `GET /products`:
 | GET | `/api/v1/me/favorites/slugs` | 🔑 | Slug mọi sản phẩm yêu thích | FAV-03 |
 | PUT, DELETE | `/api/v1/me/favorites/{slug}` | 🔑 | Thêm, bỏ một sản phẩm → 204 | FAV-01 |
 
-`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`modules/account/models/common-passwords.ts`). Thành công → 201:
+`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`modules/account/models/common-passwords.ts`). Thành công → 201: Quá 20 lần đăng ký trong một giờ từ một IP → 429.
 
 ```json
 {
@@ -421,7 +421,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
 | POST | `/api/v1/orders/{code}/payments` | 🔑 | Thanh toán lại đơn online, không có body → 201 | PAY-05 |
 
-`POST /checkout/quote` tính tổng của đơn nếu đặt bây giờ, không ghi gì và không giữ hàng (FR-ORD-12). Body `{ shippingMethod?, promoCode? }` (`STANDARD` mặc định, hoặc `EXPRESS`; mã 3–20 chữ và số, không phân biệt hoa thường, chuỗi trống coi như không gửi); body trống cũng được. 200:
+`POST /checkout/quote` tính tổng của đơn nếu đặt bây giờ, không ghi gì và không giữ hàng (FR-ORD-12). Body `{ shippingMethod?, promoCode? }` (`STANDARD` mặc định, hoặc `EXPRESS`; mã 3–20 chữ và số, không phân biệt hoa thường, chuỗi trống coi như không gửi); body trống cũng được. 200: Một khách tra mã quá 30 lần trong 15 phút (báo giá và đặt hàng có `promoCode`) → 429.
 
 ```json
 {

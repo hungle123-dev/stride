@@ -6,12 +6,12 @@ import { sendMail, type MailMessage } from '../../../src/modules/notification/in
 import {
   closeNotificationQueue,
   createNotificationWorker,
-  enqueueOrderEvents,
+  enqueueEvents,
   MAX_ATTEMPTS,
   NOTIFICATION_QUEUE,
 } from '../../../src/modules/notification/queues/notification.queue.ts'
 import {
-  sendOrderEmail,
+  sendEventEmail,
   type SendMail,
 } from '../../../src/modules/notification/services/notification.service.ts'
 import type { StoredOrderEvent } from '../../../src/modules/order/models/outbox-event.ts'
@@ -61,7 +61,7 @@ function mailbox(failures = 0) {
 }
 
 function startWorker(send: SendMail, deadLetters: string[] = []) {
-  const worker = createNotificationWorker((event) => sendOrderEmail(event, send), {
+  const worker = createNotificationWorker((event) => sendEventEmail(event, send), {
     connection,
     retryBaseMs: 1,
     onFailure: (event, _error, retrying) => {
@@ -85,7 +85,7 @@ describe('order emails', () => {
     const { event, order } = await placedEvent()
     const box = mailbox()
 
-    await sendOrderEmail(event, box.send)
+    await sendEventEmail(event, box.send)
 
     expect(box.sent).toEqual([
       expect.objectContaining({
@@ -114,7 +114,7 @@ describe('order emails', () => {
       subjects.push(message.subject)
     })
 
-    await enqueueOrderEvents([event, ...changes])
+    await enqueueEvents([event, ...changes])
 
     expect(await settled(changes[1]?.id ?? '')).toBe('completed')
     expect(subjects.map((subject) => subject.replace(order.code, '…'))).toEqual([
@@ -124,14 +124,29 @@ describe('order emails', () => {
     ])
   })
 
+  it('FR-NTF-05: stock alerts queue behind every other email', async () => {
+    const { event } = await placedEvent()
+    const alert = {
+      id: randomUUID(),
+      type: 'STOCK_ALERT_DUE' as const,
+      orderId: null,
+      payload: { userId: randomUUID(), skuId: randomUUID() },
+    }
+
+    await enqueueEvents([alert, event])
+
+    expect((await queue.getJobs(['waiting'])).map((job) => job.id)).toEqual([event.id])
+    expect((await queue.getJobs(['prioritized'])).map((job) => job.id)).toEqual([alert.id])
+  })
+
   it('FR-NTF-03: an event queued twice is emailed once', async () => {
     const { event } = await placedEvent()
     const box = mailbox()
     startWorker(box.send)
 
-    await enqueueOrderEvents([event])
+    await enqueueEvents([event])
     expect(await settled(event.id)).toBe('completed')
-    await enqueueOrderEvents([event])
+    await enqueueEvents([event])
 
     expect(await queue.getJobCounts('waiting', 'active', 'delayed')).toEqual({
       waiting: 0,
@@ -146,7 +161,7 @@ describe('order emails', () => {
     const box = mailbox(2)
     startWorker(box.send)
 
-    await enqueueOrderEvents([event])
+    await enqueueEvents([event])
 
     expect(await settled(event.id)).toBe('completed')
     expect(box.calls()).toBe(3)
@@ -159,7 +174,7 @@ describe('order emails', () => {
     const deadLetters: string[] = []
     startWorker(box.send, deadLetters)
 
-    await enqueueOrderEvents([event])
+    await enqueueEvents([event])
 
     expect(await settled(event.id)).toBe('failed')
     expect(box.calls()).toBe(MAX_ATTEMPTS)

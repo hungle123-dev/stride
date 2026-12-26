@@ -1,0 +1,71 @@
+import request from 'supertest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { createApp } from '../../../src/app.ts'
+import { config } from '../../../src/config.ts'
+import { hashPassword } from '../../../src/modules/account/infra/password.ts'
+import { login } from '../../../src/modules/account/services/auth.service.ts'
+import { prisma } from '../../../src/shared/infra/prisma.ts'
+import { createRateCounter } from '../../../src/shared/infra/rate-counter.ts'
+import { resetDatabase } from '../../support/database.ts'
+import { makeUser } from '../../support/factories.ts'
+import { deliverMail } from '../../support/mail.ts'
+
+const app = createApp()
+const email = 'an@example.com'
+const password = 'Chay-bo-moi-sang-7'
+const NOW = new Date('2026-12-26T10:00:00Z')
+
+beforeEach(resetDatabase)
+afterAll(async () => {
+  await prisma.$disconnect()
+})
+
+const attempt = (pw: string, host: number) =>
+  login({
+    input: { email, password: pw },
+    client: { ip: `198.51.${Math.floor(host / 250)}.${host % 250}`, userAgent: null },
+    now: NOW,
+  })
+    .then(() => 'OK')
+    .catch((error: { code: string }) => error.code)
+
+describe('rate limits', () => {
+  it('NFR-05: two processes share one counter through Redis', async () => {
+    const [first, second] = [
+      createRateCounter(config.REDIS_URL),
+      createRateCounter(config.REDIS_URL),
+    ]
+
+    await first.hit('shared', 60_000, NOW)
+    expect(await second.hit('shared', 60_000, NOW)).toEqual({ hits: 2, windowStart: NOW })
+
+    await first.close()
+    await second.close()
+  })
+
+  it('NFR-05: caps attempts on one email across addresses, until the password is reset', async () => {
+    await makeUser({ email, passwordHash: await hashPassword(password) })
+    const counter = createRateCounter(config.REDIS_URL)
+    for (let i = 0; i < 100; i += 1) await counter.hit(`login-email:${email}`, 3_600_000, NOW)
+    await counter.close()
+
+    expect(await attempt(password, 1)).toBe('TOO_MANY_REQUESTS')
+
+    await request(app).post('/api/v1/auth/forgot-password').send({ email })
+    const [mail] = await deliverMail()
+    const token = /#([\w-]{43})/.exec(mail?.text ?? '')?.[1]
+    await request(app).post('/api/v1/auth/reset-password').send({ token, newPassword: password })
+
+    expect(await attempt(password, 1)).toBe('OK')
+  })
+
+  it('NFR-05: allows 20 registrations an hour from one address', async () => {
+    const register = (i: number) =>
+      request(app)
+        .post('/api/v1/auth/register')
+        .send({ email: `khach${i}@example.com`, password, fullName: 'Khách' })
+    for (let i = 0; i < 20; i += 1) expect((await register(i)).status).toBe(201)
+
+    expect((await register(20)).status).toBe(429)
+  })
+})

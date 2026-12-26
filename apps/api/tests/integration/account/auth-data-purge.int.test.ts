@@ -35,17 +35,4 @@ describe('purgeAuthData', () => {
     const left = await prisma.refreshToken.findMany({ orderBy: { tokenHash: 'asc' } })
     expect(left.map((row) => row.tokenHash)).toEqual(['live', 'revoked'])
   })
-
-  it('INF-34: deletes login counters only once their 15-minute window has passed', async () => {
-    await prisma.rateLimit.createMany({
-      data: [
-        { key: 'old', windowStart: minutes(-16), hits: 5 },
-        { key: 'current', windowStart: minutes(-14), hits: 5 },
-      ],
-    })
-
-    await purgeAuthData(NOW)
-
-    expect((await prisma.rateLimit.findMany()).map((row) => row.key)).toEqual(['current'])
-  })
 })

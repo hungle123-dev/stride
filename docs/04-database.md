@@ -99,7 +99,7 @@ erDiagram
 | `payment_method` | `COD`, `ONLINE` (PAY-01) |
 | `payment_status` | `UNPAID`, `PAID` (thêm `REFUNDED` ở bản 2) |
 | `payment_transaction_status` | `PENDING`, `SUCCEEDED`, `FAILED`, `EXPIRED` (SRS mục 3.2) |
-| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED`, `PAYMENT_SUCCEEDED` (PAY-03), `RETURN_UPDATED` (RET-01) |
+| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED`, `PAYMENT_SUCCEEDED` (PAY-03), `RETURN_UPDATED` (RET-01), `EMAIL_LINK_REQUESTED`, `STOCK_ALERT_DUE` (INF-39) |
 | `return_status` | `REQUESTED`, `APPROVED`, `REJECTED`, `RECEIVED`, `REFUNDED` (SRS mục 3.3) |
 
 ## 3. Bảng
@@ -186,7 +186,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 **`reviews`** (M7): `product_id`, `user_id`, UNIQUE `(product_id, user_id)` (một khách một đánh giá, BR-20), `rating` smallint CHECK `reviews_rating_range` 1–5, `comment` text NULL CHECK `reviews_comment_length` ≤ 2.000 ký tự, `is_hidden` (BR-21). Viết, sửa, xoá, ẩn khoá dòng đánh giá (`FOR UPDATE`) trước khi đổi điểm của sản phẩm, để khách xoá và nhân viên ẩn cùng lúc không trừ điểm hai lần. FK `ON DELETE CASCADE` cả hai phía.
 
-**`rate_limits`**: `key` (PK, ví dụ `login:an@example.com:203.0.113.7`), `window_start`, `hits` (CHECK > 0). Một dòng mỗi khoá; cửa sổ hết hạn thì câu upsert đặt lại `hits = 1`. Không có FK tới `users` vì email trong khoá có thể chưa đăng ký (NFR-05).
+**`rate_limits`**: không còn dùng từ INF-39, bộ đếm nằm trong Redis ([ADR-0021](adr/0021-dem-gioi-han-tren-redis.md)). Bảng được giữ một đợt để bản cũ còn quay lại được, rồi bỏ.
 
 ### 3.3. Giỏ hàng
 
@@ -231,9 +231,10 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 ### 3.5. Outbox
 
-**`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.
+**`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`; NULL với `EMAIL_LINK_REQUESTED`, `STOCK_ALERT_DUE`, CHECK `outbox_events_order_id_check`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.
 
 - Ghi trong cùng transaction với thay đổi của đơn: đặt hàng ghi `ORDER_PLACED` (payload `{}`); mỗi lần chuyển trạng thái ghi `ORDER_STATUS_CHANGED` (payload `{ from, to, reason }`). Transaction rollback thì không có sự kiện.
+- Link đặt lại mật khẩu, xác minh email ghi `{ tokenId }`; báo có hàng ghi `{ userId, skuId }`. Token tạo lúc gửi, nên không nằm trong database dạng gốc hay trong Redis.
 - Payload chỉ mang điều vừa xảy ra; worker đọc phần còn lại từ đơn, vốn là bản chụp không đổi (BR-11).
 - Worker xoá sự kiện đã chuyển quá 7 ngày, mỗi giờ một lần. Sự kiện chưa chuyển không bao giờ bị xoá.
 

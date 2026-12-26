@@ -35,9 +35,20 @@ export async function deleteStockAlertsSentBefore(before: Date, db: Db = prisma)
 export async function findDueStockAlerts(take: number, db: Db = prisma) {
   return db.stockAlert.findMany({
     where: { sentAt: null, sku: { stock: { gt: 0 }, ...ON_SALE } },
+    select: { userId: true, skuId: true },
+    orderBy: { createdAt: 'asc' },
+    take,
+  })
+}
+
+/** Nội dung của một thư báo có hàng; null khi sản phẩm đã thôi bán. */
+export async function findStockAlertMail(
+  { userId, skuId }: { userId: string; skuId: string },
+  db: Db = prisma,
+) {
+  return db.stockAlert.findFirst({
+    where: { userId, skuId, sku: ON_SALE },
     select: {
-      userId: true,
-      skuId: true,
       user: { select: { email: true, fullName: true } },
       sku: {
         select: {
@@ -52,8 +63,6 @@ export async function findDueStockAlerts(take: number, db: Db = prisma) {
         },
       },
     },
-    orderBy: { createdAt: 'asc' },
-    take,
   })
 }
 
@@ -68,11 +77,4 @@ export async function claimStockAlert(
     data: { sentAt: at },
   })
   return count === 1
-}
-
-export async function releaseStockAlert(
-  { userId, skuId }: { userId: string; skuId: string },
-  db: Db = prisma,
-): Promise<void> {
-  await db.stockAlert.updateMany({ where: { userId, skuId }, data: { sentAt: null } })
 }

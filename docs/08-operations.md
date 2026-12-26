@@ -37,7 +37,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `RATE_LIMIT_PER_MINUTE` | | `300` | Giới hạn chung mỗi IP trên `/api/v1` |
 | `METRICS_PORT`, `WORKER_METRICS_PORT` | | `9464`, `9465` | Cổng `/metrics` của API và worker (NFR-13), tách khỏi cổng `PORT` |
 | `METRICS_HOST` | | `127.0.0.1` | Địa chỉ nghe của cổng metrics. Trên VPS là `0.0.0.0` trong container (compose.prod.yaml đặt sẵn), để Prometheus hỏi được qua mạng của Compose; cổng không publish ra máy |
-| `REDIS_URL` | | `redis://localhost:56379` | Chỉ worker dùng (ADR-0011); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
+| `REDIS_URL` | | `redis://localhost:56379` | Hàng đợi của worker (ADR-0011), bộ đếm giới hạn của API (ADR-0021); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
 | `SMTP_URL` | | `smtp://localhost:1025` | Chỉ worker dùng. Ở máy dev là Mailpit |
 | `MAIL_FROM` | | `Stride <no-reply@stride.local>` | Người gửi của mọi email |
 | `VNPAY_TMN_CODE` | ✅ ở production | giá trị mẫu, bị từ chối ở production | Mã website VNPay, 8 ký tự; lấy khi đăng ký sandbox ([ADR-0013](adr/0013-vnpay-sandbox.md)) |
@@ -70,16 +70,16 @@ API và worker chạy bằng `node --watch --import tsx`, không dùng `tsx watc
 | Dịch vụ | Cổng trên máy | Dùng để |
 |---|---|---|
 | PostgreSQL | `55432` | Database |
-| Redis | `56379` | Hàng đợi của worker (ADR-0011). API không kết nối Redis |
+| Redis | `56379` | Hàng đợi của worker (ADR-0011), bộ đếm giới hạn của API (ADR-0021) |
 | Mailpit | `1025` (SMTP), `8025` (giao diện web) | Hộp thư giả: mọi email worker gửi đều nằm ở http://localhost:8025, không ra ngoài |
 
-Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi 5 giây gửi email đặt lại mật khẩu và xác minh email (FR-AUTH-11, 12), mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút hay mới hết hạn (FR-PAY-06), mỗi giờ dọn outbox, refresh token hết hạn và bộ đếm đăng nhập cũ (INF-34). Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
+Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút xếp email báo có hàng (FR-NTF-05), mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút hay mới hết hạn (FR-PAY-06), mỗi giờ dọn outbox, refresh token hết hạn (INF-34). Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
 
 Email thông báo (FR-NTF-02, 03):
 
-- Mỗi sự kiện của đơn là một job trong hàng đợi `notifications`, xử lý lần lượt từng job để email của một đơn tới đúng thứ tự.
-- Gửi lỗi thì thử lại sau 30 giây, 1, 2, 4 phút; mỗi lần lỗi ghi log `warn` `order email failed, will retry`.
-- Sau 5 lần, job nằm ở hàng lỗi (tập `failed` của BullMQ, giữ 30 ngày) và log `error` `order email failed, moved to dead-letter` kèm `eventId`, `orderId`. Email đó không tự gửi nữa.
+- Mỗi sự kiện là một job trong hàng đợi `notifications`, xử lý lần lượt từng job để email của một đơn tới đúng thứ tự. Báo có hàng có ưu tiên thấp, đi sau mọi thư khác.
+- Gửi lỗi thì thử lại sau 30 giây, 1, 2, 4 phút; mỗi lần lỗi ghi log `warn` `email failed, will retry`.
+- Sau 5 lần, job nằm ở hàng lỗi (tập `failed` của BullMQ, giữ 30 ngày) và log `error` `email failed, moved to dead-letter` kèm `eventId`, `type`, `orderId`. Email đó không tự gửi nữa.
 - Log không ghi địa chỉ email của khách; tra bằng `orderId`.
 
 Tắt hạ tầng: `pnpm infra:down` (dữ liệu vẫn còn trong volume). Xoá sạch dữ liệu: `docker compose down -v`.
@@ -108,7 +108,7 @@ Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/d
 | `http_request_duration_seconds` | API | Histogram theo `method`, `route`, `status`. `route` là mẫu (`/api/v1/orders/:code`); request không khớp route nào có `route="unmatched"`, để URL lạ không đẻ thêm chuỗi thời gian |
 | `orders_placed_total` | API | Đơn tạo mới theo `payment_method`; gửi lại cùng `Idempotency-Key` không tính |
 | `app_errors_total` | API | Phản hồi lỗi theo `code` (mục 3 của [05](05-api.md)), trong đó có `OUT_OF_STOCK` |
-| `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
+| `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `prioritized`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
 | `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
 | `backup_age_seconds` | Worker | Tuổi của bản sao lưu mới nhất; chỉ có khi đặt `BACKUP_DIR`, chưa có bản nào thì không có số |
 | `backup_offsite_age_seconds` | Worker | Tuổi của bản mới nhất chắc chắn đã ở R2, `+Inf` khi chưa đẩy được bản nào; chỉ có khi đã khai bucket sao lưu |
@@ -403,7 +403,7 @@ Email đi theo đường outbox → Redis → worker → SMTP ([ADR-0011](adr/00
 |---|---|---|
 | `outbox_lag_seconds` tăng mãi, `queue_jobs` trống | Redis hỏng, hoặc worker không chạy | `warn` `outbox relay failed`, `redis connection error` |
 | `outbox_lag_seconds` thấp nhưng `queue_jobs{state="waiting"}` tăng mãi | Worker không lấy job, hoặc mỗi job chạy quá lâu | |
-| `queue_jobs{state="failed"}` tăng | SMTP từ chối hoặc không kết nối được | `warn` `order email failed, will retry`, rồi `error` `order email failed, moved to dead-letter` |
+| `queue_jobs{state="failed"}` tăng | SMTP từ chối hoặc không kết nối được | `warn` `email failed, will retry`, rồi `error` `email failed, moved to dead-letter` |
 | Prometheus báo target `worker` down | Worker đã chết | |
 
 **Kiểm tra**
@@ -423,7 +423,7 @@ SELECT id, type, order_id, created_at FROM outbox_events
 WHERE dispatched_at IS NULL ORDER BY created_at LIMIT 20;
 ```
 
-Ở máy dev, mở Mailpit (http://localhost:8025) xem email có tới không. Ở chỗ khác, đọc lý do trong log `order email failed` (sai mật khẩu SMTP, nhà cung cấp chặn vì gửi quá nhiều…).
+Ở máy dev, mở Mailpit (http://localhost:8025) xem email có tới không. Ở chỗ khác, đọc lý do trong log `email failed` (sai mật khẩu SMTP, nhà cung cấp chặn vì gửi quá nhiều…).
 
 **Xử lý**
 

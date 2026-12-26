@@ -1,18 +1,18 @@
-import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import {
   deleteOutboxDispatchedBefore,
   findOldestPendingOutboxCreatedAt,
   lockPendingOutboxEvents,
   updateOutboxDispatchedAt,
-  type StoredOrderEvent,
-} from '../../order/index.ts'
-import { enqueueOrderEvents } from '../queues/notification.queue.ts'
+} from '../../../shared/repositories/outbox.repository.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import type { NotificationEvent } from '../models/notification-event.ts'
+import { enqueueEvents } from '../queues/notification.queue.ts'
 
 const BATCH_SIZE = 100
 /** Sự kiện đã chuyển giữ 7 ngày để tra cứu khi khách hỏi về email, rồi xoá. */
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000
 
-export type Publish = (events: readonly StoredOrderEvent[]) => Promise<void>
+export type Publish = (events: readonly NotificationEvent[]) => Promise<void>
 
 /**
  * Chuyển sự kiện chưa chuyển sang hàng đợi rồi đánh dấu, lần lượt từng lô (ADR-0011). Đẩy lỗi
@@ -20,10 +20,7 @@ export type Publish = (events: readonly StoredOrderEvent[]) => Promise<void>
  * đẩy lại cùng jobId, hàng đợi bỏ qua: không sự kiện nào thành hai job. `publish` truyền vào
  * được để test giả lập hàng đợi hỏng.
  */
-export async function relayOutbox(
-  now: Date,
-  publish: Publish = enqueueOrderEvents,
-): Promise<number> {
+export async function relayOutbox(now: Date, publish: Publish = enqueueEvents): Promise<number> {
   let relayed = 0
   for (;;) {
     const count = await relayBatch(now, publish)
@@ -36,7 +33,8 @@ function relayBatch(now: Date, publish: Publish): Promise<number> {
   return runInTransaction(async (tx) => {
     const events = await lockPendingOutboxEvents(BATCH_SIZE, tx)
     if (events.length === 0) return 0
-    await publish(events)
+    // Bảng chỉ có các loại của NotificationEvent; payload do chính code ghi, theo đúng kiểu đó
+    await publish(events as NotificationEvent[])
     const ids = events.map((event) => event.id)
     await updateOutboxDispatchedAt(ids, now, tx)
     return events.length

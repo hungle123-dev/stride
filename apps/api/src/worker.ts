@@ -1,7 +1,7 @@
 import type { Worker } from 'bullmq'
 import { BACKUP_STORAGE, config } from './config.ts'
-import { deliverEmailLinksJob, purgeAuthDataJob } from './modules/account/index.ts'
-import { deliverStockAlertsJob, purgeStockAlertsJob } from './modules/favorite/index.ts'
+import { purgeAuthDataJob } from './modules/account/index.ts'
+import { purgeStockAlertsJob, queueStockAlertsJob } from './modules/favorite/index.ts'
 import {
   closeMailer,
   closeNotificationQueue,
@@ -10,9 +10,7 @@ import {
   outboxLagJob,
   purgeOutboxJob,
   relayOutboxJob,
-  sendAccountEmail,
-  sendOrderEmailJob,
-  sendStockEmail,
+  sendEmailJob,
 } from './modules/notification/index.ts'
 import { expireOverdueOrdersJob, reconcilePaymentsJob } from './modules/order/index.ts'
 import { newestBackupAgeSeconds } from './shared/infra/backup-age.ts'
@@ -30,8 +28,6 @@ const RELAY_INTERVAL_MS = 1_000
 const PURGE_INTERVAL_MS = 60 * 60 * 1_000
 // FR-PAY-07: đơn quá hạn bị huỷ trễ nhất một phút sau hạn
 const EXPIRY_INTERVAL_MS = 60 * 1_000
-// Người quên mật khẩu hay vừa đăng ký đang chờ thư ở màn hình
-const ACCOUNT_EMAIL_INTERVAL_MS = 5_000
 // Hàng về không gấp tới từng giây
 const STOCK_ALERT_INTERVAL_MS = 60 * 1_000
 // pg_dump chạy mỗi ngày; bản mới lên R2 trễ nhất một giờ
@@ -42,13 +38,13 @@ redis.on('error', (error) => logger.warn({ err: error }, 'redis connection error
 
 // Mỗi loại job thêm một Worker của BullMQ vào đây, dùng chung kết nối `redis`.
 const workers: Worker[] = [
-  createNotificationWorker(sendOrderEmailJob, {
+  createNotificationWorker(sendEmailJob, {
     connection: redis,
     onFailure: (event, error, retrying) => {
-      const context = { err: error, eventId: event.id, orderId: event.orderId }
+      const context = { err: error, eventId: event.id, orderId: event.orderId, type: event.type }
       // FR-NTF-03: hết 5 lần thì email không tự gửi nữa, cần người xem hàng lỗi
-      if (retrying) logger.warn(context, 'order email failed, will retry')
-      else logger.error(context, 'order email failed, moved to dead-letter')
+      if (retrying) logger.warn(context, 'email failed, will retry')
+      else logger.error(context, 'email failed, moved to dead-letter')
     },
   }),
 ]
@@ -72,20 +68,9 @@ const loops = [
   repeatEvery(PURGE_INTERVAL_MS, purgeAuthDataJob, (error) => {
     logger.error({ err: error }, 'auth data purge failed')
   }),
-  repeatEvery(
-    ACCOUNT_EMAIL_INTERVAL_MS,
-    () => deliverEmailLinksJob(sendAccountEmail),
-    (error) => {
-      logger.error({ err: error }, 'account email failed')
-    },
-  ),
-  repeatEvery(
-    STOCK_ALERT_INTERVAL_MS,
-    () => deliverStockAlertsJob(sendStockEmail),
-    (error) => {
-      logger.error({ err: error }, 'stock alert email failed')
-    },
-  ),
+  repeatEvery(STOCK_ALERT_INTERVAL_MS, queueStockAlertsJob, (error) => {
+    logger.error({ err: error }, 'stock alert queueing failed')
+  }),
   repeatEvery(EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {
     logger.error({ err: error }, 'overdue order expiry failed')
   }),

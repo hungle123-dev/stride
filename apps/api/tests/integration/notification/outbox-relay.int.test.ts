@@ -1,16 +1,16 @@
 import { Queue } from 'bullmq'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { config } from '../../../src/config.ts'
+import type { NotificationEvent } from '../../../src/modules/notification/models/notification-event.ts'
 import {
   closeNotificationQueue,
-  enqueueOrderEvents,
+  enqueueEvents,
   NOTIFICATION_QUEUE,
 } from '../../../src/modules/notification/queues/notification.queue.ts'
 import {
   purgeOutbox,
   relayOutbox,
 } from '../../../src/modules/notification/services/outbox.service.ts'
-import type { StoredOrderEvent } from '../../../src/modules/order/models/outbox-event.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { createRedisConnection } from '../../../src/shared/infra/redis.ts'
 import { resetDatabase } from '../../support/database.ts'
@@ -84,8 +84,8 @@ describe('outbox relay', () => {
   it('FR-NTF-03: an event pushed before a crash is not queued twice on the next run', async () => {
     await pendingEvents(2)
     // Đẩy được rồi mới chết, trước khi kịp đánh dấu: transaction rollback, sự kiện còn chờ
-    const crashAfterPush = async (events: readonly StoredOrderEvent[]) => {
-      await enqueueOrderEvents(events)
+    const crashAfterPush = async (events: readonly NotificationEvent[]) => {
+      await enqueueEvents(events)
       throw new Error('crash before commit')
     }
     await expect(relayOutbox(NOW, crashAfterPush)).rejects.toThrow('crash')

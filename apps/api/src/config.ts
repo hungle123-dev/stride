@@ -51,10 +51,11 @@ const envSchema = z
     R2_BUCKET_BACKUPS: optional(z.string()),
     R2_BACKUP_ACCESS_KEY_ID: optional(z.string()),
     R2_BACKUP_SECRET_ACCESS_KEY: optional(z.string()),
-    // Chỉ worker dùng ba biến dưới (ADR-0011); API không kết nối Redis hay SMTP
+    // Worker dùng cho hàng đợi (ADR-0011); API chỉ đếm giới hạn ở Redis (ADR-0021)
     REDIS_URL: z
       .url({ protocol: /^rediss?$/, error: 'phải là URL redis:// hoặc rediss://' })
       .default('redis://localhost:56379'),
+    // Chỉ worker dùng hai biến dưới: API không kết nối SMTP
     SMTP_URL: z
       .url({ protocol: /^smtps?$/, error: 'phải là URL smtp:// hoặc smtps://' })
       .default('smtp://localhost:1025'),

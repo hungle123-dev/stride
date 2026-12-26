@@ -1,0 +1,32 @@
+# ADR-0021: Đếm giới hạn tần suất trên Redis
+
+- **Trạng thái:** Chấp nhận
+- **Ngày:** 2026-12-26
+- **Story:** INF-39
+
+## Bối cảnh
+
+Trước đây có hai bộ đếm: giới hạn chung theo IP nằm trong bộ nhớ của tiến trình API, giới hạn đăng nhập nằm ở bảng `rate_limits` trong PostgreSQL. Hai bản API thì bản nào đếm riêng bản ấy (chặn NFR-15), và mỗi lần thử mật khẩu là một lần ghi vào database chính.
+
+## Các lựa chọn đã cân nhắc
+
+1. **Chuyển cả hai vào PostgreSQL.** Không thêm phụ thuộc, nhưng mọi request đều ghi database.
+2. **Redis của hàng đợi.** Đã chạy sẵn, `noeviction` nên bộ đếm không bị xoá lặng lẽ.
+3. **Một Redis riêng cho bộ đếm.** Tách được tải, nhưng thêm một dịch vụ khi chưa có số đo nào đòi.
+
+## Quyết định
+
+Chọn 2, với một hàm `hit()` dùng chung (`shared/infra/rate-counter.ts`):
+
+- Cửa sổ cố định, đọc và tăng trong một script Lua, thời điểm do API truyền vào.
+- **Redis hỏng thì đếm trong bộ nhớ** của tiến trình, tối đa 10.000 khoá. Kết nối chỉ chờ 200 ms. API không phụ thuộc Redis để khởi động hay phục vụ.
+- IPv6 gộp theo /64.
+
+Phần "API không kết nối Redis" của [ADR-0011](0011-outbox-va-hang-doi-bullmq.md) không còn đúng. API vẫn không chạm hàng đợi và SMTP (luật `api-never-reaches-queue-or-smtp`).
+
+## Hệ quả
+
+- (+) Nhiều bản API dùng chung một giới hạn; database chính bớt một đường ghi.
+- (−) Lúc Redis hỏng, giới hạn nới thành `max` × số bản API, và đếm lại từ 0.
+- (−) Trần theo email (100 lần một giờ) cho phép kẻ xấu cố tình làm chủ tài khoản tạm không đăng nhập được. Trần đặt cao, và đặt lại mật khẩu thì xoá bộ đếm.
+- Bảng `rate_limits` không còn dùng, bỏ ở đợt sau.

@@ -112,8 +112,11 @@ services:
       TRUST_PROXY: '1'
       # Nghe trong mạng của Compose để Prometheus hỏi được; cổng này không publish ra máy
       METRICS_HOST: 0.0.0.0
+      # Đếm giới hạn (ADR-0021). Chỉ cần Redis đã khởi động: Redis hỏng thì API vẫn phải lên
+      REDIS_URL: redis://redis:6379
     depends_on:
       migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
     mem_limit: 512m
 
   worker:

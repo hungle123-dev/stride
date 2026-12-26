@@ -1,12 +1,26 @@
-import { prisma } from '../../../shared/infra/prisma.ts'
-import type { Db } from '../../../shared/repositories/transaction.repository.ts'
-import type { OrderEvent, StoredOrderEvent } from '../models/outbox-event.ts'
+import type { OutboxEventType } from '../../generated/prisma/enums.ts'
+import { prisma } from '../infra/prisma.ts'
+import type { Db } from './transaction.repository.ts'
+
+export interface NewOutboxEvent {
+  type: OutboxEventType
+  orderId?: string
+  payload: object
+}
+
+export interface StoredOutboxEvent {
+  id: string
+  type: OutboxEventType
+  orderId: string | null
+  payload: unknown
+}
 
 /** Ghi sự kiện trong transaction của thay đổi (FR-NTF-01): rollback thì sự kiện cũng mất. */
-export async function insertOutboxEvent(event: OrderEvent, db: Db = prisma): Promise<void> {
-  await db.outboxEvent.create({
-    data: { type: event.type, orderId: event.orderId, payload: { ...event.payload } },
-  })
+export async function insertOutboxEvent(
+  { type, orderId, payload }: NewOutboxEvent,
+  db: Db = prisma,
+): Promise<void> {
+  await db.outboxEvent.create({ data: { type, orderId: orderId ?? null, payload: { ...payload } } })
 }
 
 /**
@@ -16,8 +30,8 @@ export async function insertOutboxEvent(event: OrderEvent, db: Db = prisma): Pro
 export async function lockPendingOutboxEvents(
   limit: number,
   db: Db = prisma,
-): Promise<StoredOrderEvent[]> {
-  return db.$queryRaw<StoredOrderEvent[]>`
+): Promise<StoredOutboxEvent[]> {
+  return db.$queryRaw<StoredOutboxEvent[]>`
     SELECT id, type::text AS type, order_id AS "orderId", payload
     FROM outbox_events
     WHERE dispatched_at IS NULL

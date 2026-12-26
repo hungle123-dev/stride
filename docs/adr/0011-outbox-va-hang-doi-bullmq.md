@@ -3,6 +3,7 @@
 - **Trạng thái:** Chấp nhận
 - **Ngày:** 2026-12-23
 - **Story:** INF-15
+- **Bổ sung (INF-39):** mọi email, kể cả link tài khoản và báo có hàng, đều đi qua outbox này. API dùng Redis để đếm giới hạn ([ADR-0021](0021-dem-gioi-han-tren-redis.md)).
 
 ## Bối cảnh
 

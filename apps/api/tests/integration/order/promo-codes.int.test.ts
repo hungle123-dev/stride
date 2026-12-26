@@ -62,6 +62,16 @@ describe('POST /api/v1/checkout/quote with a promo code', () => {
   })
 })
 
+describe('guessing promo codes', () => {
+  it('NFR-05: a customer may look up 30 codes in 15 minutes', async () => {
+    const me = await makeShopper(app)
+    for (let i = 0; i < 30; i += 1) await me.quote({ promoCode: `DOAN${i}` })
+
+    expect((await me.quote({ promoCode: 'DOAN30' })).status).toBe(429)
+    expect((await me.quote({})).status).toBe(200)
+  })
+})
+
 describe('POST /api/v1/orders with a promo code', () => {
   it('FR-ORD-13, BR-24: snapshots the code and discount, charges the total and counts one use', async () => {
     const me = await makeShopper(app)

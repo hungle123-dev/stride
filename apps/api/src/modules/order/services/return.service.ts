@@ -1,4 +1,5 @@
 import { AppError, fieldError, notFound } from '../../../shared/infra/app-error.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { ReturnRequestInput } from '../http/return.schema.ts'
 import {
@@ -9,7 +10,6 @@ import {
   type ReturnStatus,
 } from '../models/return.ts'
 import { lockOrder } from '../repositories/order.repository.ts'
-import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import { findOrderForReturn, insertReturn } from '../repositories/return.repository.ts'
 
 export interface ReturnSummary {
