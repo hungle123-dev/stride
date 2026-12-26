@@ -65,30 +65,57 @@ function salesJoin(since: Date): Sql {
   ) sales ON sales.colorway_id = c.id`
 }
 
-/**
- * Điều kiện WHERE trên `colorways c JOIN products p`, dùng chung cho danh sách và facets.
- * Mọi giá trị đi qua tham số của câu lệnh, không nối chuỗi.
- */
-function filterSql(filters: ProductFilters): Sql {
-  // BR-13: chỉ hàng đang bán
-  const conditions: Sql[] = [Prisma.sql`p.is_active AND c.is_active`]
-  const { gender, category, sport, color, size, minPrice, maxPrice, onSale, q } = filters
-  if (gender?.length) conditions.push(Prisma.sql`p.gender = ANY(${gender}::gender[])`)
-  if (category?.length) conditions.push(categoryCondition(category))
-  if (sport?.length) conditions.push(sportCondition(sport))
-  if (color?.length) conditions.push(Prisma.sql`c.colors && ${color}::color_family[]`)
-  if (size?.length) conditions.push(sizeCondition(size))
+/** Mỗi chiều lọc khách chọn được; facets đếm một chiều thì bỏ điều kiện của chính nó. */
+const DIMENSIONS = ['gender', 'category', 'sport', 'color', 'size', 'price', 'sale'] as const
+type Dimension = (typeof DIMENSIONS)[number]
+
+/** Tên cột "dòng này khớp chiều đó" trong câu đếm facets. */
+const MATCHES: Record<Dimension, Sql> = {
+  gender: Prisma.sql`ok_gender`,
+  category: Prisma.sql`ok_category`,
+  sport: Prisma.sql`ok_sport`,
+  color: Prisma.sql`ok_color`,
+  size: Prisma.sql`ok_size`,
+  price: Prisma.sql`ok_price`,
+  sale: Prisma.sql`ok_sale`,
+}
+
+/** Điều kiện của từng chiều trên `colorways c JOIN products p`; chiều không lọc thì TRUE. */
+function dimensionConditions(filters: ProductFilters): Record<Dimension, Sql> {
+  const { gender, category, sport, color, size, minPrice, maxPrice, onSale } = filters
+  const all = Prisma.sql`TRUE`
   // BR-02: lọc theo giá bán, không theo giá gốc
-  if (minPrice !== undefined) {
-    conditions.push(Prisma.sql`${SELLING_PRICE} >= ${minPrice}`)
+  const price = [
+    ...(minPrice !== undefined ? [Prisma.sql`${SELLING_PRICE} >= ${minPrice}`] : []),
+    ...(maxPrice !== undefined ? [Prisma.sql`${SELLING_PRICE} <= ${maxPrice}`] : []),
+  ]
+  return {
+    gender: gender?.length ? Prisma.sql`p.gender = ANY(${gender}::gender[])` : all,
+    category: category?.length ? categoryCondition(category) : all,
+    sport: sport?.length ? sportCondition(sport) : all,
+    color: color?.length ? Prisma.sql`c.colors && ${color}::color_family[]` : all,
+    size: size?.length ? sizeCondition(size) : all,
+    price: price.length > 0 ? Prisma.join(price, ' AND ') : all,
+    sale:
+      onSale === undefined
+        ? all
+        : onSale
+          ? Prisma.sql`c.sale_price IS NOT NULL`
+          : Prisma.sql`c.sale_price IS NULL`,
   }
-  if (maxPrice !== undefined) {
-    conditions.push(Prisma.sql`${SELLING_PRICE} <= ${maxPrice}`)
-  }
-  if (onSale === true) conditions.push(Prisma.sql`c.sale_price IS NOT NULL`)
-  if (onSale === false) conditions.push(Prisma.sql`c.sale_price IS NULL`)
-  if (q !== undefined) conditions.push(searchCondition(q))
-  return Prisma.join(conditions, ' AND ')
+}
+
+/** Điều kiện không thuộc chiều nào: hàng đang bán (BR-13) và từ khoá tìm kiếm. */
+function baseCondition({ q }: ProductFilters): Sql {
+  const active = Prisma.sql`p.is_active AND c.is_active`
+  return q === undefined ? active : Prisma.sql`${active} AND ${searchCondition(q)}`
+}
+
+/** Mọi giá trị đi qua tham số của câu lệnh, không nối chuỗi. */
+function filterSql(filters: ProductFilters): Sql {
+  const conditions = dimensionConditions(filters)
+  const chosen = DIMENSIONS.map((dimension) => Prisma.sql`(${conditions[dimension]})`)
+  return Prisma.join([baseCondition(filters), ...chosen], ' AND ')
 }
 
 /** Số Colorway khớp bộ lọc. */
@@ -100,66 +127,69 @@ export async function countProducts(filters: ProductFilters, db: Db = prisma): P
   return rows[0]?.total ?? 0
 }
 
-export type FacetDimension = 'gender' | 'category' | 'sport' | 'size' | 'color'
+type KeyCount = { key: string; count: number }
 
-// Phần SELECT, JOIN và GROUP BY của từng nhóm facet; viết sẵn trong code, không lấy từ client.
-const FACET_SQL: Record<FacetDimension, { select: (unit: Sql) => Sql; join: Sql; group: Sql }> = {
-  gender: {
-    select: (unit) => Prisma.sql`p.gender::text AS key, count(DISTINCT ${unit})::int AS count`,
-    join: Prisma.empty,
-    group: Prisma.sql`GROUP BY p.gender ORDER BY p.gender`,
-  },
-  category: {
-    select: (unit) => Prisma.sql`p.category_id::text AS key, count(DISTINCT ${unit})::int AS count`,
-    join: Prisma.empty,
-    group: Prisma.sql`GROUP BY p.category_id ORDER BY p.category_id`,
-  },
-  sport: {
-    select: (unit) => Prisma.sql`s.slug AS key, count(DISTINCT ${unit})::int AS count`,
-    join: Prisma.sql`JOIN product_sports ps ON ps.product_id = p.id
-      JOIN sports s ON s.id = ps.sport_id`,
-    group: Prisma.sql`GROUP BY s.slug ORDER BY min(s.position), s.slug`,
-  },
-  size: {
-    // Chỉ size còn hàng, khớp với ý nghĩa của bộ lọc size (FR-CAT-04)
-    select: (unit) => Prisma.sql`k.size AS key, count(DISTINCT ${unit})::int AS count`,
-    join: Prisma.sql`JOIN skus k ON k.colorway_id = c.id AND k.stock > 0`,
-    group: Prisma.sql`GROUP BY k.size ORDER BY min(k.size_order), k.size`,
-  },
-  color: {
-    select: (unit) => Prisma.sql`color::text AS key, count(DISTINCT ${unit})::int AS count`,
-    join: Prisma.sql`CROSS JOIN LATERAL unnest(c.colors) AS color`,
-    group: Prisma.sql`GROUP BY color ORDER BY color`,
-  },
+export interface FacetRow {
+  total: number
+  onSale: number
+  price: { min: number | null; max: number | null }
+  gender: KeyCount[]
+  category: KeyCount[]
+  sport: KeyCount[]
+  size: KeyCount[]
+  color: KeyCount[]
 }
 
-/** Số phối màu khớp bộ lọc, nhóm theo từng giá trị của một chiều. */
-export async function countByDimension(
-  filters: ProductFilters,
-  dimension: FacetDimension,
-  db: Db = prisma,
-): Promise<{ key: string; count: number }[]> {
-  const { select, join, group } = FACET_SQL[dimension]
-  return db.$queryRaw`
-    SELECT ${select(filters.group ? Prisma.sql`p.id` : Prisma.sql`c.id`)}
-    FROM colorways c JOIN products p ON p.id = c.product_id ${join}
-    WHERE ${filterSql(filters)}
-    ${group}`
-}
+/** Gom các dòng (key, count, sort) thành một mảng JSON theo thứ tự hiển thị. */
+const asList = (groups: Sql): Sql => Prisma.sql`(
+  SELECT coalesce(json_agg(json_build_object('key', g.key, 'count', g.count)
+    ORDER BY g.sort, g.key), '[]')
+  FROM (${groups}) g)`
 
-/** Giá bán thấp nhất và cao nhất trong các phối màu khớp bộ lọc; null nếu không có. */
-export async function findPriceRange(
-  filters: ProductFilters,
-  db: Db = prisma,
-): Promise<{ min: number; max: number } | null> {
-  const rows = await db.$queryRaw<{ min: number | null; max: number | null }[]>`
-    SELECT min(${SELLING_PRICE})::int AS min,
-      max(${SELLING_PRICE})::int AS max
-    FROM colorways c JOIN products p ON p.id = c.product_id
-    WHERE ${filterSql(filters)}`
-  const row = rows[0]
-  if (row === undefined || row.min === null || row.max === null) return null
-  return { min: row.min, max: row.max }
+/**
+ * Mọi con số của bộ lọc trong một câu: quét phối màu một lần, đánh dấu từng chiều có khớp không,
+ * rồi mỗi nhóm đếm những dòng khớp các chiều còn lại.
+ */
+export async function countFacets(filters: ProductFilters, db: Db = prisma): Promise<FacetRow> {
+  const conditions = dimensionConditions(filters)
+  const flags = DIMENSIONS.map((d) => Prisma.sql`(${conditions[d]}) AS ${MATCHES[d]}`)
+  const except = (skipped?: Dimension): Sql => {
+    const others = DIMENSIONS.filter((d) => d !== skipped)
+    return Prisma.join(
+      others.map((d) => MATCHES[d]),
+      ' AND ',
+    )
+  }
+  const unit = filters.group ? Prisma.sql`m.product_id` : Prisma.sql`m.id`
+  const count = Prisma.sql`count(DISTINCT ${unit})::int`
+  const rows = await db.$queryRaw<FacetRow[]>`
+    WITH m AS MATERIALIZED (
+      SELECT c.id, p.id AS product_id, p.gender, p.category_id, c.colors,
+        ${SELLING_PRICE} AS price, c.sale_price IS NOT NULL AS on_sale, ${Prisma.join(flags)}
+      FROM colorways c JOIN products p ON p.id = c.product_id
+      WHERE ${baseCondition(filters)}
+    )
+    SELECT
+      (SELECT ${count} FROM m WHERE ${except()}) AS total,
+      (SELECT ${count} FROM m WHERE ${except('sale')} AND on_sale) AS "onSale",
+      (SELECT json_build_object('min', min(price), 'max', max(price))
+        FROM m WHERE ${except('price')}) AS price,
+      ${asList(Prisma.sql`SELECT gender::text AS key, ${count} AS count, gender AS sort
+        FROM m WHERE ${except('gender')} GROUP BY gender`)} AS gender,
+      ${asList(Prisma.sql`SELECT category_id::text AS key, ${count} AS count, category_id AS sort
+        FROM m WHERE ${except('category')} GROUP BY category_id`)} AS category,
+      ${asList(Prisma.sql`SELECT s.slug AS key, ${count} AS count, min(s.position) AS sort
+        FROM m JOIN product_sports ps ON ps.product_id = m.product_id
+        JOIN sports s ON s.id = ps.sport_id
+        WHERE ${except('sport')} GROUP BY s.slug`)} AS sport,
+      ${asList(Prisma.sql`SELECT k.size AS key, ${count} AS count, min(k.size_order) AS sort
+        FROM m JOIN skus k ON k.colorway_id = m.id AND k.stock > 0
+        WHERE ${except('size')} GROUP BY k.size`)} AS size,
+      ${asList(Prisma.sql`SELECT color::text AS key, ${count} AS count, color AS sort
+        FROM m CROSS JOIN LATERAL unnest(m.colors) AS color
+        WHERE ${except('color')} GROUP BY color`)} AS color`
+  // Câu chỉ toàn truy vấn con nên luôn có đúng một dòng
+  return rows[0]!
 }
 
 /**

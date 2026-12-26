@@ -10,12 +10,7 @@ import { categoryPath, toProductDetail, type ProductDetail } from '../models/pro
 import { findAllCategories } from '../repositories/category.repository.ts'
 import { findPairingCards } from '../repositories/pairing.repository.ts'
 import { findActiveProductBySlug } from '../repositories/product-detail.repository.ts'
-import {
-  countByDimension,
-  countProducts,
-  findPriceRange,
-  findProductCards,
-} from '../repositories/product.repository.ts'
+import { countFacets, countProducts, findProductCards } from '../repositories/product.repository.ts'
 import { findAllSports } from '../repositories/sport.repository.ts'
 
 // Yêu thích và đánh giá tra sản phẩm, dựng thẻ qua catalog
@@ -87,24 +82,12 @@ const toFacetCounts = (rows: { key: string; count: number }[]): FacetCount[] =>
  * số của một giá trị bằng tổng kết quả nếu chọn thêm giá trị đó.
  */
 export async function getFacets(filters: ProductFilters): Promise<ProductFacets> {
-  const without = (...keys: (keyof ProductFilters)[]): ProductFilters => {
-    const copy = { ...filters }
-    for (const key of keys) delete copy[key]
-    return copy
-  }
-  const [total, gender, category, sport, size, color, onSale, price, categories, sports] =
-    await Promise.all([
-      countProducts(filters),
-      countByDimension(without('gender'), 'gender'),
-      countByDimension(without('category'), 'category'),
-      countByDimension(without('sport'), 'sport'),
-      countByDimension(without('size'), 'size'),
-      countByDimension(without('color'), 'color'),
-      countProducts({ ...without('onSale'), onSale: true }),
-      findPriceRange(without('minPrice', 'maxPrice')),
-      findAllCategories(),
-      findAllSports(),
-    ])
+  const [counts, categories, sports] = await Promise.all([
+    countFacets(filters),
+    findAllCategories(),
+    findAllSports(),
+  ])
+  const { total, gender, category, sport, size, color, onSale, price } = counts
   // Mục đang ẩn không hiện ở bộ lọc, nhưng hàng của nó vẫn được cộng vào danh mục cha
   const shown = new Set(visibleCategories(categories).map((c) => c.slug))
   const sportNames = new Map(sports.filter((s) => s.isActive).map((s) => [s.slug, s.name]))
@@ -122,6 +105,6 @@ export async function getFacets(filters: ProductFilters): Promise<ProductFacets>
     size: toFacetCounts(size),
     color: toFacetCounts(color),
     onSale,
-    price,
+    price: price.min === null || price.max === null ? null : { min: price.min, max: price.max },
   }
 }
