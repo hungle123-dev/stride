@@ -196,6 +196,8 @@ model User {
   /// argon2id (NFR-04); không bao giờ lưu mật khẩu gốc.
   passwordHash    String               @map("password_hash")
   fullName        String               @map("full_name")
+  /// Tên và email đã bỏ dấu; trigger của database ghi, code không ghi
+  searchText      String               @default("") @map("search_text")
   phone           String?
   role            Role                 @default(CUSTOMER)
   /// NULL: chưa xác minh (FR-AUTH-12)
@@ -452,6 +454,7 @@ model Order {
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt(sort: Desc)])
   @@index([status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("orders")
 }
 

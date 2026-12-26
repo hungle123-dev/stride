@@ -2,7 +2,7 @@ import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
 import { escapeLikePattern } from '../../../shared/models/search.ts'
-import { findUserIdsMatching } from '../../../shared/repositories/text-search.repository.ts'
+import { findUserFilter } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { AdminOrderSort } from '../models/admin-order-sort.ts'
 import type { OrderStatus } from '../models/order-status.ts'
@@ -19,8 +19,8 @@ export interface AdminOrderFilter {
 
 /** Một phần mã đơn, email hay tên khách; tên bỏ dấu, nên "nguyen" ra "Nguyễn" (FR-ADM-09). */
 async function searchOr(q: string, db: Db): Promise<Prisma.OrderWhereInput[]> {
-  const userIds = await findUserIdsMatching(q, db)
-  return [{ code: { contains: escapeLikePattern(q.toUpperCase()) } }, { userId: { in: userIds } }]
+  const user = await findUserFilter(q, db)
+  return [{ code: { contains: escapeLikePattern(q.toUpperCase()) } }, { user }]
 }
 
 async function filterWhere(
