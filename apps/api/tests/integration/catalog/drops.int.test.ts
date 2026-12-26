@@ -125,3 +125,28 @@ describe('a colorway with a drop', () => {
     expect(await queueStockAlerts(at(4))).toBe(1)
   })
 })
+
+describe('GET /api/v1/drops', () => {
+  it('FR-DROP-04: lists drops not yet ended with server time and no stock numbers', async () => {
+    const sku = await makeSku({ stock: 3 })
+    const soldOut = await makeSku({
+      colorwayId: sku.colorwayId,
+      size: '43',
+      sizeOrder: 430,
+      stock: 0,
+    })
+    const data = { colorwayId: sku.colorwayId }
+    await prisma.drop.create({ data: { ...data, opensAt: at(-5), endsAt: at(-4) } })
+    const open = await prisma.drop.create({ data: { ...data, opensAt: at(1), endsAt: at(2) } })
+
+    const res = await request(app).get('/api/v1/drops')
+
+    expect(Date.parse(res.body.now)).not.toBeNaN()
+    expect(res.body.data.map((drop: { id: string }) => drop.id)).toEqual([open.id])
+    expect(res.body.data[0].sizes).toEqual([
+      { skuId: sku.id, size: '42', available: true },
+      { skuId: soldOut.id, size: '43', available: false },
+    ])
+    expect(JSON.stringify(res.body)).not.toContain('"stock"')
+  })
+})

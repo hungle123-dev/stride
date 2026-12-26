@@ -2830,6 +2830,23 @@
         }
       }
     },
+    "/drops": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
     "/drops/{id}/orders": {
       "servers": [
         {

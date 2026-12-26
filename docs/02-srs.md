@@ -260,6 +260,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-DROP-01 | Nhân viên phải đặt được đợt mở bán cho một phối màu (giờ mở, giờ đóng); giờ mở ở tương lai, hai đợt của một phối màu không chồng giờ. Số đôi bán là tồn kho các size. Đợt đã mở chỉ đổi được giờ đóng và không xoá được. | US-19 |
 | FR-DROP-02 | Từ lúc tạo đợt tới giờ đóng, phối màu không mua được qua giỏ (`DROP_ONLY`) và hệ thống không gửi báo có hàng cho các size của nó. Sau giờ đóng thì bán bình thường. | US-19 |
 | FR-DROP-03 | Trong giờ mở, khách mua ngay một đôi: đơn `ONLINE`, không mã giảm giá, trừ kho lúc tạo đơn; chưa trả sau 15 phút thì huỷ và trả kho (BR-14). Mỗi tài khoản một đơn mỗi đợt, kể cả đơn đã huỷ (`DROP_LIMIT`). Không bán quá tồn kho. | US-19 |
+| FR-DROP-04 | Khách xem được các đợt sắp mở và đang mở, đếm ngược theo giờ server, size còn hay hết nhưng không thấy số tồn. | US-19 |
 
 ## 5. Yêu cầu phi chức năng
 
@@ -308,3 +309,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 1.6 | 2026-12-26 | Email hoàn tiền: FR-NTF-02; tài khoản nhận tiền của đơn COD: BR-28 |
 | 1.7 | 2026-12-26 | Đợt mở bán: FR-DROP-01, FR-DROP-02 |
 | 1.8 | 2026-12-26 | Mua ngay ở đợt mở bán: FR-DROP-03 |
+| 1.9 | 2026-12-26 | Trang đợt mở bán: FR-DROP-04 |
