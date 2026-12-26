@@ -12,8 +12,10 @@ import {
   ProductRail,
   SizeGrid,
   useProduct,
+  type Colorway,
   type ProductDetail,
 } from '@/features/catalog/index.ts'
+import { DropBuy, useDrops } from '@/features/drops/index.ts'
 import { StockAlert } from '@/features/favorites/index.ts'
 import { isNotFound } from '@/lib/api-client.ts'
 import { ProductHeading } from './product-heading.tsx'
@@ -34,14 +36,23 @@ const GALLERY = 'max-lg:order-first min-w-0 lg:col-start-1 lg:row-span-2 lg:row-
 export function ProductDetailPage() {
   const { slug = '' } = useParams()
   const product = useProduct(slug)
+  // Chờ cả hai ở khung tải, để nút giỏ không chớp rồi đổi thành mua ngay
+  const drops = useDrops()
 
-  if (product.isPending) return <DetailSkeleton />
+  if (product.isPending || drops.isPending) return <DetailSkeleton />
   if (product.isError) {
     if (isNotFound(product.error)) return <NotFoundPage />
     return <ErrorMessage what="sản phẩm" error={product.error} />
   }
   // key: sang sản phẩm khác thì dựng lại, không giữ size hay chữ đánh giá của sản phẩm trước
-  return <ProductView key={product.data.slug} product={product.data} />
+  return (
+    <ProductView
+      key={product.data.slug}
+      product={product.data}
+      drops={drops.data}
+      receivedAt={drops.dataUpdatedAt}
+    />
+  )
 }
 
 function DetailSkeleton() {
@@ -62,7 +73,15 @@ function DetailSkeleton() {
   )
 }
 
-function ProductView({ product }: { product: ProductDetail }) {
+type DropList = ReturnType<typeof useDrops>['data']
+
+interface ProductViewProps {
+  product: ProductDetail
+  drops: DropList
+  receivedAt: number
+}
+
+function ProductView({ product, drops, receivedAt }: ProductViewProps) {
   const [params, setParams] = useSearchParams()
   const [skuId, setSkuId] = useState<string | null>(null)
   // `mau` lạ hoặc thiếu thì lấy phối màu đầu tiên; API bảo đảm luôn có ít nhất một
@@ -70,7 +89,7 @@ function ProductView({ product }: { product: ProductDetail }) {
     product.colorways.find((c) => c.styleCode === params.get('mau')) ?? product.colorways[0]
   if (colorway === undefined) return null
 
-  const available = colorway.sizes.filter((size) => size.stockStatus !== 'OUT_OF_STOCK')
+  const available = availableSizes(colorway)
   const selected = available.find((size) => size.skuId === skuId)?.skuId ?? null
   const selectColorway = (styleCode: string) => {
     const size = colorway.sizes.find((s) => s.skuId === skuId)?.size
@@ -106,15 +125,13 @@ function ProductView({ product }: { product: ProductDetail }) {
             selected={colorway.styleCode}
             onSelect={selectColorway}
           />
-          <SizeSection sizes={colorway.sizes} selected={selected} onSelect={setSkuId} />
-          <StickyBar>
-            {/* key: đổi size thì bỏ thông báo của size trước */}
-            <AddToCart
-              key={selected ?? colorway.styleCode}
-              skuId={selected}
-              soldOut={!available.length}
-            />
-          </StickyBar>
+          <BuyArea
+            colorway={colorway}
+            selected={selected}
+            onSelect={setSkuId}
+            drops={drops}
+            receivedAt={receivedAt}
+          />
           <ProductInfo product={product} colorway={colorway} />
         </div>
       </article>
@@ -147,5 +164,36 @@ function Related({ product }: { product: ProductDetail }) {
         excludeSlug={product.slug}
       />
     </div>
+  )
+}
+
+const availableSizes = ({ sizes }: Colorway) =>
+  sizes.filter((s) => s.stockStatus !== 'OUT_OF_STOCK')
+
+interface BuyAreaProps {
+  colorway: Colorway
+  selected: string | null
+  onSelect: (skuId: string) => void
+  drops: DropList
+  receivedAt: number
+}
+
+/** Phối màu có đợt mở bán thì không mua qua giỏ (FR-DROP-02): khung mua ngay thay chỗ. */
+function BuyArea({ colorway, selected, onSelect, drops, receivedAt }: BuyAreaProps) {
+  const drop = drops?.data.find((d) => d.colorway.styleCode === colorway.styleCode)
+  if (drop && drops)
+    return <DropBuy key={drop.id} drop={drop} list={drops} receivedAt={receivedAt} />
+  return (
+    <>
+      <SizeSection sizes={colorway.sizes} selected={selected} onSelect={onSelect} />
+      <StickyBar>
+        {/* key: đổi size thì bỏ thông báo của size trước */}
+        <AddToCart
+          key={selected ?? colorway.styleCode}
+          skuId={selected}
+          soldOut={!availableSizes(colorway).length}
+        />
+      </StickyBar>
+    </>
   )
 }
