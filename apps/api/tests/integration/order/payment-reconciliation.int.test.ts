@@ -2,7 +2,11 @@ import { createHmac } from 'node:crypto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { expireOverdueOrders } from '../../../src/modules/order/services/payment-expiry.service.ts'
 import { reconcilePendingPayments } from '../../../src/modules/order/services/payment-reconciliation.service.ts'
-import { createVnpayCircuit, vnpayCircuit } from '../../../src/modules/payment/index.ts'
+import {
+  createGatewayCircuit,
+  createVnpayGateway,
+  gatewayCircuit,
+} from '../../../src/modules/payment/index.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeOrder, makePayment } from '../../support/factories.ts'
@@ -14,11 +18,18 @@ const sign = (data: string) => createHmac('sha512', HASH_SECRET).update(data).di
 beforeEach(async () => {
   await resetDatabase()
   // Mạch dùng chung cả tiến trình: lỗi giả của test trước không được làm test sau bị bỏ qua
-  vnpayCircuit.record(true, NOW)
+  gatewayCircuit.record(true, NOW)
 })
 afterAll(async () => {
   await prisma.$disconnect()
 })
+
+/** Đối soát qua adapter VNPay thật, chỉ thay lời gọi HTTP. */
+const reconcile = (
+  now: Date,
+  post: Parameters<typeof createVnpayGateway>[0],
+  circuit?: ReturnType<typeof createGatewayCircuit>,
+) => reconcilePendingPayments(now, createVnpayGateway(post), circuit)
 
 const stalePayment = () => makePayment({ createdAt: new Date(NOW.getTime() - 6 * 60_000) })
 
@@ -50,7 +61,7 @@ describe('reconcilePendingPayments', () => {
     const payment = await stalePayment()
     const sent: Record<string, string>[] = []
 
-    const report = await reconcilePendingPayments(NOW, async (body) => {
+    const report = await reconcile(NOW, async (body) => {
       sent.push(body)
       return vnpayReply(body, payment.amount, '00')
     })
@@ -77,7 +88,7 @@ describe('reconcilePendingPayments', () => {
     const waiting = await stalePayment()
     const unknown = await stalePayment()
 
-    await reconcilePendingPayments(NOW, async (body) => {
+    await reconcile(NOW, async (body) => {
       const ref = body['vnp_TxnRef']
       if (ref === failed.id.replaceAll('-', '')) return vnpayReply(body, failed.amount, '02')
       if (ref === waiting.id.replaceAll('-', '')) return vnpayReply(body, waiting.amount, '01')
@@ -96,12 +107,12 @@ describe('reconcilePendingPayments', () => {
   it('BR-15: an unsigned reply, or one about another payment, changes nothing', async () => {
     const payment = await stalePayment()
 
-    const report = await reconcilePendingPayments(NOW, async (body) => ({
+    const report = await reconcile(NOW, async (body) => ({
       ...vnpayReply(body, payment.amount, '00'),
       vnp_SecureHash: 'f'.repeat(128),
     }))
     const nextRun = new Date(NOW.getTime() + 60_000)
-    const other = await reconcilePendingPayments(nextRun, async (body) =>
+    const other = await reconcile(nextRun, async (body) =>
       vnpayReply({ ...body, vnp_TxnRef: 'khac' }, payment.amount, '00'),
     )
 
@@ -115,7 +126,7 @@ describe('reconcilePendingPayments', () => {
     await stalePayment()
     await makePayment({ createdAt: new Date(NOW.getTime() - 4 * 60_000) })
 
-    const report = await reconcilePendingPayments(NOW, () => Promise.reject(new Error('timeout')))
+    const report = await reconcile(NOW, () => Promise.reject(new Error('timeout')))
 
     expect(report).toEqual({ checked: 1, settled: 0, rejected: 0, unreachable: 1 })
     expect(await prisma.payment.count({ where: { status: 'PENDING' } })).toBe(2)
@@ -124,10 +135,10 @@ describe('reconcilePendingPayments', () => {
   it('FR-PAY-06: after five failures in a row the rest are not asked, nor marked as asked', async () => {
     for (let n = 0; n < 7; n++) await stalePayment()
 
-    const report = await reconcilePendingPayments(
+    const report = await reconcile(
       NOW,
       () => Promise.reject(new Error('timeout')),
-      createVnpayCircuit(),
+      createGatewayCircuit(),
     )
 
     expect(report).toMatchObject({ checked: 5, unreachable: 5 })
@@ -144,10 +155,7 @@ describe('two workers reconciling at once', () => {
       return Promise.reject(new Error('timeout'))
     }
 
-    const reports = await Promise.all([
-      reconcilePendingPayments(NOW, ask),
-      reconcilePendingPayments(NOW, ask),
-    ])
+    const reports = await Promise.all([reconcile(NOW, ask), reconcile(NOW, ask)])
 
     expect(asked).toBe(1)
     expect(reports.map((report) => report.checked).toSorted()).toEqual([0, 1])
@@ -170,7 +178,7 @@ describe('reconciling expired payments and isolating failures', () => {
     const payment = await makePayment({ orderId: order.id, createdAt: ago(16) })
     await expireOverdueOrders(NOW)
 
-    await reconcilePendingPayments(NOW, async (body) => vnpayReply(body, payment.amount, '00'))
+    await reconcile(NOW, async (body) => vnpayReply(body, payment.amount, '00'))
 
     const after = await prisma.order.findUniqueOrThrow({
       where: { id: order.id },
@@ -188,7 +196,7 @@ describe('reconciling expired payments and isolating failures', () => {
     await expired(25 * 60)
     const asked: string[] = []
 
-    await reconcilePendingPayments(NOW, async (body) => {
+    await reconcile(NOW, async (body) => {
       asked.push(body['vnp_TxnRef'] ?? '')
       return Promise.reject(new Error('timeout'))
     })
@@ -205,7 +213,7 @@ describe('reconciling expired payments and isolating failures', () => {
       return Promise.reject(new Error('timeout'))
     }
 
-    await reconcilePendingPayments(NOW, ask)
+    await reconcile(NOW, ask)
 
     expect(asked).toEqual([refOf(neverChecked.id), refOf(checkedBefore.id)])
     const saved = await prisma.payment.findUniqueOrThrow({ where: { id: neverChecked.id } })
@@ -216,7 +224,7 @@ describe('reconciling expired payments and isolating failures', () => {
     const broken = await makePayment({ createdAt: ago(10) })
     const fine = await stalePayment()
 
-    const run = reconcilePendingPayments(NOW, async (body) =>
+    const run = reconcile(NOW, async (body) =>
       body['vnp_TxnRef'] === refOf(broken.id)
         ? // PostgreSQL không nhận ký tự NUL, nên ghi giao dịch này ném lỗi
           vnpayReply(body, broken.amount, '00', { vnp_TransactionNo: '\u0000' })

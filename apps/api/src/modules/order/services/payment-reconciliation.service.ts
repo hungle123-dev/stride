@@ -1,15 +1,10 @@
-import { randomUUID } from 'node:crypto'
-import { config, VNPAY_MERCHANT } from '../../../config.ts'
 import { forEachIsolated } from '../../../shared/infra/for-each-isolated.ts'
 import {
-  postVnpayApi,
-  querydrResult,
-  serverIpv4,
-  vnpayCircuit,
-  vnpayQuerydrRequest,
-  vnpayQuerydrResponseValid,
-  vnpayTxnRef,
-  type VnpayCircuit,
+  gatewayCircuit,
+  paymentGateway,
+  type GatewayCircuit,
+  type LookupAnswer,
+  type PaymentGateway,
 } from '../../payment/index.ts'
 import { expiredRecheckWindows } from '../models/payment.ts'
 import {
@@ -18,8 +13,6 @@ import {
   type PaymentToReconcile,
 } from '../repositories/payment.repository.ts'
 import { settlePayment } from './payment.service.ts'
-
-export type QueryVnpay = (body: Record<string, string>) => Promise<Record<string, string>>
 
 /** FR-PAY-06: IPN thường tới trong vài giây; quá chừng này mà còn chờ thì tự hỏi VNPay. */
 const STALE_AFTER_MS = 5 * 60_000
@@ -37,14 +30,14 @@ export interface ReconcileReport {
 }
 
 /**
- * Đối soát (FR-PAY-06, ADR-0013): tra cứu bằng `querydr` các giao dịch còn chờ quá 5 phút và các
- * giao dịch đã hết hạn trong 24 giờ, áp dụng kết quả như một IPN. VNPay hỏng liên tiếp thì ngắt
- * mạch, không hỏi tiếp. `query` và `circuit` truyền vào được để test không gọi VNPay.
+ * Đối soát (FR-PAY-06, ADR-0013): hỏi cổng về các giao dịch còn chờ quá 5 phút và các
+ * giao dịch đã hết hạn trong 24 giờ, áp dụng kết quả như một thông báo của cổng. Cổng hỏng liên
+ * tiếp thì ngắt mạch, không hỏi tiếp.
  */
 export async function reconcilePendingPayments(
   now: Date,
-  query: QueryVnpay = (body) => postVnpayApi(config.VNPAY_API_URL, body),
-  circuit: VnpayCircuit = vnpayCircuit,
+  gateway: PaymentGateway = paymentGateway,
+  circuit: GatewayCircuit = gatewayCircuit,
 ): Promise<ReconcileReport> {
   const due = await findPaymentsToReconcile(
     {
@@ -61,7 +54,7 @@ export async function reconcilePendingPayments(
     // Ghi lượt trước khi hỏi: giao dịch lỗi cũng phải nhường chỗ cho giao dịch khác
     if (!(await claimPaymentCheck({ id: payment.id, at: now, notSince }))) return
     report.checked++
-    const outcome = await reconcileOne(payment, now, query)
+    const outcome = await reconcileOne(payment, now, gateway)
     circuit.record(outcome !== 'unreachable', now)
     if (outcome !== 'unchanged') report[outcome]++
   })
@@ -71,26 +64,21 @@ export async function reconcilePendingPayments(
 async function reconcileOne(
   payment: PaymentToReconcile,
   now: Date,
-  query: QueryVnpay,
+  gateway: PaymentGateway,
 ): Promise<'settled' | 'rejected' | 'unreachable' | 'unchanged'> {
-  const input = {
-    paymentId: payment.id,
-    orderCode: payment.order.code,
-    paymentCreatedAt: payment.createdAt,
-    requestId: randomUUID().replaceAll('-', ''),
-    now,
-    serverIp: serverIpv4(),
-  }
-  let response: Record<string, string>
+  let answer: LookupAnswer
   try {
-    response = await query(vnpayQuerydrRequest(input, VNPAY_MERCHANT))
+    answer = await gateway.lookup({
+      paymentId: payment.id,
+      orderCode: payment.order.code,
+      paymentCreatedAt: payment.createdAt,
+      now,
+    })
   } catch {
     return 'unreachable'
   }
-  // BR-15: chỉ kết quả VNPay ký mới được đổi trạng thái thanh toán
-  if (!vnpayQuerydrResponseValid(response, vnpayTxnRef(payment.id), VNPAY_MERCHANT.hashSecret))
-    return 'rejected'
-  const result = querydrResult(response)
-  if (result === null) return 'unchanged'
-  return (await settlePayment(payment.id, result)) === '00' ? 'settled' : 'unchanged'
+  if (answer.kind === 'rejected') return 'rejected'
+  if (answer.kind === 'unsettled') return 'unchanged'
+  const outcome = await settlePayment(payment.id, answer.result)
+  return outcome === 'recorded' ? 'settled' : 'unchanged'
 }

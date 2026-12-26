@@ -4,6 +4,7 @@ import {
   canSettle,
   paymentDueAt,
 } from '../../../src/modules/order/models/payment.ts'
+import type { CheckoutRequest } from '../../../src/modules/payment/models/gateway.ts'
 import {
   paymentIdFromTxnRef,
   vnpayDate,
@@ -13,7 +14,6 @@ import {
   vnpaySign,
   vnpaySignatureValid,
   vnpayTxnRef,
-  type PaymentRequest,
 } from '../../../src/modules/payment/models/vnpay.ts'
 import { toMoney } from '../../../src/shared/models/money.ts'
 
@@ -34,7 +34,7 @@ describe('VNPay payment URL', () => {
     tmnCode: 'TEST0001',
     hashSecret: 'S'.repeat(32),
   }
-  const request: PaymentRequest = {
+  const request: CheckoutRequest = {
     paymentId: '01968a2b-0000-7000-8000-000000000001',
     orderCode: 'ST-20261223-ABC123',
     amount: toMoney(10_000),

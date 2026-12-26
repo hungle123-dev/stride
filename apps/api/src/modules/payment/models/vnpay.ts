@@ -3,23 +3,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Money } from '../../../shared/models/money.ts'
 import { VIETNAM_OFFSET_MS } from '../../../shared/models/vietnam-day.ts'
-
-/** Kết quả cổng báo cho một giao dịch. */
-export type GatewayOutcome = 'SUCCEEDED' | 'FAILED'
-
-/** Một giao dịch cần mở trang thanh toán VNPay (FR-PAY-01, ADR-0013). */
-export interface PaymentRequest {
-  paymentId: string
-  orderCode: string
-  amount: Money
-  /** Lúc tạo giao dịch; VNPay cần lại đúng giá trị này khi tra cứu (`querydr`). */
-  createdAt: Date
-  /** Hết hạn này VNPay từ chối thanh toán (BR-14). */
-  expiresAt: Date
-  /** Trang của Stride mà VNPay chuyển khách quay về; chỉ để hiển thị (BR-15). */
-  returnUrl: string
-  clientIp: string | null
-}
+import type { CheckoutRequest, GatewayOutcome, GatewayResult } from './gateway.ts'
 
 export interface VnpayMerchant {
   paymentUrl: string
@@ -38,7 +22,7 @@ export function vnpayTxnRef(paymentId: string): string {
 }
 
 /** URL trang thanh toán VNPay 2.1.0, ký HMAC-SHA512: khách sửa số tiền trên URL thì VNPay từ chối. */
-export function vnpayPaymentUrl(request: PaymentRequest, merchant: VnpayMerchant): string {
+export function vnpayPaymentUrl(request: CheckoutRequest, merchant: VnpayMerchant): string {
   const query = vnpayQuery({
     vnp_Version: '2.1.0',
     vnp_Command: 'pay',
@@ -97,18 +81,24 @@ export function paymentIdFromTxnRef(txnRef: string): string | null {
   return match === null ? null : match.slice(1).join('-')
 }
 
-/** Kết quả cổng báo, qua IPN hay `querydr`, đủ để ghi nhận một giao dịch. */
-export interface GatewayResult {
-  /** `vnp_Amount` như VNPay gửi, để so với số tiền của giao dịch (BR-16) */
-  vnpAmount: string
-  outcome: GatewayOutcome
-  transactionNo: string | null
-}
-
 /** ADR-0013: chỉ thành công khi cả mã phản hồi lẫn trạng thái giao dịch là `00`. */
 export function vnpayOutcome(params: Record<string, string>): GatewayOutcome {
   const paid = params['vnp_ResponseCode'] === '00' && params['vnp_TransactionStatus'] === '00'
   return paid ? 'SUCCEEDED' : 'FAILED'
+}
+
+/** Kết quả trong một IPN đã kiểm chữ ký. */
+export function vnpayIpnResult(params: Record<string, string>): GatewayResult {
+  return {
+    amount: vndAmount(params['vnp_Amount']),
+    outcome: vnpayOutcome(params),
+    transactionNo: params['vnp_TransactionNo'] ?? null,
+  }
+}
+
+/** Ngược của `vnpayAmount`; thiếu hay sai dạng thì ra số không khớp giao dịch nào. */
+function vndAmount(value: string | undefined): number {
+  return Number(value ?? '') / 100
 }
 
 export type VnpayIpnCode = '00' | '01' | '02' | '04' | '97'
@@ -197,7 +187,7 @@ export function querydrResult(response: Record<string, string>): GatewayResult |
   const status = response['vnp_TransactionStatus']
   if (status !== '00' && status !== '02') return null
   return {
-    vnpAmount: response['vnp_Amount'] ?? '',
+    amount: vndAmount(response['vnp_Amount']),
     outcome: status === '00' ? 'SUCCEEDED' : 'FAILED',
     transactionNo: response['vnp_TransactionNo'] || null,
   }

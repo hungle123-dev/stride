@@ -113,7 +113,7 @@ Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/d
 | `app_errors_total` | API | Phản hồi lỗi theo `code` (mục 3 của [05](05-api.md)), trong đó có `OUT_OF_STOCK` |
 | `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `prioritized`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
 | `catalog_cache_requests_total` | API | Request danh mục công khai theo `result` (`hit`, `miss`) |
-| `vnpay_calls_total` | Worker | Lần tra cứu VNPay theo `result`; `skipped` là bỏ qua vì đang ngắt mạch (5 lần hỏng liên tiếp thì nghỉ 5 phút) |
+| `payment_gateway_calls_total` | Worker | Lần tra cứu VNPay theo `result`; `skipped` là bỏ qua vì đang ngắt mạch (5 lần hỏng liên tiếp thì nghỉ 5 phút) |
 | `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
 | `backup_age_seconds` | Worker | Tuổi của bản sao lưu mới nhất; chỉ có khi đặt `BACKUP_DIR`, chưa có bản nào thì không có số |
 | `backup_offsite_age_seconds` | Worker | Tuổi của bản mới nhất chắc chắn đã ở R2, `+Inf` khi chưa đẩy được bản nào; chỉ có khi đã khai bucket sao lưu |
