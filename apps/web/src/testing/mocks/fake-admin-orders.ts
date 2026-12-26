@@ -9,7 +9,7 @@ type Orders = Map<string, AdminOrderDetail>
 const NEXT: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['CONFIRMED', 'CANCELLED'],
   CONFIRMED: ['SHIPPING', 'CANCELLED'],
-  SHIPPING: ['DELIVERED'],
+  SHIPPING: ['DELIVERED', 'CANCELLED'],
   DELIVERED: [],
   CANCELLED: [],
 }
@@ -76,10 +76,20 @@ function transition(orders: Orders, code: string, body: unknown): Response {
   if (!NEXT[order.status].includes(to)) {
     return problem(409, 'INVALID_TRANSITION', [{ from: order.status, to }])
   }
-  if (to === 'CANCELLED' && order.status === 'CONFIRMED' && !reason) {
+  if (to === 'CANCELLED' && order.status !== 'PENDING' && !reason) {
     return problem(400, 'VALIDATION_ERROR', [{ path: 'reason', message: 'Nhập lý do' }])
   }
   return json(moveOrder(orders, code, to, reason ?? null))
+}
+
+function changeTracking(orders: Orders, code: string, body: unknown): Response {
+  const order = orders.get(code)
+  if (!order) return problem(404, 'NOT_FOUND')
+  const { trackingCode, version } = body as { trackingCode: string; version: number }
+  if (version !== order.version) return problem(409, 'VERSION_CONFLICT')
+  const next = { ...order, trackingCode, version: version + 1 }
+  orders.set(code, next)
+  return json(next)
 }
 
 function listOrders(orders: Orders, url: URL): Response {
@@ -127,6 +137,8 @@ export function adminOrderRoute(orders: Orders, { method, path, body }: Request,
   if (path === '/admin/orders' || path.startsWith('/admin/orders?')) return listOrders(orders, url)
   const refund = /^\/admin\/orders\/([^/]+)\/payments\/([^/]+)\/refund$/.exec(path)
   if (refund && method === 'POST') return recordRefund(orders, refund[1] ?? '', refund[2] ?? '')
+  const tracking = /^\/admin\/orders\/([^/]+)\/tracking$/.exec(path)
+  if (tracking && method === 'PATCH') return changeTracking(orders, tracking[1] ?? '', body)
   const [, code, sub] = /^\/admin\/orders\/([^/?]+)(\/transitions)?$/.exec(path) ?? []
   if (code === undefined) return undefined
   if (sub !== undefined && method === 'POST') return transition(orders, code, body)

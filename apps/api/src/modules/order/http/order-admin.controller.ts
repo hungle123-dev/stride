@@ -7,6 +7,7 @@ import * as refundService from '../services/refund.service.ts'
 import {
   adminOrderListQuerySchema,
   refundParamsSchema,
+  trackingSchema,
   transitionSchema,
 } from './order-admin.schema.ts'
 import { orderCodeParamsSchema } from './order.schema.ts'
@@ -33,6 +34,13 @@ export const postAdminTransition: RequestHandler = async (req, res) => {
       now: new Date(),
     }),
   )
+}
+
+export const patchTracking: RequestHandler = async (req, res) => {
+  const { code } = parseInput(orderCodeParamsSchema, req.params)
+  const input = parseInput(trackingSchema, req.body)
+  const actorId = authOf(req).userId
+  res.json(await orderAdminTransitionService.changeTrackingCode({ code, input, actorId }))
 }
 
 export const postRefund: RequestHandler = async (req, res) => {

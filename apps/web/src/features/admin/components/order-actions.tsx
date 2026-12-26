@@ -45,6 +45,8 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
 
   // Không return sớm khi hết thao tác: bước cuối vừa bấm vẫn cần câu "Đã chuyển sang …"
   const final = order.allowedTransitions.length === 0
+  // Huỷ đơn đang giao là giao thất bại: chữ trên nút và lời nhắc khác đi
+  const failed = order.status === 'SHIPPING'
   return (
     <div className="space-y-3">
       {final && <p className="text-sm">Đơn đã ở trạng thái cuối, không còn thao tác nào.</p>}
@@ -53,6 +55,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
         pending={transition.isPending}
         shipping={shipping}
         cancelling={cancelling}
+        cancelLabel={failed ? 'Giao thất bại' : 'Huỷ đơn'}
         onShip={() => setShipping((open) => !open)}
         onCancel={() => setCancelling((open) => !open)}
         onStep={(to) => void run(to)}
@@ -66,8 +69,9 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
       )}
       {cancelling && (
         <CancelForm
-          // FR-ADM-06: huỷ đơn đã xác nhận phải có lý do; đơn còn chờ thì không bắt buộc
-          required={order.status === 'CONFIRMED'}
+          // FR-ADM-06: chỉ đơn còn chờ xác nhận mới huỷ được mà không cần lý do
+          required={order.status !== 'PENDING'}
+          failed={failed}
           pending={transition.isPending}
           error={reasonError}
           onError={setReasonError}
@@ -84,6 +88,7 @@ interface ActionButtonsProps {
   pending: boolean
   shipping: boolean
   cancelling: boolean
+  cancelLabel: string
   onShip: () => void
   onCancel: () => void
   onStep: (to: OrderStatus) => void
@@ -114,7 +119,7 @@ function ActionButtons(props: ActionButtonsProps) {
               aria-expanded={props.cancelling}
               onClick={props.onCancel}
             >
-              Huỷ đơn
+              {props.cancelLabel}
             </Button>
           )
         if (to === 'SHIPPING')
@@ -139,17 +144,18 @@ function ActionButtons(props: ActionButtonsProps) {
 
 interface CancelFormProps {
   required: boolean
+  failed: boolean
   pending: boolean
   error: string | undefined
   onError: (message: string | undefined) => void
   onSubmit: (reason: string | undefined) => Promise<void>
 }
 
-function CancelForm({ required, pending, error, onError, onSubmit }: CancelFormProps) {
+function CancelForm({ required, failed, pending, error, onError, onSubmit }: CancelFormProps) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const reason = readText(new FormData(event.currentTarget), 'reason')
-    if (required && reason === '') return onError('Nhập lý do huỷ đơn đã xác nhận.')
+    if (required && reason === '') return onError('Nhập lý do huỷ đơn.')
     onError(undefined)
     void onSubmit(reason === '' ? undefined : reason)
   }
@@ -159,6 +165,9 @@ function CancelForm({ required, pending, error, onError, onSubmit }: CancelFormP
       onSubmit={submit}
       className="space-y-3 rounded-xl border border-danger/40 bg-white p-6"
     >
+      {failed && (
+        <p className="text-sm">Hàng được cộng lại vào kho. Chỉ xác nhận khi hàng đã về tới kho.</p>
+      )}
       <Textarea
         label={`Lý do huỷ${required ? ' (bắt buộc)' : ' (không bắt buộc)'}`}
         name="reason"

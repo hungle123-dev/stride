@@ -18,6 +18,8 @@ const ALLOWED: ReadonlyArray<[OrderStatus, OrderStatus, Actor]> = [
   ['CONFIRMED', 'SHIPPING', 'STAFF'],
   ['CONFIRMED', 'CANCELLED', 'STAFF'],
   ['SHIPPING', 'DELIVERED', 'STAFF'],
+  // Giao thất bại
+  ['SHIPPING', 'CANCELLED', 'STAFF'],
 ]
 
 const ACTORS: Actor[] = ['CUSTOMER', 'STAFF', 'SYSTEM']
@@ -36,8 +38,9 @@ describe('order state machine', () => {
     expect(canTransition(from, to, actor)).toBe(allowed)
   })
 
-  it('FR-ADM-06: only cancelling a confirmed order needs a reason', () => {
+  it('FR-ADM-06: cancelling needs a reason once staff has confirmed', () => {
     expect(requiresReason('CONFIRMED', 'CANCELLED')).toBe(true)
+    expect(requiresReason('SHIPPING', 'CANCELLED')).toBe(true)
     expect(requiresReason('PENDING', 'CANCELLED')).toBe(false)
   })
 })
@@ -46,7 +49,7 @@ describe('allowedTransitions', () => {
   it.each([
     ['PENDING', 'STAFF', ['CONFIRMED', 'CANCELLED']],
     ['CONFIRMED', 'STAFF', ['SHIPPING', 'CANCELLED']],
-    ['SHIPPING', 'STAFF', ['DELIVERED']],
+    ['SHIPPING', 'STAFF', ['DELIVERED', 'CANCELLED']],
     ['DELIVERED', 'STAFF', []],
     ['PENDING', 'CUSTOMER', ['CANCELLED']],
   ] as const)('FR-ADM-05: %s for %s → %j', (from, actor, expected) => {

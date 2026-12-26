@@ -29,15 +29,21 @@ export const adminOrderListQuerySchema = z
 
 export type AdminOrderListQuery = z.output<typeof adminOrderListQuerySchema>
 
+const trackingCode = z.string().trim().min(1, 'Nhập mã vận đơn').max(50)
+
 /** `version` là giá trị nhân viên đang thấy ở chi tiết đơn (FR-ADM-07). */
 export const transitionSchema = z.strictObject({
   to: z.enum(ORDER_STATUSES),
   reason: z.string().trim().min(1, 'Nhập lý do').max(500).optional(),
   version: z.number().int().min(0),
-  trackingCode: z.string().trim().min(1, 'Nhập mã vận đơn').max(50).optional(),
+  trackingCode: trackingCode.optional(),
 })
 
 export type TransitionInput = z.output<typeof transitionSchema>
+
+export const trackingSchema = z.strictObject({ trackingCode, version: z.number().int().min(0) })
+
+export type TrackingInput = z.output<typeof trackingSchema>
 
 export const refundParamsSchema = orderCodeParamsSchema.extend({
   paymentId: z.uuid('Mã giao dịch không hợp lệ'),

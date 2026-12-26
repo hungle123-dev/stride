@@ -28,6 +28,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'promo.create': 'Tạo mã giảm giá',
   'promo.update': 'Sửa mã giảm giá',
   'order.refund': 'Ghi nhận hoàn tiền',
+  'order.tracking': 'Sửa mã vận đơn',
   'return.transition': 'Xử lý đổi trả',
   'review.visibility': 'Ẩn hoặc hiện đánh giá',
   'user.role': 'Đổi vai trò',

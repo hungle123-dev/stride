@@ -41,6 +41,7 @@ const ROUTE_PERMISSIONS: Record<string, Permission> = {
   'get /admin/orders': 'order:manage',
   'get /admin/orders/:code': 'order:manage',
   'post /admin/orders/:code/transitions': 'order:manage',
+  'patch /admin/orders/:code/tracking': 'order:manage',
   'post /admin/orders/:code/payments/:paymentId/refund': 'refund:record',
   'get /admin/promo-codes': 'promo:manage',
   'post /admin/promo-codes': 'promo:manage',

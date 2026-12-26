@@ -584,6 +584,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
 | POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, trackingCode?, version }`; `trackingCode` bắt buộc khi `to` là `SHIPPING` | ADM-06, 07 |
+| PATCH | `/api/v1/admin/orders/{code}/tracking` | 🛡️ | `{ trackingCode, version }` | ADM-18 |
 | GET, POST | `/api/v1/admin/promo-codes` | 🛡️ | `?page, limit` · `{ code, percent, maxUses, expiresAt, isActive? }` | ADM-11 |
 | PATCH | `/api/v1/admin/promo-codes/{id}` | 🛡️ | `{ percent?, maxUses?, expiresAt?, isActive? }` | ADM-11 |
 | GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `q` (một phần tên sản phẩm, không phân biệt dấu), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
@@ -685,12 +686,13 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   1. `version` khác số đang lưu → 409 `VERSION_CONFLICT`, `errors: [{ status, version }]` là số hiện tại. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi này và chỉ có một dòng lịch sử (FR-ADM-07).
   2. Chuyển không có trong bảng SRS mục 3.1 → 409 `INVALID_TRANSITION`, `errors: [{ from, to }]`.
   3. Xác nhận đơn `ONLINE` chưa trả → 409 `ORDER_NOT_PAID` (BR-18).
-  4. Huỷ từ `CONFIRMED` mà thiếu `reason` → 400 `VALIDATION_ERROR` ở ô `reason` (FR-ADM-06).
+  4. Huỷ từ `CONFIRMED` hoặc `SHIPPING` mà thiếu `reason` → 400 `VALIDATION_ERROR` ở ô `reason` (FR-ADM-06).
 - Cùng transaction với lần chuyển:
   - ghi một dòng lịch sử;
   - huỷ thì trả kho (BR-09);
   - `DELIVERED` thì đặt `paymentStatus = PAID` (BR-12).
 - Huỷ của khách (mục 4.5) dùng chung bước này.
+- `PATCH /admin/orders/{code}/tracking` sửa mã vận đơn, trả chi tiết đơn. `version` cũ → 409 `VERSION_CONFLICT`; đơn không ở `SHIPPING` → 409 `INVALID_TRANSITION`. Đổi mã thì tăng `version` và ghi nhật ký `order.tracking`.
 - Lỗi:
   - mã style trùng → 409 `STYLE_CODE_TAKEN`;
   - size đã có trong phối màu → 409 `SIZE_TAKEN`;

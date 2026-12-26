@@ -3,6 +3,7 @@ import { requirePermission } from '../../../shared/http/authenticate.ts'
 import {
   getAdminOrder,
   getAdminOrders,
+  patchTracking,
   postAdminTransition,
   postRefund,
 } from './order-admin.controller.ts'
@@ -20,6 +21,7 @@ export const orderAdminRouter: Router = Router()
 orderAdminRouter.get('/admin/orders', manageOrders, getAdminOrders)
 orderAdminRouter.get('/admin/orders/:code', manageOrders, getAdminOrder)
 orderAdminRouter.post('/admin/orders/:code/transitions', manageOrders, postAdminTransition)
+orderAdminRouter.patch('/admin/orders/:code/tracking', manageOrders, patchTracking)
 orderAdminRouter.post('/admin/orders/:code/payments/:paymentId/refund', recordRefunds, postRefund)
 orderAdminRouter.get('/admin/promo-codes', managePromos, getPromoCodes)
 orderAdminRouter.post('/admin/promo-codes', managePromos, postPromoCode)

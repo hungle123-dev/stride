@@ -100,6 +100,23 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
     expect(await stockOfOrder(id)).toBe(stock + 1)
   })
 
+  it('FR-ADM-06: a failed delivery cancels the order, needs a reason and restocks', async () => {
+    const transition = await admin()
+    const { code, id } = await makeOrder({ status: 'SHIPPING' })
+    const stock = await stockOfOrder(id)
+
+    const missing = await transition(code, { to: 'CANCELLED', version: 0 })
+    const res = await transition(code, {
+      to: 'CANCELLED',
+      reason: 'Không liên lạc được',
+      version: 0,
+    })
+
+    expect(missing.status).toBe(400)
+    expect(res.body).toMatchObject({ status: 'CANCELLED', cancelReason: 'Không liên lạc được' })
+    expect(await stockOfOrder(id)).toBe(stock + 1)
+  })
+
   it('BR-09: staff cancelling a pending order returns stock without a reason', async () => {
     const transition = await admin()
     const { code, id } = await makeOrder()
@@ -162,5 +179,43 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
 
     expect(unknown.status).toBe(404)
     expect(bad.status).toBe(400)
+  })
+})
+
+async function trackingCaller(role: 'ADMIN' | 'WAREHOUSE' = 'WAREHOUSE') {
+  const user = await makeUser({ role })
+  const auth = `Bearer ${await signAccessToken({ userId: user.id, role }, new Date())}`
+  return (code: string, body: object) =>
+    request(app)
+      .patch(`/api/v1/admin/orders/${code}/tracking`)
+      .set('Authorization', auth)
+      .send(body)
+}
+
+describe('PATCH /api/v1/admin/orders/:code/tracking', () => {
+  it('FR-ADM-18: changes the code, bumps version and writes the audit log once', async () => {
+    const change = await trackingCaller()
+    const { code, id } = await makeOrder({ status: 'SHIPPING' })
+
+    const res = await change(code, { trackingCode: 'GHN999', version: 0 })
+    const same = await change(code, { trackingCode: 'GHN999', version: 1 })
+
+    expect(res.body).toMatchObject({ trackingCode: 'GHN999', version: 1, status: 'SHIPPING' })
+    expect(same.body.version).toBe(1)
+    const logs = await prisma.auditLog.findMany({ where: { targetId: id } })
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toMatchObject({ action: 'order.tracking', after: { trackingCode: 'GHN999' } })
+  })
+
+  it('FR-ADM-18: refuses a stale version or an order that is not shipping', async () => {
+    const change = await trackingCaller()
+    const shipping = await makeOrder({ status: 'SHIPPING' })
+    const delivered = await makeOrder({ status: 'DELIVERED' })
+
+    const stale = await change(shipping.code, { trackingCode: 'A1', version: 5 })
+    const late = await change(delivered.code, { trackingCode: 'A1', version: 0 })
+
+    expect(stale.body.code).toBe('VERSION_CONFLICT')
+    expect(late.body.code).toBe('INVALID_TRANSITION')
   })
 })
