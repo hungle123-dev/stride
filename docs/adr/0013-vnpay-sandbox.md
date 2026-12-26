@@ -61,7 +61,7 @@ Chọn 1, VNPay sandbox, API 2.1.0. Chủ dự án chọn ngày 2026-12-23.
 - Thành công khi `vnp_ResponseCode = 00` và `vnp_TransactionStatus = 00`; mọi kết quả khác là thất bại (khách huỷ là mã `24`).
 - IPN của VNPay không có thời điểm ký. Vì vậy FR-PAY-02 bỏ yêu cầu "lệch quá 5 phút": gửi lại một IPN cũ không đổi được gì, vì mỗi giao dịch chỉ đi theo máy trạng thái ở SRS mục 3.2.
 
-**Đối soát (PAY-04).** Gọi `querydr` (`POST VNPAY_API_URL`), ký HMAC-SHA512 trên các trường nối bằng `|` theo tài liệu VNPay. Kết quả áp dụng như một IPN.
+**Đối soát (PAY-04).** Gọi `querydr` (`POST VNPAY_API_URL`), ký HMAC-SHA512 trên các trường nối bằng `|` theo tài liệu VNPay. Kết quả áp dụng như một IPN. VNPay hỏng 5 lần liên tiếp thì worker ngừng hỏi 5 phút (ngắt mạch), rồi thử lại một lần.
 
 **Test.**
 

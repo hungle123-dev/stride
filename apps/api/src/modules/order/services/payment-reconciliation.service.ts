@@ -5,9 +5,11 @@ import {
   postVnpayApi,
   querydrResult,
   serverIpv4,
+  vnpayCircuit,
   vnpayQuerydrRequest,
   vnpayQuerydrResponseValid,
   vnpayTxnRef,
+  type VnpayCircuit,
 } from '../../payment/index.ts'
 import { expiredRecheckWindows } from '../models/payment.ts'
 import {
@@ -36,12 +38,13 @@ export interface ReconcileReport {
 
 /**
  * Đối soát (FR-PAY-06, ADR-0013): tra cứu bằng `querydr` các giao dịch còn chờ quá 5 phút và các
- * giao dịch đã hết hạn trong 24 giờ, áp dụng kết quả như một IPN. `query` truyền vào được để
- * test không gọi VNPay.
+ * giao dịch đã hết hạn trong 24 giờ, áp dụng kết quả như một IPN. VNPay hỏng liên tiếp thì ngắt
+ * mạch, không hỏi tiếp. `query` và `circuit` truyền vào được để test không gọi VNPay.
  */
 export async function reconcilePendingPayments(
   now: Date,
   query: QueryVnpay = (body) => postVnpayApi(config.VNPAY_API_URL, body),
+  circuit: VnpayCircuit = vnpayCircuit,
 ): Promise<ReconcileReport> {
   const due = await findPaymentsToReconcile(
     {
@@ -53,10 +56,13 @@ export async function reconcilePendingPayments(
   const report = { checked: 0, settled: 0, rejected: 0, unreachable: 0 }
   const notSince = new Date(now.getTime() - CLAIM_MS)
   await forEachIsolated(due, async (payment) => {
+    // Xét trước khi ghi lượt: giao dịch chưa được hỏi thì không được tính là đã hỏi
+    if (circuit.isOpen(now)) return
     // Ghi lượt trước khi hỏi: giao dịch lỗi cũng phải nhường chỗ cho giao dịch khác
     if (!(await claimPaymentCheck({ id: payment.id, at: now, notSince }))) return
     report.checked++
     const outcome = await reconcileOne(payment, now, query)
+    circuit.record(outcome !== 'unreachable', now)
     if (outcome !== 'unchanged') report[outcome]++
   })
   return report

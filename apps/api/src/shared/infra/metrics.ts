@@ -32,6 +32,13 @@ export const catalogCacheRequests = new Counter({
   registers: [registry],
 })
 
+export const vnpayCalls = new Counter({
+  name: 'vnpay_calls_total',
+  help: 'Lần tra cứu VNPay theo kết quả; skipped là bỏ qua vì đang ngắt mạch',
+  labelNames: ['result'] as const,
+  registers: [registry],
+})
+
 export const problemResponses = new Counter({
   name: 'app_errors_total',
   help: 'Số phản hồi lỗi theo mã lỗi của docs/05-api.md mục 3',

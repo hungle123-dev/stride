@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { expireOverdueOrders } from '../../../src/modules/order/services/payment-expiry.service.ts'
 import { reconcilePendingPayments } from '../../../src/modules/order/services/payment-reconciliation.service.ts'
+import { createVnpayCircuit, vnpayCircuit } from '../../../src/modules/payment/index.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeOrder, makePayment } from '../../support/factories.ts'
@@ -10,7 +11,11 @@ const HASH_SECRET = 'DEVONLYHASHSECRETDEVONLYHASHSEC0'
 const NOW = new Date('2026-12-23T08:00:00Z')
 const sign = (data: string) => createHmac('sha512', HASH_SECRET).update(data).digest('hex')
 
-beforeEach(resetDatabase)
+beforeEach(async () => {
+  await resetDatabase()
+  // Mạch dùng chung cả tiến trình: lỗi giả của test trước không được làm test sau bị bỏ qua
+  vnpayCircuit.record(true, NOW)
+})
 afterAll(async () => {
   await prisma.$disconnect()
 })
@@ -114,6 +119,19 @@ describe('reconcilePendingPayments', () => {
 
     expect(report).toEqual({ checked: 1, settled: 0, rejected: 0, unreachable: 1 })
     expect(await prisma.payment.count({ where: { status: 'PENDING' } })).toBe(2)
+  })
+
+  it('FR-PAY-06: after five failures in a row the rest are not asked, nor marked as asked', async () => {
+    for (let n = 0; n < 7; n++) await stalePayment()
+
+    const report = await reconcilePendingPayments(
+      NOW,
+      () => Promise.reject(new Error('timeout')),
+      createVnpayCircuit(),
+    )
+
+    expect(report).toMatchObject({ checked: 5, unreachable: 5 })
+    expect(await prisma.payment.count({ where: { lastCheckedAt: null } })).toBe(2)
   })
 })
 
