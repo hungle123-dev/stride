@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { requirePermission } from '../../../shared/http/authenticate.ts'
+import { invalidatesCatalog } from '../../../shared/http/catalog-cache.ts'
 import { getSkus, putSkuStock } from './inventory.controller.ts'
 import {
   getAdminProduct,
@@ -20,9 +21,9 @@ import {
 } from './taxonomy-admin.controller.ts'
 import { getUploadStatus, postImageUpload } from './upload.controller.ts'
 
-const manageCatalog = requirePermission('catalog:manage')
+const manageCatalog = [requirePermission('catalog:manage'), invalidatesCatalog]
 const viewStock = requirePermission('stock:view')
-const editStock = requirePermission('stock:edit')
+const editStock = [requirePermission('stock:edit'), invalidatesCatalog]
 
 /** Route quản trị sản phẩm và tồn kho (05-api mục 4.6); quyền đã chặn ở routes.ts. */
 export const catalogAdminRouter: Router = Router()

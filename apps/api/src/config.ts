@@ -55,6 +55,10 @@ const envSchema = z
     REDIS_URL: z
       .url({ protocol: /^rediss?$/, error: 'phải là URL redis:// hoặc rediss://' })
       .default('redis://localhost:56379'),
+    // Redis thứ hai cho cache danh mục (ADR-0023); để trống thì đọc thẳng database
+    CACHE_URL: optional(
+      z.url({ protocol: /^rediss?$/, error: 'phải là URL redis:// hoặc rediss://' }),
+    ),
     // Chỉ worker dùng hai biến dưới: API không kết nối SMTP
     SMTP_URL: z
       .url({ protocol: /^smtps?$/, error: 'phải là URL smtp:// hoặc smtps://' })

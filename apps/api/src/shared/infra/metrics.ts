@@ -25,6 +25,13 @@ export const ordersPlaced = new Counter({
   registers: [registry],
 })
 
+export const catalogCacheRequests = new Counter({
+  name: 'catalog_cache_requests_total',
+  help: 'Request danh mục công khai, theo trúng hay trượt cache',
+  labelNames: ['result'] as const,
+  registers: [registry],
+})
+
 export const problemResponses = new Counter({
   name: 'app_errors_total',
   help: 'Số phản hồi lỗi theo mã lỗi của docs/05-api.md mục 3',

@@ -38,6 +38,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `METRICS_PORT`, `WORKER_METRICS_PORT` | | `9464`, `9465` | Cổng `/metrics` của API và worker (NFR-13), tách khỏi cổng `PORT` |
 | `METRICS_HOST` | | `127.0.0.1` | Địa chỉ nghe của cổng metrics. Trên VPS là `0.0.0.0` trong container (compose.prod.yaml đặt sẵn), để Prometheus hỏi được qua mạng của Compose; cổng không publish ra máy |
 | `REDIS_URL` | | `redis://localhost:56379` | Hàng đợi của worker (ADR-0011), bộ đếm giới hạn của API (ADR-0021); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
+| `CACHE_URL` | | (trống) | Redis thứ hai cho cache danh mục (ADR-0023); trống thì không cache |
 | `SMTP_URL` | | `smtp://localhost:1025` | Chỉ worker dùng. Ở máy dev là Mailpit |
 | `MAIL_FROM` | | `Stride <no-reply@stride.local>` | Người gửi của mọi email |
 | `VNPAY_TMN_CODE` | ✅ ở production | giá trị mẫu, bị từ chối ở production | Mã website VNPay, 8 ký tự; lấy khi đăng ký sandbox ([ADR-0013](adr/0013-vnpay-sandbox.md)) |
@@ -111,6 +112,7 @@ Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/d
 | `orders_placed_total` | API | Đơn tạo mới theo `payment_method`; gửi lại cùng `Idempotency-Key` không tính |
 | `app_errors_total` | API | Phản hồi lỗi theo `code` (mục 3 của [05](05-api.md)), trong đó có `OUT_OF_STOCK` |
 | `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `prioritized`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
+| `catalog_cache_requests_total` | API | Request danh mục công khai theo `result` (`hit`, `miss`) |
 | `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
 | `backup_age_seconds` | Worker | Tuổi của bản sao lưu mới nhất; chỉ có khi đặt `BACKUP_DIR`, chưa có bản nào thì không có số |
 | `backup_offsite_age_seconds` | Worker | Tuổi của bản mới nhất chắc chắn đã ở R2, `+Inf` khi chưa đẩy được bản nào; chỉ có khi đã khai bucket sao lưu |

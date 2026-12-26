@@ -75,6 +75,12 @@ services:
     command: redis-server --maxmemory 128mb --maxmemory-policy noeviction
     mem_limit: 192m
 
+  cache:
+    <<: *service
+    image: redis:8-alpine
+    command: redis-server --save '' --maxmemory 64mb --maxmemory-policy allkeys-lru
+    mem_limit: 96m
+
   # Lịch sử bán hàng (đơn, khách, đánh giá); chạy lại không sinh thêm dòng
   history:
     <<: *service
@@ -95,6 +101,7 @@ services:
       DATABASE_URL: *database-url
       TRUST_PROXY: '1'
       REDIS_URL: redis://redis:6379
+      CACHE_URL: redis://cache:6379
       METRICS_HOST: 0.0.0.0
       # k6 bắn từ một IP; khách thật đến từ nhiều IP. Giữ 300/phút thì chỉ đo được bộ giới hạn
       RATE_LIMIT_PER_MINUTE: '100000000'
@@ -103,6 +110,7 @@ services:
     depends_on:
       history: { condition: service_completed_successfully }
       redis: { condition: service_started }
+      cache: { condition: service_started }
     mem_limit: 512m
 
   # Nginx của đúng commit đó ở cổng 8443; tường lửa chỉ mở cổng này cho IP máy k6
