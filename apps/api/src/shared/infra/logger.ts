@@ -2,15 +2,7 @@ import { pino, type DestinationStream, type Logger } from 'pino'
 import { config } from '../../config.ts'
 
 // docs/08-operations.md mục 4: không bao giờ ghi mật khẩu, token, cookie ra log.
-const REDACT_PATHS = [
-  'req.headers.authorization',
-  'req.headers.cookie',
-  'res.headers["set-cookie"]',
-  '*.password',
-  '*.token',
-  '*.refreshToken',
-  '*.accessToken',
-]
+const REDACT_PATHS = ['*.password', '*.token', '*.refreshToken', '*.accessToken']
 
 /**
  * Logger với cùng cấu hình che bí mật. `destination` để test đọc lại từng dòng log

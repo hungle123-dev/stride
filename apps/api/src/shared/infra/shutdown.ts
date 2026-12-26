@@ -1,7 +1,8 @@
 import { logger } from './logger.ts'
 
-// docs/08-operations.md mục 6: việc đang chạy có tối đa 10 giây để xong rồi mới thoát
-const SHUTDOWN_TIMEOUT_MS = 10_000
+// docs/08-operations.md mục 6: phải ngắn hơn stop_grace_period (30 giây) của compose.prod.yaml,
+// để tiến trình tự thoát có log thay vì bị Docker giết
+const SHUTDOWN_TIMEOUT_MS = 25_000
 
 /**
  * Tắt êm khi nhận SIGTERM hoặc SIGINT, dùng chung cho API và worker: chạy `close` đúng một lần;

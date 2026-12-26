@@ -28,7 +28,8 @@ groups:
     interval: 1m
     rules:
       # Cùng công thức với SLO 28 ngày (08, "SLO sơ bộ") nhưng cửa sổ 1 giờ, để biết sớm.
-      # Không có request nào thì phép chia rỗng: coi là ổn, không báo
+      # Phản hồi 5xx trả nhanh mấy cũng không tính là tốt. Dưới 50 request thì một request chậm
+      # đã kéo tỉ lệ xuống, nên không xét; không có gì để xét thì coi là ổn
       - uid: slo-products-1h
         title: SLO GET /products dưới 99% trong 1 giờ
         condition: C
@@ -40,8 +41,9 @@ groups:
               refId: A
               instant: true
               expr: >-
-                sum(increase(http_request_duration_seconds_bucket{method="GET", route="/api/v1/products", le="0.5"}[1h]))
+                (sum(increase(http_request_duration_seconds_bucket{method="GET", route="/api/v1/products", status!~"5..", le="0.5"}[1h])) or vector(0))
                 / sum(increase(http_request_duration_seconds_count{method="GET", route="/api/v1/products"}[1h]))
+                and sum(increase(http_request_duration_seconds_count{method="GET", route="/api/v1/products"}[1h])) >= 50
           - refId: C
             datasourceUid: __expr__
             model:
@@ -56,6 +58,62 @@ groups:
         annotations:
           summary: Dưới 99% request GET /products trả trong 500 ms suốt 1 giờ qua.
           runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#slo-sơ-bộ
+      # Database hay Redis hỏng hiện ra ở đây trước: container vẫn sống, request trả 500
+      - uid: errors-5xx
+        title: Hơn 5% request trả lỗi 5xx
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(increase(http_request_duration_seconds_count{status=~"5.."}[15m]))
+                / sum(increase(http_request_duration_seconds_count[15m]))
+                and sum(increase(http_request_duration_seconds_count{status=~"5.."}[15m])) >= 5
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.05] }
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        annotations:
+          summary: Hơn 5% request trong 15 phút qua trả lỗi 5xx.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#api-trả-lỗi-5xx
+      # Sự kiện không rời outbox: worker kẹt hay Redis hỏng, email đang dồn lại
+      - uid: outbox-lag
+        title: Email kẹt trong outbox quá 5 phút
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                outbox_lag_seconds
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [300] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: Có sự kiện email chờ trong outbox quá 5 phút.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#hàng-đợi-email-bị-nghẽn
       # `up` = 0 khi Prometheus không hỏi được /metrics: container chết, treo, hay đang khởi động lại
       - uid: metrics-down
         title: API hay worker không trả /metrics

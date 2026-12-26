@@ -82,6 +82,9 @@ Bản 1 phủ đủ các bước trên ở mức tối thiểu.
 | US-14 | Là khách, tôi muốn nhận email khi đặt hàng và mỗi khi đơn đổi trạng thái, để biết đơn đang ở đâu mà không phải mở web | P0 | FR-NTF-01 → 04 |
 | US-15 | Là khách, tôi muốn lưu sản phẩm vào danh sách yêu thích, để quay lại mua sau | P0 | FR-FAV-01 → 03 |
 | US-16 | Là khách đã nhận hàng, tôi muốn chấm sao và viết nhận xét cho sản phẩm; là khách đang xem, tôi muốn đọc nhận xét của người đã mua | P0 | FR-REV-01 → 05 |
+| US-17 | Là quản trị, tôi muốn phân quyền nhân viên, quản lý tài khoản, danh mục và ảnh, xem nhật ký và xuất số liệu, để nhiều người cùng vận hành cửa hàng | P0 | FR-ADM-12 → 17 |
+| US-18 | Là khách đã nhận hàng, tôi muốn gửi yêu cầu đổi trả và theo dõi nó, để lấy lại tiền khi hàng không hợp | P0 | FR-RET-01, 02 |
+| US-19 | Là khách, tôi muốn được báo khi size đã hết có hàng lại, để không phải vào xem liên tục | P1 | FR-NTF-05 |
 
 ## 7. Yêu cầu phi chức năng
 

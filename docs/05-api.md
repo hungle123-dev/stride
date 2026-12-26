@@ -2,9 +2,9 @@
 
 | Trạng thái | Cập nhật |
 |---|---|
-| Đã duyệt | 2026-12-22 |
+| Đã duyệt | 2026-12-26 |
 
-REST, JSON, tiền tố `/api/v1`. Từ M1, tài liệu chi tiết từng endpoint được **sinh từ Zod schema** thành OpenAPI và xem tại `/api/docs` (story INF-06). Tài liệu này giữ **quy ước** và **danh sách endpoint**, là thứ không nên đổi tuỳ tiện.
+REST, JSON, tiền tố `/api/v1`. Hình dạng chính xác của đầu vào nằm ở Zod schema trong code. Tài liệu này giữ **quy ước** và **danh sách endpoint**, là thứ không nên đổi tuỳ tiện.
 
 ## 1. Quy ước
 
@@ -29,7 +29,7 @@ REST, JSON, tiền tố `/api/v1`. Từ M1, tài liệu chi tiết từng endpoi
 | Mã | Khi nào |
 |---|---|
 | 200 | Đọc, cập nhật thành công; replay idempotency |
-| 201 | Tạo mới (kèm header `Location`) |
+| 201 | Tạo mới |
 | 204 | Xoá thành công, không có nội dung |
 | 400 | Dữ liệu sai định dạng (`VALIDATION_ERROR`) |
 | 401 | Chưa đăng nhập, token hết hạn hoặc không hợp lệ (`UNAUTHENTICATED`) |
@@ -77,6 +77,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `OUT_OF_STOCK` | 409 | FR-ORD-02 |
 | `PRICE_CHANGED` | 409 | FR-ORD-03 |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | FR-ORD-04 |
+| `ORDER_TOTAL_LIMIT` | 422 | Tổng đơn vượt số tiền cột database chứa được |
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
 | `REFUND_NOT_ALLOWED` | 409 | Giao dịch không chờ hoàn: đã ghi nhận, hoặc đơn còn sống và chỉ thu một lần (BR-27) |
 | `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
@@ -104,6 +105,8 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 |---|---|---|---|
 | GET | `/healthz` | 🔓 | Tiến trình còn sống (không chạm database) |
 | GET | `/readyz` | 🔓 | Sẵn sàng nhận request (đã kết nối database) |
+
+Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển ra ngoài: chỉ gọi được trong mạng của Compose.
 
 ### 4.2. Danh mục
 
@@ -415,7 +418,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | Method | Path | | Mô tả | FR |
 |---|---|---|---|---|
 | POST | `/api/v1/checkout/quote` | 🔑 | Báo giá giỏ hiện tại: `{ shippingMethod?, promoCode? }` | ORD-12, 13 |
-| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, paymentMethod?, shippingMethod?, promoCode? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
+| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, expectedLines?, paymentMethod?, shippingMethod?, promoCode? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
 | GET | `/api/v1/orders` | 🔑 | Đơn của tôi | ORD-08 |
 | GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
 | POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
@@ -494,6 +497,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 - Gửi lại cùng key với cùng body → **200** với đúng đơn đã tạo, không trừ kho thêm (FR-ORD-04). Cùng key, body khác → 409 `IDEMPOTENCY_KEY_REUSED`. Key tính riêng cho từng khách; key gắn với đơn nên không hết hạn sau 24 giờ.
 - Yêu cầu bị lỗi nghiệp vụ không giữ key: sửa lại rồi gửi cùng key thì server chạy lại từ đầu. Client sinh một key cho mỗi lần bấm "Đặt hàng" và dùng lại key đó khi thử lại vì lỗi mạng.
 - `expectedTotal` là tổng khách đã thấy ở giỏ. Server tự tính giá (BR-06); khác → 409 `PRICE_CHANGED`, `errors: [{ expectedTotal, total }]`, không trừ kho.
+- `expectedLines` (tuỳ chọn): `[{ skuId, quantity, unitPrice }]`, các dòng khách đang thấy. Giỏ đã đổi (đổi ở tab khác) thì không đặt, dù tổng tình cờ vẫn bằng.
 - Giỏ rỗng → 422 `CART_EMPTY`. Có dòng ngừng bán → 422 `ITEM_UNAVAILABLE`, `errors: [{ skuId }]`. Địa chỉ không phải của khách → 404.
 - Thiếu hàng ở bất kỳ dòng nào → 409 `OUT_OF_STOCK`, `errors: [{ skuId, requested, available }]` liệt kê **mọi** dòng thiếu; không dòng nào bị trừ kho (BR-05).
 - Thành công thì tồn kho giảm, các dòng đã đặt rời khỏi giỏ và đơn có dòng lịch sử `→ PENDING`, tất cả trong một transaction.
@@ -544,7 +548,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 
 | Method | Path | | Mô tả |
 |---|---|---|---|
-| GET | `/payments/vnpay/ipn` | 🔓 | VNPay báo kết quả một giao dịch (IPN); xác thực bằng chữ ký, không bằng phiên |
+| GET | `/api/v1/payments/vnpay/ipn` | 🔓 | VNPay báo kết quả một giao dịch (IPN); xác thực bằng chữ ký, không bằng phiên |
 
 VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query ([ADR-0013](adr/0013-vnpay-sandbox.md)). Phản hồi **luôn là HTTP 200** với body `{ "RspCode", "Message" }` VNPay đọc được, không theo dạng lỗi ở mục 3:
 

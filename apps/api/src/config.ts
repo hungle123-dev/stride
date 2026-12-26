@@ -89,6 +89,26 @@ const envSchema = z
       })
     }
     if (env.NODE_ENV !== 'production') return
+    // Link trong email và link quay về sau thanh toán dựng từ biến này
+    if (!env.WEB_ORIGIN.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WEB_ORIGIN'],
+        message: 'phải là địa chỉ https:// thật của trang',
+      })
+    }
+    // INF-30: chỉ worker có BACKUP_DIR; có sao lưu thì bắt buộc đẩy được ra ngoài máy
+    if (env.BACKUP_DIR !== undefined) {
+      const offsite = [
+        'R2_ACCOUNT_ID',
+        'R2_BUCKET_BACKUPS',
+        'R2_BACKUP_ACCESS_KEY_ID',
+        'R2_BACKUP_SECRET_ACCESS_KEY',
+      ] as const
+      for (const name of offsite.filter((key) => env[key] === undefined)) {
+        ctx.addIssue({ code: 'custom', path: [name], message: 'bị thiếu: sao lưu ngoài máy' })
+      }
+    }
     const samples = {
       JWT_SECRET: SAMPLE_JWT_SECRET,
       VNPAY_TMN_CODE: SAMPLE_VNPAY_TMN_CODE,

@@ -5,6 +5,7 @@ import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeColorway, makeOrder, makeProduct, makeSku, makeUser } from '../../support/factories.ts'
+import { waitForBlockedQuery } from '../../support/locks.ts'
 
 const app = createApp()
 const UNKNOWN_ID = '01970000-0000-7000-8000-000000000000'
@@ -221,7 +222,7 @@ describe('admin catalog writes at the same time', () => {
     await prisma.$transaction(async (tx) => {
       await write(tx)
       pending = send().then((response) => response)
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      await waitForBlockedQuery()
     })
     return pending
   }

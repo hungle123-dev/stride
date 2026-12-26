@@ -49,10 +49,12 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `R2_BUCKET_BACKUPS`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | | (trống: tắt) | Bucket **riêng tư** chứa bản sao lưu và khoá đọc, ghi riêng cho bucket đó; dùng chung `R2_ACCOUNT_ID` (INF-30) |
 | `IMAGE_PUBLIC_URL` | | (trống: tắt) | Tên miền công khai (`https://…`) của bucket ảnh |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ seed đọc. Ở production chỉ có admin: `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (luật như đăng ký: 8–72 ký tự, không phải mật khẩu phổ biến) truyền lúc chạy, hoặc ghi tạm vào `.env` rồi xoá ngay sau khi seed ([Dựng VPS từ đầu](#dựng-vps-từ-đầu)) |
-| `RESEND_API_KEY`, `GRAFANA_ALERT_EMAIL` | ở production | | Chỉ Grafana đọc, để gửi cảnh báo ([Cảnh báo](#cảnh-báo)): key Resend như trong `SMTP_URL`, email nhận. Thiếu thì Grafana vẫn chạy nhưng không gửi được |
+| `RESEND_API_KEY`, `GRAFANA_ALERT_EMAIL` | ✅ ở production | | Chỉ Grafana đọc, để gửi cảnh báo ([Cảnh báo](#cảnh-báo)): key Resend như trong `SMTP_URL`, email nhận. Thiếu thì Compose dừng ngay |
 | `STRIDE_TAG`, `POSTGRES_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | ✅ ở production | | Chỉ `compose.prod.yaml` đọc: tag image trên GHCR (SHA của commit, `deploy.sh` ghi), mật khẩu PostgreSQL, mật khẩu admin của Grafana. Compose ghép `DATABASE_URL`, `REDIS_URL` từ đó; mẫu ở `infra/deploy/env.example` |
 
-`apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast).
+`apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast). Ở production còn đòi: `WEB_ORIGIN` là `https://`; tiến trình có `BACKUP_DIR` (worker) phải có đủ bốn biến của bucket sao lưu.
+
+Trên VPS, mỗi container chỉ nhận biến nó đọc: `compose.prod.yaml` liệt kê tên biến cho từng service, giá trị lấy từ `.env`. **Thêm biến mới vào `config.ts` thì thêm vào đó nữa**, không thì container không thấy (có test kiểm).
 
 ## 3. Chạy trên máy
 
@@ -121,12 +123,12 @@ Trên VPS: **99% request `GET /api/v1/products` xong dưới 500 ms, tính trong
 Tỉ lệ đạt, chạy trong Grafana (Explore) hoặc Prometheus; 500 ms trùng một bucket của histogram nên con số đúng, không phải nội suy. `increase` chịu được bộ đếm về 0 mỗi lần API khởi động lại:
 
 ```promql
-sum(increase(http_request_duration_seconds_bucket{method="GET", route="/api/v1/products", le="0.5"}[28d]))
+sum(increase(http_request_duration_seconds_bucket{method="GET", route="/api/v1/products", status!~"5..", le="0.5"}[28d]))
 /
 sum(increase(http_request_duration_seconds_count{method="GET", route="/api/v1/products"}[28d]))
 ```
 
-Kết quả dưới `0.99` là đã tiêu hết ngân sách lỗi (1% request được chậm). Khi đó dừng tính năng mới, ưu tiên việc làm nhanh lại: xem p95 theo route trên dashboard, rồi theo cách làm hiệu năng ở [09](09-roadmap.md) mục 11. Prometheus giữ 30 ngày nên đủ cửa sổ 28 ngày; lần đầu đọc thì cửa sổ chỉ dài bằng số ngày đã chạy.
+Phản hồi 5xx không tính là tốt, dù trả nhanh. Kết quả dưới `0.99` là đã tiêu hết ngân sách lỗi (1% request được chậm hay lỗi). Khi đó dừng tính năng mới, ưu tiên việc làm nhanh lại: xem p95 theo route trên dashboard, rồi theo cách làm hiệu năng ở [09](09-roadmap.md) mục 11. Prometheus giữ 30 ngày nên đủ cửa sổ 28 ngày; lần đầu đọc thì cửa sổ chỉ dài bằng số ngày đã chạy.
 
 ### E2E
 
@@ -161,7 +163,9 @@ Grafana trên VPS (INF-32) gửi email qua SMTP của Resend tới `GRAFANA_ALER
 
 | Cảnh báo | Khi nào | Runbook |
 |---|---|---|
-| SLO `GET /products` dưới 99% trong 1 giờ | Công thức như [SLO sơ bộ](#slo-sơ-bộ), cửa sổ 1 giờ, kéo dài 5 phút | [SLO sơ bộ](#slo-sơ-bộ) |
+| SLO `GET /products` dưới 99% trong 1 giờ | Công thức như [SLO sơ bộ](#slo-sơ-bộ), cửa sổ 1 giờ, từ 50 request trở lên, kéo dài 5 phút | [SLO sơ bộ](#slo-sơ-bộ) |
+| Hơn 5% request trả 5xx | Trong 15 phút, ít nhất 5 request lỗi, kéo dài 2 phút | [API trả lỗi 5xx](#api-trả-lỗi-5xx) |
+| Email kẹt trong outbox | `outbox_lag_seconds` trên 5 phút, kéo dài 5 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
 | API hay worker không trả `/metrics` | `up` = 0 quá 5 phút | [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback) |
 | Có job email thất bại mới | `queue_jobs{state="failed"}` tăng trong 15 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
 | Database quá một ngày chưa được sao lưu | `backup_age_seconds` trên 26 giờ, hoặc không có số, kéo dài 30 phút | [Khôi phục từ backup](#khôi-phục-từ-backup) |
@@ -198,9 +202,9 @@ Test và CI không gọi VNPay: chữ ký được tính lại bằng khoá mẫ
 ## 4. Log
 
 - pino, định dạng **JSON một dòng** ở mọi môi trường trừ `local` (ở `local` dùng `pino-pretty`).
-- Mỗi dòng log của một request có `requestId`, `method`, `url`, `statusCode`, `responseTime`, `userId` (nếu có).
-- Mức log: `error` cho lỗi 5xx và lỗi không lường trước; `warn` cho đăng nhập thất bại, `TOKEN_REUSED`, `VERSION_CONFLICT`; `info` cho mỗi request và mỗi đơn được tạo hoặc đổi trạng thái; `debug` chỉ dùng ở dev.
-- `redact`: `req.headers.authorization`, `req.headers.cookie`, `res.headers["set-cookie"]`, `*.password`, `*.token`, `*.refreshToken`, `*.accessToken`. Body của request không được ghi. Test `log-redaction.int.test.ts` chạy cả luồng đăng ký → đăng xuất và kiểm tra log (TC-SEC-06).
+- Mỗi dòng log của một request có `req` (`id`, `method`, `url` không kèm query string), `res.statusCode`, `responseTime`. Header, IP và query string không được ghi: ở đó có token, địa chỉ và email của khách.
+- Mức log: `error` cho lỗi 5xx và lỗi không lường trước; `warn` cho đăng nhập thất bại, `TOKEN_REUSED`, quá giới hạn, `VERSION_CONFLICT`; `info` cho mỗi request; `debug` chỉ dùng ở dev.
+- `redact`: `*.password`, `*.token`, `*.refreshToken`, `*.accessToken`. Body của request không được ghi. Test `log-redaction.int.test.ts` chạy cả luồng đăng ký → đăng xuất và kiểm tra log (TC-SEC-06). Nginx trên VPS cũng chỉ ghi method, đường dẫn, mã trạng thái, kích thước và thời gian.
 
 ## 5. Health check
 
@@ -211,9 +215,11 @@ Test và CI không gọi VNPay: chữ ký được tính lại bằng khoá mẫ
 
 ## 6. Tắt êm (graceful shutdown)
 
-Khi nhận `SIGTERM`: ngừng nhận kết nối mới → đợi request đang chạy (tối đa 10 giây) → đóng Prisma → thoát mã 0. Nhờ vậy transaction đặt hàng không bị cắt ngang khi deploy.
+Khi nhận `SIGTERM`: ngừng nhận kết nối mới → đợi request đang chạy (tối đa 25 giây) → đóng Prisma → thoát mã 0. Nhờ vậy transaction đặt hàng không bị cắt ngang khi deploy.
 
-Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (tối đa 10 giây) → đóng kết nối Redis → thoát mã 0. Job chưa lấy vẫn nằm trong Redis cho lần chạy sau.
+Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (tối đa 25 giây) → đóng kết nối Redis → thoát mã 0. Job chưa lấy vẫn nằm trong Redis cho lần chạy sau.
+
+`compose.prod.yaml` cho API, worker và Redis 30 giây (`stop_grace_period`) trước khi giết, cho PostgreSQL 60 giây, nên tiến trình luôn kịp tự thoát và ghi log.
 
 ## 7. Kế hoạch theo mốc
 
@@ -228,7 +234,7 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 ## 8. Sao lưu
 
 Ở `local` không cần. Ở `production`, service `backup` của `compose.prod.yaml` chạy `pg_dump` mỗi ngày (và mỗi khi container khởi động lại, ghi đè bản cùng ngày), giữ 7 bản trong volume `backups`. Quá 26 giờ không có bản mới thì Grafana gửi cảnh báo. 
-**Bản sao ngoài máy** (khi đã khai ba biến `R2_BACKUP*`): mỗi giờ worker kiểm bản mới nhất đã có trên R2 chưa, thiếu hoặc khác cỡ thì đẩy lên. Quá 26 giờ không đẩy được thì Grafana cảnh báo. Xem lần gần nhất: `docker compose exec prometheus wget -qO- 'http://127.0.0.1:9090/api/v1/query?query=backup_offsite_age_seconds'` (số cuối là tuổi tính bằng giây).
+**Bản sao ngoài máy** (production bắt buộc khai): mỗi giờ worker kiểm bản mới nhất đã có trên R2 chưa, thiếu hoặc khác cỡ thì đẩy lên. Quá 26 giờ không đẩy được thì Grafana cảnh báo. Xem lần gần nhất: `docker compose exec prometheus wget -qO- 'http://127.0.0.1:9090/api/v1/query?query=backup_offsite_age_seconds'` (số cuối là tuổi tính bằng giây).
 
 Thiết lập một lần trên Cloudflare: tạo bucket, **không** gắn tên miền công khai và không bật `r2.dev`; thêm luật vòng đời xoá object sau 30 ngày; tạo khoá "Object Read & Write" chỉ cho bucket đó.
 
@@ -307,6 +313,7 @@ Mỗi commit vào `main`, workflow `deploy.yml` chạy job `publish` (build, Tri
 
 1. Lấy `compose.prod.yaml` và `infra/observability/` đúng SHA (tarball của commit trên GitHub) vào `next/`, kéo image. Bước này lỗi thì bản đang chạy vẫn nguyên.
 2. Ghi tag mới vào `.env`, `docker compose up -d --wait`: migrate chạy trước, API, worker, Nginx phải healthy trong 3 phút.
+Toàn bộ output ghi vào `deploy.log`, và SSH đứt giữa chừng thì script vẫn chạy hết.
 3. Gọi `https://stride.huzgle.me/api/v1/categories` (qua Cloudflare) tới khi được 200, tối đa 1 phút.
 4. Bước 2 hay 3 hỏng thì quay về tag và các file của bản trước (giữ ở `prev/`), job đỏ. Migration đã chạy thì không đảo lại được, nên migration phải theo expand → migrate → contract ([04](04-database.md) mục 6) để bản trước vẫn chạy trên schema mới.
 5. Sau script, job `deploy` chạy E2E chỉ đọc trên tên miền thật ([07](07-test-plan.md) mục 4.6). Hỏng thì job đỏ nhưng bản mới vẫn chạy: xem [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback).
@@ -406,15 +413,15 @@ Email đi theo đường outbox → Redis → worker → SMTP ([ADR-0011](adr/00
 | `queue_jobs{state="failed"}` tăng | SMTP từ chối hoặc không kết nối được | `warn` `email failed, will retry`, rồi `error` `email failed, moved to dead-letter` |
 | Prometheus báo target `worker` down | Worker đã chết | |
 
-**Kiểm tra**
+**Kiểm tra**, trên VPS trong `/opt/stride` (máy dev: thay `docker compose exec redis` bằng `docker exec stride-local-redis-1`, và hỏi thẳng `http://127.0.0.1:9465/metrics`):
 
 ```sh
-# Worker có chạy không; Prometheus báo target worker là up khi worker còn sống
-curl -s http://127.0.0.1:9465/metrics | grep -E '^(queue_jobs|outbox_lag_seconds)'
-
+docker compose ps worker redis
+docker compose exec worker node -e "fetch('http://127.0.0.1:9465/metrics').then((r) => r.text()).then((t) => console.log(t.split('\n').filter((l) => /^(queue_jobs|outbox_lag)/.test(l)).join('\n')))"
 # Redis: trả PONG, còn bộ nhớ; noeviction nên Redis đầy thì báo lỗi chứ không xoá job
-docker exec stride-local-redis-1 redis-cli ping
-docker exec stride-local-redis-1 redis-cli INFO memory | grep -E 'used_memory_human|maxmemory_human'
+docker compose exec redis redis-cli ping
+docker compose exec redis redis-cli INFO memory | grep -E 'used_memory_human|maxmemory_human'
+docker compose logs --tail 50 worker
 ```
 
 ```sql
@@ -429,14 +436,47 @@ WHERE dispatched_at IS NULL ORDER BY created_at LIMIT 20;
 
 1. Worker chết thì khởi động lại. Job chưa lấy vẫn nằm trong Redis, sự kiện chưa chuyển vẫn nằm trong outbox; không mất email nào.
 2. Redis hỏng hay đầy thì sửa Redis trước (tăng bộ nhớ, dọn khoá không thuộc BullMQ). Relay tự chạy lại mỗi giây và đẩy phần còn tồn trong outbox; `jobId` là id sự kiện, nên đẩy lại không sinh email trùng.
-3. SMTP lỗi thì sửa `SMTP_URL` rồi khởi động lại worker. Job còn đang thử lại sẽ tự gửi. Job đã vào hàng lỗi thì không tự gửi nữa; sau khi SMTP chạy lại, đẩy chúng về hàng chờ (thiếu `REDIS_URL` trong `.env` thì dùng mặc định như `config.ts`):
+3. SMTP lỗi thì sửa `SMTP_URL` trong `.env` rồi `docker compose up -d --no-deps worker`. Job còn đang thử lại sẽ tự gửi. Job đã vào hàng lỗi thì không tự gửi nữa; sau khi SMTP chạy lại, đẩy chúng về hàng chờ:
 
    ```sh
-   cd apps/api
-   pnpm exec tsx --env-file=../../.env -e "import { Queue } from 'bullmq'; const q = new Queue('notifications', { connection: { url: process.env.REDIS_URL ?? 'redis://localhost:56379' } }); q.retryJobs({ state: 'failed' }).finally(() => q.close())"
+   docker compose exec worker node -e "const { Queue } = require('bullmq'); const q = new Queue('notifications', { connection: { url: process.env.REDIS_URL } }); q.retryJobs({ state: 'failed' }).finally(() => q.close())"
    ```
 
 4. Xong thì `queue_jobs{state="waiting"}` và `outbox_lag_seconds` về gần 0 trong vài phút.
+
+### API trả lỗi 5xx
+
+**Dấu hiệu:** cảnh báo "Hơn 5% request trả lỗi 5xx"; trang báo lỗi khi tải dữ liệu.
+
+**Kiểm tra**, trên VPS trong `/opt/stride`:
+
+```sh
+docker compose ps -a                       # postgres, redis có healthy không
+docker compose logs --since 15m api | grep -E '"level":(50|60)' | tail -20
+docker compose logs --tail 30 postgres
+df -h /                                    # đầy đĩa thì PostgreSQL dừng ghi
+```
+
+**Xử lý**
+
+1. PostgreSQL chết hay treo: `docker compose up -d --wait postgres`; API tự nối lại, không cần khởi động.
+2. Đầy đĩa: `docker image prune -a` rồi khởi động lại PostgreSQL.
+3. Hết kết nối: [Database đầy kết nối](#database-đầy-kết-nối).
+4. Lỗi bắt đầu ngay sau một lần deploy: [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback).
+
+### Migration lỗi giữa chừng
+
+**Dấu hiệu:** deploy đỏ, log của `migrate` có `P3018` (câu SQL lỗi) hoặc `P3009` (còn một migration lỗi từ trước). Prisma ghi migration đó là thất bại và **từ chối chạy tiếp**, nên cả lần quay về bản trước cũng dừng ở bước migrate.
+
+**Xử lý**, trên VPS trong `/opt/stride`:
+
+1. Sao lưu trước: `docker compose exec backup sh -c 'pg_dump -Fc -f /backups/truoc-khi-sua.dump'`.
+2. Xem migration nào lỗi và lỗi gì:
+   `docker compose exec postgres psql -U stride -d stride -c "SELECT migration_name, logs FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL"`.
+3. Mở file SQL của migration đó và kiểm xem câu nào đã kịp có hiệu lực (`\d <bảng>` trong psql). Phần đã chạy thì hoàn tác bằng tay, để database như trước migration.
+4. Đánh dấu đã quay lại, bằng image có chứa migration đó (SHA của lần deploy lỗi):
+   `STRIDE_TAG=<sha lỗi> docker compose run --rm --no-deps migrate node_modules/.bin/prisma migrate resolve --rolled-back <tên migration>`.
+5. `./deploy.sh <SHA bản trước>` để cửa hàng chạy lại, rồi sửa migration bằng PR mới.
 
 ### Deploy lỗi, cần rollback
 

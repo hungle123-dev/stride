@@ -12,6 +12,7 @@ import {
   makeSku,
   makeUser,
 } from '../../support/factories.ts'
+import { waitForBlockedQuery } from '../../support/locks.ts'
 
 const app = createApp()
 /** Giá mặc định của factory, trên ngưỡng miễn phí giao hàng. */
@@ -158,7 +159,7 @@ describe('cancelling while a payment is being recorded or waiting', () => {
       const data = { paymentStatus: 'PAID' as const, version: { increment: 1 } }
       await tx.order.update({ where: { id: order.id }, data })
       cancelled = me.cancel(order.code).then((response) => response)
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      await waitForBlockedQuery()
     })
 
     expect((await cancelled)?.status).toBe(200)

@@ -28,6 +28,7 @@ server {
         return 444;
     }
 
+    access_log /var/log/nginx/access.log path_only;
     root /usr/share/nginx/html;
 
     location /api/ {

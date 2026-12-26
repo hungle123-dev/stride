@@ -1,14 +1,22 @@
 import request from 'supertest'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
+import { vietnamDay } from '../../../src/shared/models/vietnam-day.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeDeliveredOrder } from '../../support/delivered.ts'
 import { makeColorway, makeOrder, makeProduct, makeSku, makeUser } from '../../support/factories.ts'
 
 const app = createApp()
 
-beforeEach(resetDatabase)
+beforeEach(async () => {
+  await resetDatabase()
+  // Giữa trưa giờ Việt Nam: chạy test sát nửa đêm thì đơn và báo cáo vẫn cùng một ngày
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${vietnamDay(new Date())}T05:00:00Z`) })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 

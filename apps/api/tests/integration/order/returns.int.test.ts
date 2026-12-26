@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
@@ -10,6 +10,9 @@ import { makeUser } from '../../support/factories.ts'
 const app = createApp()
 
 beforeEach(resetDatabase)
+afterEach(() => {
+  vi.useRealTimers()
+})
 afterAll(async () => {
   await prisma.$disconnect()
 })
@@ -78,6 +81,21 @@ describe('returns', () => {
 
     expect((await read()).body.returnableUntil).toBeNull()
     expect((await send(1)).body.code).toBe('RETURN_NOT_ALLOWED')
+  })
+
+  it('BR-28: still takes a request on the last instant of day 30, not after', async () => {
+    // Đứng giờ: đơn giao đúng 30 ngày trước, rồi nhích thêm 1 ms
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const now = Date.now()
+    const { send } = await setup(new Date(now - 30 * 24 * 60 * 60_000))
+
+    vi.setSystemTime(now + 1)
+    const late = await send(1)
+    vi.setSystemTime(now)
+    const inTime = await send(1)
+
+    expect(late.body.code).toBe('RETURN_NOT_ALLOWED')
+    expect(inTime.status).toBe(201)
   })
 
   it('FR-RET-01: refuses more than the number left', async () => {

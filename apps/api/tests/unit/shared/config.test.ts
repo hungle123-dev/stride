@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ConfigError, loadConfig } from '../../../src/config.ts'
 
@@ -57,11 +59,41 @@ describe('loadConfig', () => {
 
   it('NFR-10: rejects the sample VNPay merchant code and hash secret in production', () => {
     const env = { ...VALID_ENV, NODE_ENV: 'production' }
-    const own = { VNPAY_TMN_CODE: 'STRIDE01', VNPAY_HASH_SECRET: 'Y'.repeat(32) }
+    const own = {
+      VNPAY_TMN_CODE: 'STRIDE01',
+      VNPAY_HASH_SECRET: 'Y'.repeat(32),
+      WEB_ORIGIN: 'https://stride.example',
+    }
 
     expect(() => loadConfig(env)).toThrow(/VNPAY_TMN_CODE: vẫn là giá trị mẫu/)
     expect(() => loadConfig(env)).toThrow(/VNPAY_HASH_SECRET: vẫn là giá trị mẫu/)
     expect(() => loadConfig({ ...env, ...own })).not.toThrow()
+  })
+
+  it('NFR-10: needs the real https web origin in production', () => {
+    const env = { ...VALID_ENV, NODE_ENV: 'production' }
+
+    expect(() => loadConfig(env)).toThrow(/WEB_ORIGIN: /)
+  })
+
+  it('NFR-10: needs the offsite bucket where production keeps backups', () => {
+    const env = { ...VALID_ENV, NODE_ENV: 'production', BACKUP_DIR: '/backups' }
+
+    expect(() => loadConfig(env)).toThrow(/R2_BUCKET_BACKUPS: /)
+    expect(() => loadConfig(env)).toThrow(/R2_BACKUP_SECRET_ACCESS_KEY: /)
+  })
+
+  it('INF-41: hands every setting to the production containers that read it', () => {
+    const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), 'utf8')
+    const names = [...read('../../../src/config.ts').matchAll(/^ {4}([A-Z0-9_]+):/gm)]
+    const compose = read('../../../../../compose.prod.yaml')
+
+    expect(names.length).toBeGreaterThan(30)
+    // NODE_ENV đặt sẵn trong image
+    const missing = names
+      .map((match) => match[1])
+      .filter((name) => name !== 'NODE_ENV' && !compose.includes(`${name}:`))
+    expect(missing).toEqual([])
   })
 
   it('NFR-10: a VNPay merchant code is 8 upper-case letters or digits', () => {
