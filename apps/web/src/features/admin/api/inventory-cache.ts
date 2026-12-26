@@ -6,7 +6,7 @@ export const lowStockKeys = {
   all: ['me', 'admin', 'low-stock'] as const,
   /** Bảng trang tồn kho: xếp theo tồn nên tải lại ngay là dòng vừa sửa nhảy chỗ. */
   skus: ['me', 'admin', 'low-stock', 'skus'] as const,
-  list: (threshold: number, page: number) => [...lowStockKeys.all, threshold, page] as const,
+  count: () => [...lowStockKeys.all, 'count'] as const,
 }
 
 export function refreshInventory(client: QueryClient) {

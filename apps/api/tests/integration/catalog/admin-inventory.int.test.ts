@@ -94,8 +94,8 @@ describe('PUT /api/v1/admin/skus/:id/stock', () => {
   })
 })
 
-describe('GET /api/v1/admin/skus/low-stock', () => {
-  it('FR-ADM-04: lists active SKUs at or below 3 by default, lowest first', async () => {
+describe('GET /api/v1/admin/skus?stock=low', () => {
+  it('FR-ADM-04: lists active SKUs at or below 3 lowest first', async () => {
     const staff = await admin()
     const product = await makeProduct({ name: 'Pegasus 41' })
     const colorway = await makeColorway({ productId: product.id, styleCode: 'PG-001', name: 'Đen' })
@@ -105,33 +105,10 @@ describe('GET /api/v1/admin/skus/low-stock', () => {
     const hidden = await makeColorway({ isActive: false })
     await makeSku({ colorwayId: hidden.id, stock: 0 })
 
-    const res = await staff.get('/admin/skus/low-stock')
+    const res = await staff.get('/admin/skus?stock=low')
 
     expect(res.status).toBe(200)
     expect(res.body.meta.total).toBe(2)
     expect(res.body.data.map((row: { id: string }) => row.id)).toEqual([zero.id, three.id])
-    expect(res.body.data[0]).toEqual({
-      id: zero.id,
-      size: '43',
-      stock: 0,
-      version: 0,
-      colorway: {
-        id: colorway.id,
-        styleCode: 'PG-001',
-        name: 'Đen',
-        product: { id: product.id, name: 'Pegasus 41' },
-      },
-    })
-  })
-
-  it('FR-ADM-04: takes another threshold', async () => {
-    const staff = await admin()
-    await makeSku({ stock: 4 })
-
-    const none = await staff.get('/admin/skus/low-stock?threshold=3')
-    const some = await staff.get('/admin/skus/low-stock?threshold=5')
-
-    expect(none.body.meta.total).toBe(0)
-    expect(some.body.meta.total).toBe(1)
   })
 })

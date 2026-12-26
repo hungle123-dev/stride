@@ -35,7 +35,6 @@ const ROUTE_PERMISSIONS: Record<string, Permission> = {
   'patch /admin/colorways/:id': 'catalog:manage',
   'post /admin/colorways/:id/skus': 'catalog:manage',
   'get /admin/skus': 'stock:view',
-  'get /admin/skus/low-stock': 'stock:view',
   'put /admin/skus/:id/stock': 'stock:edit',
   'get /admin/dashboard': 'report:view',
   'get /admin/orders': 'order:manage',

@@ -572,7 +572,6 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | POST | `/api/v1/admin/colorways/{id}/skus` | 🛡️ | Thêm size | ADM-01 |
 | PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
 | GET | `/api/v1/admin/skus` | 🛡️ | `?q, stock, page, limit` | ADM-10 |
-| GET | `/api/v1/admin/skus/low-stock` | 🛡️ | `?threshold=3` | ADM-04 |
 | GET | `/api/v1/admin/dashboard` | 🛡️ | `?days=7\|14\|30` | ADM-08 |
 | GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund, sort` | ADM-05, 09 |
 | POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
@@ -646,10 +645,6 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - `stock`: `all` (mặc định, gồm cả hàng đang ẩn), `low` (tồn ≤ 3) hoặc `out` (tồn 0); `low` và `out` chỉ tính hàng đang bán, khớp số ở trang tổng quan;
   - `q` khớp một phần tên sản phẩm, tên phối màu hoặc mã style, không phân biệt dấu;
   - ít nhất trước; mỗi dòng `{ id, size, stock, version, isActive, colorway: { id, styleCode, name, image: { url, alt } | null, product: { id, name } } }`.
-- `GET /admin/skus/low-stock?threshold&page&limit`:
-  - SKU của sản phẩm và phối màu đang bán, có tồn ≤ `threshold` (mặc định 3);
-  - ít nhất trước;
-  - mỗi dòng `{ id, size, stock, version, colorway: { id, styleCode, name, product: { id, name } } }`.
 
 **Tổng quan.** `GET /admin/dashboard?days=7|14|30` (mặc định 7, FR-ADM-08) trả:
 

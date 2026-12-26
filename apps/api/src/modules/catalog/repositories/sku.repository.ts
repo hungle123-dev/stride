@@ -54,20 +54,6 @@ const lowStockWhere = (threshold: number): Prisma.SkuWhereInput => ({
   colorway: { isActive: true, product: { isActive: true } },
 })
 
-const LOW_STOCK_SELECT = {
-  ...STOCK_SELECT,
-  colorway: {
-    select: {
-      id: true,
-      styleCode: true,
-      name: true,
-      product: { select: { id: true, name: true } },
-    },
-  },
-} satisfies Prisma.SkuSelect
-
-export type LowStockRow = Prisma.SkuGetPayload<{ select: typeof LOW_STOCK_SELECT }>
-
 export interface SkuFilter {
   q?: string | undefined
   /** Chỉ hàng đang bán có tồn ≤ số này; thiếu thì mọi SKU, kể cả đã ẩn */
@@ -120,20 +106,6 @@ export async function findSkus(
 
 export async function countLowStock(threshold: number, db: Db = prisma): Promise<number> {
   return db.sku.count({ where: lowStockWhere(threshold) })
-}
-
-export async function findLowStock(
-  threshold: number,
-  page: PageWindow,
-  db: Db = prisma,
-): Promise<LowStockRow[]> {
-  return db.sku.findMany({
-    where: lowStockWhere(threshold),
-    select: LOW_STOCK_SELECT,
-    // Ít nhất trước; hoà thì theo id để phân trang không lặp hay sót dòng
-    orderBy: [{ stock: 'asc' }, { id: 'asc' }],
-    ...page,
-  })
 }
 
 /**
