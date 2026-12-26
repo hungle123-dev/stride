@@ -28,6 +28,7 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | 2026-12-24 | PERF-07 | Ảnh chính trang chi tiết (phần tử LCP) chờ ở đâu, và rút được bao nhiêu? | Job `perf` trên `main`: trung vị LCP 2,31–2,40 s ở 10 lần chạy gần nhất; máy dev 2,44 s. Chuỗi chờ: HTML → JS chính 131 kB → chạy JS → `GET /products/{slug}` → render → ảnh (Lighthouse "Request is discoverable in initial document": không) | Máy dev, cùng Lighthouse mobile 4G giả lập: 2,20 s. `public/early-product.js` gọi API ngay khi HTML về và chèn `preload` cho ảnh chính; JS chính dùng lại response nên API vẫn chỉ bị gọi một lần. Chỉ gọi API sớm mà không preload ảnh: 2,41 s, nên phần lợi chủ yếu từ preload | Giữ. Số của job `perf` sau khi gộp ghi vào issue; xanh 10 lần liên tiếp thì thêm `perf` vào ruleset |
 | 2026-12-26 | PERF-01 (mốc gốc, máy dev) | Khách thật (xem, lọc, đăng nhập, đặt đơn) và một nhân viên quản trị thì gãy ở đâu khi đã có lịch sử bán? | [Bảng bên dưới](#mốc-gốc-2026-12-26) | | Gãy ở 120 người dùng, trần khoảng 270 request/s; PostgreSQL và API cùng ăn hết 2 nhân |
 | 2026-12-26 | PERF-02 (index) | Index nào đáng thêm cho các câu chậm ở mốc gốc? | [Bảng bên dưới](#index-2026-12-26) | Thêm hai index | Danh sách đơn 66 ms còn 0,1 ms; hai câu tổng quan nhanh hơn 20%; điểm gãy không đổi |
+| 2026-12-26 | PERF-02 (facets) | Một request bộ lọc chạy 8 câu đếm cùng lúc, chiếm cả pool 10 kết nối | 20 request cùng lúc: p50 278 ms, 70 request/s | Gộp thành một câu, quét phối màu một lần | p50 219 ms, 86 request/s; một request dùng 3 kết nối |
 
 ## Mốc gốc 2026-12-26
 
