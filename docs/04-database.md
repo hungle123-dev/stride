@@ -278,7 +278,7 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `reviews` | `(product_id, created_at DESC, id) WHERE NOT is_hidden` | FR-REV-02: đánh giá đang hiện, mới nhất trước; đếm theo số sao |
 | *(M7)* `products`, `colorways` | GIN trigram trên `unaccent(lower(name))` (cần hàm bọc `unaccent` khai báo IMMUTABLE) | Tìm kiếm, nếu quét tuần tự không còn đạt NFR-01 (Q4) |
 
-Extension: `unaccent` (migration `search_unaccent`, CAT-05) cho tìm kiếm không dấu; `citext` (migration `accounts`, AUTH-01) cho email.
+Extension: `unaccent` (migration `search_unaccent`, CAT-05) cho tìm kiếm không dấu; `citext` (migration `accounts`, AUTH-01) cho email; `pg_stat_statements` (INF-45) để tìm câu chậm.
 
 Trước khi gộp PR thêm truy vấn mới vào luồng nóng, chạy `EXPLAIN ANALYZE` với dữ liệu seed lớn và dán kết quả vào PR.
 
