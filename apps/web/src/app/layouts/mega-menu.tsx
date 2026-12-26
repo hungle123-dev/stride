@@ -101,6 +101,7 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
           </li>
         ))}
         {EXTRA_MENU.map(([label, filter]) => plainTab(label, filter))}
+        <DropTab active={pathname === '/mo-ban'} onMouseEnter={close} />
       </ul>
       {open !== null && (
         <div
@@ -109,6 +110,16 @@ export function MegaMenu({ categories, sports }: { categories: CategoryNode[]; s
         />
       )}
     </nav>
+  )
+}
+
+function DropTab({ active, onMouseEnter }: { active: boolean; onMouseEnter: () => void }) {
+  return (
+    <li onMouseEnter={onMouseEnter}>
+      <Link to="/mo-ban" data-active={active || undefined} className={TAB}>
+        Mở bán
+      </Link>
+    </li>
   )
 }
 

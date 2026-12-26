@@ -64,6 +64,11 @@ function MenuLinks({
           </Link>
         </li>
       ))}
+      <li>
+        <Link to="/mo-ban" onClick={onNavigate} className={TOP_LINK}>
+          Mở bán
+        </Link>
+      </li>
     </ul>
   )
 }
