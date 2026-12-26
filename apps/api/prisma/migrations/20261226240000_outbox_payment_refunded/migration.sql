@@ -1,0 +1,1 @@
+ALTER TYPE "outbox_event_type" ADD VALUE 'PAYMENT_REFUNDED';

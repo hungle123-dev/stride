@@ -228,3 +228,18 @@ describe('return emails', () => {
     expect(rejected.text).not.toContain('Số tiền hoàn')
   })
 })
+
+describe('refund email', () => {
+  it('FR-NTF-02: says how much was refunded for which order', () => {
+    const event: OrderEvent = {
+      type: 'PAYMENT_REFUNDED',
+      orderId: 'order-1',
+      payload: { amount: 900_000 },
+    }
+
+    const email = render({ event })
+
+    expect(email.subject).toBe('Đã hoàn tiền: đơn DH-20261223-0001')
+    expect(email.text).toMatch(/hoàn 900\.000\s₫/)
+  })
+})

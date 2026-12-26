@@ -544,7 +544,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 **Đổi trả** (FR-RET-01, BR-28), chỉ đơn của chính mình (đơn khác → 404):
 
 - `GET /orders/{code}/returns` → `{ returnableUntil, returnable: [{ skuId, quantity }], requests }`; `returnableUntil` là `null` khi không còn gửi được. Mỗi yêu cầu: `{ id, status, reason, note, refundAmount, createdAt, items: [{ skuId, quantity }] }`.
-- `POST /orders/{code}/returns` nhận `{ reason, items: [{ skuId, quantity }] }`, trả 201 cùng dạng trên. Không đủ điều kiện → 409 `RETURN_NOT_ALLOWED`; quá số còn trả → 400 ở `items`.
+- `POST /orders/{code}/returns` nhận `{ reason, items: [{ skuId, quantity }], bankAccount? }`, trả 201 cùng dạng trên. Đơn COD bắt buộc có `bankAccount: { bank, number, holder }` (`number` 6–20 chữ số); đơn online thì bỏ qua. Không đủ điều kiện → 409 `RETURN_NOT_ALLOWED`; quá số còn trả → 400 ở `items`.
 
 ### 4.6. Thanh toán
 
@@ -707,5 +707,5 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `GET /admin/categories`, `GET /admin/sports` → `{ data: [{ id, name, slug, position, isActive, productCount, parentId? }] }`, kể cả mục đang ẩn. Tên trùng → 409 `SLUG_TAKEN`; danh mục cha không phải cấp một khác → 400 ở `parentId`.
 - `GET /admin/exports/*.csv` trả file đính kèm `text/csv` (FR-ADM-16). Đơn lấy theo ngày đặt, doanh thu theo ngày giao (BR-25).
 - `GET /admin/uploads` → `{ enabled }`. `POST /admin/uploads` → 201 `{ uploadUrl, publicUrl }`: trình duyệt `PUT` file vào `uploadUrl` trong 5 phút, đúng `Content-Type` và dung lượng đã khai (FR-ADM-17). Chưa cấu hình R2 → 503 `UPLOAD_UNAVAILABLE`.
-- `GET /admin/returns` → phân trang; mỗi dòng như yêu cầu của khách, thêm `orderCode`, `customer: { email, fullName }`, `name` của từng món và `nextStatuses`.
+- `GET /admin/returns` → phân trang; mỗi dòng như yêu cầu của khách, thêm `orderCode`, `customer: { email, fullName }`, `name` của từng món, `nextStatuses` và `bankAccount` (`null` nếu đơn không cần, hoặc người xem không có quyền `refund:record`).
 - `POST /admin/returns/{id}/transitions` trả dòng đã đổi. Sai thứ tự ở SRS mục 3.3 → 409 `INVALID_TRANSITION`; `RECEIVED` cộng trả kho trong cùng transaction.

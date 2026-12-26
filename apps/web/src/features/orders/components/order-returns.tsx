@@ -40,6 +40,7 @@ export function OrderReturns({ order }: { order: OrderDetail }) {
         (asking ? (
           <ReturnForm
             code={order.code}
+            needsBank={order.paymentMethod === 'COD'}
             lines={returnable.map((line) => ({ ...line, name: names.get(line.skuId) ?? '' }))}
             onClose={() => setAsking(false)}
           />

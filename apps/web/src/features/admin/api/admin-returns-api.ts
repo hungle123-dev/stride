@@ -13,6 +13,8 @@ export interface AdminReturn {
   customer: { email: string; fullName: string }
   items: { skuId: string; quantity: number; name: string }[]
   nextStatuses: ReturnStatus[]
+  /** Có với đơn COD và chỉ khi người xem được ghi nhận hoàn tiền */
+  bankAccount: { bank: string; number: string; holder: string } | null
 }
 
 export interface AdminReturnFilters {

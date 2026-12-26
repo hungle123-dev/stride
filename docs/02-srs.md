@@ -56,7 +56,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-25 | Doanh thu là tiền hàng trừ giảm giá và trừ tiền đã hoàn do đổi trả (không gồm phí giao) của đơn **`DELIVERED`**, tính vào ngày giao theo giờ Việt Nam. Kỳ trước bằng 0 thì không tính phần trăm. |
 | BR-26 | Bán chạy của một phối màu là số món trong các đơn **`DELIVERED`** được giao trong 30 ngày gần nhất. |
 | BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
-| BR-28 | Đổi trả trong **30 ngày** kể từ lúc giao; chọn món và số lượng kèm lý do; tổng số lượng ở các yêu cầu không bị từ chối không quá số đã mua. Tiền hoàn là giá các món trả trừ phần giảm giá chia theo tỷ lệ (làm tròn phần trừ lên), **không hoàn phí giao**. |
+| BR-28 | Đổi trả trong **30 ngày** kể từ lúc giao; chọn món và số lượng kèm lý do; tổng số lượng ở các yêu cầu không bị từ chối không quá số đã mua. Tiền hoàn là giá các món trả trừ phần giảm giá chia theo tỷ lệ (làm tròn phần trừ lên), **không hoàn phí giao**. Đơn COD phải kèm ngân hàng, số và chủ tài khoản nhận tiền; chỉ người được ghi nhận hoàn tiền xem được. |
 
 ### 3.1. Máy trạng thái đơn hàng
 
@@ -223,7 +223,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | ID | Yêu cầu | Story |
 |---|---|---|
 | FR-NTF-01 | Khi đơn được tạo, đổi trạng thái, hoặc được thanh toán, hệ thống phải ghi một sự kiện vào bảng outbox **trong cùng transaction** với thay đổi đó, để tiến trình API chết giữa chừng không làm mất hay bịa ra sự kiện. | US-14 |
-| FR-NTF-02 | Hệ thống phải gửi cho khách một email tiếng Việt cho mỗi sự kiện: đặt hàng thành công, đã xác nhận, đang giao, đã giao, đã huỷ (kèm lý do), thanh toán thành công. | US-14 |
+| FR-NTF-02 | Hệ thống phải gửi cho khách một email tiếng Việt cho mỗi sự kiện: đặt hàng thành công, đã xác nhận, đang giao, đã giao, đã huỷ (kèm lý do), thanh toán thành công, đã hoàn tiền (BR-27). | US-14 |
 | FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 5 lần thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
 | FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. Một khách có tối đa 100 đăng ký đang chờ (`STOCK_ALERTS_FULL`). | US-19 |
@@ -297,3 +297,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 1.3 | 2026-12-25 | Xuất CSV: FR-ADM-16; BR-25 trừ tiền hoàn do đổi trả |
 | 1.4 | 2026-12-25 | Tải ảnh lên: FR-ADM-17 |
 | 1.5 | 2026-12-26 | Giao thất bại: `SHIPPING → CANCELLED` (mục 3.1, FR-ADM-06); sửa mã vận đơn: FR-ADM-18 |
+| 1.6 | 2026-12-26 | Email hoàn tiền: FR-NTF-02; tài khoản nhận tiền của đơn COD: BR-28 |

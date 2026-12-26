@@ -8,6 +8,7 @@ import { makeDeliveredOrder } from '../../support/delivered.ts'
 import { makeUser } from '../../support/factories.ts'
 
 const app = createApp()
+const BANK = { bank: 'Vietcombank', number: '0123456789', holder: 'NGUYEN AN' }
 
 beforeEach(resetDatabase)
 afterEach(() => {
@@ -34,9 +35,9 @@ async function setup(deliveredAt = new Date()) {
     request(app)
       .post(path)
       .set('Authorization', auth)
-      .send({ reason: 'Chật quá', items: [{ skuId, quantity }] })
+      .send({ reason: 'Chật quá', items: [{ skuId, quantity }], bankAccount: BANK })
   const read = () => request(app).get(path).set('Authorization', auth)
-  return { send, read, skuId }
+  return { send, read, skuId, auth, path }
 }
 
 async function staff(role: 'ADMIN' | 'WAREHOUSE' = 'ADMIN') {
@@ -145,5 +146,28 @@ describe('returns', () => {
 
     expect(received.body.nextStatuses).toEqual([])
     expect(refunded.status).toBe(403)
+  })
+})
+
+describe('returns of a COD order', () => {
+  it('BR-28: needs a bank account, shown only to who may record refunds', async () => {
+    const { send, skuId, auth, path } = await setup()
+
+    const missing = await request(app)
+      .post(path)
+      .set('Authorization', auth)
+      .send({ reason: 'Chật quá', items: [{ skuId, quantity: 1 }] })
+    const sent = await send(1)
+    const admin = await (await staff('ADMIN')).list()
+    const warehouse = await (await staff('WAREHOUSE')).list()
+
+    expect(missing.body.errors).toEqual([
+      { path: 'bankAccount', message: 'Nhập tài khoản nhận tiền hoàn' },
+    ])
+    expect(sent.status).toBe(201)
+    expect(sent.body.requests[0]).not.toHaveProperty('bankAccount')
+    expect(admin.body.data[0].bankAccount).toEqual(BANK)
+    expect(warehouse.body.data[0].bankAccount).toBeNull()
+    expect(JSON.stringify(warehouse.body)).not.toContain(BANK.number)
   })
 })

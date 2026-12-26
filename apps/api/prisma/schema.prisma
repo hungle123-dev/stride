@@ -502,6 +502,10 @@ model OrderReturn {
   note         String?
   /// Chốt lúc khách gửi yêu cầu (BR-28)
   refundAmount Int               @map("refund_amount")
+  /// Nơi nhận tiền hoàn của đơn COD; cả ba cùng có hoặc cùng NULL (CHECK)
+  bankName     String?           @map("bank_name")
+  bankAccount  String?           @map("bank_account")
+  bankHolder   String?           @map("bank_holder")
   createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   order        Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -567,6 +571,7 @@ enum OutboxEventType {
   RETURN_UPDATED
   EMAIL_LINK_REQUESTED
   STOCK_ALERT_DUE
+  PAYMENT_REFUNDED
 
   @@map("outbox_event_type")
 }

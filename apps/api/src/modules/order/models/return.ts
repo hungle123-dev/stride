@@ -62,3 +62,10 @@ export function refundAmount(
   const value = lines.reduce((sum, line) => sum + (price.get(line.skuId) ?? 0) * line.quantity, 0)
   return value - Math.ceil((order.discount * value) / order.subtotal)
 }
+
+/** Nơi nhận tiền hoàn của đơn COD (BR-28). */
+export interface BankAccount {
+  bank: string
+  number: string
+  holder: string
+}

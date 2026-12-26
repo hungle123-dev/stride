@@ -1,6 +1,6 @@
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
-import type { ReturnLine, ReturnStatus } from '../models/return.ts'
+import type { BankAccount, ReturnLine, ReturnStatus } from '../models/return.ts'
 
 const RETURN_SELECT = {
   id: true,
@@ -22,6 +22,7 @@ export async function findOrderForReturn(
     select: {
       id: true,
       status: true,
+      paymentMethod: true,
       subtotal: true,
       discount: true,
       items: { select: { skuId: true, quantity: true, unitPrice: true } },
@@ -32,16 +33,30 @@ export async function findOrderForReturn(
 }
 
 export async function insertReturn(
-  data: { orderId: string; reason: string; refundAmount: number; items: ReturnLine[] },
+  data: {
+    orderId: string
+    reason: string
+    refundAmount: number
+    items: ReturnLine[]
+    bank: BankAccount | null
+  },
   db: Db = prisma,
 ): Promise<void> {
-  const { items, ...request } = data
-  await db.orderReturn.create({ data: { ...request, items: { create: items } } })
+  const { items, bank, ...request } = data
+  const account = bank && {
+    bankName: bank.bank,
+    bankAccount: bank.number,
+    bankHolder: bank.holder,
+  }
+  await db.orderReturn.create({ data: { ...request, ...account, items: { create: items } } })
 }
 
 const ADMIN_SELECT = {
   ...RETURN_SELECT,
   orderId: true,
+  bankName: true,
+  bankAccount: true,
+  bankHolder: true,
   order: {
     select: {
       code: true,

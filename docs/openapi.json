@@ -3572,6 +3572,31 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "bankAccount": {
+                    "type": "object",
+                    "properties": {
+                      "bank": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "number": {
+                        "type": "string",
+                        "pattern": "^\\d{6,20}$"
+                      },
+                      "holder": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      }
+                    },
+                    "required": [
+                      "bank",
+                      "number",
+                      "holder"
+                    ],
+                    "additionalProperties": false
+                  },
                   "reason": {
                     "type": "string",
                     "minLength": 1,

@@ -24,6 +24,7 @@ export type OrderEvent =
   | { type: 'ORDER_PLACED'; orderId: string; payload: Record<string, never> }
   | { type: 'ORDER_STATUS_CHANGED'; orderId: string; payload: StatusChangedPayload }
   | { type: 'PAYMENT_SUCCEEDED'; orderId: string; payload: Record<string, never> }
+  | { type: 'PAYMENT_REFUNDED'; orderId: string; payload: { amount: number } }
   | { type: 'RETURN_UPDATED'; orderId: string; payload: ReturnUpdatedPayload }
 
 /** Sự kiện đã lưu. `id` cũng là jobId trong hàng đợi (ADR-0011). */

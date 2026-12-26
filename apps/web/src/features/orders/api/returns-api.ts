@@ -31,9 +31,19 @@ export function fetchReturns(code: string, signal?: AbortSignal): Promise<OrderR
   return apiRequest<OrderReturns>(path(code), { signal })
 }
 
-export function requestReturn(
-  code: string,
-  body: { reason: string; items: ReturnLine[] },
-): Promise<OrderReturns> {
+export interface BankAccount {
+  bank: string
+  number: string
+  holder: string
+}
+
+export interface NewReturn {
+  reason: string
+  items: ReturnLine[]
+  /** Bắt buộc với đơn COD (BR-28) */
+  bankAccount?: BankAccount
+}
+
+export function requestReturn(code: string, body: NewReturn): Promise<OrderReturns> {
   return apiRequest<OrderReturns>(path(code), { method: 'POST', body })
 }

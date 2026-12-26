@@ -73,6 +73,9 @@ describe('POST /api/v1/admin/orders/{code}/payments/{paymentId}/refund', () => {
     ])
     const saved = await prisma.payment.findUniqueOrThrow({ where: { id } })
     expect(saved.refundedById).toBe(staff.user.id)
+    // FR-NTF-02: khách được báo, cùng transaction với việc ghi nhận
+    const events = await prisma.outboxEvent.findMany({ where: { type: 'PAYMENT_REFUNDED' } })
+    expect(events.map((e) => e.payload)).toEqual([{ amount: payments[0]?.amount }])
     expect(await queue(staff.get)).toEqual([])
   })
 

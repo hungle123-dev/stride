@@ -7,7 +7,7 @@ import { recordAudit } from '../../audit/index.ts'
 import { incrementStock } from '../../catalog/index.ts'
 import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.schema.ts'
 import { bySkuId } from '../models/lock-order.ts'
-import { nextReturnStatuses, type ReturnStatus } from '../models/return.ts'
+import { nextReturnStatuses, type BankAccount, type ReturnStatus } from '../models/return.ts'
 import { lockOrderById } from '../repositories/order.repository.ts'
 import {
   countReturns,
@@ -22,6 +22,8 @@ export interface AdminReturn extends Omit<ReturnSummary, 'items'> {
   customer: { email: string; fullName: string }
   items: { skuId: string; quantity: number; name: string }[]
   nextStatuses: readonly ReturnStatus[]
+  /** null: đơn không cần, hoặc người xem không được ghi nhận hoàn tiền */
+  bankAccount: BankAccount | null
 }
 
 type ReturnRow = NonNullable<Awaited<ReturnType<typeof findReturnById>>>
@@ -34,7 +36,9 @@ const nextStatusesFor = (from: ReturnStatus, role: Role) =>
   nextReturnStatuses(from).filter((to) => mayMoveTo(to, role))
 
 function toAdminReturn(row: ReturnRow, role: Role): AdminReturn {
-  const { order, orderId: _orderId, items, ...request } = row
+  const { order, orderId: _orderId, items, bankName, bankAccount, bankHolder, ...request } = row
+  // Số tài khoản chỉ người chuyển tiền cần thấy
+  const visible = can(role, 'refund:record') && bankName && bankAccount && bankHolder
   const names = new Map(
     order.items.map((i) => [i.skuId, `${i.productName} (${i.colorwayName}, size ${i.size})`]),
   )
@@ -44,6 +48,7 @@ function toAdminReturn(row: ReturnRow, role: Role): AdminReturn {
     customer: order.user,
     items: items.map((line) => ({ ...line, name: names.get(line.skuId) ?? '' })),
     nextStatuses: nextStatusesFor(request.status, role),
+    bankAccount: visible ? { bank: bankName, number: bankAccount, holder: bankHolder } : null,
   }
 }
 

@@ -47,6 +47,10 @@ describe('order returns', () => {
 
     await ui.click(await screen.findByRole('button', { name: 'Yêu cầu đổi trả' }))
     await ui.type(screen.getByLabelText('Lý do'), 'Chật quá')
+    // BR-28: đơn mẫu trả COD nên phải cho tài khoản
+    await ui.type(screen.getByLabelText('Ngân hàng'), 'Vietcombank')
+    await ui.type(screen.getByLabelText('Số tài khoản'), '0123456789')
+    await ui.type(screen.getByLabelText('Chủ tài khoản'), 'NGUYEN AN')
     await ui.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Chọn số lượng')
 
@@ -58,6 +62,7 @@ describe('order returns', () => {
     expect(store.writes().at(-1)?.body).toEqual({
       reason: 'Chật quá',
       items: [{ skuId, quantity: 1 }],
+      bankAccount: { bank: 'Vietcombank', number: '0123456789', holder: 'NGUYEN AN' },
     })
   })
 })
