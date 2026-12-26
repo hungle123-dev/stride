@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
-import { Button } from '@/components/actions/button.tsx'
 import { DataTable } from '@/components/display/data-table.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 import { PageHeading } from '@/components/display/page-heading.tsx'
@@ -85,20 +84,11 @@ function Loaded({
   what,
   children,
 }: {
-  query: { isPending: boolean; error: Error | null; data: unknown; refetch: () => Promise<unknown> }
+  query: { isPending: boolean; error: Error | null; data: unknown }
   what: string
   children: ReactNode
 }) {
-  if (query.error)
-    return (
-      <div className="space-y-3">
-        <ErrorMessage what={what} error={query.error} />
-        <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
-          Thử lại
-        </Button>
-        {query.data !== undefined && children}
-      </div>
-    )
+  if (query.error) return <ErrorMessage what={what} error={query.error} />
   return query.isPending ? <LoadingMessage what={what} /> : children
 }
 
