@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { idParams, nonEmptyPatch } from '../../../shared/http/params.schema.ts'
 
 const moment = z.iso
-  .datetime({ offset: true, error: 'Thời điểm phải theo dạng ISO 8601' })
+  .datetime({ offset: true, error: 'Hãy nhập đủ ngày và giờ' })
   .transform((value) => new Date(value))
 
 export const createDropSchema = z

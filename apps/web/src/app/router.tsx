@@ -193,6 +193,10 @@ const pages: RouteObject[] = [
             ),
           },
           {
+            path: 'mo-ban',
+            lazy: lazyRoute(() => import('./routes/admin/admin-drops-page.tsx'), 'AdminDropsPage'),
+          },
+          {
             path: 'ma-giam-gia',
             lazy: lazyRoute(() => import('./routes/admin/admin-promo-page.tsx'), 'AdminPromoPage'),
           },

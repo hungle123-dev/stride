@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createColorway,
   createProduct,
@@ -30,10 +30,11 @@ export function useAdminProducts(q: string, page: number) {
   })
 }
 
+/** `id` rỗng (form chưa chọn sản phẩm) thì không hỏi. */
 export function useAdminProduct(id: string) {
   return useQuery({
     queryKey: adminProductKeys.detail(id),
-    queryFn: ({ signal }) => fetchAdminProduct(id, signal),
+    queryFn: id ? ({ signal }) => fetchAdminProduct(id, signal) : skipToken,
   })
 }
 
