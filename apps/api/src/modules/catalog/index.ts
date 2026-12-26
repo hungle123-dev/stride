@@ -13,3 +13,4 @@ export {
 } from './services/product.service.ts'
 export { countLowStock } from './services/inventory.service.ts'
 export { LOW_STOCK_MAX } from './models/stock-status.ts'
+export { catalogDocs } from './http/catalog.docs.ts'

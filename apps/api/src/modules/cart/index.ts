@@ -2,3 +2,4 @@
 export { cartRouter } from './http/cart.routes.ts'
 export { orderTotals, priceLine, toCartLineInput } from './models/cart.ts'
 export { type CartLineRow, deleteOrderedLines, findCartLines } from './services/cart.service.ts'
+export { cartDocs } from './http/cart.docs.ts'

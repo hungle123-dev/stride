@@ -1,0 +1,4136 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Stride API",
+    "version": "1"
+  },
+  "components": {
+    "securitySchemes": {
+      "accessToken": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/admin/audit-logs": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "product",
+                "colorway",
+                "sku",
+                "promo",
+                "order",
+                "return",
+                "review",
+                "user",
+                "category",
+                "sport"
+              ]
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/categories": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "position": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "parentId": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/categories/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "parentId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/colorways/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "styleCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "colors": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "BLACK",
+                        "WHITE",
+                        "GREY",
+                        "RED",
+                        "BLUE",
+                        "GREEN",
+                        "YELLOW",
+                        "ORANGE",
+                        "PINK",
+                        "PURPLE",
+                        "BROWN",
+                        "MULTI"
+                      ]
+                    }
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 1000000000
+                  },
+                  "salePrice": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 1000000000
+                  },
+                  "releasedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "images": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^\\/catalog\\/[\\w-]+(\\.[\\w-]+)+$"
+                            }
+                          ]
+                        },
+                        "alt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "alt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/colorways/{id}/skus": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "size": {
+                    "type": "string",
+                    "pattern": "^(?:ONE_SIZE|XS|S|M|L|XL|XXL|[1-5]\\d(?:\\.5)?)$"
+                  },
+                  "stock": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "size"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/dashboard": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "7",
+              "type": "string",
+              "enum": [
+                "7",
+                "14",
+                "30"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/exports/orders.csv": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/exports/revenue.csv": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/orders": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "SHIPPING",
+                "DELIVERED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "needsRefund",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "type": "string",
+              "enum": [
+                "newest",
+                "oldest",
+                "total_desc",
+                "total_asc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/orders/{code}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/orders/{code}/payments/{paymentId}/refund": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/orders/{code}/transitions": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "PENDING",
+                      "CONFIRMED",
+                      "SHIPPING",
+                      "DELIVERED",
+                      "CANCELLED"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "trackingCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50
+                  }
+                },
+                "required": [
+                  "to",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/products": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "slug": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "description": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "MEN",
+                      "WOMEN",
+                      "KIDS",
+                      "UNISEX"
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sports": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    }
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "gender",
+                  "category"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/products/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "slug": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "description": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "MEN",
+                      "WOMEN",
+                      "KIDS",
+                      "UNISEX"
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sports": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    }
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/products/{id}/colorways": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "styleCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "colors": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "BLACK",
+                        "WHITE",
+                        "GREY",
+                        "RED",
+                        "BLUE",
+                        "GREEN",
+                        "YELLOW",
+                        "ORANGE",
+                        "PINK",
+                        "PURPLE",
+                        "BROWN",
+                        "MULTI"
+                      ]
+                    }
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 1000000000
+                  },
+                  "salePrice": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 1000000000
+                  },
+                  "releasedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "images": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^\\/catalog\\/[\\w-]+(\\.[\\w-]+)+$"
+                            }
+                          ]
+                        },
+                        "alt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "alt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "styleCode",
+                  "name",
+                  "colors",
+                  "price"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/promo-codes": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "percent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 90
+                  },
+                  "maxUses": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{3,20}$"
+                  }
+                },
+                "required": [
+                  "percent",
+                  "maxUses",
+                  "expiresAt",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/promo-codes/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "percent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 90
+                  },
+                  "maxUses": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/returns": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUESTED",
+                "APPROVED",
+                "REJECTED",
+                "RECEIVED",
+                "REFUNDED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/returns/{id}/transitions": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "REQUESTED",
+                      "APPROVED",
+                      "REJECTED",
+                      "RECEIVED",
+                      "REFUNDED"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/reviews": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,100}$"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VISIBLE",
+                "HIDDEN"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/reviews/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isHidden": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "isHidden"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/skus": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "stock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "low",
+                "out"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/skus/{id}/stock": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "put": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stock": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "stock",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/sports": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "position": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/sports/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/uploads": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contentType": {
+                    "type": "string",
+                    "enum": [
+                      "image/webp",
+                      "image/jpeg",
+                      "image/png"
+                    ]
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2097152
+                  }
+                },
+                "required": [
+                  "contentType",
+                  "size"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/users": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "WAREHOUSE",
+                "SALES",
+                "ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/users/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "CUSTOMER",
+                      "WAREHOUSE",
+                      "SALES",
+                      "ADMIN"
+                    ]
+                  },
+                  "isLocked": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 72
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 72
+                  },
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "email",
+                  "password",
+                  "fullName"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 72
+                  }
+                },
+                "required": [
+                  "token",
+                  "newPassword"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/cart": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/cart/items/{skuId}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "put": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "skuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "quantity"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "skuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/cart/merge": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mergeId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "items": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "skuId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "skuId",
+                        "quantity"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/cart/preview": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "skuId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "skuId",
+                        "quantity"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/categories": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/checkout/quote": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shippingMethod": {
+                    "default": "STANDARD",
+                    "type": "string",
+                    "enum": [
+                      "STANDARD",
+                      "EXPRESS"
+                    ]
+                  },
+                  "promoCode": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{3,20}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "servers": [
+        {
+          "url": "/"
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "fullName"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/addresses": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recipientName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "province": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "ward": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "street": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "district": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "isDefault": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "recipientName",
+                  "phone",
+                  "province",
+                  "ward",
+                  "street"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/addresses/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "patch": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recipientName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "province": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "ward": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "street": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "district": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "isDefault": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/email-verification": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/favorites": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/favorites/{slug}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "put": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/favorites/slugs": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/password": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 72
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 72
+                  }
+                },
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/sessions": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/sessions/{id}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "delete": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/stock-alerts": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "skuId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "skuId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/orders": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{8,100}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "addressId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "paymentMethod": {
+                    "default": "COD",
+                    "type": "string",
+                    "enum": [
+                      "COD",
+                      "ONLINE"
+                    ]
+                  },
+                  "shippingMethod": {
+                    "default": "STANDARD",
+                    "type": "string",
+                    "enum": [
+                      "STANDARD",
+                      "EXPRESS"
+                    ]
+                  },
+                  "promoCode": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{3,20}$"
+                  },
+                  "expectedTotal": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "expectedLines": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "skuId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991
+                        },
+                        "unitPrice": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "skuId",
+                        "quantity",
+                        "unitPrice"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "addressId",
+                  "expectedTotal"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/orders/{code}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/orders/{code}/cancellation": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/orders/{code}/payments": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/orders/{code}/returns": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "skuId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "skuId",
+                        "quantity"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "reason",
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/payments/vnpay/ipn": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/products": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "product"
+              ]
+            }
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "WOMEN",
+                  "KIDS",
+                  "UNISEX"
+                ]
+              }
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          },
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BLACK",
+                  "WHITE",
+                  "GREY",
+                  "RED",
+                  "BLUE",
+                  "GREEN",
+                  "YELLOW",
+                  "ORANGE",
+                  "PINK",
+                  "PURPLE",
+                  "BROWN",
+                  "MULTI"
+                ]
+              }
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,12}$"
+              }
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "onSale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "featured",
+              "type": "string",
+              "enum": [
+                "featured",
+                "newest",
+                "price_asc",
+                "price_desc",
+                "bestselling"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/products/{slug}": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/products/{slug}/reviews": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9-]+$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/products/{slug}/reviews/me": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "comment": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "rating"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/products/facets": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "product"
+              ]
+            }
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "WOMEN",
+                  "KIDS",
+                  "UNISEX"
+                ]
+              }
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          },
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BLACK",
+                  "WHITE",
+                  "GREY",
+                  "RED",
+                  "BLUE",
+                  "GREEN",
+                  "YELLOW",
+                  "ORANGE",
+                  "PINK",
+                  "PURPLE",
+                  "BROWN",
+                  "MULTI"
+                ]
+              }
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,12}$"
+              }
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "onSale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/products/pairings": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "parameters": [
+          {
+            "name": "for",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "servers": [
+        {
+          "url": "/"
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/sports": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    }
+  }
+}
