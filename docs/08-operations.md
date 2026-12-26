@@ -529,7 +529,7 @@ Khoá đã lộ thật thì không đặt `JWT_SECRET_PREVIOUS`: đổi thẳng 
 
 ### Khung bảo trì để đo tải
 
-Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo dừng khoảng một giờ; bộ đo (`compose.perf.yaml`) có database, API, Nginx riêng dùng đúng image của commit cần đo, nên dữ liệu thật không bị đụng.
+Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo dừng khoảng một giờ; bộ đo (`compose.perf.yaml`) có database, Redis, API, Nginx riêng dùng đúng image của commit cần đo, nên dữ liệu thật không bị đụng.
 
 **Trước một ngày.** Ghi giờ đo (buổi tối) vào issue của story. k6 chạy bằng Docker trên máy của chủ dự án; IP của máy đó không ghi vào issue, PR hay chat.
 
@@ -547,8 +547,9 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    curl -fsSL "https://codeload.github.com/hungle123-dev/stride/tar.gz/$main" |
      tar -xz --strip-components=1 "stride-$main/compose.perf.yaml" "stride-$main/infra/perf"
    docker compose stop                       # dừng bản demo, giữ nguyên volume
-   STRIDE_TAG=$sha PERF_ADMIN_PASSWORD=$(openssl rand -hex 16) \
-     docker compose -f compose.perf.yaml up -d --wait   # lần đầu seed lớn mất vài phút
+   export PERF_ADMIN_PASSWORD=$(openssl rand -hex 16)   # máy k6 cần cùng giá trị này
+   STRIDE_TAG=$sha \
+     docker compose -f compose.perf.yaml up -d --wait   # lần đầu seed lớn và sinh lịch sử bán hàng mất vài phút
    ```
 
 3. Trong lúc đo, ghi CPU và RAM từng container: `while sleep 5; do date -u +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; done > stats.log`.
@@ -558,10 +559,10 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    k6() { docker run --rm -i -v "$PWD:/out" -w /out -e API_URL=https://stride.huzgle.me:8443 \
      -e TARGET_IP=<IP của VPS> -e INSECURE_TLS=1 "$@" grafana/k6 run - ; }
    k6 < products-k6.js                       # mốc NFR-01: 20 người dùng, 30 giây
-   k6 < breakpoint-k6.js                     # bậc 20 → 300 người dùng, mỗi bậc 60 giây
+   k6 -e PERF_PASSWORD="$PERF_ADMIN_PASSWORD" < browse-k6.js   # khách xem và đặt đơn, bậc 20 → 300
    ```
 
-   `TARGET_IP` gửi request thẳng tới VPS mà vẫn đúng tên miền, để Nginx nhận. `INSECURE_TLS=1` vì chứng chỉ Origin của Cloudflare chỉ Cloudflare tin. Bộ đo đặt giới hạn tốc độ rất cao: k6 bắn từ một IP, giữ 300 request/phút thì chỉ đo được bộ giới hạn. `breakpoint-k6.js` in bảng từng bậc; điểm gãy là bậc đầu tiên "KHÔNG ĐẠT" (p95 > 300 ms hoặc lỗi > 1%). Đổi bậc bằng `-e LEVELS=20,60,100 -e STEP_SECONDS=90`.
+   `TARGET_IP` gửi request thẳng tới VPS mà vẫn đúng tên miền, để Nginx nhận. `INSECURE_TLS=1` vì chứng chỉ Origin của Cloudflare chỉ Cloudflare tin. Bộ đo đặt giới hạn tốc độ rất cao: k6 bắn từ một IP, giữ 300 request/phút thì chỉ đo được bộ giới hạn. `browse-k6.js` in bảng từng bậc; điểm gãy là bậc đầu tiên "KHÔNG ĐẠT" (p95 > 300 ms hoặc lỗi > 1%). Đổi bậc bằng `-e LEVELS=20,60,100 -e STEP_SECONDS=90`.
 5. Câu nào tốn nhất, xoá số đếm trước lần đo sau:
 
    ```sh
@@ -570,7 +571,7 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    ```
 
 6. Mốc gốc của M7 đo API ở commit trước FAV-01 nhưng dữ liệu phải giống các lần sau: thêm `SEED_TAG=<SHA mới nhất>` khi `up`, để migrate và seed chạy bằng image mới còn API chạy bằng `STRIDE_TAG` cũ.
-7. Đo hai mức CPU: lần đầu khi còn credit; lần sau khi credit đã cạn, chỉ còn mức nền. Credit còn nhiều thì chạy `breakpoint-k6.js` với `-e LEVELS=300 -e STEP_SECONDS=600` cho tới khi metric về gần 0, rồi đo lại. Ghi credit trước và sau mỗi lần.
+7. Đo hai mức CPU: lần đầu khi còn credit; lần sau khi credit đã cạn, chỉ còn mức nền. Credit còn nhiều thì chạy `browse-k6.js` với `-e LEVELS=300 -e STEP_SECONDS=600` cho tới khi metric về gần 0, rồi đo lại. Ghi credit trước và sau mỗi lần.
 
 **Kết thúc.**
 
@@ -580,4 +581,4 @@ docker compose up -d --wait                # bật lại bản demo
 curl -fsS -o /dev/null https://stride.huzgle.me/api/v1/categories && echo ok
 ```
 
-Xoá luật cổng `8443` trong Network Security Group. Ghi số vào [11](11-nhat-ky-hieu-nang.md): commit, credit trước và sau, bảng của `breakpoint-k6.js`, CPU từng container ở bậc gãy, các câu đứng đầu `pg_stat_statements`.
+Xoá luật cổng `8443` trong Network Security Group. Ghi số vào [11](11-nhat-ky-hieu-nang.md): commit, credit trước và sau, bảng của `browse-k6.js`, CPU từng container ở bậc gãy, các câu đứng đầu `pg_stat_statements`.
