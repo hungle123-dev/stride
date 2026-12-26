@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from 'express'
 import { httpRequestDuration, UNMATCHED_ROUTE } from '../infra/metrics.ts'
+import { nameRequestSpan } from '../infra/trace.ts'
 
 /**
  * Ghi lại route mẫu (`/api/v1/orders/:code`) lúc Express khớp route. Đọc `req.baseUrl` ở cuối
@@ -15,7 +16,9 @@ function captureRoutePattern(req: Request): () => string {
     get: () => route,
     set: (value: Request['route']) => {
       route = value
-      if (value !== undefined) pattern = `${req.baseUrl}${String(value.path)}`
+      if (value === undefined) return
+      pattern = `${req.baseUrl}${String(value.path)}`
+      nameRequestSpan(req.method, pattern)
     },
   })
   return () => pattern ?? UNMATCHED_ROUTE

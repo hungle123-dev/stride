@@ -580,6 +580,8 @@ model OutboxEvent {
   orderId      String?         @map("order_id") @db.Uuid
   /// Sự kiện ngoài đơn chỉ mang id. ORDER_STATUS_CHANGED: { from, to, reason }; ORDER_PLACED, PAYMENT_SUCCEEDED: {}
   payload      Json            @db.JsonB
+  /// `traceparent` (W3C) của request ghi sự kiện, để worker nối trace (ADR-0025)
+  traceParent  String?         @map("trace_parent")
   createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
   /// NULL: chưa chuyển sang hàng đợi. Partial index cho relay nằm trong migration
   dispatchedAt DateTime?       @map("dispatched_at") @db.Timestamptz

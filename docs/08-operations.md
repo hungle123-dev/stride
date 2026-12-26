@@ -35,6 +35,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `WEB_ORIGIN` | | `http://localhost:5173` | Kiểm tra header `Origin` ở `/auth/*`. Trên VPS là `https://stride.huzgle.me`; sai thì đăng nhập, làm mới token bị 403 |
 | `TRUST_PROXY` | | `0` | Số reverse proxy đứng trước API; đặt khi triển khai sau proxy ([06](06-security.md#3-xác-thực)). Trên VPS là `1`: Nginx ghi đè `X-Forwarded-For` bằng IP khách lấy từ Cloudflare |
 | `RATE_LIMIT_PER_MINUTE` | | `300` | Giới hạn chung mỗi IP trên `/api/v1` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | | (trống), `stride-api` | Nơi nhận trace ([Trace](#trace-adr-0025)); trống thì không trace. Trên VPS `compose.prod.yaml` đặt sẵn |
 | `METRICS_PORT`, `WORKER_METRICS_PORT` | | `9464`, `9465` | Cổng `/metrics` của API và worker (NFR-13), tách khỏi cổng `PORT` |
 | `METRICS_HOST` | | `127.0.0.1` | Địa chỉ nghe của cổng metrics. Trên VPS là `0.0.0.0` trong container (compose.prod.yaml đặt sẵn), để Prometheus hỏi được qua mạng của Compose; cổng không publish ra máy |
 | `REDIS_URL` | | `redis://localhost:56379` | Hàng đợi của worker (ADR-0011), bộ đếm giới hạn của API (ADR-0021); `rediss://` khi Redis có TLS. Cổng 56379 để không đụng Redis cài sẵn |
@@ -159,6 +160,12 @@ docker run --env-file <file env> -e HEALTHCHECK_URL=http://127.0.0.1:9465/metric
 Nginx đọc `SERVER_NAME` (mặc định `stride.huzgle.me`), `API_UPSTREAM` (mặc định `api:3000`) và chứng chỉ ở `/etc/nginx/certs/origin.pem`, `origin.key`. `NGINX_ALLOW_NON_CLOUDFLARE=1` chỉ dùng khi không có Cloudflare đứng trước (CI, máy dev).
 
 Image API đặt sẵn `NODE_ENV=production`, nên `JWT_SECRET`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` phải khác giá trị mẫu của `.env.example`. Image không đọc `.env`: biến môi trường truyền vào qua `--env-file` hoặc Compose. `HEALTHCHECK` của image gọi `/healthz`; worker không có HTTP nên đặt `HEALTHCHECK_URL` trỏ tới cổng metrics của nó. Tiến trình chạy bằng user `node`; `docker stop` gửi `SIGTERM` và cả hai tiến trình tắt êm ([mục 6](#6-tắt-êm-graceful-shutdown)).
+
+### Trace (ADR-0025)
+
+Trên VPS, mở Grafana qua SSH tunnel như trên, vào **Explore** → datasource **Tempo** → Search. Một trace đặt hàng gồm `POST /api/v1/orders`, các câu SQL, rồi `email ORDER_PLACED` của `stride-worker`. Từ một dòng log: lấy `trace_id` rồi dán vào ô TraceQL. Trace giữ 3 ngày.
+
+Ở máy dev: `pnpm obs:up`, đặt `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` trong `.env`, chạy lại `pnpm dev`.
 
 ### Cảnh báo
 

@@ -154,6 +154,9 @@ services:
       # Đếm giới hạn (ADR-0021). Chỉ cần Redis đã khởi động: Redis hỏng thì API vẫn phải lên
       REDIS_URL: redis://redis:6379
       CACHE_URL: redis://cache:6379
+      # ADR-0025. Tempo hỏng thì app vẫn chạy, chỉ mất trace nên không khai depends_on
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_SERVICE_NAME: stride-api
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
@@ -165,7 +168,7 @@ services:
   worker:
     <<: *service
     image: *api-image
-    command: ['node', 'dist/worker.js']
+    command: ['node', '--import', './dist/tracing.js', 'dist/worker.js']
     environment:
       <<: *app-env
       SMTP_URL:
@@ -178,6 +181,8 @@ services:
       HEALTHCHECK_URL: http://127.0.0.1:9465/metrics
       METRICS_HOST: 0.0.0.0
       BACKUP_DIR: /backups
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_SERVICE_NAME: stride-worker
     volumes:
       - backups:/backups:ro
     depends_on:
@@ -213,11 +218,21 @@ services:
       - promdata:/prometheus
     mem_limit: 512m
 
+  # ADR-0025: nơi nhận và giữ trace 3 ngày, xem qua Grafana
+  tempo:
+    <<: *service
+    image: grafana/tempo:3.1.2
+    command: ['-config.file=/etc/tempo.yml']
+    volumes:
+      - ./infra/observability/tempo.yml:/etc/tempo.yml:ro
+      - tempodata:/var/tempo
+    mem_limit: 256m
+
   # Chỉ nghe trên 127.0.0.1 của VPS: xem qua SSH tunnel (08-operations, Metrics trên VPS)
   grafana:
     <<: *service
     image: grafana/grafana:13.0
-    depends_on: [prometheus]
+    depends_on: [prometheus, tempo]
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?đặt GRAFANA_ADMIN_PASSWORD trong .env}
@@ -246,4 +261,5 @@ volumes:
   redisdata:
   promdata:
   grafanadata:
+  tempodata:
   backups:
