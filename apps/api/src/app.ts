@@ -26,7 +26,21 @@ export function createApp({ logger = defaultLogger }: AppOptions = {}): Express 
   app.use(requestId)
   app.use(httpMetrics)
   // pino-http chỉ thấy kiểu IncomingMessage; requestId đã được middleware ở trên gắn vào.
-  app.use(pinoHttp({ logger, genReqId: (req) => (req as Request).requestId }))
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req) => (req as Request).requestId,
+      serializers: {
+        // Không ghi header, IP hay query string: ở đó có token, email và địa chỉ của khách
+        req: ({ id, method, url }: { id: string; method: string; url: string }) => ({
+          id,
+          method,
+          url: url.split('?')[0],
+        }),
+        res: ({ statusCode }: { statusCode: number }) => ({ statusCode }),
+      },
+    }),
+  )
   app.use(helmet())
   app.use(express.json({ limit: '100kb' }))
 

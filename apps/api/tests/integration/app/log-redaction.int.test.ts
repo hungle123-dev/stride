@@ -75,9 +75,18 @@ describe('request logs', () => {
       'INVALID_CREDENTIALS',
       'TOKEN_REUSED',
     ])
-    // Header vẫn được ghi, chỉ giá trị bị che: chứng tỏ test thật sự đi qua chỗ cần che
-    expect(log).toContain('"authorization":"[REDACTED]"')
-    expect(log).toContain('"cookie":"[REDACTED]"')
-    expect(log).toContain('"set-cookie":"[REDACTED]"')
+    expect(log).not.toContain('"headers"')
+  })
+
+  it('NFR-04: TC-SEC-06 log the path without its query string, headers or caller address', async () => {
+    await request(app)
+      .get('/api/v1/products?q=an@example.com')
+      .set('X-Forwarded-For', '203.0.113.7')
+
+    const log = lines.join('')
+    expect(log).toContain('"url":"/api/v1/products"')
+    expect(log).not.toContain('an@example.com')
+    expect(log).not.toContain('203.0.113.7')
+    expect(log).not.toContain('"headers"')
   })
 })

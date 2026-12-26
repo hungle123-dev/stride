@@ -20,7 +20,11 @@ fi
 exec 9>.deploy.lock
 flock -n 9 || { echo 'đang có lần deploy khác' >&2; exit 3; }
 
-log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a deploy.log; }
+# Đang đổi bản mà SSH đứt thì vẫn phải chạy hết: bỏ qua HUP; `tee -p` ghi tiếp vào file khi
+# đầu bên kia không còn đọc, nên không lệnh nào chết vì không in ra được
+trap '' HUP
+exec > >(tee -ipa deploy.log) 2>&1
+log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 previous=$(sed -n 's/^STRIDE_TAG=//p' .env)
 
 # Mọi file VPS cần đi cùng commit: compose.prod.yaml và những gì nó mount. Lấy đúng SHA này vào
@@ -58,7 +62,7 @@ rm -rf prev && mkdir prev && cp compose.prod.yaml prev/ && { [ ! -d infra ] || c
 log "deploy $tag, bản trước $previous"
 switch_to "$tag" next
 if ! start; then
-  docker compose logs --tail 30 migrate api worker web >&2 || true
+  docker compose logs --tail 30 migrate api worker web || true
   # Migration đã chạy thì không đảo lại; bản trước vẫn chạy được nhờ expand → migrate → contract
   log "lỗi $tag, quay về $previous"
   switch_to "$previous" prev

@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { openAsBlob } from 'node:fs'
 import { newestBackup, type BackupFile } from './backup-age.ts'
 import { logger } from './logger.ts'
 import { createBucket, type BucketSettings } from './r2.ts'
@@ -34,7 +34,7 @@ export function createOffsiteBackup(settings: BackupStorageSettings, dir: string
       if (file === undefined) return
       const url = `${baseUrl}/${file.name}`
       if (!(await isStored(url, file))) {
-        const stored = await send(url, { method: 'PUT', body: await readFile(file.path) })
+        const stored = await send(url, { method: 'PUT', body: await openAsBlob(file.path) })
         if (!stored.ok) throw new Error(`R2 PUT ${file.name}: ${stored.status}`)
         logger.info({ file: file.name, bytes: file.size }, 'backup copied offsite')
       }

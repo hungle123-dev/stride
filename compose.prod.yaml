@@ -23,6 +23,29 @@ x-api-image: &api-image ghcr.io/hungle123-dev/stride-api:${STRIDE_TAG:?đặt ST
 # không có ký tự cần mã hoá trong URL: sinh bằng `openssl rand -hex 24`.
 x-database-url: &database-url postgresql://stride:${POSTGRES_PASSWORD:?đặt POSTGRES_PASSWORD trong .env}@postgres:5432/stride
 
+# Biến của API và worker (08-operations mục 2). Để trống giá trị: Compose lấy từ `.env`, biến không
+# khai thì không truyền. Mỗi container chỉ nhận thứ nó đọc, không nhận mật khẩu của Postgres, Grafana
+x-app-env: &app-env
+  LOG_LEVEL:
+  PORT:
+  DATABASE_POOL_SIZE:
+  JWT_SECRET:
+  JWT_SECRET_PREVIOUS:
+  ACCESS_TOKEN_TTL:
+  REFRESH_TOKEN_TTL:
+  SHIPPING_FEE_STANDARD:
+  SHIPPING_FEE_EXPRESS:
+  WEB_ORIGIN:
+  RATE_LIMIT_PER_MINUTE:
+  METRICS_PORT:
+  WORKER_METRICS_PORT:
+  VNPAY_TMN_CODE:
+  VNPAY_HASH_SECRET:
+  VNPAY_PAYMENT_URL:
+  VNPAY_API_URL:
+  PAYMENT_TTL:
+  R2_ACCOUNT_ID:
+
 services:
   # Không có `ports`: chỉ các container trong mạng của Compose nói chuyện được với database
   postgres:
@@ -39,6 +62,10 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    # Bộ nhớ chung cho truy vấn song song và index; mặc định 64 MB của Docker hay không đủ
+    shm_size: 256m
+    # Cho kịp ghi checkpoint trước khi bị giết
+    stop_grace_period: 60s
     mem_limit: 768m
 
   # Hàng đợi BullMQ (ADR-0011). noeviction: Redis đầy thì báo lỗi, không lặng lẽ xoá job.
@@ -53,6 +80,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    stop_grace_period: 30s
     mem_limit: 192m
 
   # INF-30: mỗi ngày một bản pg_dump, giữ 7 bản; chỉ xoá bản cũ sau khi bản mới ghi xong.
@@ -105,8 +133,12 @@ services:
   api:
     <<: *service
     image: *api-image
-    env_file: .env
     environment:
+      <<: *app-env
+      R2_BUCKET_IMAGES:
+      R2_ACCESS_KEY_ID:
+      R2_SECRET_ACCESS_KEY:
+      IMAGE_PUBLIC_URL:
       DATABASE_URL: *database-url
       # Request đi qua đúng một proxy là Nginx; IP thật của khách do Nginx lấy từ Cloudflare
       TRUST_PROXY: '1'
@@ -117,14 +149,21 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
+    # Tắt êm: chờ request đang dở (08-operations mục 6)
+    stop_grace_period: 30s
     mem_limit: 512m
 
   worker:
     <<: *service
     image: *api-image
     command: ['node', 'dist/worker.js']
-    env_file: .env
     environment:
+      <<: *app-env
+      SMTP_URL:
+      MAIL_FROM:
+      R2_BUCKET_BACKUPS:
+      R2_BACKUP_ACCESS_KEY_ID:
+      R2_BACKUP_SECRET_ACCESS_KEY:
       DATABASE_URL: *database-url
       REDIS_URL: redis://redis:6379
       HEALTHCHECK_URL: http://127.0.0.1:9465/metrics
@@ -177,14 +216,14 @@ services:
       GF_USERS_ALLOW_SIGN_UP: 'false'
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/stride.json
       # INF-32: cảnh báo qua SMTP của Resend, cùng tên miền đã xác minh với email của worker.
-      # Thiếu hai biến dưới thì Grafana vẫn chạy, chỉ không gửi được (08-operations, "Cảnh báo")
+      # Cảnh báo không gửi được thì như không có, nên thiếu hai biến dưới thì dừng ngay
       GF_SMTP_ENABLED: 'true'
       GF_SMTP_HOST: smtp.resend.com:465
       GF_SMTP_USER: resend
-      GF_SMTP_PASSWORD: ${RESEND_API_KEY:-}
+      GF_SMTP_PASSWORD: ${RESEND_API_KEY:?đặt RESEND_API_KEY trong .env}
       GF_SMTP_FROM_ADDRESS: alerts@stride.huzgle.me
       GF_SMTP_FROM_NAME: Stride cảnh báo
-      GRAFANA_ALERT_EMAIL: ${GRAFANA_ALERT_EMAIL:-chua-dat@stride.invalid}
+      GRAFANA_ALERT_EMAIL: ${GRAFANA_ALERT_EMAIL:?đặt GRAFANA_ALERT_EMAIL trong .env}
     ports:
       - '127.0.0.1:3001:3000'
     volumes:

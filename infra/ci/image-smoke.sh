@@ -49,6 +49,13 @@ WEB_ORIGIN=$BASE
 VNPAY_TMN_CODE=SMOKETS1
 VNPAY_HASH_SECRET=$(openssl rand -hex 16)
 GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)
+# Giá trị giả, đủ để qua bước kiểm cấu hình; không có gì được gửi đi
+RESEND_API_KEY=smoke
+GRAFANA_ALERT_EMAIL=ops@example.com
+R2_ACCOUNT_ID=smoke
+R2_BUCKET_BACKUPS=smoke
+R2_BACKUP_ACCESS_KEY_ID=smoke
+R2_BACKUP_SECRET_ACCESS_KEY=smoke
 ENV
 mkdir "$WORK/certs" "$WORK/infra"
 # deploy.sh đặt thư mục này cạnh compose.prod.yaml trên VPS
