@@ -20,6 +20,8 @@ export interface AdminSku {
   size: string
   stock: number
   version: number
+  /** false: size đã ẩn (BR-13) */
+  isActive: boolean
 }
 
 export interface AdminColorway {
@@ -103,6 +105,10 @@ export function createColorway(productId: string, input: ColorwayInput): Promise
 
 export function updateColorway(id: string, patch: Partial<ColorwayInput>): Promise<AdminProduct> {
   return apiRequest(`/admin/colorways/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+}
+
+export function updateSku(skuId: string, patch: { isActive: boolean }): Promise<AdminProduct> {
+  return apiRequest(`/admin/skus/${encodeURIComponent(skuId)}`, { method: 'PATCH', body: patch })
 }
 
 export function createSku(

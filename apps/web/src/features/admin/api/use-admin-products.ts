@@ -7,6 +7,7 @@ import {
   fetchAdminProducts,
   updateColorway,
   updateProduct,
+  updateSku,
   type AdminProduct,
   type ColorwayInput,
   type ProductInput,
@@ -72,6 +73,11 @@ export function useColorwayMutations(productId: string) {
     update: useMutation({
       mutationFn: ({ id, patch }: { id: string; patch: Partial<ColorwayInput> }) =>
         updateColorway(id, patch),
+      onSuccess,
+    }),
+    updateSku: useMutation({
+      mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+        updateSku(id, { isActive }),
       onSuccess,
     }),
     createSku: useMutation({

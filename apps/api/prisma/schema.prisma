@@ -176,6 +176,8 @@ model Sku {
   stock      Int          @default(0)
   /// Tăng mỗi lần stock đổi (ADR-0005).
   version    Int          @default(0)
+  /// false: size đã ẩn, khách không thấy và không mua được (BR-13)
+  isActive   Boolean      @default(true) @map("is_active")
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   colorway   Colorway     @relation(fields: [colorwayId], references: [id], onDelete: Restrict)

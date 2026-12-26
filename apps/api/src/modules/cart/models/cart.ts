@@ -50,6 +50,7 @@ export interface CartLineSource {
   quantity: number
   sku: {
     stock: number
+    isActive: boolean
     colorway: {
       price: number
       salePrice: number | null
@@ -67,7 +68,7 @@ export function toCartLineInput({ quantity, sku }: CartLineSource): CartLineInpu
     stock: sku.stock,
     price: colorway.price,
     salePrice: colorway.salePrice,
-    isActive: colorway.isActive && colorway.product.isActive,
+    isActive: sku.isActive && colorway.isActive && colorway.product.isActive,
   }
 }
 

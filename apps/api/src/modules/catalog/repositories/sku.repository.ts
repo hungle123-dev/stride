@@ -9,9 +9,10 @@ export interface SkuStockRow {
   size: string
   stock: number
   version: number
+  isActive: boolean
 }
 
-const STOCK_SELECT = { id: true, size: true, stock: true, version: true } as const
+const STOCK_SELECT = { id: true, size: true, stock: true, version: true, isActive: true } as const
 
 /**
  * Đặt tồn kho nếu `version` vẫn đúng (khoá lạc quan, ADR-0005). Đơn trừ kho cũng tăng `version`,
@@ -41,16 +42,33 @@ export async function findSkuLabelById(id: string, db: Db = prisma): Promise<str
   return `${colorway.styleCode} size ${size}`
 }
 
+export async function findProductIdBySkuId(id: string, db: Db = prisma): Promise<string> {
+  const { colorway } = await db.sku.findUniqueOrThrow({
+    where: { id },
+    select: { colorway: { select: { productId: true } } },
+  })
+  return colorway.productId
+}
+
+export async function updateSkuById(
+  id: string,
+  changes: { isActive: boolean },
+  db: Db = prisma,
+): Promise<void> {
+  await db.sku.update({ where: { id }, data: changes, select: { id: true } })
+}
+
 /** Khoá dòng SKU tới hết transaction, để số đọc được đúng là số sắp bị ghi đè. */
 export async function lockSkuStockById(id: string, db: Db): Promise<SkuStockRow | null> {
   const rows = await db.$queryRaw<SkuStockRow[]>`
-    SELECT id, size, stock, version FROM skus WHERE id = ${id}::uuid FOR NO KEY UPDATE`
+    SELECT id, size, stock, version, is_active AS "isActive" FROM skus WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
 
 // Chỉ hàng đang bán: hàng đã ẩn thì hết cũng không cần nhập thêm
 const lowStockWhere = (threshold: number): Prisma.SkuWhereInput => ({
   stock: { lte: threshold },
+  isActive: true,
   colorway: { isActive: true, product: { isActive: true } },
 })
 

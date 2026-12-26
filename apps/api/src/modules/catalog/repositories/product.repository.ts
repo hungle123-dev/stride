@@ -34,7 +34,7 @@ function sportCondition(slugs: string[]): Sql {
 function sizeCondition(sizes: string[]): Sql {
   return Prisma.sql`EXISTS (
     SELECT 1 FROM skus k
-    WHERE k.colorway_id = c.id AND k.stock > 0 AND k.size = ANY(${sizes}::text[])
+    WHERE k.colorway_id = c.id AND k.is_active AND k.stock > 0 AND k.size = ANY(${sizes}::text[])
   )`
 }
 
@@ -183,7 +183,7 @@ export async function countFacets(filters: ProductFilters, db: Db = prisma): Pro
         JOIN sports s ON s.id = ps.sport_id
         WHERE ${except('sport')} GROUP BY s.slug`)} AS sport,
       ${asList(Prisma.sql`SELECT k.size AS key, ${count} AS count, min(k.size_order) AS sort
-        FROM m JOIN skus k ON k.colorway_id = m.id AND k.stock > 0
+        FROM m JOIN skus k ON k.colorway_id = m.id AND k.is_active AND k.stock > 0
         WHERE ${except('size')} GROUP BY k.size`)} AS size,
       ${asList(Prisma.sql`SELECT color::text AS key, ${count} AS count, color AS sort
         FROM m CROSS JOIN LATERAL unnest(m.colors) AS color
@@ -206,14 +206,14 @@ export const CARD_COLUMNS = Prisma.sql`
   (SELECT json_agg(json_build_object('styleCode', c3.style_code,
       'colorwayName', c3.name, 'price', c3.price, 'salePrice', c3.sale_price,
       'releasedAt', c3.released_at,
-      'isSoldOut', NOT EXISTS (SELECT 1 FROM skus k3 WHERE k3.colorway_id = c3.id AND k3.stock > 0),
+      'isSoldOut', NOT EXISTS (SELECT 1 FROM skus k3 WHERE k3.colorway_id = c3.id AND k3.is_active AND k3.stock > 0),
       'image', (
       SELECT json_build_object('url', i3.url, 'alt', i3.alt) FROM product_images i3
       WHERE i3.colorway_id = c3.id ORDER BY i3.position LIMIT 1
     )) ORDER BY c3.position, c3.style_code)
     FROM colorways c3 WHERE c3.product_id = p.id AND c3.is_active) AS colorways,
   NOT EXISTS (SELECT 1 FROM skus k
-    WHERE k.colorway_id = c.id AND k.stock > 0) AS "isSoldOut",
+    WHERE k.colorway_id = c.id AND k.is_active AND k.stock > 0) AS "isSoldOut",
   p.rating_count AS "ratingCount", p.rating_sum AS "ratingSum"`
 
 /** Ảnh đầu tiên của phối màu `c`, tên `img`; phối màu chưa có ảnh thì các cột là NULL. */

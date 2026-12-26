@@ -41,7 +41,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-10 | Mỗi dòng (SKU) trong giỏ và trong đơn có số lượng từ 1 tới 5. Mỗi giỏ có tối đa 20 dòng. |
 | BR-11 | Đơn lưu **bản chụp** (snapshot) của tên sản phẩm, phối màu, size, mã style, ảnh, đơn giá. Sửa sản phẩm sau đó không làm đổi đơn cũ. |
 | BR-12 | Với đơn COD, `paymentStatus` chuyển `UNPAID → PAID` khi đơn chuyển sang `DELIVERED`. |
-| BR-13 | Sản phẩm hoặc phối màu `isActive = false` không hiện với khách và không đặt được, nhưng đơn cũ vẫn xem được. |
+| BR-13 | Sản phẩm, phối màu hoặc size (SKU) `isActive = false` không hiện với khách và không đặt được, nhưng đơn cũ vẫn xem được. |
 | BR-14 | Đơn thanh toán online (`ONLINE`) chưa trả sau **15 phút** kể từ lúc tạo thì bị hệ thống huỷ và trả kho (BR-09). Thời hạn là cấu hình. |
 | BR-15 | Chỉ thông báo có chữ ký hợp lệ từ cổng thanh toán (webhook), hoặc kết quả hệ thống tự tra cứu ở cổng (đối soát), mới được đổi trạng thái thanh toán. Trang cổng chuyển khách quay về chỉ để hiển thị, không bao giờ được tin là đã trả. |
 | BR-16 | Số tiền cổng báo đã thu phải bằng đúng `total` của đơn. Khác thì không ghi nhận, giao dịch giữ nguyên trạng thái và ghi log `warn`. |

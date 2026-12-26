@@ -42,7 +42,7 @@ describe('PUT /api/v1/admin/skus/:id/stock', () => {
     const res = await staff.put(`/admin/skus/${sku.id}/stock`, { stock: 10, version: 0 })
 
     expect(res.status).toBe(200)
-    expect(res.body).toEqual({ id: sku.id, size: '42', stock: 10, version: 1 })
+    expect(res.body).toEqual({ id: sku.id, size: '42', stock: 10, version: 1, isActive: true })
   })
 
   it('FR-ADM-03: refuses a stale version → 409 VERSION_CONFLICT with the current stock', async () => {

@@ -8,6 +8,7 @@ export const AUDIT_ACTIONS = [
   'colorway.update',
   'sku.create',
   'sku.stock',
+  'sku.update',
   'promo.create',
   'promo.update',
   'order.refund',

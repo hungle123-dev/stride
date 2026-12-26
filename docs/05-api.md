@@ -576,6 +576,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | POST | `/api/v1/admin/products/{id}/colorways` | 🛡️ | Thêm phối màu | ADM-01 |
 | PATCH | `/api/v1/admin/colorways/{id}` | 🛡️ | Sửa giá, tên, màu, ảnh | ADM-01, 02 |
 | POST | `/api/v1/admin/colorways/{id}/skus` | 🛡️ | Thêm size | ADM-01 |
+| PATCH | `/api/v1/admin/skus/{id}` | 🛡️ | `{ isActive }` | ADM-13 |
 | PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
 | GET | `/api/v1/admin/skus` | 🛡️ | `?q, stock, page, limit` | ADM-10 |
 | GET | `/api/v1/admin/dashboard` | 🛡️ | `?days=7\|14\|30` | ADM-08 |
@@ -637,13 +638,13 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - `size` là số giày (`42`, `42.5`), `XS` → `XXL` hoặc `ONE_SIZE`;
   - `stock` mặc định 0;
   - size xếp theo `sizeOrder` chung với seed.
-- SKU không có cờ ẩn: muốn ngừng bán một size thì đặt tồn về 0.
+- `PATCH /admin/skus/{id}` nhận `{ isActive }`, ẩn hoặc hiện một size (BR-13). Trả chi tiết sản phẩm; mỗi size trong đó có thêm `isActive`.
 
 **Tồn kho.**
 - `PUT /admin/skus/{id}/stock` nhận `{ stock, version }`:
   - `stock` là số nguyên 0–100.000;
   - `version` là giá trị nhân viên đang thấy;
-  - đúng `version` thì trả 200 `{ id, size, stock, version }`, `version` tăng 1.
+  - đúng `version` thì trả 200 `{ id, size, stock, version, isActive }`, `version` tăng 1.
 - `version` đã cũ → 409 `VERSION_CONFLICT`, `errors: [{ stock, version }]` là số hiện tại ([ADR-0005](adr/0005-chong-ban-qua-ton-kho.md)):
   - cũ vì nhân viên khác vừa sửa;
   - hoặc vì một đơn vừa trừ kho, do trừ kho cũng tăng `version`.

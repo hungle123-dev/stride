@@ -9,6 +9,7 @@ import {
   productIdParamsSchema,
   updateColorwaySchema,
   updateProductSchema,
+  updateSkuSchema,
 } from './product-admin.schema.ts'
 import {
   productFacetsQuerySchema,
@@ -43,6 +44,7 @@ export const catalogDocs: RouteDocs = {
   'patch /admin/colorways/:id': { params: colorwayIdParamsSchema, body: updateColorwaySchema },
   'post /admin/colorways/:id/skus': { params: colorwayIdParamsSchema, body: createSkuSchema },
   'get /admin/skus': { query: skuListQuerySchema },
+  'patch /admin/skus/:id': { params: skuIdParamsSchema, body: updateSkuSchema },
   'put /admin/skus/:id/stock': { params: skuIdParamsSchema, body: setStockSchema },
   'get /admin/categories': {},
   'post /admin/categories': { body: createCategorySchema },

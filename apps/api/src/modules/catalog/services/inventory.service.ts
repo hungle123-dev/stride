@@ -48,7 +48,7 @@ export function setStock(skuId: string, input: SetStockInput, actorId: string): 
 }
 
 export interface SkuListItem extends SkuStock {
-  /** false: phối màu hoặc sản phẩm đang ẩn */
+  /** false: size, phối màu hoặc sản phẩm đang ẩn */
   isActive: boolean
   colorway: {
     id: string
@@ -63,7 +63,7 @@ function toSkuListItem({ colorway, ...sku }: SkuListRow): SkuListItem {
   const { images, isActive, product, ...rest } = colorway
   return {
     ...sku,
-    isActive: isActive && product.isActive,
+    isActive: sku.isActive && isActive && product.isActive,
     colorway: {
       ...rest,
       image: images[0] ?? null,
