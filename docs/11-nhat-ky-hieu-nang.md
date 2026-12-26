@@ -99,3 +99,7 @@ Tỉ lệ trúng 93% (49.304 trên 52.732), cache dùng 3,5 MB, tổng thời gi
 | 400 | 1633 ms | 1649 ms | 565 | 576 |
 
 Cả hai bản đều nhận request (mỗi bản khoảng 65% một nhân), nhưng API, PostgreSQL và Nginx chia nhau đúng 2 nhân: thêm tiến trình không thêm CPU. Giữ một bản. Xem lại khi máy có từ 4 nhân.
+
+## Chưa đo trên VPS
+
+Ngày 2026-12-26 chủ dự án bỏ lần đo trên VPS. Mọi số ở trên là của máy dev ghim 2 nhân, không phải của VPS (CPU burst, mạng thật). Muốn đo thì theo runbook "Khung bảo trì để đo tải" ([08](08-operations.md) mục 9), bước 8 cho cách so trước và sau.

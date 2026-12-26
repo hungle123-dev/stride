@@ -328,7 +328,7 @@ Tổng 30 điểm. Thứ tự: INF-24 → INF-25 → INF-26 (cần VPS) → INF-
 - **Giữ VNPay sandbox** trên VPS, kèm nhãn bản demo. Cổng thanh toán là cách làm chuẩn (chữ ký trên IPN, `querydr`, hoàn tiền bằng API); khoá thật cần hợp đồng merchant của doanh nghiệp, và khi có thì chỉ đổi biến môi trường. SePay (chuyển khoản VietQR, webhook) để sau, làm như phương thức thanh toán thứ hai.
 - Môi trường trên VPS gọi là `production` (thay cho `staging` trong 08); chỉ có một VPS.
 
-**Tình trạng (2026-12-26):** cửa hàng chạy thật trên VPS, tự deploy khi gộp vào `main`, có sao lưu trên máy và trên R2, có cảnh báo. Cảnh báo đã thử trên VPS (dừng worker, email được gửi); PAY-06 còn chờ một đơn trả thử bằng VNPay sandbox. Đợt tối ưu backend 2026-12-26 đã xong phần trên máy dev (index, gộp truy vấn, cache; không cần pooler hay bản API thứ hai; thêm ngắt mạch và interface cho VNPay, OpenAPI); còn lần đo trên VPS của PERF-01.
+**Tình trạng (2026-12-26):** cửa hàng chạy thật trên VPS, tự deploy khi gộp vào `main`, có sao lưu trên máy và trên R2, có cảnh báo. Cảnh báo đã thử trên VPS (dừng worker, email được gửi); PAY-06 còn chờ một đơn trả thử bằng VNPay sandbox. Đợt tối ưu backend 2026-12-26 đã xong phần trên máy dev (index, gộp truy vấn, cache; không cần pooler hay bản API thứ hai; thêm ngắt mạch và interface cho VNPay, OpenAPI); lần đo trên VPS của PERF-01 được bỏ qua (chủ dự án quyết ngày 2026-12-26), nên NFR-01 chưa được chốt trên VPS.
 
 **Cần chốt trong M6:**
 
