@@ -5,6 +5,7 @@ import {
   UniqueViolationError,
   type Db,
 } from '../../../shared/repositories/transaction.repository.ts'
+import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
 import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   AdminProductListQuery,
@@ -136,16 +137,8 @@ async function resolveSports(slugs: string[]): Promise<string[]> {
   return ids
 }
 
-async function slugChecked<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write()
-  } catch (error) {
-    if (error instanceof UniqueViolationError) {
-      throw fieldError('slug', 'Slug đã được dùng', 'SLUG_TAKEN')
-    }
-    throw error
-  }
-}
+const slugChecked = <T>(write: () => Promise<T>) =>
+  uniqueConflict(write, { slug: { code: 'SLUG_TAKEN', detail: 'Slug đã được dùng' } })
 
 // Thử trực tiếp trên ràng buộc unique để hai lần tạo đồng thời không chọn cùng URL.
 async function insertWithSlug(name: string, insert: (candidate: string) => Promise<string>) {

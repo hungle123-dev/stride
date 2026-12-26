@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pagingShape } from '../../../shared/http/query.schema.ts'
+import { adminSearch, pagingShape } from '../../../shared/http/query.schema.ts'
 import { ADMIN_ORDER_SORTS } from '../models/admin-order-sort.ts'
 import { ORDER_STATUSES } from '../models/order-status.ts'
 import { orderCodeParamsSchema } from './order.schema.ts'
@@ -12,7 +12,7 @@ export const adminOrderListQuerySchema = z
     from: day.optional(),
     to: day.optional(),
     /** Một phần mã đơn, email hoặc tên khách */
-    q: z.string().trim().max(100).optional(),
+    q: adminSearch,
     /** BR-17: chỉ đơn đã huỷ mà đã thu tiền, cần hoàn tay ở cổng */
     needsRefund: z
       .literal('true', 'chỉ nhận true')

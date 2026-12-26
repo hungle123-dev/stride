@@ -1,7 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
+import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 export interface AdminReviewFilters {
@@ -26,9 +26,8 @@ export type AdminReviewRow = Prisma.ReviewGetPayload<{ select: typeof SELECT }>
 
 // Bỏ dấu như tìm kiếm của khách (FR-CAT-06)
 async function productIdsNamed(q: string, db: Db): Promise<string[]> {
-  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
-  const rows = await db.$queryRaw<{ id: string }[]>`
-    SELECT id FROM products WHERE unaccent(lower(name)) LIKE ${pattern}`
+  const matches = matchesText(q, Prisma.sql`name`)
+  const rows = await db.$queryRaw<{ id: string }[]>`SELECT id FROM products WHERE ${matches}`
   return rows.map((row) => row.id)
 }
 

@@ -5,11 +5,9 @@ import {
   LOGIN_EMAIL_RATE_LIMIT,
   REGISTER_RATE_LIMIT,
 } from '../../../shared/models/rate-limit.ts'
-import {
-  runInTransaction,
-  UniqueViolationError,
-} from '../../../shared/repositories/transaction.repository.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import { clearAttempts, guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
+import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import type { LoginInput, RegisterInput } from '../http/auth.schema.ts'
 import { hashPassword, verifyPassword } from '../infra/password.ts'
@@ -24,7 +22,10 @@ export interface AuthRequest<I> {
   now: Date
 }
 
-const emailTaken = () => fieldError('email', 'Email này đã được dùng để đăng ký', 'EMAIL_TAKEN')
+const EMAIL_TAKEN = {
+  code: 'EMAIL_TAKEN',
+  detail: 'Email này đã được dùng để đăng ký',
+} as const
 
 /**
  * Đăng ký rồi đăng nhập luôn (FR-AUTH-01). Vai trò luôn là CUSTOMER vì không có đường nào
@@ -37,20 +38,19 @@ export async function register({
 }: AuthRequest<RegisterInput>): Promise<Session> {
   await guardAttempt(`register:${clientKey(client.ip)}`, now, REGISTER_RATE_LIMIT)
   // Kiểm tra trước để khỏi tốn một lần băm argon2 khi email đã có
-  if ((await findUserByEmail(input.email)) !== null) throw emailTaken()
+  if ((await findUserByEmail(input.email)) !== null) {
+    throw fieldError('email', EMAIL_TAKEN.detail, EMAIL_TAKEN.code)
+  }
   const passwordHash = await hashPassword(input.password)
-  try {
-    return await runInTransaction(async (db) => {
+  const create = () =>
+    runInTransaction(async (db) => {
       const data = { email: input.email, fullName: input.fullName, passwordHash }
       const user = await insertUser(data, db)
       await queueEmailVerification(user.id, now, db)
       return startSession({ user, client, now, db })
     })
-  } catch (error) {
-    // Hai request đăng ký cùng email lọt qua bước kiểm tra trên: UNIQUE chặn request sau
-    if (error instanceof UniqueViolationError) throw emailTaken()
-    throw error
-  }
+  // Hai request đăng ký cùng email lọt qua bước kiểm tra trên: UNIQUE chặn request sau
+  return uniqueConflict(create, { email: EMAIL_TAKEN })
 }
 
 /**

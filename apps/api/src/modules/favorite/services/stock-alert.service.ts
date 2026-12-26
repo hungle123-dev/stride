@@ -1,6 +1,7 @@
 import { config } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import type { MailEvent } from '../../../shared/models/mail-event.ts'
+import { DAY_MS } from '../../../shared/models/vietnam-day.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
@@ -17,7 +18,7 @@ import {
 const BATCH = 50
 const MAX_PENDING = 100
 /** Đã gửi thì giữ 30 ngày để tra khi khách hỏi, rồi xoá. */
-const KEEP_SENT_MS = 30 * 24 * 60 * 60_000
+const KEEP_SENT_MS = 30 * DAY_MS
 
 /** Size còn hàng thì không ghi gì: nếu ghi, gọi lặp lại sẽ tự gửi thư cho mình liên tục. */
 export async function subscribeStockAlert(userId: string, skuId: string): Promise<void> {

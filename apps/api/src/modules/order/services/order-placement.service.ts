@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { ordersPlaced } from '../../../shared/infra/metrics.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
@@ -10,10 +10,10 @@ import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { findOwnedAddress } from '../../account/index.ts'
 import { deleteOrderedLines } from '../../cart/index.ts'
 import type { PlaceOrderInput } from '../http/order.schema.ts'
+import { isSameCart, requestHash } from '../models/checkout.ts'
 import { orderCode } from '../models/order-code.ts'
 import { findOrderByIdempotencyKey, insertOrder } from '../repositories/order.repository.ts'
 import { insertPayment } from '../repositories/payment.repository.ts'
-import { assertSameCart, checkoutSnapshot } from './checkout-guard.service.ts'
 import { priceCheckout } from './checkout.service.ts'
 import { shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
@@ -84,7 +84,11 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
   if (address === null) throw notFound('địa chỉ')
 
   assertExpectedTotal(input.expectedTotal, totals.total)
-  assertSameCart(input.expectedLines, lines)
+  if (!isSameCart(input.expectedLines, lines)) {
+    throw new AppError('VERSION_CONFLICT', {
+      detail: 'Giỏ hàng đã thay đổi. Hãy kiểm tra lại sản phẩm, size và số lượng.',
+    })
+  }
 
   await takeStock(lines, tx)
   // Sau kho: thứ tự khoá luôn là đơn → SKU → mã
@@ -125,25 +129,4 @@ function assertExpectedTotal(expectedTotal: number, total: number): void {
     detail: 'Giá đã thay đổi. Hãy xem lại giỏ hàng.',
     errors: [{ expectedTotal, total }],
   })
-}
-
-/**
- * Dấu vân tay của nội dung yêu cầu, để ORD-03 phân biệt gửi lại cùng đơn với dùng lại key cho
- * đơn khác (FR-ORD-04). Các trường đặt theo thứ tự cố định nên thứ tự trong JSON khách gửi không ảnh hưởng.
- */
-export function requestHash(input: PlaceOrderInput): string {
-  const fields: (string | number | null)[] = [
-    input.addressId,
-    input.note ?? null,
-    input.expectedTotal,
-  ]
-  // Đơn COD giữ đúng chuỗi cũ, để key của đơn đặt trước PAY-01 vẫn khớp khi gửi lại
-  if (input.paymentMethod === 'ONLINE') fields.push('ONLINE')
-  // Giao tiêu chuẩn cũng vậy, để key của đơn đặt trước ORD-12 vẫn khớp
-  if (input.shippingMethod !== 'STANDARD') fields.push(input.shippingMethod)
-  const hashed = input.promoCode === undefined ? fields : [...fields, { promo: input.promoCode }]
-  const canonical = JSON.stringify(
-    input.expectedLines ? [...hashed, { lines: checkoutSnapshot(input.expectedLines) }] : hashed,
-  )
-  return createHash('sha256').update(canonical).digest('hex')
 }

@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import { pagingShape, queryInt } from '../../../shared/http/query.schema.ts'
+import { idParams } from '../../../shared/http/params.schema.ts'
+import { adminSearch, pagingShape, queryInt } from '../../../shared/http/query.schema.ts'
 
-export const skuIdParamsSchema = z.strictObject({ id: z.uuid('Mã SKU không hợp lệ') })
+export const skuIdParamsSchema = idParams('Mã SKU không hợp lệ')
 
 /** `version` là giá trị nhân viên đang thấy (ADR-0005). */
 export const setStockSchema = z.strictObject({
@@ -16,7 +17,7 @@ export const lowStockQuerySchema = z.strictObject({
 
 /** `low`: tồn ≤ 3, `out`: tồn 0; cả hai chỉ tính hàng đang bán, như số ở trang tổng quan. */
 export const skuListQuerySchema = z.strictObject({
-  q: z.string().trim().max(100).optional(),
+  q: adminSearch,
   stock: z.enum(['all', 'low', 'out']).default('all'),
   ...pagingShape,
 })

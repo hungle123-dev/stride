@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { idParams } from '../../../shared/http/params.schema.ts'
 
 const name = z.string().trim().min(1, 'Nhập tên').max(100)
 const position = z.int().min(0).max(1000)
@@ -19,7 +20,7 @@ export const updateCategorySchema = z
   .partial()
   .refine(notEmpty, 'Không có gì để đổi')
 
-export const taxonomyIdParamsSchema = z.strictObject({ id: z.uuid('Mã không hợp lệ') })
+export const taxonomyIdParamsSchema = idParams('Mã không hợp lệ')
 
 export type CreateSportInput = z.output<typeof createSportSchema>
 export type CreateCategoryInput = z.output<typeof createCategorySchema>

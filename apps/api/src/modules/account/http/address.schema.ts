@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { idParams } from '../../../shared/http/params.schema.ts'
 
 const text = (max: number, message: string) => z.string().trim().min(1, message).max(max)
 
@@ -41,7 +42,7 @@ export const updateAddressSchema = z
     input.ward !== undefined && input.district === undefined ? { ...input, district: '' } : input,
   )
 
-export const addressIdParamsSchema = z.strictObject({ id: z.uuid('Mã địa chỉ không hợp lệ') })
+export const addressIdParamsSchema = idParams('Mã địa chỉ không hợp lệ')
 
 export type CreateAddressInput = z.output<typeof createAddressSchema>
 export type UpdateAddressInput = z.output<typeof updateAddressSchema>

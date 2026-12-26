@@ -1,7 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
+import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 export interface SkuStockRow {
@@ -78,11 +78,10 @@ export interface SkuFilter {
 async function skuWhere({ q, maxStock }: SkuFilter, db: Db): Promise<Prisma.SkuWhereInput> {
   const where = maxStock === undefined ? {} : lowStockWhere(maxStock)
   if (q === undefined || q === '') return where
-  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
+  const matches = matchesText(q, Prisma.sql`p.name`, Prisma.sql`c.name`, Prisma.sql`c.style_code`)
   const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT c.id FROM colorways c JOIN products p ON p.id = c.product_id
-    WHERE unaccent(lower(p.name)) LIKE ${pattern} OR unaccent(lower(c.name)) LIKE ${pattern}
-      OR lower(c.style_code) LIKE ${pattern}`
+    WHERE ${matches}`
   return { AND: [where, { colorwayId: { in: rows.map((row) => row.id) } }] }
 }
 

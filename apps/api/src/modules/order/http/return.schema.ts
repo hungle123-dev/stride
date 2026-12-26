@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { idParams } from '../../../shared/http/params.schema.ts'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
 import { RETURN_STATUSES } from '../models/return.ts'
 
@@ -19,7 +20,7 @@ export const returnListQuerySchema = z.strictObject({
 
 export type ReturnListQuery = z.output<typeof returnListQuerySchema>
 
-export const returnIdSchema = z.strictObject({ id: z.uuid('Mã yêu cầu không hợp lệ') })
+export const returnIdSchema = idParams('Mã yêu cầu không hợp lệ')
 
 export const returnTransitionSchema = z.strictObject({
   to: z.enum(RETURN_STATUSES),

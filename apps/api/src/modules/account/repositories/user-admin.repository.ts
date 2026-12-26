@@ -2,7 +2,7 @@ import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
 import type { Role } from '../../../shared/models/role.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
+import { findUserIdsMatching } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 export interface UserFilters {
@@ -22,19 +22,10 @@ const SELECT = {
 
 export type AdminUserRow = Prisma.UserGetPayload<{ select: typeof SELECT }>
 
-/** Một phần email hay tên, không phân biệt dấu; `%` và `_` là chữ thường. */
-async function matchingIds(q: string, db: Db): Promise<string[]> {
-  const pattern = Prisma.sql`'%' || unaccent(lower(${escapeLikePattern(q)})) || '%'`
-  const rows = await db.$queryRaw<{ id: string }[]>`
-    SELECT id FROM users
-    WHERE unaccent(lower(full_name)) LIKE ${pattern} OR lower(email) LIKE ${pattern}`
-  return rows.map((row) => row.id)
-}
-
 async function where({ q, role }: UserFilters, db: Db): Promise<Prisma.UserWhereInput> {
   return {
     ...(role !== undefined && { role }),
-    ...(q !== undefined && { id: { in: await matchingIds(q, db) } }),
+    ...(q !== undefined && { id: { in: await findUserIdsMatching(q, db) } }),
   }
 }
 

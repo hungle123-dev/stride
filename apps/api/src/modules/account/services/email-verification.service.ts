@@ -1,12 +1,13 @@
 import { fieldError } from '../../../shared/infra/app-error.ts'
 import { hashToken } from '../../../shared/infra/tokens.ts'
+import { DAY_MS } from '../../../shared/models/vietnam-day.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { findVerifiedByUsedToken } from '../repositories/email-token.repository.ts'
 import { findUserById, markEmailVerified } from '../repositories/user.repository.ts'
 import { consumeEmailToken, requestEmailLink } from './email-link.service.ts'
 
-const VERIFY_TTL_MS = 24 * 60 * 60_000
+const VERIFY_TTL_MS = DAY_MS
 const purpose = 'VERIFY_EMAIL'
 
 /** FR-AUTH-12: ghi yêu cầu gửi link xác minh, worker gửi email. */

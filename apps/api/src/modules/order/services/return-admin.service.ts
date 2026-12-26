@@ -10,6 +10,7 @@ import { bySkuId } from '../models/lock-order.ts'
 import { nextReturnStatuses, type ReturnStatus } from '../models/return.ts'
 import { lockOrder } from '../repositories/order.repository.ts'
 import {
+  countReturns,
   findReturnById,
   findReturns,
   updateReturnStatus,
@@ -50,7 +51,10 @@ export async function listReturns(
   { status, page, limit }: ReturnListQuery,
   role: Role,
 ): Promise<Page<AdminReturn>> {
-  const [total, rows] = await findReturns({ status, ...pageWindow({ page, limit }) })
+  const [total, rows] = await Promise.all([
+    countReturns(status),
+    findReturns({ status, ...pageWindow({ page, limit }) }),
+  ])
   const data = rows.map((row) => toAdminReturn(row, role))
   return toPage(data, { page, limit }, total)
 }

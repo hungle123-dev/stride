@@ -1,10 +1,7 @@
 import { fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { priceError } from '../../../shared/models/pricing.ts'
-import {
-  runInTransaction,
-  UniqueViolationError,
-  type Db,
-} from '../../../shared/repositories/transaction.repository.ts'
+import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
+import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
 import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   CreateColorwayInput,
@@ -108,17 +105,8 @@ function assertPrices(prices: { price: number; salePrice: number | null }): void
   }
 }
 
-const DUPLICATE = {
-  styleCode: { code: 'STYLE_CODE_TAKEN', detail: 'Mã style này đã có phối màu khác dùng' },
-  size: { code: 'SIZE_TAKEN', detail: 'Phối màu này đã có size đó' },
-} as const
-
-async function duplicateChecked<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write()
-  } catch (error) {
-    if (!(error instanceof UniqueViolationError)) throw error
-    const { code, detail } = DUPLICATE[error.field as keyof typeof DUPLICATE]
-    throw fieldError(error.field, detail, code)
-  }
-}
+const duplicateChecked = <T>(write: () => Promise<T>) =>
+  uniqueConflict(write, {
+    styleCode: { code: 'STYLE_CODE_TAKEN', detail: 'Mã style này đã có phối màu khác dùng' },
+    size: { code: 'SIZE_TAKEN', detail: 'Phối màu này đã có size đó' },
+  })

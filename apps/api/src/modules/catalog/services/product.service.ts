@@ -1,5 +1,6 @@
 import { notFound } from '../../../shared/infra/app-error.ts'
 import { pageWindow, toPage, type Page } from '../../../shared/models/page.ts'
+import { DAY_MS } from '../../../shared/models/vietnam-day.ts'
 import type { ProductListQuery } from '../http/product.schema.ts'
 import { BESTSELLER_DAYS, type ProductFilters } from '../models/catalog.ts'
 import { visibleCategories } from '../models/category-tree.ts'
@@ -26,8 +27,6 @@ export {
   countVisibleFavorites,
   findFavoriteCards,
 } from '../repositories/favorite-card.repository.ts'
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Danh sách thẻ sản phẩm, mặc định theo phối màu, group=product theo mẫu (FR-CAT-02 → 05, 09). */
 export async function listProducts(

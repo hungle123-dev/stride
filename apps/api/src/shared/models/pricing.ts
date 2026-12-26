@@ -5,18 +5,7 @@ export interface PriceInput {
   salePrice: number | null
 }
 
-/** Kiểm tra BR-02: giá gốc > 0; nếu có giá sale thì 0 < giá sale < giá gốc. */
-function assertValidPrices({ price, salePrice }: PriceInput): void {
-  toMoney(price)
-  if (price === 0) throw new InvalidMoneyError('Giá gốc phải lớn hơn 0')
-  if (salePrice === null) return
-  toMoney(salePrice)
-  if (salePrice === 0 || salePrice >= price) {
-    throw new InvalidMoneyError(`Giá sale ${salePrice} phải nằm trong (0, ${price})`)
-  }
-}
-
-/** BR-02 cho form quản trị: lỗi gắn với ô nào, hoặc null nếu giá hợp lệ. */
+/** BR-02: giá gốc > 0, giá sale nếu có thì 0 < sale < gốc. Lỗi gắn với ô nào, hoặc null. */
 export function priceError(
   input: PriceInput,
 ): { path: 'price' | 'salePrice'; message: string } | null {
@@ -31,6 +20,11 @@ export function priceError(
     return { path: 'salePrice', message: 'Giá sale phải lớn hơn 0 và nhỏ hơn giá gốc' }
   }
   return null
+}
+
+function assertValidPrices(input: PriceInput): void {
+  const error = priceError(input)
+  if (error !== null) throw new InvalidMoneyError(error.message)
 }
 
 /** Giá bán: giá sale nếu có, ngược lại là giá gốc (BR-02). Dùng để lọc, sắp xếp, tính tiền. */

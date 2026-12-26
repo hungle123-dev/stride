@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { MAX_SLUG_LENGTH } from '../../../shared/http/params.schema.ts'
-import { pagingShape } from '../../../shared/http/query.schema.ts'
+import { idParams, MAX_SLUG_LENGTH } from '../../../shared/http/params.schema.ts'
+import { adminSearch, pagingShape } from '../../../shared/http/query.schema.ts'
 import { COLOR_FAMILIES, GENDERS } from '../models/catalog.ts'
 import { SIZE_PATTERN } from '../models/size.ts'
 
@@ -36,10 +36,10 @@ export const updateProductSchema = z
   .strictObject(z.object(fields).partial().shape)
   .refine((input) => Object.keys(input).length > 0, 'Không có gì để sửa')
 
-export const productIdParamsSchema = z.strictObject({ id: z.uuid('Mã sản phẩm không hợp lệ') })
+export const productIdParamsSchema = idParams('Mã sản phẩm không hợp lệ')
 
 export const adminProductListQuerySchema = z.strictObject({
-  q: z.string().trim().max(100).optional(),
+  q: adminSearch,
   ...pagingShape,
 })
 
@@ -97,7 +97,7 @@ export const updateColorwaySchema = z
   .strictObject(z.object(colorwayFields).partial().shape)
   .refine((input) => Object.keys(input).length > 0, 'Không có gì để sửa')
 
-export const colorwayIdParamsSchema = z.strictObject({ id: z.uuid('Mã phối màu không hợp lệ') })
+export const colorwayIdParamsSchema = idParams('Mã phối màu không hợp lệ')
 
 export const createSkuSchema = z.strictObject({
   size: z
