@@ -30,6 +30,7 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | 2026-12-26 | PERF-02 (index) | Index nào đáng thêm cho các câu chậm ở mốc gốc? | [Bảng bên dưới](#index-2026-12-26) | Thêm hai index | Danh sách đơn 66 ms còn 0,1 ms; hai câu tổng quan nhanh hơn 20%; điểm gãy không đổi |
 | 2026-12-26 | PERF-02 (facets) | Một request bộ lọc chạy 8 câu đếm cùng lúc, chiếm cả pool 10 kết nối | 20 request cùng lúc: p50 278 ms, 70 request/s | Gộp thành một câu, quét phối màu một lần | p50 219 ms, 86 request/s; một request dùng 3 kết nối |
 | 2026-12-26 | PERF-03 (cache) | Mọi khách hỏi cùng vài câu danh mục, database phải tính lại mỗi lần | Gãy ở 120 người dùng, khoảng 270 request/s | Cache danh mục trên Redis riêng (ADR-0023) | 200 người dùng vẫn đạt, trần khoảng 540 request/s |
+| 2026-12-26 | PERF-04 (hai bản API) | API chạm trần một nhân CPU; thêm bản thứ hai trên cùng 2 nhân có lợi không? | 200 người dùng đạt, trần khoảng 540 request/s | Chạy `api` hai bản sau Nginx | Không thêm: 200 người dùng p95 639 ms (một bản: 195 ms), trần vẫn khoảng 500–575 request/s |
 
 ## Mốc gốc 2026-12-26
 
@@ -86,3 +87,14 @@ Cùng môi trường và kịch bản với mốc gốc.
 | 400 | | 565 | | 1633 ms (không đạt) |
 
 Tỉ lệ trúng 93% (49.304 trên 52.732), cache dùng 3,5 MB, tổng thời gian câu lệnh của PostgreSQL giảm từ 228 s còn 62 s. Ở 240 người dùng trở lên, API dùng 98% một nhân còn PostgreSQL 39%: chỗ nghẽn đã chuyển sang một tiến trình Node.
+
+## Hai bản API 2026-12-26
+
+| Người dùng | p95 một bản | p95 hai bản | request/s một bản | request/s hai bản |
+|---|---|---|---|---|
+| 200 | 195 ms | 639 ms | 514 | 442 |
+| 240 | 572 ms | 728 ms | 521 | 478 |
+| 320 | 1112 ms | 1530 ms | 540 | 497 |
+| 400 | 1633 ms | 1649 ms | 565 | 576 |
+
+Cả hai bản đều nhận request (mỗi bản khoảng 65% một nhân), nhưng API, PostgreSQL và Nginx chia nhau đúng 2 nhân: thêm tiến trình không thêm CPU. Giữ một bản. Xem lại khi máy có từ 4 nhân.
