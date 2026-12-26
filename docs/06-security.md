@@ -44,8 +44,9 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 | Refresh token | Chuỗi ngẫu nhiên 256 bit; DB lưu SHA-256; cookie `stride_rt`, `httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, hạn 7 ngày; phiên tối đa 30 ngày từ lúc đăng nhập. Request có hai cookie cùng tên thì bỏ cả hai |
 | Xoay vòng | Mỗi lần refresh: thu hồi token cũ, cấp token mới cùng `family_id`. Token đã thu hồi mà bị dùng lại → thu hồi cả family, trả `TOKEN_REUSED` |
 | CSRF | API chỉ đọc access token từ header (cookie không tự gửi được header) → miễn nhiễm CSRF. Endpoint dùng cookie (`/auth/refresh`, `/auth/logout`) được bảo vệ bằng `SameSite=Strict` và kiểm tra header `Origin` |
-| Giới hạn đăng nhập | Bảng `rate_limits` trong PostgreSQL, khoá `login:{email}:{ip}`, cửa sổ cố định 15 phút. Mọi lần thử đều được đếm, kể cả lần đúng, và đếm **trước** khi băm; lần thứ 6 → 429 `TOO_MANY_REQUESTS` kèm `Retry-After`. Đăng nhập đúng thì xoá bộ đếm (NFR-05) |
-| Giới hạn chung | `RATE_LIMIT_PER_MINUTE` request mỗi phút cho mỗi IP trên `/api/v1`, đếm trong bộ nhớ của tiến trình (chạy nhiều instance thì mỗi instance đếm riêng). `/healthz`, `/readyz` không bị giới hạn |
+| Giới hạn đăng nhập | Đếm trên Redis (ADR-0021), cửa sổ cố định, đếm **trước** khi băm, lần đúng cũng tính. Khoá email + IP: 5 lần / 15 phút → 429 `TOO_MANY_REQUESTS` kèm `Retry-After` (NFR-05). Khoá email, mọi IP: 100 lần / giờ. Đăng nhập đúng thì xoá cả hai; đặt lại mật khẩu xong thì xoá trần theo email |
+| Giới hạn khác | Đăng ký 20 lần / giờ mỗi IP; tra mã giảm giá 30 lần / 15 phút mỗi khách; đổi mật khẩu, quên mật khẩu, gửi lại link xác minh 5 lần / 15 phút |
+| Giới hạn chung | `RATE_LIMIT_PER_MINUTE` request mỗi phút cho mỗi IP trên `/api/v1`, đếm trên Redis nên nhiều bản API dùng chung; Redis hỏng thì đếm trong bộ nhớ. IPv6 gộp theo /64. `/healthz`, `/readyz` và IPN của VNPay không bị giới hạn |
 | IP client | Lấy từ `req.ip`. Đứng sau reverse proxy thì đặt `TRUST_PROXY` bằng số proxy, để Express đọc `X-Forwarded-For`; đặt sai thì mọi người dùng chung một IP (bị chặn chung) hoặc client tự khai IP |
 
 ## 4. Phân quyền

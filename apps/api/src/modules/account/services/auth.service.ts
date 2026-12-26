@@ -1,11 +1,15 @@
 import { randomBytes } from 'node:crypto'
 import { AppError, fieldError } from '../../../shared/infra/app-error.ts'
+import {
+  clientKey,
+  LOGIN_EMAIL_RATE_LIMIT,
+  REGISTER_RATE_LIMIT,
+} from '../../../shared/models/rate-limit.ts'
 import { UniqueViolationError } from '../../../shared/repositories/transaction.repository.ts'
+import { clearAttempts, guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import type { LoginInput, RegisterInput } from '../http/auth.schema.ts'
 import { hashPassword, verifyPassword } from '../infra/password.ts'
-import { deleteHits } from '../repositories/rate-limit.repository.ts'
 import { findUserByEmail, insertUser } from '../repositories/user.repository.ts'
-import { guardPasswordAttempt } from './attempt-limit.service.ts'
 import { queueEmailVerification } from './email-verification.service.ts'
 import { startSession, type ClientInfo, type Session } from './session.service.ts'
 
@@ -27,6 +31,7 @@ export async function register({
   client,
   now,
 }: AuthRequest<RegisterInput>): Promise<Session> {
+  await guardAttempt(`register:${clientKey(client.ip)}`, now, REGISTER_RATE_LIMIT)
   // Kiểm tra trước để khỏi tốn một lần băm argon2 khi email đã có
   if ((await findUserByEmail(input.email)) !== null) throw emailTaken()
   const passwordHash = await hashPassword(input.password)
@@ -49,10 +54,21 @@ export async function register({
 let dummyHash: Promise<string> | undefined
 const getDummyHash = () => (dummyHash ??= hashPassword(randomBytes(32).toString('base64url')))
 
-/** FR-AUTH-02, 03: sai email hay sai mật khẩu đều cùng một lỗi. */
+const emailAttemptKey = (email: string) => `login-email:${email.toLowerCase()}`
+
+/** Đặt lại mật khẩu xong thì bỏ trần theo email, để người bị dội lần thử sai vẫn có lối vào. */
+export function clearLoginAttempts(email: string): Promise<void> {
+  return clearAttempts(emailAttemptKey(email))
+}
+
+/**
+ * FR-AUTH-02, 03: sai email hay sai mật khẩu đều cùng một lỗi. Đếm theo cặp email + IP nên kẻ
+ * gian không khoá được tài khoản của người khác từ máy mình; trần theo email đặt cao.
+ */
 export async function login({ input, client, now }: AuthRequest<LoginInput>): Promise<Session> {
-  const attemptKey = `login:${input.email.toLowerCase()}:${client.ip ?? 'unknown'}`
-  await guardPasswordAttempt(attemptKey, now)
+  const attemptKey = `login:${input.email.toLowerCase()}:${clientKey(client.ip)}`
+  await guardAttempt(attemptKey, now)
+  await guardAttempt(emailAttemptKey(input.email), now, LOGIN_EMAIL_RATE_LIMIT)
   const user = await findUserByEmail(input.email)
   const passwordOk = await verifyPassword(
     user?.passwordHash ?? (await getDummyHash()),
@@ -61,6 +77,7 @@ export async function login({ input, client, now }: AuthRequest<LoginInput>): Pr
   if (user === null || !passwordOk) {
     throw new AppError('INVALID_CREDENTIALS', { detail: 'Email hoặc mật khẩu không đúng.' })
   }
-  await deleteHits(attemptKey)
+  await clearAttempts(attemptKey)
+  await clearLoginAttempts(input.email)
   return startSession({ user, client, now })
 }

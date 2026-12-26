@@ -4,6 +4,7 @@ import { listen } from './shared/infra/http-server.ts'
 import { logger } from './shared/infra/logger.ts'
 import { startMetricsServer } from './shared/infra/metrics.ts'
 import { prisma } from './shared/infra/prisma.ts'
+import { rateCounter } from './shared/infra/rate-counter.ts'
 import { onShutdown } from './shared/infra/shutdown.ts'
 
 const server = listen(createApp(), config.PORT, () => {
@@ -22,6 +23,7 @@ onShutdown(async () => {
   try {
     await closed
   } finally {
+    await rateCounter.close()
     await prisma.$disconnect()
   }
 })

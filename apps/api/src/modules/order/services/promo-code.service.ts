@@ -1,5 +1,7 @@
 import { AppError } from '../../../shared/infra/app-error.ts'
+import { PROMO_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
+import { guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { promoRejection, type PromoRejection } from '../models/promo-code.ts'
 import { claimPromoCodeUse, findPromoCode } from '../repositories/promo-code.repository.ts'
 
@@ -14,6 +16,15 @@ function promoError(reason: PromoRejection): AppError {
     detail: REJECTION_DETAILS[reason],
     errors: [{ path: 'promoCode', reason }],
   })
+}
+
+/** Gọi trước transaction: chặn một khách dò mã bằng cách thử liên tục. */
+export async function guardPromoLookup(
+  userId: string,
+  code: string | undefined,
+  now: Date,
+): Promise<void> {
+  if (code !== undefined) await guardAttempt(`promo:${userId}`, now, PROMO_RATE_LIMIT)
 }
 
 /** BR-24: % giảm của mã đang dùng được; mã không dùng được thì ném PROMO_CODE_INVALID. */

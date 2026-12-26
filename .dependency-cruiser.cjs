@@ -209,12 +209,12 @@ module.exports = {
       to: { path: '(^|/)node_modules/nodemailer/' },
     },
     {
-      name: 'api-never-reaches-redis-or-smtp',
+      name: 'api-never-reaches-queue-or-smtp',
       severity: 'error',
       comment:
-        'FR-NTF-04: API không chạm Redis hay SMTP, kể cả gián tiếp, nên chúng hỏng thì đặt hàng vẫn chạy (ADR-0011).',
+        'FR-NTF-04: API không chạm hàng đợi hay SMTP, kể cả gián tiếp, nên chúng hỏng thì đặt hàng vẫn chạy (ADR-0011). Redis chỉ dùng cho bộ đếm, có dự phòng trong bộ nhớ (ADR-0021).',
       from: { path: `${API}(app|server|routes)\\.ts$` },
-      to: { path: `${LAYER}(queues/|infra/(redis|mailer)\\.ts)`, reachable: true },
+      to: { path: `${LAYER}(queues/|infra/mailer\\.ts)`, reachable: true },
     },
     // Web theo Bulletproof React (ADR-0016): phụ thuộc một chiều, phần dùng chung → features/ → app/.
     {

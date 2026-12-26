@@ -17,7 +17,7 @@ import { assertSameCart, checkoutSnapshot } from './checkout-guard.service.ts'
 import { priceCheckout } from './checkout.service.ts'
 import { shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
-import { claimPromoCode } from './promo-code.service.ts'
+import { claimPromoCode, guardPromoLookup } from './promo-code.service.ts'
 
 /** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
 const WRITE_ATTEMPTS = 3
@@ -41,6 +41,7 @@ export interface PlacedOrder extends OrderWithPaymentUrl {
  * khoá user: hoặc trừ kho mọi dòng, ghi đơn và xoá giỏ, hoặc không có gì thay đổi (BR-05).
  */
 export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrder> {
+  await guardPromoLookup(request.userId, request.input.promoCode ?? undefined, request.now)
   for (let attempt = 1; ; attempt++) {
     try {
       const placed = await withUserLock(request.userId, (tx) => placeOrderIn(tx, request))

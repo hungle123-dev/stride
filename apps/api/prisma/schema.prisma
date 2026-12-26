@@ -318,7 +318,7 @@ model Review {
   @@map("reviews")
 }
 
-/// Bộ đếm giới hạn tần suất (NFR-05): một dòng mỗi khoá, cửa sổ cố định.
+/// Không còn dùng từ khi bộ đếm chuyển sang Redis (ADR-0021); bỏ ở đợt sau, để bản cũ còn quay lại được.
 model RateLimit {
   /// Ví dụ `login:an@example.com:203.0.113.7`
   key         String   @id
