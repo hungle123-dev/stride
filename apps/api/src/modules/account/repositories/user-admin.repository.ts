@@ -2,7 +2,7 @@ import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
 import type { Role } from '../../../shared/models/role.ts'
-import { findUserIdsMatching } from '../../../shared/repositories/text-search.repository.ts'
+import { findUserFilter } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 export interface UserFilters {
@@ -25,7 +25,7 @@ export type AdminUserRow = Prisma.UserGetPayload<{ select: typeof SELECT }>
 async function where({ q, role }: UserFilters, db: Db): Promise<Prisma.UserWhereInput> {
   return {
     ...(role !== undefined && { role }),
-    ...(q !== undefined && { id: { in: await findUserIdsMatching(q, db) } }),
+    ...(q !== undefined && (await findUserFilter(q, db))),
   }
 }
 

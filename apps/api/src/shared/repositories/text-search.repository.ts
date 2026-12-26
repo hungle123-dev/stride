@@ -14,9 +14,12 @@ export function matchesText(q: string, ...columns: Prisma.Sql[]): Prisma.Sql {
   return Prisma.sql`(${Prisma.join(matches, ' OR ')})`
 }
 
-/** Người có tên hay email chứa `q`: trang đơn hàng, khách hàng và nhật ký cùng tìm một kiểu. */
-export async function findUserIdsMatching(q: string, db: Db = prisma): Promise<string[]> {
-  const matches = matchesText(q, Prisma.sql`full_name`, Prisma.sql`email::text`)
-  const rows = await db.$queryRaw<{ id: string }[]>`SELECT id FROM users WHERE ${matches}`
-  return rows.map((row) => row.id)
+/**
+ * Người có tên hay email chứa `q`: trang đơn hàng, khách hàng và nhật ký cùng tìm một kiểu. Lọc
+ * theo cột `search_text` nên nằm trong cùng câu SQL với danh sách, khớp bao nhiêu người cũng được.
+ */
+export async function findUserFilter(q: string, db: Db = prisma): Promise<Prisma.UserWhereInput> {
+  const rows = await db.$queryRaw<{ term: string }[]>`
+    SELECT unaccent(lower(${escapeLikePattern(q)})) AS term`
+  return { searchText: { contains: rows[0]!.term } }
 }

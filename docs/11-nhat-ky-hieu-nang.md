@@ -27,6 +27,7 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | 2026-12-22 | M1 (sơ bộ) | `GET /products` có đạt NFR-01 không? | p95 95 ms, p99 118 ms ở 20 người dùng, `tsx watch` | | Đạt ở mức sơ bộ; chưa đo seed lớn bằng bản build, chưa tìm điểm gãy |
 | 2026-12-24 | PERF-07 | Ảnh chính trang chi tiết (phần tử LCP) chờ ở đâu, và rút được bao nhiêu? | Job `perf` trên `main`: trung vị LCP 2,31–2,40 s ở 10 lần chạy gần nhất; máy dev 2,44 s. Chuỗi chờ: HTML → JS chính 131 kB → chạy JS → `GET /products/{slug}` → render → ảnh (Lighthouse "Request is discoverable in initial document": không) | Máy dev, cùng Lighthouse mobile 4G giả lập: 2,20 s. `public/early-product.js` gọi API ngay khi HTML về và chèn `preload` cho ảnh chính; JS chính dùng lại response nên API vẫn chỉ bị gọi một lần. Chỉ gọi API sớm mà không preload ảnh: 2,41 s, nên phần lợi chủ yếu từ preload | Giữ. Số của job `perf` sau khi gộp ghi vào issue; xanh 10 lần liên tiếp thì thêm `perf` vào ruleset |
 | 2026-12-26 | PERF-01 (mốc gốc, máy dev) | Khách thật (xem, lọc, đăng nhập, đặt đơn) và một nhân viên quản trị thì gãy ở đâu khi đã có lịch sử bán? | [Bảng bên dưới](#mốc-gốc-2026-12-26) | | Gãy ở 120 người dùng, trần khoảng 270 request/s; PostgreSQL và API cùng ăn hết 2 nhân |
+| 2026-12-26 | PERF-02 (index) | Index nào đáng thêm cho các câu chậm ở mốc gốc? | [Bảng bên dưới](#index-2026-12-26) | Thêm hai index | Danh sách đơn 66 ms còn 0,1 ms; hai câu tổng quan nhanh hơn 20%; điểm gãy không đổi |
 
 ## Mốc gốc 2026-12-26
 
@@ -52,3 +53,18 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | Danh sách sản phẩm (xếp hạng phối màu) | hơn 6.000 | 4–9 ms | 42 s |
 | Tìm khách theo tên, email | 204 | 51 ms | 10 s |
 | Đơn bị thu hai lần | 51 | 168 ms | 9 s |
+
+## Index 2026-12-26
+
+Đo bằng `EXPLAIN (ANALYZE)` trên dữ liệu của mốc gốc, một nhân CPU (`max_parallel_workers_per_gather = 0`), lấy lần chạy thứ ba.
+
+| Câu | Trước | Sau | Kết luận |
+|---|---|---|---|
+| Danh sách đơn mới nhất (20 dòng) | 66 ms | 0,1 ms | Thêm `orders (created_at DESC, id DESC)` |
+| Doanh thu theo ngày, 30 ngày | 183 ms | 147 ms | Thêm index một phần trên `order_status_history` (7 MB) |
+| Bán chạy, 30 ngày | 163 ms | 127 ms | Cùng index trên |
+| Đơn bị thu hai lần | 28 ms | 27 ms | Không thêm: planner vẫn đọc cả bảng `payments` |
+| Đếm theo size | 25 ms | | Không index nào giúp: phải đếm mọi size còn hàng; xử lý bằng gộp truy vấn và cache |
+| Tìm khách theo tên | 26 ms | | Chưa thêm `pg_trgm`: 20.000 khách quét tuần tự vẫn nhanh |
+
+Chạy lại cả 7 bậc: vẫn gãy ở 120 người dùng (259 request/s, p95 495 ms), không lỗi 5xx. Đúng như số đo: hơn nửa thời gian của PostgreSQL là danh mục công khai (đếm facets khoảng 25%, danh sách sản phẩm khoảng 25%), index không giúp được phần đó.

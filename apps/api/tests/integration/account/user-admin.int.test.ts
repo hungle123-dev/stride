@@ -23,7 +23,8 @@ async function signIn() {
     request(app).get(`/api/v1/admin/users${query}`).set('Authorization', auth)
   const patch = (id: string, body: object) =>
     request(app).patch(`/api/v1/admin/users/${id}`).set('Authorization', auth).send(body)
-  return { user, list, patch }
+  const get = (path: string) => request(app).get(`/api/v1${path}`).set('Authorization', auth)
+  return { user, list, get, patch }
 }
 
 /** Khách đăng ký thật, để có mật khẩu và cookie refresh. */
@@ -58,6 +59,19 @@ describe('admin users', () => {
     expect((await list('?q=nguyen')).body.meta.total).toBe(1)
     expect((await list('?q=%25')).body.meta.total).toBe(0)
     expect((await list('?q=_')).body.meta.total).toBe(0)
+  })
+
+  // Danh sách id gửi kèm câu lệnh từng làm vỡ giới hạn tham số của PostgreSQL
+  it('FR-ADM-09: searching works when the name matches tens of thousands of accounts', async () => {
+    const { list, get } = await signIn()
+    await prisma.$executeRaw`
+      INSERT INTO users (id, email, password_hash, full_name)
+      SELECT gen_random_uuid(), 'khach-' || n || '@example.com', 'x', 'Khách ' || n
+      FROM generate_series(1, 70000) n`
+
+    expect((await list('?q=khach')).body.meta.total).toBe(70000)
+    expect((await get('/admin/orders?q=khach')).status).toBe(200)
+    expect((await get('/admin/audit-logs?actor=khach')).status).toBe(200)
   })
 
   it('FR-ADM-14: locking ends every session and blocks signing in until unlocked', async () => {

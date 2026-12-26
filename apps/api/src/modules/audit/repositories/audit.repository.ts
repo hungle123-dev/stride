@@ -1,7 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { findUserIdsMatching } from '../../../shared/repositories/text-search.repository.ts'
+import { findUserFilter } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { AuditEntry, AuditTarget } from '../models/audit.ts'
 
@@ -40,7 +40,7 @@ export async function insertAuditLog(
 async function where({ target, actor }: AuditFilters, db: Db): Promise<Prisma.AuditLogWhereInput> {
   return {
     ...(target !== undefined && { action: { startsWith: `${target}.` } }),
-    ...(actor !== undefined && { actorId: { in: await findUserIdsMatching(actor, db) } }),
+    ...(actor !== undefined && { actor: await findUserFilter(actor, db) }),
   }
 }
 

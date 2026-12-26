@@ -165,7 +165,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 ### 3.2. Người dùng
 
-**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `phone` NULL, `role` default `CUSTOMER`, `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14).
+**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `phone` NULL, `role` default `CUSTOMER`, `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14), `search_text` (tên và email đã bỏ dấu, trigger `users_search_text` ghi; trang đơn hàng, khách hàng và nhật ký lọc theo cột này).
 
 **`refresh_tokens`**
 
@@ -264,6 +264,8 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `skus` | `(size, colorway_id) WHERE stock > 0` | FR-CAT-04: lọc size còn hàng |
 | `orders` | `(user_id, created_at DESC)` | Lịch sử đơn của khách |
 | `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
+| `orders` | `(created_at DESC, id DESC)` | Danh sách đơn mới nhất, không lọc trạng thái |
+| `order_status_history` | `(created_at) INCLUDE (order_id) WHERE to_status = 'DELIVERED'` | Doanh thu và bán chạy theo ngày giao (BR-25, BR-26) |
 | `outbox_events` | `(created_at) WHERE dispatched_at IS NULL` | Relay lấy sự kiện chưa chuyển, cũ nhất trước. Sự kiện đã chuyển chiếm gần hết bảng nên không nằm trong index |
 | `outbox_events` | `(order_id)` | Sự kiện của một đơn; FK `ON DELETE RESTRICT` |
 | `payments` | `(order_id)` | Giao dịch của một đơn; FK `ON DELETE RESTRICT` |
