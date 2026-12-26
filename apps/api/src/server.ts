@@ -1,5 +1,6 @@
 import { createApp } from './app.ts'
 import { config } from './config.ts'
+import { catalogCache } from './shared/infra/catalog-cache.ts'
 import { listen } from './shared/infra/http-server.ts'
 import { logger } from './shared/infra/logger.ts'
 import { startMetricsServer } from './shared/infra/metrics.ts'
@@ -24,6 +25,7 @@ onShutdown(async () => {
     await closed
   } finally {
     await rateCounter.close()
+    await catalogCache.close()
     await prisma.$disconnect()
   }
 })

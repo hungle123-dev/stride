@@ -26,5 +26,6 @@ Mỗi ADR ghi lại **một** quyết định kiến trúc: bối cảnh lúc đ
 | [0020](0020-tai-anh-thang-len-r2.md) | Ảnh sản phẩm tải thẳng từ trình duyệt lên Cloudflare R2 | Chấp nhận |
 | [0021](0021-dem-gioi-han-tren-redis.md) | Đếm giới hạn tần suất trên Redis | Chấp nhận |
 | [0022](0022-phan-quyen-theo-vai-tro.md) | Bốn vai trò, bảng quyền trong code, đọc lại vai trò ở mỗi request quản trị | Chấp nhận |
+| [0023](0023-cache-danh-muc-tren-redis-rieng.md) | Cache danh mục trên một Redis riêng, khoá theo phiên bản, TTL 30 giây | Chấp nhận |
 
 **Dự kiến:** chiến lược tìm kiếm nếu `ILIKE` không đạt NFR-01 (M7).

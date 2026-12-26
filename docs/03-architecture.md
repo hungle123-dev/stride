@@ -52,6 +52,7 @@ flowchart LR
 | PostgreSQL | PostgreSQL 17 | Nguồn sự thật duy nhất; ràng buộc toàn vẹn (`CHECK stock >= 0`, unique) | |
 | Worker | Cùng code và `config.ts` với API, BullMQ | Chuyển sự kiện từ outbox sang hàng đợi, gửi email, job theo lịch ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) | Nhận request HTTP |
 | Redis | Redis 8, `noeviction`, AOF | Giữ job của BullMQ | Lưu dữ liệu nghiệp vụ. API chỉ đếm giới hạn ở đây, Redis hỏng thì đếm trong bộ nhớ ([ADR-0021](adr/0021-dem-gioi-han-tren-redis.md)) |
+| Cache | Redis 8 thứ hai, `allkeys-lru`, không ghi đĩa | Lưu phản hồi danh mục công khai 30 giây ([ADR-0023](adr/0023-cache-danh-muc-tren-redis-rieng.md)) | Lưu thứ không tính lại được. Hỏng thì API đọc database (NFR-14) |
 
 **Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M6):** Nginx đứng sau Cloudflare, trả file tĩnh của web và chuyển `/api/` sang API, nên vẫn chỉ có một origin ([08. Vận hành](08-operations.md), [ADR-0014](adr/0014-deploy-vps-docker-compose.md)).
 

@@ -29,6 +29,7 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | 2026-12-26 | PERF-01 (mốc gốc, máy dev) | Khách thật (xem, lọc, đăng nhập, đặt đơn) và một nhân viên quản trị thì gãy ở đâu khi đã có lịch sử bán? | [Bảng bên dưới](#mốc-gốc-2026-12-26) | | Gãy ở 120 người dùng, trần khoảng 270 request/s; PostgreSQL và API cùng ăn hết 2 nhân |
 | 2026-12-26 | PERF-02 (index) | Index nào đáng thêm cho các câu chậm ở mốc gốc? | [Bảng bên dưới](#index-2026-12-26) | Thêm hai index | Danh sách đơn 66 ms còn 0,1 ms; hai câu tổng quan nhanh hơn 20%; điểm gãy không đổi |
 | 2026-12-26 | PERF-02 (facets) | Một request bộ lọc chạy 8 câu đếm cùng lúc, chiếm cả pool 10 kết nối | 20 request cùng lúc: p50 278 ms, 70 request/s | Gộp thành một câu, quét phối màu một lần | p50 219 ms, 86 request/s; một request dùng 3 kết nối |
+| 2026-12-26 | PERF-03 (cache) | Mọi khách hỏi cùng vài câu danh mục, database phải tính lại mỗi lần | Gãy ở 120 người dùng, khoảng 270 request/s | Cache danh mục trên Redis riêng (ADR-0023) | 200 người dùng vẫn đạt, trần khoảng 540 request/s |
 
 ## Mốc gốc 2026-12-26
 
@@ -69,3 +70,19 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | Tìm khách theo tên | 26 ms | | Chưa thêm `pg_trgm`: 20.000 khách quét tuần tự vẫn nhanh |
 
 Chạy lại cả 7 bậc: vẫn gãy ở 120 người dùng (259 request/s, p95 495 ms), không lỗi 5xx. Đúng như số đo: hơn nửa thời gian của PostgreSQL là danh mục công khai (đếm facets khoảng 25%, danh sách sản phẩm khoảng 25%), index không giúp được phần đó.
+
+## Cache 2026-12-26
+
+Cùng môi trường và kịch bản với mốc gốc.
+
+| Người dùng | request/s trước | request/s sau | p95 trước | p95 sau |
+|---|---|---|---|---|
+| 40 | 114 | 116 | 41 ms | 27 ms |
+| 80 | 216 | 231 | 156 ms | 32 ms |
+| 120 | 265 | 339 | 407 ms | 56 ms |
+| 160 | 271 | 442 | 772 ms | 96 ms |
+| 200 | 265 | 514 | 1305 ms | 195 ms |
+| 240 | | 521 | | 572 ms (không đạt) |
+| 400 | | 565 | | 1633 ms (không đạt) |
+
+Tỉ lệ trúng 93% (49.304 trên 52.732), cache dùng 3,5 MB, tổng thời gian câu lệnh của PostgreSQL giảm từ 228 s còn 62 s. Ở 240 người dùng trở lên, API dùng 98% một nhân còn PostgreSQL 39%: chỗ nghẽn đã chuyển sang một tiến trình Node.

@@ -67,7 +67,7 @@ export function createRateCounter(url: string): RateCounter {
   // Mở kết nối ở lần dùng đầu: import module không kéo theo kết nối mạng
   const redis = () => {
     if (client === undefined) {
-      client = createRedisConnection(url, 'limiter')
+      client = createRedisConnection(url, 'request')
       // Lỗi kết nối đã lộ ở lệnh bị từ chối; không ghi log mỗi lần thử nối lại
       client.on('error', () => {})
     }
