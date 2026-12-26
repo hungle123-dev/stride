@@ -23,6 +23,7 @@ export const FR_AREA_MILESTONE: Record<string, string> = {
   NTF: 'M5',
   FAV: 'M7',
   REV: 'M7',
+  RET: 'M7',
 }
 
 const ID_PATTERN = /\b(?:FR-[A-Z]+-\d{2}|NFR-\d{2}|BR-\d{2})\b/g
@@ -47,8 +48,9 @@ export function parseStoryPriorities(prd: string): Map<string, Priority> {
   return priorities
 }
 
-/** "US-09, 10" → ["US-09", "US-10"]. */
+/** "US-09, 10" → ["US-09", "US-10"]. Mã story của lộ trình (ADM-16) không phải user story. */
 function storyIds(cell: string): string[] {
+  if (!cell.startsWith('US-')) return []
   return [...cell.matchAll(/(?:US-)?(\d{2})/g)].map((match) => `US-${match[1]}`)
 }
 

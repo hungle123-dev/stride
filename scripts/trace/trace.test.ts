@@ -54,6 +54,15 @@ describe('parseRequirements', () => {
     expect(byId['FR-ADM-07']).toMatchObject({ milestone: 'M4', priority: 'P0' })
   })
 
+  it('does not read a roadmap story code as a user story', () => {
+    const [row] = parseRequirements(
+      '| FR-RET-01 | Khách gửi yêu cầu đổi trả. | ADM-01 |',
+      parseStoryPriorities(PRD),
+    )
+
+    expect(row).toMatchObject({ milestone: 'M7', priority: 'P1' })
+  })
+
   it('marks an FR as P1 when its only story is P1', () => {
     expect(byId['FR-CART-06']).toMatchObject({ priority: 'P1' })
   })
