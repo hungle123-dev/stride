@@ -39,6 +39,8 @@ export interface NewOrder {
   note: string | null
   idempotencyKey: string
   requestHash: string
+  /** Đơn mua ở đợt mở bán (FR-DROP-03) */
+  dropId?: string
   lines: NewOrderLine[]
 }
 
@@ -61,6 +63,15 @@ export async function findOrderByIdempotencyKey(
 }
 
 /** Ghi đơn, các dòng (bản chụp) và dòng lịch sử đầu tiên `→ PENDING` (FR-ORD-11). */
+/** Kể cả đơn đã huỷ: mỗi tài khoản chỉ một lần mỗi đợt (ADR-0026). */
+export async function countDropOrders(
+  dropId: string,
+  userId: string,
+  db: Db = prisma,
+): Promise<number> {
+  return db.order.count({ where: { dropId, userId } })
+}
+
 export async function insertOrder(order: NewOrder, db: Db = prisma): Promise<{ id: string }> {
   const { lines, ...fields } = order
   return rethrowUniqueViolation(

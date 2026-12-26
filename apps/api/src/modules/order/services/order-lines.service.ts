@@ -68,3 +68,12 @@ export async function takeStock(lines: NewOrderLine[], tx: Db): Promise<void> {
     })),
   })
 }
+
+/** FR-ORD-03: khách phải thấy đúng tổng tiền sẽ trả trước khi đơn được tạo (BR-06). */
+export function assertExpectedTotal(expectedTotal: number, total: number): void {
+  if (total === expectedTotal) return
+  throw new AppError('PRICE_CHANGED', {
+    detail: 'Giá đã thay đổi. Hãy xem lại đơn hàng.',
+    errors: [{ expectedTotal, total }],
+  })
+}

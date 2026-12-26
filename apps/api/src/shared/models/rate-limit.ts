@@ -13,6 +13,9 @@ export const REGISTER_RATE_LIMIT: RateLimitRule = { max: 20, windowMs: 60 * 60_0
 /** Số lần một khách được tra mã giảm giá, chặn dò mã. */
 export const PROMO_RATE_LIMIT: RateLimitRule = { max: 30, windowMs: 15 * 60_000 }
 
+/** Số lần một tài khoản được bấm mua ở đợt mở bán, chặn bấm dồn. */
+export const DROP_RATE_LIMIT: RateLimitRule = { max: 10, windowMs: 60_000 }
+
 /**
  * Khoá đếm của một máy khách. IPv6 gộp theo /64: một thuê bao được cả dải, đổi địa chỉ trong dải
  * không tính là máy khác.

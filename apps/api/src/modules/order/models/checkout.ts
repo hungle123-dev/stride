@@ -37,6 +37,26 @@ export function fitsAmountColumns({ subtotal, total }: { subtotal: number; total
   return subtotal <= maxInt && total <= maxInt
 }
 
+/** Dấu vân tay của một lần bấm mua ở đợt mở bán (FR-DROP-03). */
+export function dropRequestHash(request: {
+  dropId: string
+  skuId: string
+  addressId: string
+  shippingMethod: string
+  expectedTotal: number
+}): string {
+  const { dropId, skuId, addressId, shippingMethod, expectedTotal } = request
+  const canonical = JSON.stringify([
+    'drop',
+    dropId,
+    skuId,
+    addressId,
+    shippingMethod,
+    expectedTotal,
+  ])
+  return createHash('sha256').update(canonical).digest('hex')
+}
+
 /**
  * Dấu vân tay của nội dung yêu cầu, để ORD-03 phân biệt gửi lại cùng đơn với dùng lại key cho
  * đơn khác (FR-ORD-04). Các trường đặt theo thứ tự cố định nên thứ tự trong JSON khách gửi không
