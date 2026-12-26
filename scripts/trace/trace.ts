@@ -24,6 +24,7 @@ export const FR_AREA_MILESTONE: Record<string, string> = {
   FAV: 'M7',
   REV: 'M7',
   RET: 'M7',
+  DROP: 'M8',
 }
 
 const ID_PATTERN = /\b(?:FR-[A-Z]+-\d{2}|NFR-\d{2}|BR-\d{2})\b/g

@@ -142,6 +142,7 @@ model Colorway {
   product      Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
   images       ProductImage[]
   skus         Sku[]
+  drops        Drop[]
 
   @@index([productId])
   @@index([isActive, releasedAt(sort: Desc)])
@@ -444,6 +445,8 @@ model Order {
   cancelReason      String?              @map("cancel_reason")
   /// Nhân viên nhập khi giao cho vận chuyển (FR-ORD-14); đơn giao trước đó thì NULL
   trackingCode      String?              @map("tracking_code")
+  dropId            String?              @map("drop_id") @db.Uuid
+  drop              Drop?                @relation(fields: [dropId], references: [id], onDelete: Restrict)
   createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -454,6 +457,8 @@ model Order {
   returns           OrderReturn[]
 
   @@unique([userId, idempotencyKey])
+  /// Mỗi tài khoản một đơn mỗi đợt mở bán; NULL (đơn thường) không tính trùng
+  @@unique([dropId, userId])
   @@index([userId, createdAt(sort: Desc)])
   @@index([status, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc), id(sort: Desc)])
@@ -643,4 +648,18 @@ model StockAlert {
   @@id([userId, skuId])
   @@index([skuId])
   @@map("stock_alerts")
+}
+
+/// Đợt mở bán giới hạn của một phối màu: số đôi bán là tồn kho của các size
+model Drop {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  colorwayId String   @map("colorway_id") @db.Uuid
+  opensAt    DateTime @map("opens_at") @db.Timestamptz
+  endsAt     DateTime @map("ends_at") @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
+  orders     Order[]
+
+  @@index([colorwayId, endsAt])
+  @@map("drops")
 }

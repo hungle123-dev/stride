@@ -1,6 +1,12 @@
 import { Router } from 'express'
 import { requirePermission } from '../../../shared/http/authenticate.ts'
 import { invalidatesCatalog } from '../../../shared/http/catalog-cache.ts'
+import {
+  deleteAdminDrop,
+  getAdminDrops,
+  patchAdminDrop,
+  postAdminDrop,
+} from './drop-admin.controller.ts'
 import { getSkus, putSkuStock } from './inventory.controller.ts'
 import {
   getAdminProduct,
@@ -45,5 +51,9 @@ catalogAdminRouter.patch('/admin/categories/:id', manageCatalog, patchAdminCateg
 catalogAdminRouter.get('/admin/sports', manageCatalog, getAdminSports)
 catalogAdminRouter.post('/admin/sports', manageCatalog, postAdminSport)
 catalogAdminRouter.patch('/admin/sports/:id', manageCatalog, patchAdminSport)
+catalogAdminRouter.get('/admin/drops', manageCatalog, getAdminDrops)
+catalogAdminRouter.post('/admin/drops', manageCatalog, postAdminDrop)
+catalogAdminRouter.patch('/admin/drops/:id', manageCatalog, patchAdminDrop)
+catalogAdminRouter.delete('/admin/drops/:id', manageCatalog, deleteAdminDrop)
 catalogAdminRouter.get('/admin/uploads', manageCatalog, getUploadStatus)
 catalogAdminRouter.post('/admin/uploads', manageCatalog, postImageUpload)

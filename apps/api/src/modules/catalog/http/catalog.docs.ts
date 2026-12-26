@@ -1,4 +1,5 @@
 import type { RouteDocs } from '../../../shared/http/openapi.ts'
+import { createDropSchema, dropIdSchema, updateDropSchema } from './drop-admin.schema.ts'
 import { setStockSchema, skuIdParamsSchema, skuListQuerySchema } from './inventory.schema.ts'
 import {
   adminProductListQuerySchema,
@@ -33,6 +34,10 @@ export const catalogDocs: RouteDocs = {
   'get /products/facets': { query: productFacetsQuerySchema },
   'get /products/pairings': { query: productPairingsQuerySchema },
   'get /products/:slug': { params: productSlugParamsSchema },
+  'get /admin/drops': {},
+  'post /admin/drops': { body: createDropSchema },
+  'patch /admin/drops/:id': { params: dropIdSchema, body: updateDropSchema },
+  'delete /admin/drops/:id': { params: dropIdSchema },
   'get /admin/products': { query: adminProductListQuerySchema },
   'post /admin/products': { body: createProductSchema },
   'get /admin/products/:id': { params: productIdParamsSchema },

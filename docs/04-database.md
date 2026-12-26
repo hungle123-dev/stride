@@ -230,6 +230,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 **`categories`, `sports`** có `is_active` (FR-ADM-15): false thì không vào menu và bộ lọc, sản phẩm vẫn bán. Danh mục con của mục đang ẩn cũng không hiện.
 
+**`drops`** (FR-DROP-01, [ADR-0026](adr/0026-giu-suat-bang-don-chua-tra.md)): `colorway_id` (FK, `ON DELETE RESTRICT`), `opens_at`, `ends_at` (CHECK `drops_window_check`), `created_at`; index `(colorway_id, ends_at)`. `orders.drop_id` (NULL với đơn thường) cùng `user_id` là UNIQUE `orders_drop_id_user_id_key`: mỗi tài khoản một đơn mỗi đợt, kể cả đơn đã huỷ.
+
 ### 3.5. Outbox
 
 **`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`; NULL với `EMAIL_LINK_REQUESTED`, `STOCK_ALERT_DUE`, CHECK `outbox_events_order_id_check`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `trace_parent` (trace của request ghi sự kiện, [ADR-0025](adr/0025-trace-bang-opentelemetry-va-tempo.md)), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.
