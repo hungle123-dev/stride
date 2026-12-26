@@ -1,9 +1,12 @@
 import { config } from '../../../config.ts'
 import { hashToken, newRefreshToken } from '../../../shared/infra/tokens.ts'
+import type { MailEvent } from '../../../shared/models/mail-event.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import {
-  claimEmailToken,
-  findUnsentEmailTokens,
-  releaseEmailToken,
+  findPendingEmailToken,
+  insertEmailToken,
+  updateEmailTokenHash,
   type EmailTokenPurpose,
 } from '../repositories/email-token.repository.ts'
 
@@ -17,28 +20,32 @@ export interface EmailLink {
   to: string
   fullName: string
   link: string
-  requestId: string
 }
 
-export type SendEmailLink = (mail: EmailLink) => Promise<void>
+/** Ghi yêu cầu gửi link cùng sự kiện outbox của nó (FR-AUTH-11, 12). */
+export async function requestEmailLink(data: {
+  userId: string
+  purpose: EmailTokenPurpose
+  expiresAt: Date
+}): Promise<void> {
+  await runInTransaction(async (tx) => {
+    const tokenId = await insertEmailToken(data, tx)
+    const event: MailEvent = { type: 'EMAIL_LINK_REQUESTED', payload: { tokenId } }
+    await insertOutboxEvent(event, tx)
+  })
+}
 
-/** Gửi các yêu cầu đang chờ; một email lỗi thì yêu cầu đó ở lại, các yêu cầu khác vẫn đi. */
-export async function deliverEmailLinks(now: Date, send: SendEmailLink): Promise<number> {
-  let sent = 0
-  const failures: unknown[] = []
-  for (const { id, purpose, user } of await findUnsentEmailTokens(now)) {
-    const token = newRefreshToken()
-    if (!(await claimEmailToken({ id, tokenHash: hashToken(token), at: now }))) continue
-    // Token nằm sau dấu #: trình duyệt không gửi phần này lên server, nên không lọt vào log
-    const link = `${new URL(LINK_PATHS[purpose], config.WEB_ORIGIN).href}#${token}`
-    try {
-      await send({ purpose, to: user.email, fullName: user.fullName, link, requestId: id })
-      sent++
-    } catch (error) {
-      await releaseEmailToken(id)
-      failures.push(error)
-    }
-  }
-  if (failures.length > 0) throw new AggregateError(failures, 'account email failed')
-  return sent
+/**
+ * Tạo token ngay trước khi gửi, database chỉ giữ bản băm. Trả null khi link không còn cần gửi:
+ * đã dùng hoặc đã hết hạn.
+ */
+export async function prepareEmailLink(tokenId: string, now: Date): Promise<EmailLink | null> {
+  const request = await findPendingEmailToken(tokenId, now)
+  if (request === null) return null
+  const { purpose, user } = request
+  const token = newRefreshToken()
+  await updateEmailTokenHash({ id: tokenId, tokenHash: hashToken(token), sentAt: now })
+  // Token nằm sau dấu #: trình duyệt không gửi phần này lên server, nên không lọt vào log
+  const link = `${new URL(LINK_PATHS[purpose], config.WEB_ORIGIN).href}#${token}`
+  return { purpose, to: user.email, fullName: user.fullName, link }
 }

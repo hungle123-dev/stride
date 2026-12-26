@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { config } from '../../../src/config.ts'
 import {
   closeNotificationQueue,
-  enqueueOrderEvents,
+  enqueueEvents,
   NOTIFICATION_QUEUE,
 } from '../../../src/modules/notification/queues/notification.queue.ts'
 import {
@@ -85,7 +85,7 @@ describe('outbox relay', () => {
     await pendingEvents(2)
     // Đẩy được rồi mới chết, trước khi kịp đánh dấu: transaction rollback, sự kiện còn chờ
     const crashAfterPush = async (events: readonly StoredOrderEvent[]) => {
-      await enqueueOrderEvents(events)
+      await enqueueEvents(events)
       throw new Error('crash before commit')
     }
     await expect(relayOutbox(NOW, crashAfterPush)).rejects.toThrow('crash')

@@ -1,13 +1,10 @@
 import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
-import {
-  deliverEmailLinks,
-  type EmailLink,
-} from '../../../src/modules/account/services/email-link.service.ts'
 import { purgeAuthData } from '../../../src/modules/account/services/purge.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
+import { deliverMail } from '../../support/mail.ts'
 
 const app = createApp()
 const account = { email: 'an@example.com', password: 'Chay-bo-moi-sang-7', fullName: 'An' }
@@ -25,15 +22,14 @@ const login = (password: string) =>
   request(app).post('/api/v1/auth/login').send({ email: account.email, password })
 const register = () => request(app).post('/api/v1/auth/register').send(account)
 
-/** Chạy worker một lượt, giữ lại thư của loại cần xem. */
-async function deliver(purpose: EmailLink['purpose'] = 'RESET_PASSWORD') {
-  const mails: EmailLink[] = []
-  await deliverEmailLinks(new Date(), async (mail) => {
-    if (mail.purpose === purpose) mails.push(mail)
-  })
-  return mails
+const SUBJECTS = { reset: 'Đặt lại mật khẩu Stride', verify: 'Xác minh email Stride' }
+
+/** Gửi mọi thư đang chờ, trả những thư thuộc loại cần xem. */
+async function deliver(kind: keyof typeof SUBJECTS = 'reset') {
+  return (await deliverMail()).filter((mail) => mail.subject === SUBJECTS[kind])
 }
-const tokenIn = (mail: EmailLink | undefined) => mail?.link.split('#')[1] ?? ''
+const tokenIn = (mail: { text: string } | undefined) =>
+  /#([\w-]{43})/.exec(mail?.text ?? '')?.[1] ?? ''
 
 async function requestLink() {
   await forgot(account.email)
@@ -49,7 +45,7 @@ describe('forgotten password', () => {
 
     const mails = await deliver()
     expect(mails.map((mail) => mail.to)).toEqual([account.email])
-    expect(mails[0]?.link).toMatch(/^http:\/\/localhost:5173\/dat-lai-mat-khau#[\w-]{43}$/)
+    expect(mails[0]?.text).toMatch(/http:\/\/localhost:5173\/dat-lai-mat-khau#[\w-]{43}/)
     expect(await deliver()).toEqual([])
     const stored = await prisma.emailToken.findFirstOrThrow({
       where: { purpose: 'RESET_PASSWORD' },
@@ -93,15 +89,27 @@ describe('forgotten password', () => {
     expect((await reset(token)).status).toBe(400)
   })
 
-  it('FR-AUTH-11: keeps the request when sending fails, so the next run tries again', async () => {
+  it('FR-AUTH-11: a retry after a failed send mails a link that works', async () => {
     await register()
     await forgot(account.email)
 
-    await expect(
-      deliverEmailLinks(new Date(), () => Promise.reject(new Error('smtp down'))),
-    ).rejects.toThrow()
+    await expect(deliverMail(() => Promise.reject(new Error('smtp down')))).rejects.toThrow()
 
-    expect(await deliver()).toHaveLength(1)
+    const [mail] = await deliver()
+    expect((await reset(tokenIn(mail))).status).toBe(204)
+  })
+
+  it('FR-AUTH-11: keeps only the token id in the outbox, and skips an expired request', async () => {
+    await register()
+    await forgot(account.email)
+    const token = await prisma.emailToken.findFirstOrThrow({
+      where: { purpose: 'RESET_PASSWORD' },
+    })
+    const events = await prisma.outboxEvent.findMany({ orderBy: { createdAt: 'asc' } })
+    expect(events.at(-1)?.payload).toEqual({ tokenId: token.id })
+    await prisma.emailToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } })
+
+    expect(await deliverMail()).toEqual([])
   })
 
   it('FR-AUTH-11: sends one email when two workers run at once', async () => {
@@ -143,8 +151,8 @@ describe('email verification', () => {
     const auth = await registerSignedIn()
     expect(await me(auth)).toMatchObject({ emailVerified: false })
 
-    const mails = await deliver('VERIFY_EMAIL')
-    expect(mails[0]?.link).toMatch(/^http:\/\/localhost:5173\/xac-minh-email#[\w-]{43}$/)
+    const mails = await deliver('verify')
+    expect(mails[0]?.text).toMatch(/http:\/\/localhost:5173\/xac-minh-email#[\w-]{43}/)
     expect((await verify(tokenIn(mails[0]))).status).toBe(204)
 
     expect(await me(auth)).toMatchObject({ emailVerified: true })
@@ -152,15 +160,15 @@ describe('email verification', () => {
     expect((await verify(tokenIn(mails[0]))).status).toBe(204)
     expect((await verify('a'.repeat(43))).status).toBe(400)
     await resend(auth)
-    expect(await deliver('VERIFY_EMAIL')).toEqual([])
+    expect(await deliver('verify')).toEqual([])
   })
 
   it('FR-AUTH-12: sends the link again on request, at most five times in 15 minutes', async () => {
     const auth = await registerSignedIn()
-    await deliver('VERIFY_EMAIL')
+    await deliver('verify')
 
     expect((await resend(auth)).status).toBe(202)
-    expect(await deliver('VERIFY_EMAIL')).toHaveLength(1)
+    expect(await deliver('verify')).toHaveLength(1)
 
     for (let i = 0; i < 4; i++) await resend(auth)
     expect((await resend(auth)).status).toBe(429)
@@ -168,7 +176,7 @@ describe('email verification', () => {
 
   it('FR-AUTH-12: a verification link cannot reset the password', async () => {
     await register()
-    const token = tokenIn((await deliver('VERIFY_EMAIL'))[0])
+    const token = tokenIn((await deliver('verify'))[0])
 
     expect((await reset(token)).status).toBe(400)
   })

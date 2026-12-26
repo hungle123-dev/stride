@@ -1,5 +1,6 @@
 import { config } from '../../../config.ts'
 import { toMoney } from '../../../shared/models/money.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
 import {
   paymentIdFromTxnRef,
@@ -11,7 +12,6 @@ import {
 } from '../../payment/index.ts'
 import { canSettle } from '../models/payment.ts'
 import { lockOrder, updateOrderPaid } from '../repositories/order.repository.ts'
-import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import {
   expirePendingPayments,
   findPaymentOrderId,

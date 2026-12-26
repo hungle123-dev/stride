@@ -1,3 +1,4 @@
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { incrementStock } from '../../catalog/index.ts'
 import { bySkuId } from '../models/lock-order.ts'
@@ -7,7 +8,6 @@ import {
   updateOrderStatusIfVersion,
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
-import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import { expirePendingPayments } from '../repositories/payment.repository.ts'
 import { releasePromoCodeUse } from '../repositories/promo-code.repository.ts'
 

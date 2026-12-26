@@ -1,5 +1,8 @@
 import { config } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
+import type { MailEvent } from '../../../shared/models/mail-event.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import {
   claimStockAlert,
@@ -7,7 +10,7 @@ import {
   deleteStockAlertsSentBefore,
   findAlertSku,
   findDueStockAlerts,
-  releaseStockAlert,
+  findStockAlertMail,
   saveStockAlert,
 } from '../repositories/stock-alert.repository.ts'
 
@@ -35,6 +38,30 @@ export function purgeStockAlerts(now: Date): Promise<number> {
   return deleteStockAlertsSentBefore(new Date(now.getTime() - KEEP_SENT_MS))
 }
 
+/**
+ * FR-NTF-05: quét đăng ký mà size đã có hàng, dù hàng về do nhân viên nhập, huỷ đơn hay trả
+ * hàng. Đánh dấu và ghi sự kiện cùng transaction; việc gửi và thử lại là của hàng đợi.
+ */
+export async function queueStockAlerts(now: Date): Promise<number> {
+  let queued = 0
+  for (;;) {
+    const due = await findDueStockAlerts(BATCH)
+    for (const alert of due) {
+      if (await queueStockAlert(alert, now)) queued++
+    }
+    if (due.length < BATCH) return queued
+  }
+}
+
+function queueStockAlert(alert: { userId: string; skuId: string }, now: Date): Promise<boolean> {
+  return runInTransaction(async (tx) => {
+    if (!(await claimStockAlert(alert, now, tx))) return false
+    const event: MailEvent = { type: 'STOCK_ALERT_DUE', payload: alert }
+    await insertOutboxEvent(event, tx)
+    return true
+  })
+}
+
 export interface StockAlertMail {
   to: string
   fullName: string
@@ -42,38 +69,24 @@ export interface StockAlertMail {
   colorwayName: string
   size: string
   link: string
-  alertId: string
 }
 
-export type SendStockAlert = (mail: StockAlertMail) => Promise<void>
-
-/**
- * FR-NTF-05: quét đăng ký mà size đã có hàng, dù hàng về do nhân viên nhập, huỷ đơn hay trả
- * hàng. Nhận dòng trước rồi mới gửi; gửi lỗi thì trả dòng lại cho lần sau.
- */
-export async function deliverStockAlerts(now: Date, send: SendStockAlert): Promise<number> {
-  let sent = 0
-  const failures: unknown[] = []
-  for (const { userId, skuId, user, sku } of await findDueStockAlerts(BATCH)) {
-    if (!(await claimStockAlert({ userId, skuId }, now))) continue
-    const { colorway, size } = sku
-    const path = `/san-pham/${colorway.product.slug}?mau=${colorway.styleCode}`
-    try {
-      await send({
-        to: user.email,
-        fullName: user.fullName,
-        productName: colorway.product.name,
-        colorwayName: colorway.name,
-        size,
-        link: new URL(path, config.WEB_ORIGIN).href,
-        alertId: `${userId}.${skuId}.${now.getTime()}`,
-      })
-      sent++
-    } catch (error) {
-      await releaseStockAlert({ userId, skuId })
-      failures.push(error)
-    }
+/** Nội dung thư của một đăng ký; null khi sản phẩm đã thôi bán. */
+export async function getStockAlertMail(alert: {
+  userId: string
+  skuId: string
+}): Promise<StockAlertMail | null> {
+  const row = await findStockAlertMail(alert)
+  if (row === null) return null
+  const { user, sku } = row
+  const { colorway, size } = sku
+  const path = `/san-pham/${colorway.product.slug}?mau=${colorway.styleCode}`
+  return {
+    to: user.email,
+    fullName: user.fullName,
+    productName: colorway.product.name,
+    colorwayName: colorway.name,
+    size,
+    link: new URL(path, config.WEB_ORIGIN).href,
   }
-  if (failures.length > 0) throw new AggregateError(failures, 'stock alert email failed')
-  return sent
 }

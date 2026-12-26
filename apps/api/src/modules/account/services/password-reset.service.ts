@@ -4,7 +4,6 @@ import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { hashPassword } from '../infra/password.ts'
 import {
   findUsableTokenUserId,
-  insertEmailToken,
   useUserEmailTokens,
 } from '../repositories/email-token.repository.ts'
 import { revokeUserTokens } from '../repositories/refresh-token.repository.ts'
@@ -14,6 +13,7 @@ import {
   updateUserPassword,
 } from '../repositories/user.repository.ts'
 import { countAttempt } from './attempt-limit.service.ts'
+import { requestEmailLink } from './email-link.service.ts'
 
 const RESET_TTL_MS = 30 * 60_000
 const purpose = 'RESET_PASSWORD'
@@ -28,7 +28,7 @@ export async function requestPasswordReset(email: string, now: Date): Promise<vo
   const user = await findUserByEmail(email)
   if (user === null) return
   const expiresAt = new Date(now.getTime() + RESET_TTL_MS)
-  await insertEmailToken({ userId: user.id, purpose, expiresAt })
+  await requestEmailLink({ userId: user.id, purpose, expiresAt })
 }
 
 export async function resetPassword(

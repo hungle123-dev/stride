@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { ordersPlaced } from '../../../shared/infra/metrics.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import {
   UniqueViolationError,
   type Db,
@@ -11,7 +12,6 @@ import { deleteOrderedLines } from '../../cart/index.ts'
 import type { PlaceOrderInput } from '../http/order.schema.ts'
 import { orderCode } from '../models/order-code.ts'
 import { findOrderByIdempotencyKey, insertOrder } from '../repositories/order.repository.ts'
-import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import { insertPayment } from '../repositories/payment.repository.ts'
 import { assertSameCart, checkoutSnapshot } from './checkout-guard.service.ts'
 import { priceCheckout } from './checkout.service.ts'

@@ -1,14 +1,15 @@
 import request from 'supertest'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import {
-  deliverStockAlerts,
   purgeStockAlerts,
+  queueStockAlerts,
 } from '../../../src/modules/favorite/services/stock-alert.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeSku, makeUser } from '../../support/factories.ts'
+import { deliverMail } from '../../support/mail.ts'
 
 const app = createApp()
 
@@ -32,25 +33,35 @@ describe('stock alerts', () => {
   it('FR-NTF-05: emails once when the size is back, even with two workers', async () => {
     const sku = await makeSku({ stock: 0 })
     expect((await subscribe(sku.id)).status).toBe(204)
-    const send = vi.fn(async () => {})
 
-    expect(await deliverStockAlerts(new Date(), send)).toBe(0)
+    expect(await queueStockAlerts(new Date())).toBe(0)
     await restock(sku.id)
-    await Promise.all([deliverStockAlerts(new Date(), send), deliverStockAlerts(new Date(), send)])
-    await deliverStockAlerts(new Date(), send)
+    await Promise.all([queueStockAlerts(new Date()), queueStockAlerts(new Date())])
 
-    expect(send).toHaveBeenCalledTimes(1)
+    const mails = await deliverMail()
+    expect(mails.map((mail) => mail.subject)).toEqual([expect.stringMatching(/^Có hàng lại: /)])
+    expect(await queueStockAlerts(new Date())).toBe(0)
   })
 
-  it('FR-NTF-05: keeps the alert when the email fails', async () => {
+  it('FR-NTF-05: keeps the event when the email fails, so it is sent on retry', async () => {
     const sku = await makeSku({ stock: 0 })
     await subscribe(sku.id)
     await restock(sku.id)
+    await queueStockAlerts(new Date())
 
-    const failing = async () => Promise.reject(new Error('smtp down'))
-    await expect(deliverStockAlerts(new Date(), failing)).rejects.toThrow()
+    await expect(deliverMail(() => Promise.reject(new Error('smtp down')))).rejects.toThrow()
 
-    expect(await deliverStockAlerts(new Date(), async () => {})).toBe(1)
+    expect(await deliverMail()).toHaveLength(1)
+  })
+
+  it('FR-NTF-05: sends nothing when the product was taken off sale before sending', async () => {
+    const sku = await makeSku({ stock: 0 })
+    await subscribe(sku.id)
+    await restock(sku.id)
+    await queueStockAlerts(new Date())
+    await prisma.product.updateMany({ data: { isActive: false } })
+
+    expect(await deliverMail()).toEqual([])
   })
 
   it('FR-NTF-05: keeps at most 100 pending alerts per customer', async () => {
