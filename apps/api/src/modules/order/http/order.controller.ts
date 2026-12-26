@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express'
 import { authOf } from '../../../shared/http/authenticate.ts'
 import { parseInput } from '../../../shared/http/validate.ts'
 import * as checkoutService from '../services/checkout.service.ts'
+import * as dropPurchaseService from '../services/drop-purchase.service.ts'
 import * as orderCancellationService from '../services/order-cancellation.service.ts'
 import * as orderPlacementService from '../services/order-placement.service.ts'
 import * as orderService from '../services/order.service.ts'
@@ -9,6 +10,8 @@ import * as paymentRetryService from '../services/payment-retry.service.ts'
 import {
   cancelOrderSchema,
   checkoutQuoteSchema,
+  dropOrderParamsSchema,
+  dropOrderSchema,
   orderCodeParamsSchema,
   orderHeadersSchema,
   orderListQuerySchema,
@@ -22,6 +25,21 @@ export const postOrder: RequestHandler = async (req, res) => {
   const { order, paymentUrl, replayed } = await orderPlacementService.placeOrder({
     userId: authOf(req).userId,
     idempotencyKey,
+    input,
+    now: new Date(),
+    clientIp: req.ip ?? null,
+  })
+  res.status(replayed ? 200 : 201).json({ ...order, paymentUrl })
+}
+
+export const postDropOrder: RequestHandler = async (req, res) => {
+  const headers = parseInput(orderHeadersSchema, req.headers)
+  const { id } = parseInput(dropOrderParamsSchema, req.params)
+  const input = parseInput(dropOrderSchema, req.body)
+  const { order, paymentUrl, replayed } = await dropPurchaseService.placeDropOrder({
+    userId: authOf(req).userId,
+    dropId: id,
+    idempotencyKey: headers['idempotency-key'],
     input,
     now: new Date(),
     clientIp: req.ip ?? null,

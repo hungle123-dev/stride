@@ -32,6 +32,7 @@ import {
 export {
   deleteOrderedLines,
   findCartLines,
+  findLineSkus,
   type CartLineRow,
 } from '../repositories/cart.repository.ts'
 

@@ -11,6 +11,7 @@ export {
   findProductIdBySlug,
   findVisibleProductId,
 } from './services/product.service.ts'
+export { findDropForPurchase } from './services/drop.service.ts'
 export { countLowStock } from './services/inventory.service.ts'
 export { LOW_STOCK_MAX } from './models/stock-status.ts'
 export { catalogDocs } from './http/catalog.docs.ts'

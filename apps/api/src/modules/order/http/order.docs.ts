@@ -8,6 +8,8 @@ import {
 import {
   cancelOrderSchema,
   checkoutQuoteSchema,
+  dropOrderParamsSchema,
+  dropOrderSchema,
   orderCodeParamsSchema,
   orderHeadersSchema,
   orderListQuerySchema,
@@ -38,6 +40,11 @@ export const orderDocs: RouteDocs = {
   'patch /admin/promo-codes/:id': { params: promoCodeIdParamsSchema, body: updatePromoCodeSchema },
   'get /admin/returns': { query: returnListQuerySchema },
   'post /admin/returns/:id/transitions': { params: returnIdSchema, body: returnTransitionSchema },
+  'post /drops/:id/orders': {
+    params: dropOrderParamsSchema,
+    headers: orderHeadersSchema,
+    body: dropOrderSchema,
+  },
   'post /checkout/quote': { body: checkoutQuoteSchema },
   'post /orders': { headers: orderHeadersSchema, body: placeOrderSchema },
   'get /orders': { query: orderListQuerySchema },

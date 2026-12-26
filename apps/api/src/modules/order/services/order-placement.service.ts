@@ -15,7 +15,7 @@ import { orderCode } from '../models/order-code.ts'
 import { findOrderByIdempotencyKey, insertOrder } from '../repositories/order.repository.ts'
 import { insertPayment } from '../repositories/payment.repository.ts'
 import { priceCheckout } from './checkout.service.ts'
-import { shippingSnapshot, takeStock } from './order-lines.service.ts'
+import { assertExpectedTotal, shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 import { claimPromoCode, guardPromoLookup } from './promo-code.service.ts'
 
@@ -120,13 +120,4 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
   if (input.paymentMethod === 'ONLINE')
     await insertPayment({ orderId: id, amount: totals.total }, tx)
   return id
-}
-
-/** FR-ORD-03: khách phải thấy đúng tổng tiền sẽ trả trước khi đơn được tạo (BR-06). */
-function assertExpectedTotal(expectedTotal: number, total: number): void {
-  if (total === expectedTotal) return
-  throw new AppError('PRICE_CHANGED', {
-    detail: 'Giá đã thay đổi. Hãy xem lại giỏ hàng.',
-    errors: [{ expectedTotal, total }],
-  })
 }

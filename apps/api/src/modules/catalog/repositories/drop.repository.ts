@@ -21,6 +21,17 @@ const ADMIN_SELECT = {
   _count: { select: { orders: true } },
 } as const
 
+export async function findDropForPurchaseById(id: string, db: Db = prisma) {
+  return db.drop.findUnique({
+    where: { id },
+    select: {
+      opensAt: true,
+      endsAt: true,
+      colorway: { select: { skus: { where: { isActive: true }, select: { id: true } } } },
+    },
+  })
+}
+
 export async function findDrops(db: Db = prisma) {
   // Đợt mới nhất trước: việc đang làm nằm ở đầu bảng
   return db.drop.findMany({ select: ADMIN_SELECT, orderBy: [{ opensAt: 'desc' }, { id: 'desc' }] })

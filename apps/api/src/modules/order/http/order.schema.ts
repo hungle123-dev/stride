@@ -70,6 +70,18 @@ export const placeOrderSchema = z.strictObject({
 
 export type PlaceOrderInput = z.output<typeof placeOrderSchema>
 
+/** Mua ngay ở đợt mở bán: một đôi, trả online, không mã giảm giá. */
+export const dropOrderSchema = z.strictObject({
+  skuId: z.uuid('Size không hợp lệ'),
+  addressId: z.uuid('Mã địa chỉ không hợp lệ'),
+  shippingMethod: shippingMethodSchema,
+  expectedTotal: z.number('Thiếu tổng tiền').int().nonnegative(),
+})
+
+export type DropOrderInput = z.output<typeof dropOrderSchema>
+
+export const dropOrderParamsSchema = z.strictObject({ id: z.uuid('Mã đợt mở bán không hợp lệ') })
+
 export const orderListQuerySchema = z.strictObject(pagingShape)
 
 export type OrderListQuery = z.output<typeof orderListQuerySchema>

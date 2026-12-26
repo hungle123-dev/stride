@@ -90,6 +90,8 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `PROMO_CODE_INVALID` | 422 | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24) |
 | `DROP_ONLY` | 409 | Phối màu đang có đợt mở bán, không mua qua giỏ (FR-DROP-02) |
 | `DROP_STARTED` | 409 | Xoá đợt mở bán đã mở (FR-DROP-01) |
+| `DROP_NOT_OPEN` | 409 | Đợt mở bán chưa mở hoặc đã đóng (FR-DROP-03) |
+| `DROP_LIMIT` | 409 | Tài khoản đã mua ở đợt này (FR-DROP-03) |
 | `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
 | `FAVORITES_FULL` | 422 | FR-FAV-01, BR-22 |
 | `STOCK_ALERTS_FULL` | 422 | FR-NTF-05 |
@@ -604,6 +606,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
 | GET, POST | `/api/v1/admin/drops` | 🛡️ | `{ colorwayId, opensAt, endsAt }` (ISO 8601) | DROP-01 |
 | PATCH, DELETE | `/api/v1/admin/drops/{id}` | 🛡️ | `{ opensAt?, endsAt? }` | DROP-01 |
+| POST | `/api/v1/drops/{id}/orders` | 🔑 | `{ skuId, addressId, shippingMethod?, expectedTotal }`, header `Idempotency-Key`; trả đơn và `paymentUrl` (201, gửi lại 200) | DROP-02 |
 
 Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireStaff` (đọc vai trò từ database) trước khi tới route con; mỗi route kiểm thêm quyền của nó (`requirePermission`). Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 
