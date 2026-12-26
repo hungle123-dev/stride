@@ -6,6 +6,7 @@ export interface NewRefreshToken {
   userId: string
   tokenHash: string
   familyId: string
+  familyCreatedAt: Date
   expiresAt: Date
   userAgent: string | null
   ip: string | null
@@ -16,6 +17,7 @@ export interface StoredRefreshToken {
   familyId: string
   expiresAt: Date
   revokedAt: Date | null
+  familyCreatedAt: Date
   user: UserRow
 }
 
@@ -38,6 +40,7 @@ export async function findRefreshToken(
       familyId: true,
       expiresAt: true,
       revokedAt: true,
+      familyCreatedAt: true,
       user: { select: USER_SELECT },
     },
   })

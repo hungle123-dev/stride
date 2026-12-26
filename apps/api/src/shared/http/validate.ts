@@ -1,5 +1,8 @@
-import type { z } from 'zod'
+import { z } from 'zod'
 import { AppError } from '../infra/app-error.ts'
+
+// Câu mặc định của Zod cho luật không có message riêng: khách đọc được thay vì tiếng Anh
+z.config(z.locales.vi())
 
 /**
  * Kiểm tra đầu vào bằng Zod; sai thì ném 400 VALIDATION_ERROR với `errors[{ path, message }]`

@@ -83,6 +83,16 @@ describe('/api/v1/admin/promo-codes', () => {
     expect(res.body).toMatchObject({ code: promo.code, percent: 20, isActive: false })
   })
 
+  it('BR-24: refuses fewer uses than the code already had', async () => {
+    const admin = await asAdmin()
+    const promo = await makePromoCode({ maxUses: 10, usedCount: 3 })
+
+    const res = await admin.update(promo.id, { maxUses: 2 })
+
+    expect(res.status).toBe(400)
+    expect(res.body.errors).toEqual([{ path: 'maxUses', message: 'Đã có 3 lượt dùng' }])
+  })
+
   it('FR-ADM-11: keeps the code itself unchangeable', async () => {
     const admin = await asAdmin()
     const promo = await makePromoCode()

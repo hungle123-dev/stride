@@ -13,17 +13,18 @@ import {
   markEmailVerified,
   updateUserPassword,
 } from '../repositories/user.repository.ts'
-import { guardPasswordAttempt } from './attempt-limit.service.ts'
+import { countAttempt } from './attempt-limit.service.ts'
 
 const RESET_TTL_MS = 30 * 60_000
 const purpose = 'RESET_PASSWORD'
 
 /**
  * FR-AUTH-11: chỉ ghi yêu cầu, worker gửi email. Email lạ thì không làm gì và trả lời y hệt.
- * Giới hạn theo email (không kèm IP) để không ai dội thư vào hộp của người khác.
+ * Giới hạn theo email (không kèm IP) để không ai dội thư vào hộp của người khác; quá giới hạn
+ * thì im lặng, để người khác không làm chủ email thấy lỗi.
  */
 export async function requestPasswordReset(email: string, now: Date): Promise<void> {
-  await guardPasswordAttempt(`forgot:${email.toLowerCase()}`, now)
+  if ((await countAttempt(`forgot:${email.toLowerCase()}`, now)) !== null) return
   const user = await findUserByEmail(email)
   if (user === null) return
   const expiresAt = new Date(now.getTime() + RESET_TTL_MS)

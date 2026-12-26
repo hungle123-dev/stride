@@ -28,10 +28,13 @@ export interface ClientInfo {
   ip: string | null
 }
 
+/** Phiên kết thúc chừng này sau lúc đăng nhập, dù có làm mới đều (FR-AUTH-04). */
+const SESSION_MAX_MS = 30 * 24 * 60 * 60_000
+
 /** Cấp một refresh token trong `familyId` và một access token đi kèm. */
 async function issueSession(
   user: UserRow,
-  familyId: string,
+  family: { familyId: string; familyCreatedAt: Date },
   client: ClientInfo,
   now: Date,
   db?: Db,
@@ -44,12 +47,19 @@ async function issueSession(
     })
   }
   const refreshToken = newRefreshToken()
-  const refreshExpiresAt = new Date(now.getTime() + durationToMs(config.REFRESH_TOKEN_TTL))
+  const { familyId, familyCreatedAt } = family
+  const refreshExpiresAt = new Date(
+    Math.min(
+      now.getTime() + durationToMs(config.REFRESH_TOKEN_TTL),
+      familyCreatedAt.getTime() + SESSION_MAX_MS,
+    ),
+  )
   const { id } = await insertRefreshToken(
     {
       userId: user.id,
       tokenHash: hashToken(refreshToken),
       familyId,
+      familyCreatedAt,
       expiresAt: refreshExpiresAt,
       ...client,
     },
@@ -78,7 +88,12 @@ export async function startSession({
   client: ClientInfo
   now: Date
 }): Promise<Session> {
-  const { refreshTokenId: _id, ...session } = await issueSession(user, randomUUID(), client, now)
+  const { refreshTokenId: _id, ...session } = await issueSession(
+    user,
+    { familyId: randomUUID(), familyCreatedAt: now },
+    client,
+    now,
+  )
   return session
 }
 
@@ -111,11 +126,12 @@ export async function refreshSession({
   if (stored === null) throw unauthenticated()
   if (stored.revokedAt !== null) return rejectReuse(stored.familyId, now)
   if (stored.expiresAt <= now) throw unauthenticated()
+  if (stored.familyCreatedAt.getTime() + SESSION_MAX_MS <= now.getTime()) throw unauthenticated()
 
   const rotated = await withUserLock(stored.user.id, async (tx) => {
     // Request khác vừa xoay chính token này: coi như dùng lại
     if (!(await revokeIfActive({ id: stored.id }, now, tx))) return null
-    const next = await issueSession(stored.user, stored.familyId, client, now, tx)
+    const next = await issueSession(stored.user, stored, client, now, tx)
     await updateReplacedBy(stored.id, next.refreshTokenId, tx)
     return next
   })

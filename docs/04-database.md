@@ -175,6 +175,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `token_hash` | UNIQUE. SHA-256 của token; **không lưu token gốc** |
 | `family_id` | uuid. Các token sinh ra từ cùng một lần đăng nhập; phát hiện dùng lại thì thu hồi cả family (FR-AUTH-04) |
 | `expires_at`, `revoked_at`, `replaced_by_id` | |
+| `family_created_at` | timestamptz. Lúc đăng nhập; phiên kết thúc 30 ngày sau đó (FR-AUTH-04) |
 | `user_agent`, `ip` | Để người dùng xem phiên đăng nhập (sau) |
 
 **`password_resets`**: link một lần gửi qua email. `user_id`, `purpose` (`RESET_PASSWORD`, `VERIFY_EMAIL`), `token_hash` UNIQUE NULL, `expires_at`, `sent_at`, `used_at`. Vừa là yêu cầu vừa là hàng đợi: API ghi dòng chưa có token, worker sinh token lúc gửi email và chỉ lưu SHA-256. Job dọn xoá dòng đã hết hạn. `users.email_verified_at` NULL nghĩa là chưa xác minh.

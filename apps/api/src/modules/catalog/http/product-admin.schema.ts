@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_SLUG_LENGTH } from '../../../shared/http/params.schema.ts'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
 import { COLOR_FAMILIES, GENDERS } from '../models/catalog.ts'
 import { SIZE_PATTERN } from '../models/size.ts'
@@ -8,7 +9,7 @@ const slug = z
   .string()
   .trim()
   .min(1, 'Nhập slug')
-  .max(120)
+  .max(MAX_SLUG_LENGTH, 'Slug quá dài')
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang')
 
 const fields = {
@@ -63,8 +64,8 @@ const vnd = z
 
 /** Ảnh trên CDN ngoài, hay ảnh shop tự phục vụ: một file ngay trong /catalog/. */
 const imageUrl = z.union(
-  [z.url({ protocol: /^https?$/ }), z.string().regex(/^\/catalog\/[\w-]+(\.[\w-]+)+$/)],
-  'URL ảnh phải bắt đầu bằng http://, https:// hoặc /catalog/',
+  [z.url({ protocol: /^https$/ }), z.string().regex(/^\/catalog\/[\w-]+(\.[\w-]+)+$/)],
+  'URL ảnh phải bắt đầu bằng https:// hoặc /catalog/',
 )
 
 const image = z.strictObject({

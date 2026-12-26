@@ -18,6 +18,19 @@ export async function saveStockAlert(
   })
 }
 
+/** Số đăng ký đang chờ của khách, không tính size đang đăng ký lại. */
+export async function countPendingStockAlerts(
+  { userId, skuId }: { userId: string; skuId: string },
+  db: Db = prisma,
+): Promise<number> {
+  return db.stockAlert.count({ where: { userId, sentAt: null, skuId: { not: skuId } } })
+}
+
+export async function deleteStockAlertsSentBefore(before: Date, db: Db = prisma): Promise<number> {
+  const { count } = await db.stockAlert.deleteMany({ where: { sentAt: { lt: before } } })
+  return count
+}
+
 /** Đăng ký đang chờ mà size đã có hàng trở lại, cũ nhất trước. */
 export async function findDueStockAlerts(take: number, db: Db = prisma) {
   return db.stockAlert.findMany({

@@ -23,13 +23,17 @@ export async function findPromoCode(code: string, db: Db = prisma): Promise<Prom
 }
 
 /**
- * Lấy một lượt nếu mã còn lượt. Một câu `UPDATE … WHERE used_count < max_uses`, nên hai đơn
- * cùng giành lượt cuối thì đơn sau chờ khoá dòng rồi thấy đã hết. false: hết lượt.
+ * Lấy một lượt, chỉ khi mã vẫn bật, còn hạn và đúng % đã dùng để tính tiền. Một câu `UPDATE` có
+ * điều kiện, nên mã bị đổi hay hết lượt trong lúc đơn chờ khoá kho thì không giành được.
  */
-export async function claimPromoCodeUse(code: string, db: Db = prisma): Promise<boolean> {
+export async function claimPromoCodeUse(
+  { code, percent, now }: { code: string; percent: number; now: Date },
+  db: Db = prisma,
+): Promise<boolean> {
   const count = await db.$executeRaw`
     UPDATE promo_codes SET used_count = used_count + 1, updated_at = now()
-    WHERE code = ${code} AND used_count < max_uses`
+    WHERE code = ${code} AND used_count < max_uses
+      AND is_active AND expires_at > ${now} AND percent = ${percent}`
   return count === 1
 }
 

@@ -25,7 +25,7 @@ export async function priceCheckout({ userId, input, now }: Checkout, db?: Db) {
   const percent = promoCode === null ? 0 : await getPromoPercent(promoCode, now, db)
   const payable = discountedTotals(totals, percent)
   assertOrderAmounts(payable)
-  return { lines, promoCode, totals: payable }
+  return { lines, promoCode, percent, totals: payable }
 }
 
 export type CheckoutQuote = Awaited<ReturnType<typeof priceCheckout>>['totals'] & {

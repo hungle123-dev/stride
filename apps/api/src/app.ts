@@ -4,6 +4,7 @@ import type { Logger } from 'pino'
 import { pinoHttp } from 'pino-http'
 import { config } from './config.ts'
 import { healthRouter } from './modules/health/index.ts'
+import { paymentRouter } from './modules/order/index.ts'
 import { apiRouter } from './routes.ts'
 import { errorHandler, notFoundHandler } from './shared/http/error-handler.ts'
 import { httpMetrics } from './shared/http/http-metrics.ts'
@@ -30,7 +31,9 @@ export function createApp({ logger = defaultLogger }: AppOptions = {}): Express 
   app.use(express.json({ limit: '100kb' }))
 
   app.use(healthRouter)
-  // Healthcheck không bị giới hạn, để bộ giám sát không bị chặn
+  // Healthcheck và IPN không bị giới hạn: bộ giám sát và máy chủ VNPay gọi dồn từ vài IP. IPN đã
+  // có chữ ký thay cho xác thực (BR-15)
+  app.use('/api/v1', paymentRouter)
   app.use(
     '/api/v1',
     ipRateLimit({ max: config.RATE_LIMIT_PER_MINUTE, windowMs: 60_000 }),

@@ -6,3 +6,8 @@ export async function deliverStockAlertsJob(send: alertService.SendStockAlert): 
   const sent = await alertService.deliverStockAlerts(new Date(), send)
   if (sent > 0) logger.info({ sent }, 'stock alerts sent')
 }
+
+export async function purgeStockAlertsJob(): Promise<void> {
+  const deleted = await alertService.purgeStockAlerts(new Date())
+  logger.info({ deleted }, 'stock alerts purged')
+}

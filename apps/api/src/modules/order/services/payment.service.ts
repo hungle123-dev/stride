@@ -13,6 +13,7 @@ import { canSettle } from '../models/payment.ts'
 import { lockOrder, updateOrderPaid } from '../repositories/order.repository.ts'
 import { insertOutboxEvent } from '../repositories/outbox.repository.ts'
 import {
+  expirePendingPayments,
   findPaymentOrderId,
   lockPaymentForSettlement,
   updatePaymentSettled,
@@ -61,6 +62,8 @@ async function settle(tx: Db, paymentId: string, result: GatewayResult): Promise
   // BR-17: đơn đã huỷ vẫn ghi đã trả, để nhân viên thấy cần hoàn tiền. Email (FR-NTF-02) chỉ
   // gửi khi đơn vừa chuyển sang PAID, nên một đơn không bao giờ nhận hai email thanh toán
   const orderId = payment.orderId
+  // SRS mục 3.2: tiền đã về thì giao dịch mở sau đó hết hạn, để khách không trả thêm lần nữa
+  if (outcome === 'SUCCEEDED') await expirePendingPayments(orderId, tx)
   if (outcome === 'SUCCEEDED' && (await updateOrderPaid(orderId, tx)))
     await insertOutboxEvent({ type: 'PAYMENT_SUCCEEDED', orderId, payload: {} }, tx)
   return '00'

@@ -11,7 +11,7 @@ import { cartRouter } from './modules/cart/index.ts'
 import { catalogAdminRouter, catalogRouter, productRouter } from './modules/catalog/index.ts'
 import { dashboardAdminRouter } from './modules/dashboard/index.ts'
 import { favoriteRouter } from './modules/favorite/index.ts'
-import { orderAdminRouter, orderRouter, paymentRouter } from './modules/order/index.ts'
+import { orderAdminRouter, orderRouter } from './modules/order/index.ts'
 import { reviewAdminRouter, reviewRouter } from './modules/review/index.ts'
 import { authenticate } from './shared/http/authenticate.ts'
 
@@ -36,6 +36,5 @@ apiRouter.use(addressRouter)
 apiRouter.use(cartRouter)
 apiRouter.use(favoriteRouter)
 apiRouter.use(orderRouter)
-apiRouter.use(paymentRouter)
 apiRouter.use(productRouter)
 apiRouter.use(reviewRouter)

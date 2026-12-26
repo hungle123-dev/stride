@@ -3,6 +3,7 @@ import { hashToken } from '../../../shared/infra/tokens.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import {
   findUsableTokenUserId,
+  findVerifiedByUsedToken,
   insertEmailToken,
   useUserEmailTokens,
 } from '../repositories/email-token.repository.ts'
@@ -31,7 +32,10 @@ export async function verifyEmail(token: string, now: Date): Promise<void> {
   const usable = { tokenHash: hashToken(token), purpose } as const
   const invalid = () => fieldError('token', 'Link đã hết hạn hoặc đã được dùng')
   const userId = await findUsableTokenUserId(usable, now)
-  if (userId === null) throw invalid()
+  if (userId === null) {
+    if (await findVerifiedByUsedToken(usable.tokenHash)) return
+    throw invalid()
+  }
   await withUserLock(userId, async (tx) => {
     if ((await findUsableTokenUserId(usable, now, tx)) === null) throw invalid()
     await useUserEmailTokens({ userId, purpose }, now, tx)

@@ -65,6 +65,20 @@ describe('GET /api/v1/payments/vnpay/ipn', () => {
     ])
   })
 
+  it('FR-PAY-05: once an older payment succeeds, the newer pending one expires', async () => {
+    const order = await makeOrder({ paymentMethod: 'ONLINE' })
+    const old = await makePayment({ orderId: order.id, status: 'EXPIRED' })
+    const fresh = await makePayment({ orderId: order.id })
+
+    expect((await sendIpn(ipnParams(old))).body.RspCode).toBe('00')
+
+    const statuses = await prisma.payment.findMany({ where: { orderId: order.id } })
+    expect(Object.fromEntries(statuses.map((row) => [row.id, row.status]))).toEqual({
+      [old.id]: 'SUCCEEDED',
+      [fresh.id]: 'EXPIRED',
+    })
+  })
+
   it('FR-PAY-02: a tampered or unsigned IPN is 97 and changes nothing', async () => {
     const payment = await makePayment()
     const params = ipnParams(payment, { vnp_ResponseCode: '24', vnp_TransactionStatus: '02' })

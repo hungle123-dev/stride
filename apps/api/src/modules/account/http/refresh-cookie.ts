@@ -19,14 +19,17 @@ export function clearRefreshCookie(res: Response): void {
   res.clearCookie(REFRESH_COOKIE, OPTIONS)
 }
 
-/** Đọc cookie từ header; tự viết vì chỉ cần một cookie, không đáng thêm cookie-parser. */
+/**
+ * Đọc cookie từ header; tự viết vì chỉ cần một cookie, không đáng thêm cookie-parser. Có hai
+ * cookie cùng tên thì một cái do tên miền con khác cài vào, không biết cái nào thật: bỏ cả hai.
+ */
 export function readRefreshCookie(req: Request): string | undefined {
   const prefix = `${REFRESH_COOKIE}=`
-  const pair = req
-    .get('cookie')
-    ?.split(';')
+  const pairs = (req.get('cookie') ?? '')
+    .split(';')
     .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix))
-  const value = pair?.slice(prefix.length)
+    .filter((part) => part.startsWith(prefix))
+  if (pairs.length !== 1) return undefined
+  const value = pairs[0]?.slice(prefix.length)
   return value === undefined || value === '' ? undefined : value
 }

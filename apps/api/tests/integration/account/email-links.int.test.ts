@@ -113,10 +113,12 @@ describe('forgotten password', () => {
     expect([...first, ...second]).toHaveLength(1)
   })
 
-  it('FR-AUTH-11: stops the sixth request for one email within 15 minutes', async () => {
-    for (let i = 0; i < 5; i++) await forgot('ai-do@example.com')
+  it('FR-AUTH-11: past five requests in 15 minutes answers 202 and records nothing more', async () => {
+    await register()
+    for (let i = 0; i < 5; i++) await forgot(account.email)
 
-    expect((await forgot('ai-do@example.com')).status).toBe(429)
+    expect((await forgot(account.email)).status).toBe(202)
+    expect(await prisma.emailToken.count({ where: { purpose: 'RESET_PASSWORD' } })).toBe(5)
   })
 
   it('INF-34: purges requests once their link has expired', async () => {
@@ -146,7 +148,9 @@ describe('email verification', () => {
     expect((await verify(tokenIn(mails[0]))).status).toBe(204)
 
     expect(await me(auth)).toMatchObject({ emailVerified: true })
-    expect((await verify(tokenIn(mails[0]))).status).toBe(400)
+    // Bấm lại, hay trình quét thư mở trước: email đã xác minh thì không báo lỗi
+    expect((await verify(tokenIn(mails[0]))).status).toBe(204)
+    expect((await verify('a'.repeat(43))).status).toBe(400)
     await resend(auth)
     expect(await deliver('VERIFY_EMAIL')).toEqual([])
   })

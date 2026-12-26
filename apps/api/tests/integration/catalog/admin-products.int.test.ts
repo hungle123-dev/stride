@@ -75,6 +75,14 @@ describe('GET /api/v1/admin/products', () => {
     expect(res.body.meta.total).toBe(1)
   })
 
+  it('FR-ADM-02: any slug it accepts also opens on the shop', async () => {
+    const slug = 'a'.repeat(110)
+    const product = await makeProduct({ slug })
+    await makeSku({ colorwayId: (await makeColorway({ productId: product.id })).id })
+
+    expect((await request(app).get(`/api/v1/products/${slug}`)).status).toBe(200)
+  })
+
   it('FR-ADM-01: finds products by name or slug, ignoring case', async () => {
     const staff = await admin()
     const byName = await makeProduct({ name: 'Pegasus Trail' })
