@@ -231,7 +231,13 @@ function colorwayRoute(products: Products, { method, path, body }: Request) {
   if (colorway.skus.some((sku) => sku.size === size.toUpperCase())) {
     return problem(409, 'SIZE_TAKEN', [{ path: 'size', message: 'Size đã có' }])
   }
-  const sku = { id: `sku-${colorway.id}-${size}`, size: size.toUpperCase(), stock, version: 0 }
+  const sku = {
+    id: `sku-${colorway.id}-${size}`,
+    size: size.toUpperCase(),
+    stock,
+    version: 0,
+    isActive: true,
+  }
   return saveColorway(products, product, { ...colorway, skus: [...colorway.skus, sku] }, 201)
 }
 

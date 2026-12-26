@@ -34,7 +34,11 @@ export async function findActiveProductBySlug(
           salePrice: true,
           releasedAt: true,
           images: { orderBy: { position: 'asc' }, select: { url: true, alt: true } },
-          skus: { orderBy: { sizeOrder: 'asc' }, select: { id: true, size: true, stock: true } },
+          skus: {
+            where: { isActive: true },
+            orderBy: { sizeOrder: 'asc' },
+            select: { id: true, size: true, stock: true },
+          },
         },
       },
     },

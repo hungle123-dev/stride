@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
+import { Tag } from '@/components/display/tag.tsx'
 import { TextInput } from '@/components/forms/text-input.tsx'
 import { DEFAULT_THRESHOLD } from '@/features/admin/api/admin-inventory-api.ts'
 import type { AdminColorway } from '@/features/admin/api/admin-products-api.ts'
@@ -24,10 +25,23 @@ export function SizeList({ colorway, save }: SizeListProps) {
         {colorway.skus.map((sku) => (
           <li key={sku.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
             <StockEditor sku={sku} label={`Tồn ${sizeLabel(sku.size, 'size ')}`} />
-            <StockWarning stock={sku.stock} />
+            {sku.isActive ? <StockWarning stock={sku.stock} /> : <Tag tone="plain">Đang ẩn</Tag>}
+            <Button
+              variant="link"
+              aria-label={`${sku.isActive ? 'Ẩn' : 'Hiện'} ${sizeLabel(sku.size, 'size ')}`}
+              disabled={save.updateSku.isPending}
+              onClick={() => save.updateSku.mutate({ id: sku.id, isActive: !sku.isActive })}
+            >
+              {sku.isActive ? 'Ẩn' : 'Hiện'}
+            </Button>
           </li>
         ))}
       </ul>
+      {save.updateSku.isError && (
+        <p role="alert" className="text-sm text-danger">
+          {formErrorsFrom(save.updateSku.error).form ?? 'Không đổi được trạng thái size.'}
+        </p>
+      )}
       <AddSizeForm colorway={colorway} save={save} />
     </div>
   )

@@ -45,6 +45,21 @@ function putStock(products: Products, skuId: string, body: unknown): Response {
   return json(changeStock(products, skuId, stock))
 }
 
+function patchSku(products: Products, skuId: string, body: unknown): Response {
+  const found = findSku(products, skuId)
+  if (!found) return problem(404, 'NOT_FOUND')
+  const { isActive } = body as { isActive: boolean }
+  const next = {
+    ...found.product,
+    colorways: found.product.colorways.map((c) => ({
+      ...c,
+      skus: c.skus.map((s) => (s.id === skuId ? { ...s, isActive } : s)),
+    })),
+  }
+  products.set(next.id, next)
+  return json(next)
+}
+
 function listSkus(products: Products, url: URL): Response {
   const stock = url.searchParams.get('stock')
   const q = (url.searchParams.get('q') ?? '').toLowerCase()
@@ -53,7 +68,7 @@ function listSkus(products: Products, url: URL): Response {
       p.colorways.flatMap((c) =>
         c.skus.map((sku) => ({
           ...sku,
-          isActive: p.isActive && c.isActive,
+          isActive: sku.isActive && p.isActive && c.isActive,
           colorway: {
             id: c.id,
             styleCode: c.styleCode,
@@ -80,6 +95,8 @@ function listSkus(products: Products, url: URL): Response {
 
 export function inventoryRoute(products: Products, { method, path, body }: Request, url: URL) {
   if (path.startsWith('/admin/skus?')) return listSkus(products, url)
+  const patched = /^\/admin\/skus\/([^/]+)$/.exec(path)?.[1]
+  if (patched !== undefined && method === 'PATCH') return patchSku(products, patched, body)
   const skuId = /^\/admin\/skus\/([^/]+)\/stock$/.exec(path)?.[1]
   return skuId !== undefined && method === 'PUT' ? putStock(products, skuId, body) : undefined
 }

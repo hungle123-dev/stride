@@ -57,7 +57,7 @@ const DETAIL_SELECT = {
       images: { orderBy: { position: 'asc' }, select: { url: true, alt: true } },
       skus: {
         orderBy: { sizeOrder: 'asc' },
-        select: { id: true, size: true, stock: true, version: true },
+        select: { id: true, size: true, stock: true, version: true, isActive: true },
       },
     },
   },

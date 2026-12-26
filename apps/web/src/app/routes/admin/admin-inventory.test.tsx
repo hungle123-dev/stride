@@ -19,14 +19,14 @@ const withSizes = () =>
         colorways: [
           sampleColorway(1, {
             skus: [
-              { id: 'k1', size: '42', stock: 5, version: 0 },
-              { id: 'k2', size: '43', stock: 1, version: 4 },
+              { id: 'k1', size: '42', stock: 5, version: 0, isActive: true },
+              { id: 'k2', size: '43', stock: 1, version: 4, isActive: true },
             ],
           }),
           sampleColorway(2, {
             name: 'Xám',
             isActive: false,
-            skus: [{ id: 'k3', size: '44', stock: 0, version: 0 }],
+            skus: [{ id: 'k3', size: '44', stock: 0, version: 0, isActive: true }],
           }),
         ],
       }),

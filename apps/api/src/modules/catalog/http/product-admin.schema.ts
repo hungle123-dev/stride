@@ -106,6 +106,9 @@ export const createSkuSchema = z.strictObject({
   stock: z.number().int().min(0).max(100_000).default(0),
 })
 
+export const updateSkuSchema = z.strictObject({ isActive: z.boolean() })
+
+export type UpdateSkuInput = z.output<typeof updateSkuSchema>
 export type CreateColorwayInput = z.output<typeof createColorwaySchema>
 export type UpdateColorwayInput = z.output<typeof updateColorwaySchema>
 export type CreateSkuInput = z.output<typeof createSkuSchema>

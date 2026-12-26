@@ -29,7 +29,7 @@ export async function findPairingCards(
     JOIN LATERAL (
       SELECT * FROM colorways c1
       WHERE c1.product_id = p.id AND c1.is_active
-        AND EXISTS (SELECT 1 FROM skus k WHERE k.colorway_id = c1.id AND k.stock > 0)
+        AND EXISTS (SELECT 1 FROM skus k WHERE k.colorway_id = c1.id AND k.is_active AND k.stock > 0)
       ORDER BY c1.position, c1.style_code LIMIT 1
     ) c ON true
     JOIN categories cat ON cat.id = p.category_id

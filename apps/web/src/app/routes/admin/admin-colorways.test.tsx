@@ -14,7 +14,11 @@ const withColorway = () =>
   fakeAdmin({
     products: [
       sampleProduct(1, {
-        colorways: [sampleColorway(1, { skus: [{ id: 'k1', size: '42', stock: 5, version: 0 }] })],
+        colorways: [
+          sampleColorway(1, {
+            skus: [{ id: 'k1', size: '42', stock: 5, version: 0, isActive: true }],
+          }),
+        ],
       }),
     ],
   })
@@ -59,6 +63,21 @@ describe('admin colorways', () => {
         ],
       },
     })
+  })
+
+  it('FR-ADM-01: hides a size and shows it again', async () => {
+    const server = withColorway()
+    renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: 'Ẩn size 42' }))
+    await ui.click(await screen.findByRole('button', { name: 'Hiện size 42' }))
+
+    expect(await screen.findByRole('button', { name: 'Ẩn size 42' })).toBeInTheDocument()
+    expect(server.writes().map((w) => [w.method, w.path, w.body])).toEqual([
+      ['PATCH', '/admin/skus/k1', { isActive: false }],
+      ['PATCH', '/admin/skus/k1', { isActive: true }],
+    ])
   })
 
   it('FR-ADM-02: shows a sale price that is not below the price under its field (BR-02)', async () => {

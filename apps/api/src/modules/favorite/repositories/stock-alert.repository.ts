@@ -1,7 +1,10 @@
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
-const ON_SALE = { colorway: { isActive: true, product: { isActive: true } } } as const
+const ON_SALE = {
+  isActive: true,
+  colorway: { isActive: true, product: { isActive: true } },
+} as const
 
 export async function findAlertSkuById(skuId: string, db: Db = prisma) {
   return db.sku.findFirst({ where: { id: skuId, ...ON_SALE }, select: { stock: true } })

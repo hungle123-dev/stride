@@ -7,6 +7,7 @@ import type {
   CreateColorwayInput,
   CreateSkuInput,
   UpdateColorwayInput,
+  UpdateSkuInput,
 } from '../http/product-admin.schema.ts'
 import { sizeOrder } from '../models/size.ts'
 import {
@@ -18,6 +19,12 @@ import {
   updateColorwayById,
   type ColorwayForUpdate,
 } from '../repositories/colorway-admin.repository.ts'
+import {
+  findProductIdBySkuId,
+  findSkuLabelById,
+  lockSkuStockById,
+  updateSkuById,
+} from '../repositories/sku.repository.ts'
 import { getAdminProduct, type AdminProductDetail } from './product-admin.service.ts'
 
 // Mọi thao tác trả chi tiết sản phẩm, để trang quản trị vẽ lại từ một nguồn sau mỗi lần lưu.
@@ -89,6 +96,25 @@ export async function createSku(
       return current.productId
     }),
   )
+  return getAdminProduct(productId)
+}
+
+/** FR-ADM-01: ẩn hoặc hiện một size; đơn cũ giữ bản chụp nên không đổi. */
+export async function updateSku(
+  id: string,
+  input: UpdateSkuInput,
+  actorId: string,
+): Promise<AdminProductDetail> {
+  const productId = await runInTransaction(async (tx) => {
+    const current = await lockSkuStockById(id, tx)
+    if (current === null) throw notFound('SKU')
+    await updateSkuById(id, input, tx)
+    const targetLabel = await findSkuLabelById(id, tx)
+    const before = pickChanged(current, input)
+    const log = { actorId, targetId: id, targetLabel, before, after: input }
+    await recordAudit({ ...log, action: 'sku.update' }, tx)
+    return findProductIdBySkuId(id, tx)
+  })
   return getAdminProduct(productId)
 }
 

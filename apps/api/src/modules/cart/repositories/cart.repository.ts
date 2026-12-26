@@ -7,6 +7,7 @@ export interface CartLineRow {
     id: string
     size: string
     stock: number
+    isActive: boolean
     colorway: {
       name: string
       styleCode: string
@@ -24,6 +25,7 @@ const LINE_SKU_SELECT = {
   id: true,
   size: true,
   stock: true,
+  isActive: true,
   colorway: {
     select: {
       name: true,
@@ -58,20 +60,26 @@ export async function findCartLines(userId: string, db: Db = prisma): Promise<Ca
 
 export interface SkuForCart {
   stock: number
-  /** Sản phẩm và phối màu đều đang bán (BR-13). */
+  /** Size, phối màu và sản phẩm đều đang bán (BR-13). */
   isActive: boolean
 }
+
+const isOnSale = (sku: {
+  isActive: boolean
+  colorway: { isActive: boolean; product: { isActive: boolean } }
+}) => sku.isActive && sku.colorway.isActive && sku.colorway.product.isActive
 
 export async function findSkuForCart(skuId: string, db: Db = prisma): Promise<SkuForCart | null> {
   const sku = await db.sku.findUnique({
     where: { id: skuId },
     select: {
       stock: true,
+      isActive: true,
       colorway: { select: { isActive: true, product: { select: { isActive: true } } } },
     },
   })
   if (sku === null) return null
-  return { stock: sku.stock, isActive: sku.colorway.isActive && sku.colorway.product.isActive }
+  return { stock: sku.stock, isActive: isOnSale(sku) }
 }
 
 /** Tồn kho và trạng thái bán của nhiều SKU trong một truy vấn; SKU không tồn tại thì vắng mặt. */
@@ -84,15 +92,11 @@ export async function findSkusForCart(
     select: {
       id: true,
       stock: true,
+      isActive: true,
       colorway: { select: { isActive: true, product: { select: { isActive: true } } } },
     },
   })
-  return new Map(
-    skus.map((sku) => [
-      sku.id,
-      { stock: sku.stock, isActive: sku.colorway.isActive && sku.colorway.product.isActive },
-    ]),
-  )
+  return new Map(skus.map((sku) => [sku.id, { stock: sku.stock, isActive: isOnSale(sku) }]))
 }
 
 /** Số lượng từng SKU đang có trong giỏ. */

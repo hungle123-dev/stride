@@ -158,6 +158,7 @@ Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_s
 | `colorway_id` | uuid | FK, NOT NULL | |
 | `size` | text | NOT NULL; UNIQUE `(colorway_id, size)` | `"42"`, `"42.5"`, `"M"`, `"ONE_SIZE"` |
 | `size_order` | int | NOT NULL | Để sắp xếp: "S" < "M" < "L"; "40" < "40.5" |
+| `is_active` | bool | default true | BR-13: size đã ẩn không hiện, không mua được |
 | `stock` | int | `CHECK (stock >= 0)` | **BR-03 được database bảo vệ**, không chỉ code |
 | `version` | int | default 0 | Tăng mỗi lần `stock` đổi (ADR-0005) |
 

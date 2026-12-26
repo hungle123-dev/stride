@@ -7,6 +7,7 @@ import {
   getAdminProducts,
   patchAdminColorway,
   patchAdminProduct,
+  patchAdminSku,
   postAdminColorway,
   postAdminProduct,
   postAdminSku,
@@ -36,6 +37,7 @@ catalogAdminRouter.post('/admin/products/:id/colorways', manageCatalog, postAdmi
 catalogAdminRouter.patch('/admin/colorways/:id', manageCatalog, patchAdminColorway)
 catalogAdminRouter.post('/admin/colorways/:id/skus', manageCatalog, postAdminSku)
 catalogAdminRouter.get('/admin/skus', viewStock, getSkus)
+catalogAdminRouter.patch('/admin/skus/:id', manageCatalog, patchAdminSku)
 catalogAdminRouter.put('/admin/skus/:id/stock', editStock, putSkuStock)
 catalogAdminRouter.get('/admin/categories', manageCatalog, getAdminCategories)
 catalogAdminRouter.post('/admin/categories', manageCatalog, postAdminCategory)

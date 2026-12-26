@@ -24,6 +24,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'colorway.update': 'Sửa phối màu',
   'sku.create': 'Thêm size',
   'sku.stock': 'Đặt tồn kho',
+  'sku.update': 'Ẩn hoặc hiện size',
   'promo.create': 'Tạo mã giảm giá',
   'promo.update': 'Sửa mã giảm giá',
   'order.refund': 'Ghi nhận hoàn tiền',
