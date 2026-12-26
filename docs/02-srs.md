@@ -68,6 +68,7 @@ stateDiagram-v2
     CONFIRMED --> SHIPPING: Nhân viên giao cho vận chuyển
     CONFIRMED --> CANCELLED: Nhân viên huỷ (kèm lý do)
     SHIPPING --> DELIVERED: Giao thành công
+    SHIPPING --> CANCELLED: Giao thất bại (kèm lý do)
     DELIVERED --> [*]
     CANCELLED --> [*]
 ```
@@ -76,7 +77,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | PENDING | Nhân viên (đơn `ONLINE` phải đã trả, BR-18) | ✗ | ✗ | Khách, nhân viên, hệ thống (BR-14) |
 | CONFIRMED | ✗ | Nhân viên | ✗ | Nhân viên |
-| SHIPPING | ✗ | ✗ | Nhân viên | ✗ (bản 2: hoàn hàng) |
+| SHIPPING | ✗ | ✗ | Nhân viên | Nhân viên (giao thất bại, hàng đã về kho) |
 | DELIVERED, CANCELLED | ✗ | ✗ | ✗ | ✗ |
 
 Mọi ô ✗ là **chuyển không hợp lệ** (`INVALID_TRANSITION`).
@@ -189,18 +190,19 @@ Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở b�
 | FR-ADM-03 | Khi nhân viên đặt tồn kho của SKU, yêu cầu phải kèm `version` đang thấy. Nếu `version` đã cũ (người khác đã sửa, hoặc vừa có đơn trừ kho), thì hệ thống phải từ chối với `VERSION_CONFLICT` kèm giá trị hiện tại ([ADR-0005](adr/0005-chong-ban-qua-ton-kho.md)). | US-09 |
 | FR-ADM-04 | Hệ thống phải cho xem danh sách SKU sắp hết hàng (tồn ≤ ngưỡng, mặc định 3). | US-09 |
 | FR-ADM-05 | Hệ thống phải cho xem danh sách đơn, lọc theo trạng thái, khoảng ngày, mã đơn, email khách. | US-10 |
-| FR-ADM-06 | Khi nhân viên chuyển trạng thái, hệ thống phải kiểm tra theo bảng ở mục 3.1. Huỷ từ `CONFIRMED` phải có lý do. | US-10 |
+| FR-ADM-06 | Khi nhân viên chuyển trạng thái, hệ thống phải kiểm tra theo bảng ở mục 3.1. Huỷ từ `CONFIRMED` hoặc `SHIPPING` phải có lý do. | US-10 |
 | FR-ADM-07 | Nếu hai nhân viên cùng chuyển trạng thái một đơn, thì chỉ yêu cầu đầu tiên thành công; yêu cầu sau nhận `INVALID_TRANSITION` hoặc `VERSION_CONFLICT`. | US-10 |
 | FR-ADM-08 | Hệ thống phải cho nhân viên xem doanh thu (BR-25) và số đơn đã giao trong 7, 14 hoặc 30 ngày theo từng ngày, so với kỳ liền trước; 4 sản phẩm bán chạy nhất trong kỳ; và số việc đang chờ (đơn chờ xác nhận, đơn cần hoàn tiền, size hết và sắp hết, đánh giá mới hôm nay). | US-09 |
 | FR-ADM-09 | Danh sách đơn của nhân viên phải tìm được cả theo tên khách, không phân biệt dấu, và sắp xếp được theo ngày đặt hoặc tổng tiền. | US-10 |
 | FR-ADM-10 | Nhân viên phải xem được mọi SKU kèm tồn kho, tìm theo tên sản phẩm, phối màu hoặc mã style (không phân biệt dấu), lọc hàng sắp hết và đã hết. | US-09 |
 | FR-ADM-11 | Nhân viên phải tạo được mã giảm giá và sửa % giảm, số lượt, hạn dùng, bật hay tắt (BR-24). Không đổi được chữ của mã và không xoá mã. | US-09 |
 | FR-ADM-12 | Hệ thống phải kiểm quyền theo bảng trên bằng vai trò hiện có trong database (hạ quyền có hiệu lực ngay); giao diện chỉ hiện việc người đó được làm. | US-17 |
-| FR-ADM-13 | Hệ thống phải ghi ai đổi gì ở trang quản trị (sản phẩm, phối màu, size, tồn kho, mã giảm giá, hoàn tiền, đổi trả, ẩn đánh giá, vai trò, khoá tài khoản, danh mục, môn) kèm giá trị trước và sau, trong cùng transaction với thay đổi; nhật ký không sửa, không xoá được. Chuyển trạng thái đơn đã có lịch sử riêng (FR-ORD-11). | US-17 |
+| FR-ADM-13 | Hệ thống phải ghi ai đổi gì ở trang quản trị (sản phẩm, phối màu, size, tồn kho, mã giảm giá, hoàn tiền, đổi trả, ẩn đánh giá, vai trò, khoá tài khoản, danh mục, môn, mã vận đơn) kèm giá trị trước và sau, trong cùng transaction với thay đổi; nhật ký không sửa, không xoá được. Chuyển trạng thái đơn đã có lịch sử riêng (FR-ORD-11). | US-17 |
 | FR-ADM-14 | Quản trị phải tìm được tài khoản theo tên, email, vai trò; đổi vai trò; khoá và mở khoá (khoá thì thu hồi mọi phiên, đăng nhập trả `ACCOUNT_LOCKED` chỉ sau khi đúng mật khẩu, access token đã cấp còn hạn tối đa 15 phút với API của khách). Không tự đổi vai trò hay khoá chính mình. | US-17 |
 | FR-ADM-15 | Nhân viên phải thêm, sửa tên và thứ tự, ẩn hoặc hiện danh mục và môn; không xoá, slug sinh từ tên lúc tạo và không đổi; danh mục tối đa hai cấp. Ẩn chỉ gỡ khỏi menu và bộ lọc, sản phẩm vẫn bán. | US-17 |
 | FR-ADM-16 | Quản trị phải tải được CSV đơn đặt và doanh thu theo ngày trong khoảng tối đa một năm: UTF-8 có BOM, ghi dần ra phản hồi, ô bắt đầu bằng `= + - @` được vô hiệu để không thành công thức. | US-17 |
 | FR-ADM-17 | Nhân viên phải tải được ảnh sản phẩm (webp, jpeg, png, tối đa 2 MB) lên nơi lưu ảnh bằng link ký sẵn ([ADR-0020](adr/0020-tai-anh-thang-len-r2.md)); chưa cấu hình nơi lưu thì không hiện nút, ô dán URL vẫn dùng được. | US-17 |
+| FR-ADM-18 | Nhân viên phải sửa được mã vận đơn gõ nhầm khi đơn đang `SHIPPING`, kèm `version` đang thấy. | US-10 |
 
 ### 4.6. Thanh toán online (PAY, từ M5)
 
@@ -294,3 +296,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 1.2 | 2026-12-25 | Danh mục và môn: FR-ADM-15 |
 | 1.3 | 2026-12-25 | Xuất CSV: FR-ADM-16; BR-25 trừ tiền hoàn do đổi trả |
 | 1.4 | 2026-12-25 | Tải ảnh lên: FR-ADM-17 |
+| 1.5 | 2026-12-26 | Giao thất bại: `SHIPPING → CANCELLED` (mục 3.1, FR-ADM-06); sửa mã vận đơn: FR-ADM-18 |

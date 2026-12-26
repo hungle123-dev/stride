@@ -84,6 +84,7 @@ export interface OrderForTransition {
   paymentStatus: PaymentStatus
   version: number
   promoCode: string | null
+  trackingCode: string | null
   items: { skuId: string; quantity: number }[]
 }
 
@@ -94,6 +95,7 @@ const TRANSITION_SELECT = {
   paymentStatus: true,
   version: true,
   promoCode: true,
+  trackingCode: true,
   items: { select: { skuId: true, quantity: true } },
 } as const satisfies Prisma.OrderSelect
 
@@ -144,6 +146,18 @@ export async function updateOrderStatusIfVersion(
     },
   })
   return count === 1
+}
+
+/** Người gọi đã khoá đơn; tăng `version` để ai đang xem mã cũ phải tải lại. */
+export async function updateTrackingCode(
+  orderId: string,
+  trackingCode: string,
+  db: Db = prisma,
+): Promise<void> {
+  await db.order.update({
+    where: { id: orderId },
+    data: { trackingCode, version: { increment: 1 } },
+  })
 }
 
 export async function insertStatusHistory(change: StatusChange, db: Db = prisma): Promise<void> {

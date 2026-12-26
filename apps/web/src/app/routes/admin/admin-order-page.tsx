@@ -12,6 +12,7 @@ import {
   adminPaymentLabel,
   OrderActions,
   RefundList,
+  TrackingCode,
   useAdminOrder,
   type AdminOrderDetail,
 } from '@/features/admin/index.ts'
@@ -98,12 +99,7 @@ function Payment({ order }: { order: AdminOrderDetail }) {
         <span className="text-neutral-500">Vận chuyển: </span>
         {SHIPPING_LABELS[order.shippingMethod]}
       </p>
-      {order.trackingCode && (
-        <p>
-          <span className="text-neutral-500">Mã vận đơn: </span>
-          {order.trackingCode}
-        </p>
-      )}
+      <TrackingCode order={order} />
       <p>
         <span className="text-neutral-500">Trạng thái: </span>
         <span className={`font-medium ${order.needsRefund ? 'text-accent' : ''}`}>

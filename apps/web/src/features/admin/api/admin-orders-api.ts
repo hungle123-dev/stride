@@ -88,6 +88,16 @@ export function transitionOrder(
   })
 }
 
+export function updateTrackingCode(
+  code: string,
+  input: { trackingCode: string; version: number },
+): Promise<AdminOrderDetail> {
+  return apiRequest(`/admin/orders/${encodeURIComponent(code)}/tracking`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
 export function recordRefund(code: string, paymentId: string): Promise<AdminOrderDetail> {
   const path = `/admin/orders/${encodeURIComponent(code)}/payments/${paymentId}/refund`
   return apiRequest(path, { method: 'POST' })

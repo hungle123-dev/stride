@@ -2,6 +2,7 @@ import type { RouteDocs } from '../../../shared/http/openapi.ts'
 import {
   adminOrderListQuerySchema,
   refundParamsSchema,
+  trackingSchema,
   transitionSchema,
 } from './order-admin.schema.ts'
 import {
@@ -30,6 +31,7 @@ export const orderDocs: RouteDocs = {
   'get /admin/orders': { query: adminOrderListQuerySchema },
   'get /admin/orders/:code': { params: orderCodeParamsSchema },
   'post /admin/orders/:code/transitions': { params: orderCodeParamsSchema, body: transitionSchema },
+  'patch /admin/orders/:code/tracking': { params: orderCodeParamsSchema, body: trackingSchema },
   'post /admin/orders/:code/payments/:paymentId/refund': { params: refundParamsSchema },
   'get /admin/promo-codes': { query: promoCodeListQuerySchema },
   'post /admin/promo-codes': { body: createPromoCodeSchema },

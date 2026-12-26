@@ -14,7 +14,7 @@ export type Actor = 'CUSTOMER' | 'STAFF' | 'SYSTEM'
 const TRANSITIONS: Record<OrderStatus, Partial<Record<OrderStatus, readonly Actor[]>>> = {
   PENDING: { CONFIRMED: ['STAFF'], CANCELLED: ['CUSTOMER', 'STAFF', 'SYSTEM'] },
   CONFIRMED: { SHIPPING: ['STAFF'], CANCELLED: ['STAFF'] },
-  SHIPPING: { DELIVERED: ['STAFF'] },
+  SHIPPING: { DELIVERED: ['STAFF'], CANCELLED: ['STAFF'] },
   DELIVERED: {},
   CANCELLED: {},
 }
@@ -25,7 +25,7 @@ export function canTransition(from: OrderStatus, to: OrderStatus, actor: Actor):
 
 /** FR-ADM-06: nhân viên huỷ đơn đã xác nhận phải ghi lý do. */
 export function requiresReason(from: OrderStatus, to: OrderStatus): boolean {
-  return from === 'CONFIRMED' && to === 'CANCELLED'
+  return from !== 'PENDING' && to === 'CANCELLED'
 }
 
 /** Trạng thái `actor` chuyển tới được từ `from`; web dựa vào đây để hiện nút, không chép bảng. */

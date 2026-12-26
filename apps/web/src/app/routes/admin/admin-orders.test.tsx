@@ -119,7 +119,7 @@ describe('admin orders', () => {
     await ui.click(await screen.findByRole('button', { name: 'Huỷ đơn' }))
     await ui.click(screen.getByRole('button', { name: 'Xác nhận huỷ' }))
     const reason = screen.getByLabelText('Lý do huỷ (bắt buộc)')
-    expect(reason).toHaveAccessibleDescription('Nhập lý do huỷ đơn đã xác nhận.')
+    expect(reason).toHaveAccessibleDescription('Nhập lý do huỷ đơn.')
     expect(server.writes()).toEqual([])
 
     await ui.type(reason, 'Khách gọi báo đổi ý')
@@ -154,6 +154,39 @@ describe('admin orders', () => {
       { to: 'CONFIRMED', version: 0 },
       { to: 'SHIPPING', version: 1, trackingCode: 'GHN1' },
     ])
+  })
+})
+
+describe('admin order shipping', () => {
+  const shipping = sampleAdminOrder(3, { status: 'SHIPPING', trackingCode: 'GHN1' })
+
+  it('FR-ADM-06: records a failed delivery with a reason', async () => {
+    const server = fakeAdmin({ orders: [shipping] })
+    renderApp(`/admin/don-hang/${shipping.code}`)
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: 'Giao thất bại' }))
+    await ui.type(screen.getByLabelText('Lý do huỷ (bắt buộc)'), 'Khách không nhận')
+    await ui.click(screen.getByRole('button', { name: 'Xác nhận huỷ' }))
+
+    expect(await screen.findByText('Đã chuyển sang "Đã huỷ".')).toBeInTheDocument()
+    expect(server.writes().map((w) => w.body)).toEqual([
+      { to: 'CANCELLED', reason: 'Khách không nhận', version: 0 },
+    ])
+  })
+
+  it('FR-ADM-18: corrects a mistyped tracking code', async () => {
+    const server = fakeAdmin({ orders: [shipping] })
+    renderApp(`/admin/don-hang/${shipping.code}`)
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: 'Sửa mã' }))
+    await ui.clear(screen.getByLabelText('Mã vận đơn'))
+    await ui.type(screen.getByLabelText('Mã vận đơn'), 'GHN2')
+    await ui.click(screen.getByRole('button', { name: 'Lưu mã' }))
+
+    expect(await screen.findByText('GHN2')).toBeInTheDocument()
+    expect(server.writes().map((w) => w.body)).toEqual([{ trackingCode: 'GHN2', version: 0 }])
   })
 })
 

@@ -5,6 +5,7 @@ import {
   fetchAdminOrders,
   recordRefund,
   transitionOrder,
+  updateTrackingCode,
   type AdminOrderDetail,
   type AdminOrderFilters,
   type TransitionInput,
@@ -95,6 +96,17 @@ export function useTransitionOrder(order: AdminOrderDetail) {
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(order.code) })
       void refreshList()
     },
+  })
+}
+
+/** FR-ADM-18: sửa mã vận đơn; đơn đã đổi ở nơi khác thì tải lại. */
+export function useUpdateTracking(order: AdminOrderDetail) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (trackingCode: string) =>
+      updateTrackingCode(order.code, { trackingCode, version: order.version }),
+    onSuccess: (next) => queryClient.setQueryData(adminOrderKeys.detail(next.code), next),
+    onError: () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(order.code) }),
   })
 }
 

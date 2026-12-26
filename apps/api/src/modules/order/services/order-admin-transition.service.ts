@@ -1,9 +1,14 @@
 import { AppError, fieldError, notFound } from '../../../shared/infra/app-error.ts'
-import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
-import type { TransitionInput } from '../http/order-admin.schema.ts'
+import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
+import { recordAudit } from '../../audit/index.ts'
+import type { TrackingInput, TransitionInput } from '../http/order-admin.schema.ts'
 import { canTransition, requiresReason } from '../models/order-status.ts'
 import { awaitsPayment } from '../models/payment.ts'
-import { lockOrder, type OrderForTransition } from '../repositories/order.repository.ts'
+import {
+  lockOrder,
+  updateTrackingCode,
+  type OrderForTransition,
+} from '../repositories/order.repository.ts'
 import { getAdminOrder, type AdminOrderDetail } from './order-admin.service.ts'
 import { applyTransition } from './order-transition.service.ts'
 
@@ -22,10 +27,7 @@ export interface AdminTransitionRequest {
 export async function transitionOrder(request: AdminTransitionRequest): Promise<AdminOrderDetail> {
   const { code, input, actorId, now } = request
   return runInTransaction(async (tx) => {
-    const order = await lockOrder({ code }, tx)
-    if (order === null) throw notFound('đơn hàng')
-    // Kiểm `version` trước: số đã cũ thì trạng thái nhân viên đang thấy cũng không còn đúng
-    if (order.version !== input.version) throw versionConflict(order)
+    const order = await lockSeenOrder(code, input.version, tx)
     if (!canTransition(order.status, input.to, 'STAFF')) {
       throw new AppError('INVALID_TRANSITION', {
         detail: 'Không chuyển được đơn sang trạng thái này.',
@@ -55,6 +57,42 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
     if (!(await applyTransition(transition, tx))) throw versionConflict(order)
     return getAdminOrder(code, tx)
   })
+}
+
+export interface TrackingRequest {
+  code: string
+  input: TrackingInput
+  actorId: string
+}
+
+/** FR-ADM-18: sửa mã gõ nhầm khi đơn còn đang giao. Ghi nhật ký vì trạng thái không đổi. */
+export async function changeTrackingCode(request: TrackingRequest): Promise<AdminOrderDetail> {
+  const { code, input, actorId } = request
+  return runInTransaction(async (tx) => {
+    const order = await lockSeenOrder(code, input.version, tx)
+    if (order.status !== 'SHIPPING') {
+      throw new AppError('INVALID_TRANSITION', {
+        detail: 'Chỉ sửa được mã vận đơn khi đơn đang giao.',
+      })
+    }
+    const { trackingCode } = input
+    // Lưu lại đúng mã cũ thì không tăng `version`, để người khác không bị báo xung đột vô cớ
+    if (order.trackingCode !== trackingCode) {
+      await updateTrackingCode(order.id, trackingCode, tx)
+      const log = { actorId, targetId: order.id, targetLabel: code }
+      const before = { trackingCode: order.trackingCode }
+      await recordAudit({ ...log, action: 'order.tracking', before, after: { trackingCode } }, tx)
+    }
+    return getAdminOrder(code, tx)
+  })
+}
+
+/** Khoá đơn và đối chiếu `version` nhân viên đang thấy (FR-ADM-07). */
+async function lockSeenOrder(code: string, version: number, tx: Db): Promise<OrderForTransition> {
+  const order = await lockOrder({ code }, tx)
+  if (order === null) throw notFound('đơn hàng')
+  if (order.version !== version) throw versionConflict(order)
+  return order
 }
 
 function versionConflict(order: OrderForTransition): AppError {

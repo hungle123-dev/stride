@@ -12,6 +12,7 @@ export const AUDIT_ACTIONS = [
   'promo.create',
   'promo.update',
   'order.refund',
+  'order.tracking',
   'return.transition',
   'review.visibility',
   'user.role',
