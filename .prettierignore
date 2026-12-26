@@ -12,3 +12,4 @@ pnpm-lock.yaml
 
 # Dữ liệu sinh ra từ kho địa giới, để một dòng cho nhẹ
 apps/web/public/dia-gioi/
+docs/openapi.json

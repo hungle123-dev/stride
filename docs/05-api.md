@@ -24,6 +24,8 @@ REST, JSON, tiền tố `/api/v1`. Hình dạng chính xác của đầu vào n�
 | Truy vết | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id` |
 | Phiên bản | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ. Trước M6 (deploy) chỉ có web trong repo gọi API, nên thay đổi phá vỡ vẫn ở `/api/v1`, miễn sửa web cùng PR |
 
+[`openapi.json`](openapi.json) là bản máy đọc được, sinh từ router và schema Zod: mọi route cùng đầu vào của nó (phản hồi chưa có schema). Thêm route thì khai đầu vào trong `modules/<module>/http/<module>.docs.ts`, rồi chạy `pnpm --filter api exec vitest run openapi -u`; thiếu một trong hai thì test đỏ. Tài liệu này giải thích luật và lỗi.
+
 ## 2. Mã trạng thái HTTP
 
 | Mã | Khi nào |

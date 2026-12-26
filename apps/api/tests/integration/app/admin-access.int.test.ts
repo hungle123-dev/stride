@@ -2,12 +2,12 @@ import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { apiRouter } from '../../../src/routes.ts'
+import { listRoutes, type RouteInfo } from '../../../src/shared/http/openapi.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { can, type Permission, type Role } from '../../../src/shared/models/role.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeUser } from '../../support/factories.ts'
-import { listRoutes, type RouteInfo } from '../../support/routes.ts'
 
 const app = createApp()
 
@@ -20,7 +20,7 @@ afterAll(async () => {
 const adminRoutes = listRoutes(apiRouter).filter((route) => route.path.startsWith('/admin'))
 const SOME_ID = '01970000-0000-7000-8000-000000000000'
 
-function call({ method, path }: RouteInfo, token?: string) {
+function call({ method, path }: Pick<RouteInfo, 'method' | 'path'>, token?: string) {
   const req = request(app)[method](`/api/v1${path.replace(/:\w+/g, SOME_ID)}`)
   return token === undefined ? req : req.set('Authorization', `Bearer ${token}`)
 }
@@ -63,7 +63,7 @@ const ROUTE_PERMISSIONS: Record<string, Permission> = {
   'patch /admin/reviews/:id': 'review:moderate',
 }
 const STAFF = ['WAREHOUSE', 'SALES', 'ADMIN'] as const
-const keyOf = ({ method, path }: RouteInfo) => `${method} ${path}`
+const keyOf = ({ method, path }: Pick<RouteInfo, 'method' | 'path'>) => `${method} ${path}`
 
 async function tokenFor(role: Role, tokenRole: Role = role) {
   const user = await makeUser({ role })

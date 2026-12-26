@@ -2,3 +2,4 @@
 export { reviewAdminRouter } from './http/review-admin.routes.ts'
 export { reviewRouter } from './http/review.routes.ts'
 export { countReviewsCreatedSince } from './services/review-admin.service.ts'
+export { reviewDocs } from './http/review.docs.ts'

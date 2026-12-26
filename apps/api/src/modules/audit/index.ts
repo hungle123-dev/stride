@@ -2,3 +2,4 @@
 export { auditAdminRouter } from './http/audit.routes.ts'
 export { pickChanged } from './models/audit.ts'
 export { recordAudit } from './services/audit.service.ts'
+export { auditDocs } from './http/audit.docs.ts'
