@@ -175,6 +175,14 @@ Grafana trên VPS (INF-32) gửi email qua SMTP của Resend tới `GRAFANA_ALER
 
 Job `deploy` đỏ thì GitHub đã gửi email cho người kích hoạt workflow (cài đặt Notifications của tài khoản GitHub), không cần quy tắc riêng. Thử cảnh báo: `docker compose stop worker`, chờ khoảng 6 phút tới khi có email, rồi `docker compose start worker`; email "đã hết" tới sau vài phút. Trong lúc dừng, email đơn hàng chờ trong outbox và gửi bù khi worker chạy lại.
 
+### Email trên VPS
+
+Worker gửi email qua SMTP của Resend: `SMTP_URL=smtps://resend:<API_KEY>@smtp.resend.com:465`, `MAIL_FROM` thuộc tên miền đã xác minh trên Resend (`stride.huzgle.me`). Khoá chỉ có quyền gửi. VPS không chạy Mailpit.
+
+DNS trên Cloudflare cho tên miền gửi: DKIM (`resend._domainkey.stride`) và SPF, MX (`send.stride`) lấy giá trị từ trang Domains của Resend; DMARC là bản ghi TXT `_dmarc.stride` với `v=DMARC1; p=none`.
+
+Thử gửi một email: ở trang thật, bấm "Quên mật khẩu?" với một tài khoản có hộp thư thật. Thư phải vào hộp thư đến, và `docker logs stride-worker-1` có dòng `email job done` với `type` là `EMAIL_LINK_REQUESTED`. Không có thì theo [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn).
+
 ### Đo tải (NFR-01)
 
 Kịch bản k6 ở `apps/api/perf/products-k6.js`: 20 người dùng đồng thời trong 30 giây, trộn các truy vấn `GET /products` có 0–3 bộ lọc, tìm kiếm, sắp xếp, trang sau. Ngưỡng p95 ≤ 300 ms, p99 ≤ 800 ms, lỗi < 1%; không đạt thì k6 thoát mã khác 0.
