@@ -1,3 +1,5 @@
+import { SHIPPING_FEES } from '../../../config.ts'
+import { shippingOptions, type ShippingOption } from '../../../shared/models/shipping.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { findDropForPurchaseById, findUpcomingDrops } from '../repositories/drop.repository.ts'
 
@@ -32,9 +34,12 @@ export interface PublicDrop {
 }
 
 /** FR-DROP-04: `now` là giờ server để web đếm ngược, không tin giờ máy khách. */
-export async function listUpcomingDrops(now: Date): Promise<{ now: Date; data: PublicDrop[] }> {
+export async function listUpcomingDrops(
+  now: Date,
+): Promise<{ now: Date; shippingOptions: ShippingOption[]; data: PublicDrop[] }> {
   const drops = await findUpcomingDrops(now)
-  return { now, data: drops.map(toPublicDrop) }
+  // Mua ngay không qua giỏ nên không có báo giá: phí giao đi cùng danh sách
+  return { now, shippingOptions: shippingOptions(SHIPPING_FEES), data: drops.map(toPublicDrop) }
 }
 
 function toPublicDrop(row: Awaited<ReturnType<typeof findUpcomingDrops>>[number]): PublicDrop {

@@ -607,7 +607,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET, POST | `/api/v1/admin/drops` | 🛡️ | `{ colorwayId, opensAt, endsAt }` (ISO 8601) | DROP-01 |
 | PATCH, DELETE | `/api/v1/admin/drops/{id}` | 🛡️ | `{ opensAt?, endsAt? }` | DROP-01 |
 | POST | `/api/v1/drops/{id}/orders` | 🔑 | `{ skuId, addressId, shippingMethod?, expectedTotal }`, header `Idempotency-Key`; trả đơn và `paymentUrl` (201, gửi lại 200) | DROP-02 |
-| GET | `/api/v1/drops` | 🔓 | Đợt sắp mở và đang mở: `{ now, data: [{ id, opensAt, endsAt, product, colorway, sizes: [{ skuId, size, available }] }] }`; không cache | DROP-05 |
+| GET | `/api/v1/drops` | 🔓 | Đợt sắp mở và đang mở: `{ now, shippingOptions, data: [{ id, opensAt, endsAt, product, colorway, sizes: [{ skuId, size, available }] }] }`; không cache | DROP-05 |
 
 Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireStaff` (đọc vai trò từ database) trước khi tới route con; mỗi route kiểm thêm quyền của nó (`requirePermission`). Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 

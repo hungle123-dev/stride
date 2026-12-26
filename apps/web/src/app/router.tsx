@@ -38,6 +38,10 @@ const pages: RouteObject[] = [
       { path: '/san-pham', element: <ProductListPage /> },
       { path: '/san-pham/:slug', element: <ProductDetailPage /> },
       {
+        path: '/mo-ban',
+        element: lazyPage(() => import('./routes/drops/drops-page.tsx'), 'DropsPage'),
+      },
+      {
         path: '/gio-hang',
         element: lazyPage(() => import('./routes/checkout/cart-page.tsx'), 'CartPage'),
       },
