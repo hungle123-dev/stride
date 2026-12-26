@@ -1,0 +1,22 @@
+# Đo đợt mở bán (DROP-03) trên máy dev: chồng lên compose.perf.yaml. Cách chạy:
+# docs/08-operations.md, "Đo đợt mở bán". Giá trị dưới đây chỉ dùng trong bộ đo, không phải khoá thật.
+x-perf-env: &perf-env
+  WEB_ORIGIN: https://web
+  JWT_SECRET: drop-perf-only-secret-not-used-anywhere-else-1234567890
+  VNPAY_TMN_CODE: PERFTEST
+  VNPAY_HASH_SECRET: perf-only-hash-secret-not-used-anywhere-else
+
+# Ghim vào 2 nhân như VPS; k6 chạy ở nhân khác
+services:
+  postgres: { cpuset: '0,1' }
+  redis: { cpuset: '0,1' }
+  cache: { cpuset: '0,1' }
+  seed:
+    environment: *perf-env
+  api:
+    cpuset: '0,1'
+    environment: *perf-env
+  web:
+    cpuset: '0,1'
+    environment:
+      SERVER_NAME: web

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { SHIPPING_FEES } from '../../../config.ts'
+import { config, SHIPPING_FEES } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
+import { createLimiter } from '../../../shared/infra/limiter.ts'
 import { ordersPlaced } from '../../../shared/infra/metrics.ts'
 import { DROP_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
@@ -12,7 +13,7 @@ import { guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { findOwnedAddress } from '../../account/index.ts'
 import { findLineSkus, orderTotals, toCartLineInput } from '../../cart/index.ts'
-import { findDropForPurchase } from '../../catalog/index.ts'
+import { findDropForPurchase, findStocks } from '../../catalog/index.ts'
 import type { DropOrderInput } from '../http/order.schema.ts'
 import { dropRequestHash } from '../models/checkout.ts'
 import { orderCode } from '../models/order-code.ts'
@@ -32,6 +33,8 @@ import type { PlacedOrder } from './order-placement.service.ts'
 import { withPaymentUrl } from './payment-link.service.ts'
 
 const WRITE_ATTEMPTS = 3
+// Nửa pool: nửa còn lại cho người đang xem hàng (DROP-03, số đo ở docs/11)
+const inTurn = createLimiter(Math.max(1, Math.floor(config.DATABASE_POOL_SIZE / 2)))
 
 export interface DropPurchase {
   userId: string
@@ -48,6 +51,14 @@ export interface DropPurchase {
  */
 export async function placeDropOrder(purchase: DropPurchase): Promise<PlacedOrder> {
   await guardAttempt(`drop:${purchase.userId}`, purchase.now, DROP_RATE_LIMIT)
+  // Đọc tồn kho sau khi tới lượt: người xếp hàng lâu thấy ngay là đã hết
+  return inTurn(async () => {
+    await assertNotSoldOut(purchase)
+    return writeDropOrder(purchase)
+  })
+}
+
+async function writeDropOrder(purchase: DropPurchase): Promise<PlacedOrder> {
   for (let attempt = 1; ; attempt++) {
     try {
       const placed = await withUserLock(purchase.userId, (tx) => placeIn(tx, purchase))
@@ -58,6 +69,20 @@ export async function placeDropOrder(purchase: DropPurchase): Promise<PlacedOrde
       if (!(error instanceof UniqueViolationError) || attempt >= WRITE_ATTEMPTS) throw error
     }
   }
+}
+
+/**
+ * Lúc mở bán phần lớn người bấm nhận "hết suất": đọc một câu rồi trả lời, không giữ kết nối cho
+ * transaction và khoá (DROP-03). Key đã có đơn thì đi tiếp để nhận lại đơn đó.
+ */
+async function assertNotSoldOut({ userId, idempotencyKey, input }: DropPurchase): Promise<void> {
+  const { skuId } = input
+  if ((await findStocks([skuId])).get(skuId) !== 0) return
+  if ((await findOrderByIdempotencyKey(userId, idempotencyKey)) !== null) return
+  throw new AppError('OUT_OF_STOCK', {
+    detail: 'Size này đã hết suất.',
+    errors: [{ skuId, requested: 1, available: 0 }],
+  })
 }
 
 async function placeIn(tx: Db, purchase: DropPurchase): Promise<PlacedOrder> {

@@ -29,6 +29,9 @@ ENV SERVER_NAME=stride.huzgle.me \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 # `apk upgrade`: lấy bản vá bảo mật mới hơn image gốc (busybox…), để qua cổng quét lỗ hổng (INF-27)
 RUN apk upgrade --no-cache && rm /etc/nginx/conf.d/default.conf
+# Mặc định 1.024 kết nối mỗi worker không đủ cho 1.000 người cùng bấm lúc mở bán (DROP-03)
+RUN sed -i 's/worker_connections  *1024;/worker_connections 4096;/' /etc/nginx/nginx.conf \
+  && grep -q 'worker_connections 4096;' /etc/nginx/nginx.conf
 COPY infra/nginx/conf.d/ /etc/nginx/conf.d/
 COPY infra/nginx/templates/ /etc/nginx/templates/
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html

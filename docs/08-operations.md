@@ -655,3 +655,17 @@ curl -fsS -o /dev/null https://stride.huzgle.me/api/v1/categories && echo ok
 ```
 
 Xoá luật cổng `8443` trong Network Security Group. Ghi số vào [11](11-nhat-ky-hieu-nang.md): commit, credit trước và sau, bảng của `browse-k6.js`, CPU từng container ở bậc gãy, các câu đứng đầu `pg_stat_statements`.
+### Đo đợt mở bán
+
+Chạy trên máy dev (Git Bash hay Linux), không đụng cửa hàng thật. Kết quả và cách đọc: [11](11-nhat-ky-hieu-nang.md#mở-bán-2026-12-26).
+
+```sh
+docker build -f apps/api/Dockerfile -t ghcr.io/hungle123-dev/stride-api:perf-local .
+docker build -f apps/web/Dockerfile -t ghcr.io/hungle123-dev/stride-web:perf-local .
+mkdir -p certs && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=web -keyout certs/origin.key -out certs/origin.pem
+export STRIDE_TAG=perf-local PERF_ADMIN_PASSWORD=$(openssl rand -hex 16)
+docker compose -f compose.perf.yaml -f infra/perf/drop.compose.yaml up -d --wait web
+bash apps/api/perf/drop-run.sh spread   # rồi: one
+docker compose -f compose.perf.yaml -f infra/perf/drop.compose.yaml down
+```
+
