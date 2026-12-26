@@ -9,7 +9,7 @@ import {
   type ReturnLine,
   type ReturnStatus,
 } from '../models/return.ts'
-import { lockOrder } from '../repositories/order.repository.ts'
+import { lockOrderById } from '../repositories/order.repository.ts'
 import { findOrderForReturn, insertReturn } from '../repositories/return.repository.ts'
 
 export interface ReturnSummary {
@@ -76,7 +76,7 @@ export async function requestReturn({
 }): Promise<OrderReturns> {
   const { id } = await ownOrder(userId, code)
   return runInTransaction(async (tx) => {
-    await lockOrder(id, tx)
+    await lockOrderById(id, tx)
     const order = await ownOrder(userId, code, tx)
     const { returnable } = toOrderReturns(order, now)
     if (returnable.length === 0) {

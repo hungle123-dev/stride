@@ -2,15 +2,13 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-24 | [ADR-0002](adr/0002-mvc-service.md), [ADR-0008](adr/0008-tang-repository.md), [ADR-0016](adr/0016-frontend-theo-bulletproof-react.md), [ADR-0019](adr/0019-api-chia-theo-module.md) |
+| Đã duyệt | 2026-12-26 | [ADR-0002](adr/0002-mvc-service.md), [ADR-0008](adr/0008-tang-repository.md), [ADR-0016](adr/0016-frontend-theo-bulletproof-react.md), [ADR-0019](adr/0019-api-chia-theo-module.md) |
 
 Tài liệu này chốt **cách viết code**, để mọi file đọc như do một người viết. Những phần đã có chỗ riêng thì chỉ dẫn link, không chép lại:
 
 - tầng, luật phụ thuộc, cấu trúc thư mục: [03. Kiến trúc](03-architecture.md) mục 3;
 - hợp đồng HTTP (URL, dạng phản hồi, mã trạng thái, mã lỗi): [05. API](05-api.md);
 - tổ chức test: [07. Test plan](07-test-plan.md) mục 3.
-
-Code viết trước tài liệu này được đưa về quy ước qua các story REF-02 → REF-09 ([09. Lộ trình](09-roadmap.md)); trong lúc đó code cũ và mới có thể khác nhau, code mới theo tài liệu này.
 
 Gặp trường hợp chưa có quy ước: làm giống chỗ gần nhất đã theo quy ước, rồi thêm quy ước vào đây trong cùng PR. Muốn đổi một quy ước thì sửa tài liệu này và mọi chỗ bị ảnh hưởng trong cùng một PR, để code không có hai kiểu cùng lúc.
 
@@ -102,7 +100,7 @@ API chia theo module (`src/modules/<module>/`), trong module chia tầng ([03. K
 | `http/*.routes.ts` | `<nhóm>Router`, quản trị `<nhóm>AdminRouter`; một file một nhóm URL | `orderRouter`, `orderAdminRouter` |
 | `http/*.controller.ts` | `<httpMethod><Tài nguyên>`, đúng method của route; hành động con lấy theo danh từ con của URL | `getOrders`, `postOrder`, `patchAddress`, `deleteCartItem`, `postCancellation` |
 | `services/` | `list<Nhiều>`, `get<Một>`, `create`, `update`, `delete`; `set<X>` cho ghi đè idempotent; thao tác nghiệp vụ không phải CRUD dùng động từ của nghiệp vụ. Không dùng `add`, `remove`, `clear` | `listAddresses`, `getCart`, `createColorway`, `setCartItem`, `setStock`, `placeOrder`, `cancelOrder`, `transitionOrder` |
-| `repositories/` | `find`, `findAll`, `count`, `insert`, `update<X>ById`, `delete`, `upsert`; `findOwned<X>` cho truy vấn lọc theo chủ; ghi có điều kiện đặt tên theo tác dụng và điều kiện | `findOwnedAddress`, `countLowStock`, `setStockIfVersion`, `revokeIfActive`, `decrementStock`, `lockUser` |
+| `repositories/` | chỉ các động từ `find`, `count`, `insert`, `update`, `upsert`, `delete`, `lock`, `claim`, `release`, `has`, và động từ nghiệp vụ `revoke`, `expire`, `mark`, `consume`, `increment`, `decrement`; `ById` khi tìm, khoá, sửa, xoá một dòng theo id của chính nó; `findOwned<X>` cho truy vấn lọc theo chủ; ghi có điều kiện ghi rõ điều kiện | `findOwnedAddress`, `countLowStock`, `lockProductById`, `updateStockIfVersion`, `revokeIfActive`, `claimPromoCodeUse` |
 | `http/*.schema.ts` | body: `<động từ><Tài nguyên>Schema`; query: `<tài nguyên>ListQuerySchema`; params: `<tài nguyên><Khoá>ParamsSchema`. Kiểu `z.output` bỏ đuôi `Schema`, thêm `Input`, `Query`, `Params` | `createAddressSchema` → `CreateAddressInput`; `productListQuerySchema` → `ProductListQuery` |
 | `models/` | đổi dạng: `to<X>`; điều kiện: `can<X>`, `is<X>`; phép tính: danh từ | `toProductCard`, `canTransition`, `orderTotals`, `shippingFee` |
 
@@ -148,7 +146,7 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 ### 2.5. Controller
 
 - Thứ tự cố định: `parseInput` cho params → query, headers → body → gọi service → ghi `res`. Không có `if` nghiệp vụ.
-- Người gọi lấy bằng `authOf(req)`.
+- Người gọi lấy bằng `authOf(req)`. Service nhận `userId` khi đó là **chủ dữ liệu**, nhận `actorId` khi đó là **người thao tác** lên dữ liệu của người khác (kèm `role` nếu luật phụ thuộc vai trò).
 - Mã trạng thái theo [05. API](05-api.md) mục 2: tạo mới `201`, không có nội dung `204`, còn lại `200`.
 - Dạng body theo [05. API](05-api.md) mục 1: danh sách là `{ data }` hoặc `{ data, meta }`; một tài nguyên là object trần, không bọc.
 
@@ -166,6 +164,40 @@ export const deleteAddress: RequestHandler = async (req, res) => {
 
 - Trong request dùng `req.log`, ngoài request dùng `logger`. Dữ liệu đặt ở object đầu (`{ err, orderId }`), không nối vào chuỗi.
 - Mức log và những gì không được ghi: [08. Vận hành](08-operations.md) mục 4.
+
+### 2.8. Luồng ghi dữ liệu
+
+Mọi luồng ghi theo một khuôn:
+
+kiểm đầu vào → mở transaction → khoá → đọc lại dưới khoá → kiểm luật → ghi → nhật ký hoặc lịch sử → sự kiện outbox → đọc kết quả trong cùng transaction → trả về.
+
+- Gọi ra ngoài (VNPay, SMTP, R2) và băm mật khẩu nằm ngoài transaction.
+- Khoá bằng `FOR NO KEY UPDATE`, qua hàm `lock…` của repository. Hàm khoá đọc luôn dòng vừa khoá khi service cần dữ liệu của nó. Luồng đụng nhiều bảng khoá theo một thứ tự: đơn → giao dịch → SKU (theo id tăng dần) → mã giảm giá.
+- `DELETE` luôn trả 204, kể cả khi không có gì để xoá.
+- Nhật ký chỉ ghi khi có thay đổi thật (`recordAudit` tự bỏ qua). Đổi trạng thái đơn ghi ở `order_status_history`, không ghi thêm nhật ký.
+- `version` chỉ dùng cho đơn hàng và tồn kho: nhân viên quyết định theo con số đang thấy, mà hệ thống cũng tự đổi nó. Các form khác: người lưu sau thắng.
+
+### 2.9. Một việc, một cách
+
+| Việc | Cách duy nhất |
+|---|---|
+| Gửi email | sự kiện outbox → BullMQ → handler |
+| Đếm giới hạn | `shared/infra/rate-counter.ts` |
+| Trùng UNIQUE thành lỗi của một ô | `uniqueConflict` |
+| Tìm không dấu | `matchesText` |
+| Schema id, sửa một phần, ô tìm kiếm | `idParams`, `nonEmptyPatch`, `adminSearch` |
+| Phân trang | `pageWindow` và `toPage` |
+| Lưu ảnh, sao lưu lên R2 | `createBucket` |
+
+Những cặp dưới đây có lý do để tồn tại cả hai. Ngoài bảng này, hai cách cho một việc là lỗi.
+
+| Cặp | Khi nào dùng cái nào |
+|---|---|
+| `withUserLock` / `runInTransaction` | Luật tính theo khách (giỏ, yêu thích, sổ địa chỉ, đánh giá, phiên, idempotency) thì khoá khách. Còn lại mở transaction rồi khoá dòng cần đổi |
+| `AppError` / `Error` | Lỗi trả cho người dùng là `AppError`; lỗi lập trình hay hạ tầng là `Error` |
+| Prisma / SQL | Mặc định Prisma. SQL chỉ khi Prisma không làm được: khoá dòng, `UPDATE` có điều kiện, tìm không dấu, gộp số liệu |
+| Outbox / `repeatEvery` | Email đi qua outbox. `repeatEvery` cho việc theo giờ: hết hạn đơn, đối soát, dọn dữ liệu, sao lưu, tìm size có hàng lại |
+| Bộ đếm Redis / bộ nhớ | Bộ nhớ chỉ là dự phòng khi Redis hỏng, sau cùng một hàm |
 
 ## 3. Web
 

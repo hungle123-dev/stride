@@ -109,6 +109,6 @@ export async function updateSportById(
   )
 }
 
-export async function lockSport(id: string, db: Db): Promise<void> {
+export async function lockSportById(id: string, db: Db): Promise<void> {
   await db.$queryRaw`SELECT id FROM sports WHERE id = ${id}::uuid FOR NO KEY UPDATE`
 }

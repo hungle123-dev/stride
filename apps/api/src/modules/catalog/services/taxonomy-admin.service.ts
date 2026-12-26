@@ -15,7 +15,7 @@ import {
   insertCategory,
   insertSport,
   lockCategories,
-  lockSport,
+  lockSportById,
   updateCategoryById,
   updateSportById,
   type AdminCategoryRow,
@@ -104,7 +104,7 @@ export function updateSport(
   actorId: string,
 ): Promise<AdminSportRow> {
   return runInTransaction(async (tx) => {
-    await lockSport(id, tx)
+    await lockSportById(id, tx)
     const current = (await findAdminSports(tx)).find((row) => row.id === id)
     if (current === undefined) throw notFound('môn thể thao')
     const before = pickChanged(current, input)

@@ -13,8 +13,8 @@ import {
   findNextColorwayPosition,
   insertColorway,
   insertSku,
-  lockColorwayForUpdate,
-  lockProduct,
+  lockColorwayById,
+  lockProductById,
   updateColorwayById,
   type ColorwayForUpdate,
 } from '../repositories/colorway-admin.repository.ts'
@@ -37,7 +37,7 @@ export async function createColorway({
   assertPrices(input)
   await duplicateChecked(() =>
     runInTransaction(async (tx) => {
-      if (!(await lockProduct(productId, tx))) throw notFound('sản phẩm')
+      if (!(await lockProductById(productId, tx))) throw notFound('sản phẩm')
       const position = await findNextColorwayPosition(productId, tx)
       const colorway = { ...input, releasedAt: input.releasedAt ?? now }
       const id = await insertColorway(productId, position, colorway, tx)
@@ -93,7 +93,7 @@ export async function createSku(
 }
 
 async function colorwayOrNotFound(id: string, tx: Db): Promise<ColorwayForUpdate> {
-  const colorway = await lockColorwayForUpdate(id, tx)
+  const colorway = await lockColorwayById(id, tx)
   if (colorway === null) throw notFound('phối màu')
   return colorway
 }

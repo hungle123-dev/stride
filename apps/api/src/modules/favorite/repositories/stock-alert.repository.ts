@@ -3,11 +3,11 @@ import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
 const ON_SALE = { colorway: { isActive: true, product: { isActive: true } } } as const
 
-export async function findAlertSku(skuId: string, db: Db = prisma) {
+export async function findAlertSkuById(skuId: string, db: Db = prisma) {
   return db.sku.findFirst({ where: { id: skuId, ...ON_SALE }, select: { stock: true } })
 }
 
-export async function saveStockAlert(
+export async function upsertStockAlert(
   data: { userId: string; skuId: string },
   db: Db = prisma,
 ): Promise<void> {

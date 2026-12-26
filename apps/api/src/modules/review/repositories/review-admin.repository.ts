@@ -78,7 +78,7 @@ export async function lockReviewById(
   return rows[0] ?? null
 }
 
-export async function setReviewHidden(
+export async function updateReviewHidden(
   id: string,
   isHidden: boolean,
   db: Db = prisma,

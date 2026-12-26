@@ -2,14 +2,14 @@ import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import { recordAudit } from '../../audit/index.ts'
 import { refundableIds } from '../models/refund.ts'
-import { lockOrderForUpdate } from '../repositories/order.repository.ts'
+import { lockOrder } from '../repositories/order.repository.ts'
 import { findCharges, markPaymentRefunded } from '../repositories/payment.repository.ts'
 import { getAdminOrder, type AdminOrderDetail } from './order-admin.service.ts'
 
 export interface RefundRequest {
   code: string
   paymentId: string
-  userId: string
+  actorId: string
   now: Date
 }
 
@@ -18,18 +18,18 @@ export interface RefundRequest {
  * khi đọc, nên hai lần bấm cùng lúc chỉ ghi được một lần.
  */
 export async function recordRefund(request: RefundRequest): Promise<AdminOrderDetail> {
-  const { code, paymentId, userId, now } = request
+  const { code, paymentId, actorId, now } = request
   return runInTransaction(async (tx) => {
-    const order = await lockOrderForUpdate({ code }, tx)
+    const order = await lockOrder({ code }, tx)
     if (order === null) throw notFound('đơn hàng')
     const charges = await findCharges(order.id, tx)
     const charge = charges.find(({ id }) => id === paymentId)
     if (charge === undefined) throw notFound('giao dịch đã thu')
     if (!refundableIds(order.status, charges).has(paymentId))
       throw new AppError('REFUND_NOT_ALLOWED')
-    await markPaymentRefunded({ id: paymentId, at: now, byUserId: userId }, tx)
+    await markPaymentRefunded({ id: paymentId, at: now, byUserId: actorId }, tx)
     const after = { paymentId, amount: charge.amount }
-    const log = { actorId: userId, targetId: order.id, targetLabel: code, after }
+    const log = { actorId, targetId: order.id, targetLabel: code, after }
     await recordAudit({ ...log, action: 'order.refund' }, tx)
     return getAdminOrder(code, tx)
   })

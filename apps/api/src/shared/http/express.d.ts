@@ -4,9 +4,9 @@ import type { AccessClaims } from '../infra/tokens.ts'
 declare global {
   namespace Express {
     interface Request {
-      /** Gắn bởi middlewares/request-id.ts. */
+      /** Gắn bởi shared/http/request-id.ts. */
       requestId: string
-      /** Gắn bởi middlewares/authenticate.ts; chỉ có trên route đã qua `authenticate`. */
+      /** Gắn bởi shared/http/authenticate.ts; chỉ có trên route đã qua `authenticate`. */
       auth?: AccessClaims
     }
   }

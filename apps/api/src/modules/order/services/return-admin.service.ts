@@ -8,7 +8,7 @@ import { incrementStock } from '../../catalog/index.ts'
 import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.schema.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import { nextReturnStatuses, type ReturnStatus } from '../models/return.ts'
-import { lockOrder } from '../repositories/order.repository.ts'
+import { lockOrderById } from '../repositories/order.repository.ts'
 import {
   countReturns,
   findReturnById,
@@ -66,7 +66,7 @@ export async function listReturns(
 export async function transitionReturn(
   id: string,
   { to, note }: ReturnTransitionInput,
-  { userId, role }: { userId: string; role: Role },
+  { actorId, role }: { actorId: string; role: Role },
 ): Promise<AdminReturn> {
   if (!mayMoveTo(to, role)) {
     throw new AppError('FORBIDDEN', { detail: 'Chỉ quản trị mới ghi nhận hoàn tiền.' })
@@ -76,7 +76,7 @@ export async function transitionReturn(
     const found = await findReturnById(id, tx)
     if (found === null) throw notFound('yêu cầu đổi trả')
     // Khoá đơn trước như mọi luồng đụng tới đơn, rồi đọc lại yêu cầu
-    await lockOrder(found.orderId, tx)
+    await lockOrderById(found.orderId, tx)
     const current = await returnOrNotFound(id, tx)
     const change = { id, from: current.status, to, note: note ?? null }
     const allowed = nextReturnStatuses(current.status).includes(to)
@@ -95,7 +95,7 @@ export async function transitionReturn(
     const payload = { status: to, refundAmount: current.refundAmount, note: note ?? null }
     await insertOutboxEvent({ type: 'RETURN_UPDATED', orderId: current.orderId, payload }, tx)
     const before = { status: current.status }
-    const log = { actorId: userId, targetId: id, targetLabel: current.order.code, before }
+    const log = { actorId, targetId: id, targetLabel: current.order.code, before }
     await recordAudit({ ...log, action: 'return.transition', after: payload }, tx)
     return toAdminReturn(await returnOrNotFound(id, tx), role)
   })

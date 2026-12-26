@@ -239,7 +239,7 @@ sequenceDiagram
     R->>C: authenticate
     C->>C: Zod: header và body
     C->>S: placeOrder(userId, key, input)
-    S->>DB: BEGIN; SELECT … FROM users FOR UPDATE
+    S->>DB: BEGIN; SELECT … FROM users FOR NO KEY UPDATE
     S->>DB: Tìm đơn theo (userId, key)
     alt Đã có đơn với key này
         DB-->>S: order

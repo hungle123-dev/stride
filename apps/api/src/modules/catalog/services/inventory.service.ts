@@ -6,10 +6,10 @@ import type { SetStockInput, SkuListQuery } from '../http/inventory.schema.ts'
 import { LOW_STOCK_MAX } from '../models/stock-status.ts'
 import {
   countSkus,
-  findSkuLabel,
+  findSkuLabelById,
   findSkus,
-  lockSkuStock,
-  setStockIfVersion,
+  lockSkuStockById,
+  updateStockIfVersion,
   type SkuListRow,
   type SkuStockRow,
 } from '../repositories/sku.repository.ts'
@@ -30,16 +30,16 @@ export type SkuStock = SkuStockRow
  */
 export function setStock(skuId: string, input: SetStockInput, actorId: string): Promise<SkuStock> {
   return runInTransaction(async (tx) => {
-    const current = await lockSkuStock(skuId, tx)
+    const current = await lockSkuStockById(skuId, tx)
     if (current === null) throw notFound('SKU')
-    const written = await setStockIfVersion(skuId, input.stock, input.version, tx)
+    const written = await updateStockIfVersion(skuId, input.stock, input.version, tx)
     if (written === null) {
       throw new AppError('VERSION_CONFLICT', {
         detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,
         errors: [{ stock: current.stock, version: current.version }],
       })
     }
-    const targetLabel = await findSkuLabel(skuId, tx)
+    const targetLabel = await findSkuLabelById(skuId, tx)
     const before = { stock: current.stock }
     const log = { actorId, targetId: skuId, targetLabel, before, after: { stock: input.stock } }
     await recordAudit({ ...log, action: 'sku.stock' }, tx)

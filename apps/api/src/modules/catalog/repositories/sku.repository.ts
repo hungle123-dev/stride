@@ -18,7 +18,7 @@ const STOCK_SELECT = { id: true, size: true, stock: true, version: true } as con
  * nên nhân viên đang xem số cũ không ghi đè được số vừa bị trừ. Trả đúng dòng vừa ghi (RETURNING,
  * đọc lại bằng câu khác có thể thấy số của người ghi sau); null nếu `version` đã cũ.
  */
-export async function setStockIfVersion(
+export async function updateStockIfVersion(
   id: string,
   stock: number,
   version: number,
@@ -33,7 +33,7 @@ export async function setStockIfVersion(
 }
 
 /** Tên đọc được của một size cho nhật ký: "STD-001 size 42". */
-export async function findSkuLabel(id: string, db: Db = prisma): Promise<string> {
+export async function findSkuLabelById(id: string, db: Db = prisma): Promise<string> {
   const { size, colorway } = await db.sku.findUniqueOrThrow({
     where: { id },
     select: { size: true, colorway: { select: { styleCode: true } } },
@@ -42,7 +42,7 @@ export async function findSkuLabel(id: string, db: Db = prisma): Promise<string>
 }
 
 /** Khoá dòng SKU tới hết transaction, để số đọc được đúng là số sắp bị ghi đè. */
-export async function lockSkuStock(id: string, db: Db): Promise<SkuStockRow | null> {
+export async function lockSkuStockById(id: string, db: Db): Promise<SkuStockRow | null> {
   const rows = await db.$queryRaw<SkuStockRow[]>`
     SELECT id, size, stock, version FROM skus WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows[0] ?? null

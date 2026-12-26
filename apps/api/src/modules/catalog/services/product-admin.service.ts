@@ -14,7 +14,7 @@ import type {
 } from '../http/product-admin.schema.ts'
 import { slugify } from '../models/slug.ts'
 import { findCategoryIdBySlug } from '../repositories/category.repository.ts'
-import { lockProduct } from '../repositories/colorway-admin.repository.ts'
+import { lockProductById } from '../repositories/colorway-admin.repository.ts'
 import {
   countAdminProducts,
   findAdminProductById,
@@ -99,7 +99,7 @@ export async function updateProduct(
   }
   return slugChecked(() =>
     runInTransaction(async (tx) => {
-      if (!(await lockProduct(id, tx))) throw notFound('sản phẩm')
+      if (!(await lockProductById(id, tx))) throw notFound('sản phẩm')
       const current = await getAdminProduct(id, tx)
       if (input.isActive && !current.isActive) assertSellable(current)
       await updateProductById(id, { ...changes, ...ids }, tx)

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { idParams } from '../../../shared/http/params.schema.ts'
 import { isCommonPassword } from '../models/common-passwords.ts'
 
 const email = z.string().trim().max(254).pipe(z.email('Email không hợp lệ'))
@@ -52,3 +53,5 @@ export const resetPasswordSchema = z.strictObject({
   token: emailToken,
   newPassword,
 })
+
+export const sessionIdParamsSchema = idParams('Mã phiên không hợp lệ')

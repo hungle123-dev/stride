@@ -9,10 +9,10 @@ import {
   claimStockAlert,
   countPendingStockAlerts,
   deleteStockAlertsSentBefore,
-  findAlertSku,
+  findAlertSkuById,
   findDueStockAlerts,
   findStockAlertMail,
-  saveStockAlert,
+  upsertStockAlert,
 } from '../repositories/stock-alert.repository.ts'
 
 const BATCH = 50
@@ -22,7 +22,7 @@ const KEEP_SENT_MS = 30 * DAY_MS
 
 /** Size còn hàng thì không ghi gì: nếu ghi, gọi lặp lại sẽ tự gửi thư cho mình liên tục. */
 export async function subscribeStockAlert(userId: string, skuId: string): Promise<void> {
-  const sku = await findAlertSku(skuId)
+  const sku = await findAlertSkuById(skuId)
   if (sku === null) throw notFound('size này')
   if (sku.stock !== 0) return
   await withUserLock(userId, async (tx) => {
@@ -31,7 +31,7 @@ export async function subscribeStockAlert(userId: string, skuId: string): Promis
         detail: `Bạn đang chờ báo hàng cho ${MAX_PENDING} size. Hãy đợi có hàng rồi đăng ký thêm.`,
       })
     }
-    await saveStockAlert({ userId, skuId }, tx)
+    await upsertStockAlert({ userId, skuId }, tx)
   })
 }
 

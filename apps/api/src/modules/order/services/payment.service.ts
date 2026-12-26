@@ -11,7 +11,7 @@ import {
   type VnpayIpnCode,
 } from '../../payment/index.ts'
 import { canSettle } from '../models/payment.ts'
-import { lockOrder, updateOrderPaid } from '../repositories/order.repository.ts'
+import { lockOrderById, updateOrderPaid } from '../repositories/order.repository.ts'
 import {
   expirePendingPayments,
   findPaymentOrderId,
@@ -50,7 +50,7 @@ async function settle(tx: Db, paymentId: string, result: GatewayResult): Promise
   // Khoá đơn trước, giao dịch sau, như mọi luồng khác (04-database mục 3.6)
   const lockedOrderId = await findPaymentOrderId(paymentId, tx)
   if (lockedOrderId === null) return '01'
-  await lockOrder(lockedOrderId, tx)
+  await lockOrderById(lockedOrderId, tx)
   const payment = await lockPaymentForSettlement(paymentId, tx)
   if (payment === null) return '01'
   // BR-16: thu khác số tiền của giao dịch thì không ghi nhận gì

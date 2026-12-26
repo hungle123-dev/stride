@@ -3,14 +3,14 @@ import { runInTransaction } from '../../../shared/repositories/transaction.repos
 import type { TransitionInput } from '../http/order-admin.schema.ts'
 import { canTransition, requiresReason } from '../models/order-status.ts'
 import { awaitsPayment } from '../models/payment.ts'
-import { lockOrderForUpdate, type OrderForTransition } from '../repositories/order.repository.ts'
+import { lockOrder, type OrderForTransition } from '../repositories/order.repository.ts'
 import { getAdminOrder, type AdminOrderDetail } from './order-admin.service.ts'
 import { applyTransition } from './order-transition.service.ts'
 
 export interface AdminTransitionRequest {
   code: string
   input: TransitionInput
-  userId: string
+  actorId: string
   now: Date
 }
 
@@ -20,9 +20,9 @@ export interface AdminTransitionRequest {
  * cùng lúc, nên chỉ yêu cầu đầu tiên thành công và chỉ có một dòng lịch sử (FR-ADM-07).
  */
 export async function transitionOrder(request: AdminTransitionRequest): Promise<AdminOrderDetail> {
-  const { code, input, userId, now } = request
+  const { code, input, actorId, now } = request
   return runInTransaction(async (tx) => {
-    const order = await lockOrderForUpdate({ code }, tx)
+    const order = await lockOrder({ code }, tx)
     if (order === null) throw notFound('đơn hàng')
     // Kiểm `version` trước: số đã cũ thì trạng thái nhân viên đang thấy cũng không còn đúng
     if (order.version !== input.version) throw versionConflict(order)
@@ -46,7 +46,7 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
     const transition = {
       order,
       to: input.to,
-      userId,
+      actorId,
       reason: input.reason ?? null,
       // Mã gửi kèm bước khác thì bỏ qua
       trackingCode: input.to === 'SHIPPING' ? input.trackingCode : undefined,
