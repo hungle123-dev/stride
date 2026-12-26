@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client.ts'
+import { AppError } from '../infra/app-error.ts'
 import { prisma } from '../infra/prisma.ts'
 
 /** Client trong một transaction; repository nhận nó qua tham số `db`, mặc định là `prisma`. */
@@ -24,8 +25,20 @@ export function definedOnly<T extends object>(changes: T): Defined<T> {
  * Service quyết định ranh giới transaction (03-architecture mục 3) nhưng không chạm Prisma:
  * nó gọi hàm này rồi truyền `tx` vào các repository. `work` ném lỗi thì mọi thay đổi rollback.
  */
-export function runInTransaction<T>(work: (tx: Db) => Promise<T>): Promise<T> {
-  return prisma.$transaction(work, TRANSACTION_LIMITS)
+export async function runInTransaction<T>(work: (tx: Db) => Promise<T>): Promise<T> {
+  try {
+    return await prisma.$transaction(work, TRANSACTION_LIMITS)
+  } catch (error) {
+    // P2028: hết thời gian chờ kết nối hay chờ khoá. Quá tải chứ không phải lỗi của app
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2028') {
+      throw error
+    }
+    throw new AppError('SERVICE_UNAVAILABLE', {
+      detail: 'Hệ thống đang quá tải. Hãy thử lại sau ít giây.',
+      headers: { 'Retry-After': '5' },
+      cause: error,
+    })
+  }
 }
 
 /**
