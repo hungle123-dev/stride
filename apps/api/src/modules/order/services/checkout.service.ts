@@ -49,6 +49,13 @@ export async function quoteCheckout(checkout: Checkout): Promise<CheckoutQuote> 
 /** FR-ORD-07: giỏ rỗng hoặc có dòng ngừng bán thì không đặt được. */
 function assertOrderable(rows: CartLineRow[]): void {
   if (rows.length === 0) throw new AppError('CART_EMPTY', { detail: 'Giỏ hàng đang trống.' })
+  const dropOnly = rows.filter((row) => toCartLineInput(row).dropOnly)
+  if (dropOnly.length > 0) {
+    throw new AppError('DROP_ONLY', {
+      detail: 'Giỏ có sản phẩm chỉ bán theo đợt mở bán. Hãy bỏ ra trước khi đặt.',
+      errors: dropOnly.map((row) => ({ skuId: row.sku.id })),
+    })
+  }
   const unavailable = rows.filter((row) => !toCartLineInput(row).isActive)
   if (unavailable.length > 0) {
     throw new AppError('ITEM_UNAVAILABLE', {

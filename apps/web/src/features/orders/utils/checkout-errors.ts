@@ -18,6 +18,7 @@ export function checkoutErrorMessage(error: unknown, lines: readonly CartLine[])
         return `Giá đã thay đổi.${amount} Hãy kiểm tra lại rồi bấm "Đặt hàng" để xác nhận.`
       },
       OUT_OF_STOCK: (e) => `Không đủ hàng: ${shortLines(e, lines)}. Hãy sửa giỏ hàng rồi đặt lại.`,
+      DROP_ONLY: 'Giỏ có sản phẩm chỉ bán theo đợt mở bán. Hãy bỏ khỏi giỏ rồi đặt lại.',
       ITEM_UNAVAILABLE: 'Giỏ có sản phẩm vừa ngừng bán. Hãy bỏ khỏi giỏ rồi đặt lại.',
       PROMO_CODE_INVALID: 'Mã ưu đãi không dùng được nữa. Hãy bỏ mã rồi đặt lại.',
       CART_EMPTY: 'Giỏ hàng đang trống.',

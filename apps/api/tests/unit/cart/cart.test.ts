@@ -11,6 +11,7 @@ const line = (extra: Partial<CartLineInput> = {}): CartLineInput => ({
   price: 1_000_000,
   salePrice: null,
   isActive: true,
+  dropOnly: false,
   ...extra,
 })
 

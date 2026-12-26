@@ -6,7 +6,7 @@ import type { ProductCardData } from '@/types/api.ts'
 export const MAX_LINE_QUANTITY = 5
 export const MAX_CART_LINES = 20
 
-export type CartLineIssue = 'UNAVAILABLE' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK'
+export type CartLineIssue = 'UNAVAILABLE' | 'DROP_ONLY' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK'
 
 export interface CartLine {
   skuId: string

@@ -17,10 +17,12 @@ export interface CartLineInput {
   salePrice: number | null
   /** Sản phẩm và phối màu đều đang bán (BR-13). */
   isActive: boolean
+  /** Phối màu có đợt mở bán chưa kết thúc (FR-DROP-02). */
+  dropOnly: boolean
 }
 
 /** Vì sao một dòng chưa đặt được (FR-CART-04). */
-export type CartLineIssue = 'UNAVAILABLE' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK'
+export type CartLineIssue = 'UNAVAILABLE' | 'DROP_ONLY' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK'
 
 export interface PricedLine {
   unitPrice: Money
@@ -38,8 +40,9 @@ export interface CartTotals {
   canCheckout: boolean
 }
 
-function lineIssue({ isActive, stock, quantity }: CartLineInput): CartLineIssue | null {
+function lineIssue({ isActive, dropOnly, stock, quantity }: CartLineInput): CartLineIssue | null {
   if (!isActive) return 'UNAVAILABLE'
+  if (dropOnly) return 'DROP_ONLY'
   if (stock <= 0) return 'OUT_OF_STOCK'
   if (stock < quantity) return 'INSUFFICIENT_STOCK'
   return null
@@ -56,6 +59,7 @@ export interface CartLineSource {
       salePrice: number | null
       isActive: boolean
       product: { isActive: boolean }
+      drops: readonly { id: string }[]
     }
   }
 }
@@ -69,6 +73,7 @@ export function toCartLineInput({ quantity, sku }: CartLineSource): CartLineInpu
     price: colorway.price,
     salePrice: colorway.salePrice,
     isActive: sku.isActive && colorway.isActive && colorway.product.isActive,
+    dropOnly: colorway.drops.length > 0,
   }
 }
 
@@ -80,7 +85,10 @@ export function priceLine(line: CartLineInput): PricedLine {
     unitPrice,
     lineTotal: toMoney(unitPrice * line.quantity),
     issue,
-    maxQuantity: issue === 'UNAVAILABLE' ? 0 : Math.min(MAX_LINE_QUANTITY, Math.max(0, line.stock)),
+    maxQuantity:
+      issue === 'UNAVAILABLE' || issue === 'DROP_ONLY'
+        ? 0
+        : Math.min(MAX_LINE_QUANTITY, Math.max(0, line.stock)),
   }
 }
 

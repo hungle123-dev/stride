@@ -35,9 +35,14 @@ export async function deleteStockAlertsSentBefore(before: Date, db: Db = prisma)
 }
 
 /** Đăng ký đang chờ mà size đã có hàng trở lại, cũ nhất trước. */
-export async function findDueStockAlerts(take: number, db: Db = prisma) {
+export async function findDueStockAlerts(take: number, now: Date, db: Db = prisma) {
+  // Suất của đợt mở bán được trả về kho liên tục; báo từng lần là gửi thư cho cả hàng chờ
+  const noDrop = { drops: { none: { endsAt: { gt: now } } } }
   return db.stockAlert.findMany({
-    where: { sentAt: null, sku: { stock: { gt: 0 }, ...ON_SALE } },
+    where: {
+      sentAt: null,
+      sku: { stock: { gt: 0 }, ...ON_SALE, colorway: { ...ON_SALE.colorway, ...noDrop } },
+    },
     select: { userId: true, skuId: true },
     orderBy: { createdAt: 'asc' },
     take,

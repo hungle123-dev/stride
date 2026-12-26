@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planCartMerge, type MergeSku } from '../../../src/modules/cart/models/cart-merge.ts'
 
-const onSale = (stock: number): MergeSku => ({ stock, isActive: true })
+const onSale = (stock: number): MergeSku => ({ stock, isActive: true, dropOnly: false })
 const skus = (entries: [string, MergeSku][]) => new Map(entries)
 
 describe('planCartMerge', () => {

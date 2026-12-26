@@ -27,6 +27,7 @@ export type ErrorCode =
   | 'PAYLOAD_TOO_LARGE'
   | 'INVALID_QUANTITY'
   | 'CART_FULL'
+  | 'DROP_ONLY'
   | 'DROP_STARTED'
   | 'ADDRESS_LIMIT_REACHED'
   | 'FAVORITES_FULL'
@@ -75,6 +76,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   CART_EMPTY: 422,
   ITEM_UNAVAILABLE: 422,
   PROMO_CODE_INVALID: 422,
+  DROP_ONLY: 409,
   DROP_STARTED: 409,
   TOO_MANY_REQUESTS: 429,
   SERVICE_UNAVAILABLE: 503,
@@ -117,6 +119,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   CART_EMPTY: 'Giỏ hàng trống',
   ITEM_UNAVAILABLE: 'Có sản phẩm đã ngừng bán',
   PROMO_CODE_INVALID: 'Mã giảm giá không dùng được',
+  DROP_ONLY: 'Sản phẩm chỉ bán theo đợt mở bán',
   DROP_STARTED: 'Đợt mở bán đã bắt đầu',
   TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh, hãy thử lại sau',
   SERVICE_UNAVAILABLE: 'Hệ thống tạm thời chưa sẵn sàng',

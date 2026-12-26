@@ -35,6 +35,8 @@ export {
   type CartLineRow,
 } from '../repositories/cart.repository.ts'
 
+const DROP_ONLY_DETAIL = 'Sản phẩm này chỉ bán theo đợt mở bán, không bỏ giỏ được.'
+
 export interface CartLine {
   skuId: string
   size: string
@@ -147,6 +149,7 @@ export async function setCartItem({
     if (!sku.isActive) {
       throw new AppError('ITEM_UNAVAILABLE', { detail: 'Sản phẩm này đã ngừng bán.' })
     }
+    if (sku.dropOnly) throw new AppError('DROP_ONLY', { detail: DROP_ONLY_DETAIL })
     if (quantity > sku.stock) {
       const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, sku.stock))
       throw new AppError('INSUFFICIENT_STOCK', {
