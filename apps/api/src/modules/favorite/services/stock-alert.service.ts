@@ -46,7 +46,7 @@ export function purgeStockAlerts(now: Date): Promise<number> {
 export async function queueStockAlerts(now: Date): Promise<number> {
   let queued = 0
   for (;;) {
-    const due = await findDueStockAlerts(BATCH)
+    const due = await findDueStockAlerts(BATCH, now)
     for (const alert of due) {
       if (await queueStockAlert(alert, now)) queued++
     }

@@ -2,7 +2,12 @@ import { MAX_CART_LINES, MAX_LINE_QUANTITY } from './cart.ts'
 
 /** Vì sao một dòng của giỏ tạm không vào giỏ, hoặc chỉ vào một phần (FR-CART-06). */
 export type MergeReason =
-  'UNAVAILABLE' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK' | 'QUANTITY_LIMIT' | 'CART_FULL'
+  | 'UNAVAILABLE'
+  | 'DROP_ONLY'
+  | 'OUT_OF_STOCK'
+  | 'INSUFFICIENT_STOCK'
+  | 'QUANTITY_LIMIT'
+  | 'CART_FULL'
 
 export interface GuestLine {
   skuId: string
@@ -12,6 +17,7 @@ export interface GuestLine {
 export interface MergeSku {
   stock: number
   isActive: boolean
+  dropOnly: boolean
 }
 
 /** Dòng chỉ vào một phần hay không vào được: `added` < `requested`. */
@@ -65,6 +71,7 @@ function addable(
   sku: MergeSku | undefined,
 ): { added: number; reason: MergeReason | null } {
   if (sku === undefined || !sku.isActive) return { added: 0, reason: 'UNAVAILABLE' }
+  if (sku.dropOnly) return { added: 0, reason: 'DROP_ONLY' }
   const wanted = had + requested
   const limit = Math.min(MAX_LINE_QUANTITY, Math.max(0, sku.stock))
   const added = Math.max(0, Math.min(wanted, limit) - had)

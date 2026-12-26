@@ -16,6 +16,7 @@ export function cartErrorMessage(error: unknown): string {
       },
       CART_FULL: cartFullMessage,
       ITEM_UNAVAILABLE: 'Sản phẩm này đã ngừng bán.',
+      DROP_ONLY: 'Sản phẩm này chỉ bán theo đợt mở bán.',
     },
     'Không cập nhật được giỏ hàng. Hãy thử lại.',
   )

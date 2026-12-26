@@ -62,6 +62,8 @@ function issueText(line: CartLine): string | null {
   switch (line.issue) {
     case 'UNAVAILABLE':
       return 'Sản phẩm đã ngừng bán. Hãy bỏ khỏi giỏ để thanh toán.'
+    case 'DROP_ONLY':
+      return 'Chỉ bán theo đợt mở bán. Hãy bỏ khỏi giỏ để thanh toán.'
     case 'OUT_OF_STOCK':
       return 'Size này đã hết hàng. Hãy bỏ khỏi giỏ để thanh toán.'
     case 'INSUFFICIENT_STOCK':

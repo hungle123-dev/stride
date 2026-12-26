@@ -1,6 +1,7 @@
 import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
+import { queueStockAlerts } from '../../../src/modules/favorite/services/stock-alert.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
@@ -85,5 +86,42 @@ describe('drop schedule', () => {
 
     expect((await send('delete', `/${body.id}`)).status).toBe(204)
     expect((await send('delete', `/${body.id}`)).status).toBe(204)
+  })
+})
+
+describe('a colorway with a drop', () => {
+  it('FR-DROP-02: cannot be bought through the cart until the drop ends', async () => {
+    const { sku, create } = await setup()
+    const { auth, user } = await signIn('CUSTOMER')
+    const put = () =>
+      request(app)
+        .put(`/api/v1/cart/items/${sku.id}`)
+        .set('Authorization', auth)
+        .send({ quantity: 1 })
+    await put()
+
+    const { body } = await create(at(1), at(3))
+    const added = await put()
+    const cart = await request(app).get('/api/v1/cart').set('Authorization', auth)
+    await prisma.drop.update({
+      where: { id: body.id },
+      data: { opensAt: at(-3), endsAt: at(-1) },
+    })
+    const after = await put()
+
+    expect(added.body.code).toBe('DROP_ONLY')
+    expect(cart.body).toMatchObject({ canCheckout: false, items: [{ issue: 'DROP_ONLY' }] })
+    expect(after.status).toBe(200)
+    expect(await prisma.cartItem.count({ where: { cart: { userId: user.id } } })).toBe(1)
+  })
+
+  it('FR-DROP-02: sends no back-in-stock email while the drop has not ended', async () => {
+    const { sku, create } = await setup()
+    const { user } = await signIn('CUSTOMER')
+    await prisma.stockAlert.create({ data: { userId: user.id, skuId: sku.id } })
+    await create(at(1), at(3))
+
+    expect(await queueStockAlerts(new Date())).toBe(0)
+    expect(await queueStockAlerts(at(4))).toBe(1)
   })
 })
