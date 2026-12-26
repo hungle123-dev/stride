@@ -1,5 +1,6 @@
 import type { OutboxEventType } from '../../generated/prisma/enums.ts'
 import { prisma } from '../infra/prisma.ts'
+import { currentTraceParent } from '../infra/trace.ts'
 import type { Db } from './transaction.repository.ts'
 
 export interface NewOutboxEvent {
@@ -13,6 +14,7 @@ export interface StoredOutboxEvent {
   type: OutboxEventType
   orderId: string | null
   payload: unknown
+  traceParent: string | null
 }
 
 /** Ghi sự kiện trong transaction của thay đổi (FR-NTF-01): rollback thì sự kiện cũng mất. */
@@ -20,7 +22,9 @@ export async function insertOutboxEvent(
   { type, orderId, payload }: NewOutboxEvent,
   db: Db = prisma,
 ): Promise<void> {
-  await db.outboxEvent.create({ data: { type, orderId: orderId ?? null, payload: { ...payload } } })
+  const traceParent = currentTraceParent()
+  const data = { type, orderId: orderId ?? null, payload: { ...payload }, traceParent }
+  await db.outboxEvent.create({ data })
 }
 
 /**
@@ -32,7 +36,8 @@ export async function lockPendingOutboxEvents(
   db: Db = prisma,
 ): Promise<StoredOutboxEvent[]> {
   return db.$queryRaw<StoredOutboxEvent[]>`
-    SELECT id, type::text AS type, order_id AS "orderId", payload
+    SELECT id, type::text AS type, order_id AS "orderId", payload,
+      trace_parent AS "traceParent"
     FROM outbox_events
     WHERE dispatched_at IS NULL
     ORDER BY created_at, id

@@ -232,7 +232,7 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 ### 3.5. Outbox
 
-**`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`; NULL với `EMAIL_LINK_REQUESTED`, `STOCK_ALERT_DUE`, CHECK `outbox_events_order_id_check`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.
+**`outbox_events`** (FR-NTF-01, [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)): `type`, `order_id` (FK, `ON DELETE RESTRICT`; NULL với `EMAIL_LINK_REQUESTED`, `STOCK_ALERT_DUE`, CHECK `outbox_events_order_id_check`), `payload` (jsonb, CHECK `outbox_events_payload_object`: phải là object), `trace_parent` (trace của request ghi sự kiện, [ADR-0025](adr/0025-trace-bang-opentelemetry-va-tempo.md)), `created_at`, `dispatched_at` (NULL khi chưa chuyển sang hàng đợi). `id` cũng là `jobId` trong BullMQ.
 
 - Ghi trong cùng transaction với thay đổi của đơn: đặt hàng ghi `ORDER_PLACED` (payload `{}`); mỗi lần chuyển trạng thái ghi `ORDER_STATUS_CHANGED` (payload `{ from, to, reason }`). Transaction rollback thì không có sự kiện.
 - Link đặt lại mật khẩu, xác minh email ghi `{ tokenId }`; báo có hàng ghi `{ userId, skuId }`. Token tạo lúc gửi, nên không nằm trong database dạng gốc hay trong Redis.

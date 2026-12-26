@@ -54,10 +54,21 @@ services:
     extra_hosts:
       - 'host.docker.internal:host-gateway'
 
+  # ADR-0025: đặt OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 trong .env để app gửi trace
+  tempo:
+    image: grafana/tempo:3.1.2
+    profiles: [obs]
+    command: ['-config.file=/etc/tempo.yml']
+    ports:
+      - '127.0.0.1:4318:4318'
+    volumes:
+      - ./infra/observability/tempo.yml:/etc/tempo.yml:ro
+      - tempodata:/var/tempo
+
   grafana:
     image: grafana/grafana:13.0
     profiles: [obs]
-    depends_on: [prometheus]
+    depends_on: [prometheus, tempo]
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: 'false'
       GF_SECURITY_ADMIN_USER: admin
@@ -75,3 +86,4 @@ volumes:
   redisdata:
   promdata:
   grafanadata:
+  tempodata:
