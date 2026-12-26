@@ -5,7 +5,7 @@ import { check } from 'k6'
 import http from 'k6/http'
 
 const BASE = __ENV.API_URL || 'http://localhost:3000'
-// TARGET_IP, INSECURE_TLS: đo thẳng VPS, như breakpoint-k6.js
+// TARGET_IP, INSECURE_TLS: đo thẳng VPS, như browse-k6.js
 const host = BASE.replace(/^https?:\/\//, '').replace(/[:/].*$/, '')
 
 export const options = {

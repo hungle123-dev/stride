@@ -328,7 +328,7 @@ Tổng 30 điểm. Thứ tự: INF-24 → INF-25 → INF-26 (cần VPS) → INF-
 - **Giữ VNPay sandbox** trên VPS, kèm nhãn bản demo. Cổng thanh toán là cách làm chuẩn (chữ ký trên IPN, `querydr`, hoàn tiền bằng API); khoá thật cần hợp đồng merchant của doanh nghiệp, và khi có thì chỉ đổi biến môi trường. SePay (chuyển khoản VietQR, webhook) để sau, làm như phương thức thanh toán thứ hai.
 - Môi trường trên VPS gọi là `production` (thay cho `staging` trong 08); chỉ có một VPS.
 
-**Tình trạng (2026-12-26):** cửa hàng chạy thật trên VPS, tự deploy khi gộp vào `main`, có sao lưu trên máy và trên R2, có cảnh báo. INF-32 còn bước thử cảnh báo trên VPS; PAY-06 còn chờ một đơn trả thử bằng VNPay sandbox.
+**Tình trạng (2026-12-26):** cửa hàng chạy thật trên VPS, tự deploy khi gộp vào `main`, có sao lưu trên máy và trên R2, có cảnh báo. Cảnh báo đã thử trên VPS (dừng worker, email được gửi); PAY-06 còn chờ một đơn trả thử bằng VNPay sandbox.
 
 **Cần chốt trong M6:**
 
@@ -379,7 +379,7 @@ Thứ tự trong bảng là dự đoán. Đo xong mà chỗ nghẽn khác thì l
 | INF-21 ✅ | *(P1)* Xoay vòng `JWT_SECRET` | 2 | Hai khoá chạy song song, mỗi token ghi `kid`; token ký bằng khoá cũ vẫn dùng được tới khi hết hạn; runbook đổi khoá trong 08 ([06. Bảo mật](06-security.md) mục 6) |
 | INF-22 | *(P1)* Thay `prom-client` | 1 | Đánh giá `@prometheus-io/client`; dùng được thì thay, test NFR-13 vẫn xanh; chưa dùng được thì ghi lý do và mốc xem lại vào 08 |
 | INF-23 ✅ | *(P1)* Nâng điểm mutation | 2 | Unit test cho các file điểm thấp (`payment.ts`, `product-card.ts`, `order-detail.ts`, `page.ts`, `user.ts`); điểm chung ≥ 80% |
-| INF-32 | *(P1)* Cảnh báo khi SLO tụt hay deploy hỏng | 2 | Grafana gửi email qua Resend khi tỉ lệ SLO trong 1 giờ dưới 99%, khi API hay worker không trả `/metrics` quá 5 phút, khi `queue_jobs{state="failed"}` tăng; job `deploy` đỏ thì GitHub đã gửi email sẵn, chỉ cần ghi lại trong 08; mỗi cảnh báo trỏ tới runbook tương ứng; thử bằng cách tạm dừng worker trên VPS |
+| INF-32 ✅ | *(P1)* Cảnh báo khi SLO tụt hay deploy hỏng | 2 | Grafana gửi email qua Resend khi tỉ lệ SLO trong 1 giờ dưới 99%, khi API hay worker không trả `/metrics` quá 5 phút, khi `queue_jobs{state="failed"}` tăng; job `deploy` đỏ thì GitHub đã gửi email sẵn, chỉ cần ghi lại trong 08; mỗi cảnh báo trỏ tới runbook tương ứng; thử bằng cách tạm dừng worker trên VPS |
 | PAY-07 | *(P1)* Chuyển khoản VietQR qua SePay | 5 | Phương thức thanh toán thứ hai cạnh VNPay, ADR riêng; trang đơn hiện mã QR, số tiền, nội dung chuyển khoản; webhook của SePay chống trùng theo `id`; sai số tiền hoặc sai nội dung thì vào danh sách cần xử lý tay; luồng VNPay không đổi |
 
 Tổng 56 điểm (44 điểm P0). Thứ tự:
