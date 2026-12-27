@@ -34,6 +34,7 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | 2026-12-26 | PERF-06 (pooler) | Có cần pooler trước PostgreSQL không? | API 10 kết nối, worker 10, `max_connections` 100; ở trần tải PostgreSQL dùng 39% một nhân | Không thêm | Một bản API không tới gần giới hạn kết nối; xem lại khi chạy nhiều bản hay nhiều worker |
 | 2026-12-26 | DROP-03 (mở bán) | 1.000 người cùng bấm mua 100 đôi: có đúng 100 đơn, không lỗi, và người đang xem hàng có bị chậm không? | [Bảng bên dưới](#mở-bán-2026-12-26) | Ba thay đổi | Đúng 100 đơn, 0 lỗi 5xx; p99 của người xem từ khoảng 4 s còn dưới 1,5 s. Không thêm hàng đợi Redis |
 | 2026-12-27 | PERF-09 (đăng nhập, máy dev) | Băm mật khẩu tốn CPU: nhiều người đăng nhập cùng lúc có kéo chậm người đang xem không? | [Bảng bên dưới](#đăng-nhập-dồn-dập-2026-12-27); quá tải trả 500 | Quá tải ở mọi API trả 503 kèm `Retry-After` | 60 lượt mỗi giây vẫn êm, 80 thì cả shop chậm; đo trên VPS sẽ ghi sau |
+| 2026-12-27 | PERF-09 (VPS) | VPS thật chịu được bao nhiêu, và có gì máy dev không thấy? | [Bảng bên dưới](#trên-vps-2026-12-27) | `worker_rlimit_nofile` 8.192 cho Nginx | 160 người dùng đạt, gãy ở 200, trần khoảng 464 request/s; 1.000 người mua không còn 500 |
 
 ## Mốc gốc 2026-12-26
 
@@ -134,6 +135,45 @@ Cùng môi trường với [mở bán](#mở-bán-2026-12-26). `apps/api/perf/lo
 - **Lỗi thấy được:** ở bậc 120, 295 lượt đăng nhập nhận 500. Prisma tự mở transaction cho câu tìm người dùng và hết giờ chờ kết nối (P2028), còn phép đổi sang 503 chỉ bao `runInTransaction`. Chuyển phép đổi vào `error-handler`: chạy lại, 217 lượt nhận 503, không lượt nào 500.
 - **Chưa giới hạn riêng số lượt băm cùng lúc:** 60 lượt mỗi giây là 3.600 lượt mỗi phút, xa mức của shop. Xem lại sau khi có số trên VPS.
 
-## Chưa đo trên VPS
+## Trên VPS 2026-12-27
 
-Ngày 2026-12-26 chủ dự án bỏ lần đo trên VPS. Mọi số ở trên là của máy dev ghim 2 nhân, không phải của VPS (CPU burst, mạng thật). Muốn đo thì theo runbook "Khung bảo trì để đo tải" ([08](08-operations.md) mục 9), bước 8 cho cách so trước và sau.
+**Môi trường.** VPS đang chạy cửa hàng (2 vCPU burstable, 4 GB RAM), commit `f23fe5b`, bộ đo theo runbook "Khung bảo trì để đo tải" ([08](08-operations.md) mục 9), không chạy worker và giám sát. k6 bắn từ máy chủ dự án, gọi thẳng, không qua Cloudflare; độ trễ mạng khoảng 30–50 ms nằm trong mọi số dưới đây. CPU credit trước khi đo là 923; CPU steal bằng 0 suốt buổi, nên đây là sức của máy khi còn credit.
+
+**NFR-01 đạt:** `products-k6.js`, 20 người dùng: p95 61 ms, p99 94 ms, 450 request/s, 0 lỗi.
+
+| Người dùng | request/s | p95 | p99 | Lỗi |
+|---|---|---|---|---|
+| 20 | 52 | 76 ms | 131 ms | 0% |
+| 40 | 103 | 77 ms | 125 ms | 0% |
+| 80 | 208 | 87 ms | 167 ms | 0% |
+| 120 | 298 | 133 ms | 317 ms | 0% |
+| 160 | 383 | 205 ms | 488 ms | 0% |
+| 200 | 426 | 432 ms | 759 ms | 0% (không đạt) |
+| 250 | 464 | 630 ms | 1154 ms | 0% (không đạt) |
+| 300 | 464 | 1131 ms | 1588 ms | 0% (không đạt) |
+
+Chỗ nghẽn giống máy dev: ở trần, API dùng khoảng 100% một nhân. Câu SQL tốn nhất là của trang tổng quan quản trị (473–684 ms mỗi câu trên 200.000 đơn), không phải của khách.
+
+**Đăng nhập dồn dập:**
+
+| Đăng nhập mỗi giây | Đăng nhập p95 | Người xem p95 | Đăng nhập lỗi |
+|---|---|---|---|
+| 20 | 74 ms | 87 ms | 0% |
+| 40 | 89 ms | 95 ms | 0% |
+| 80 | 2,6 s | 3,2 s | 0% |
+| 120 | 4,6 s | 6,1 s | 33%, đều là 503 |
+
+**Mở bán, 1.000 người tranh 100 đôi:**
+
+| | Mua p95 | Xem p99 lúc mở bán | 500 | Đơn |
+|---|---|---|---|---|
+| Trước, 4 lượt | 3,2–3,8 s | 0,5–0,9 s | 30 ở một lượt, 0 ở ba lượt | 100 mỗi lượt |
+| Nginx mở được 8.192 file, 2 lượt | 3,6–3,8 s | 0,6–1,7 s | 0 | 100 mỗi lượt |
+
+- **30 lỗi 500 do Nginx**, không tới API: `socket() failed (24: No file descriptors available)`. Docker trên VPS cho mỗi tiến trình 1.024 file mở, máy dev cho hơn một triệu. Sau khi nâng, một tiến trình mở tới 1.045 file.
+
+**Chạy 30 phút, 100 người dùng:** 239–251 request/s, p95 94–194 ms, không 5xx. Các lượt không đạt (dưới 0,15%) là 4xx đúng luật, như giỏ đầy.
+
+- **RAM của API tăng đều,** trung bình mỗi 5 phút: 193, 207, 220, 235, 251, 261 MB (trần 512 MB). 30 phút chưa đủ để biết là rò bộ nhớ hay V8 chưa cần dọn; phải đo riêng. Ở cửa hàng thật, tải thấp, RAM của API đứng quanh 208 MB từ 1 giờ tới 11 giờ cùng ngày.
+
+**Chưa đo:** lúc hết CPU credit (máy chạy hết công suất phải hơn 7 giờ mới cạn), đường đi qua Cloudflare, và lúc worker cùng giám sát chạy cạnh API.
