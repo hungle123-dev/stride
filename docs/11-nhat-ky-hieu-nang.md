@@ -33,6 +33,7 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | 2026-12-26 | PERF-04 (hai bản API) | API chạm trần một nhân CPU; thêm bản thứ hai trên cùng 2 nhân có lợi không? | 200 người dùng đạt, trần khoảng 540 request/s | Chạy `api` hai bản sau Nginx | Không thêm: 200 người dùng p95 639 ms (một bản: 195 ms), trần vẫn khoảng 500–575 request/s |
 | 2026-12-26 | PERF-06 (pooler) | Có cần pooler trước PostgreSQL không? | API 10 kết nối, worker 10, `max_connections` 100; ở trần tải PostgreSQL dùng 39% một nhân | Không thêm | Một bản API không tới gần giới hạn kết nối; xem lại khi chạy nhiều bản hay nhiều worker |
 | 2026-12-26 | DROP-03 (mở bán) | 1.000 người cùng bấm mua 100 đôi: có đúng 100 đơn, không lỗi, và người đang xem hàng có bị chậm không? | [Bảng bên dưới](#mở-bán-2026-12-26) | Ba thay đổi | Đúng 100 đơn, 0 lỗi 5xx; p99 của người xem từ khoảng 4 s còn dưới 1,5 s. Không thêm hàng đợi Redis |
+| 2026-12-27 | PERF-09 (đăng nhập, máy dev) | Băm mật khẩu tốn CPU: nhiều người đăng nhập cùng lúc có kéo chậm người đang xem không? | [Bảng bên dưới](#đăng-nhập-dồn-dập-2026-12-27); quá tải trả 500 | Quá tải ở mọi API trả 503 kèm `Retry-After` | 60 lượt mỗi giây vẫn êm, 80 thì cả shop chậm; đo trên VPS sẽ ghi sau |
 
 ## Mốc gốc 2026-12-26
 
@@ -118,6 +119,20 @@ Mọi lượt: 100 đơn của 100 người, tồn về 0, không 5xx, không 50
 - **Vì sao đọc trước một mình chưa đủ:** 1.000 người tới gần như cùng lúc, phần lớn đọc khi còn hàng rồi mới xếp hàng chờ kết nối. Xếp hàng trong tiến trình trước, đọc sau, thì người chờ lâu thấy ngay là đã hết.
 - **Không thử trừ kho muộn hơn trong transaction:** khoá dòng SKU chỉ kéo dài ở 100 lượt thành công, còn người hết hàng sẽ phải tạo đơn rồi mới rollback.
 - **Không thêm hàng đợi vào cửa bằng Redis:** ai cũng có câu trả lời trong khoảng 3 giây, không lỗi. Xem lại nếu số người bấm lớn hơn nhiều lần, hoặc chạy nhiều bản API (giới hạn 5 hiện tính riêng từng tiến trình).
+
+## Đăng nhập dồn dập 2026-12-27
+
+Cùng môi trường với [mở bán](#mở-bán-2026-12-26). `apps/api/perf/login-k6.js`: 20 người xem hàng liên tục, số lượt đăng nhập mỗi giây tăng theo bậc 10 giây, mỗi lượt một tài khoản khác nhau.
+
+| Đăng nhập mỗi giây | Đăng nhập p95 | Người xem p95 | Đăng nhập lỗi |
+|---|---|---|---|
+| 40 | 34–52 ms | 40–52 ms | 0% |
+| 60 | 110 ms | 61 ms | 0% |
+| 80 | 895 ms | 762 ms | 0% |
+| 120 | 4,4–5,0 s | 5,5–6,3 s | 18–25% |
+
+- **Lỗi thấy được:** ở bậc 120, 295 lượt đăng nhập nhận 500. Prisma tự mở transaction cho câu tìm người dùng và hết giờ chờ kết nối (P2028), còn phép đổi sang 503 chỉ bao `runInTransaction`. Chuyển phép đổi vào `error-handler`: chạy lại, 217 lượt nhận 503, không lượt nào 500.
+- **Chưa giới hạn riêng số lượt băm cùng lúc:** 60 lượt mỗi giây là 3.600 lượt mỗi phút, xa mức của shop. Xem lại sau khi có số trên VPS.
 
 ## Chưa đo trên VPS
 

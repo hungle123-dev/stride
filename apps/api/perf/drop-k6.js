@@ -39,7 +39,10 @@ const viewers = (startTime, duration) => ({
   gracefulStop: '30s',
 })
 
+// TARGET_IP: gọi thẳng VPS mà vẫn gửi đúng tên máy chủ Nginx chờ
+const host = BASE.replace(/^https?:\/\//, '').replace(/[:/].*$/, '')
 export const options = {
+  ...(__ENV.TARGET_IP && { hosts: { [host]: __ENV.TARGET_IP } }),
   insecureSkipTLSVerify: true,
   setupTimeout: '60s',
   summaryTrendStats: ['p(50)', 'p(95)', 'p(99)', 'max'],

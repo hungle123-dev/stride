@@ -618,28 +618,36 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    main=<SHA mới nhất của main>             # file của bộ đo; commit cũ có thể chưa có
    curl -fsSL "https://codeload.github.com/hungle123-dev/stride/tar.gz/$main" |
      tar -xz --strip-components=1 "stride-$main/compose.perf.yaml" "stride-$main/infra/perf"
+   perf() { docker compose -f compose.perf.yaml -f infra/perf/drop.compose.yaml "$@"; }
    docker compose stop                       # dừng bản demo, giữ nguyên volume
    export PERF_ADMIN_PASSWORD=$(openssl rand -hex 16)   # máy k6 cần cùng giá trị này
-   STRIDE_TAG=$sha \
-     docker compose -f compose.perf.yaml up -d --wait   # lần đầu seed lớn và sinh lịch sử bán hàng mất vài phút
+   export STRIDE_TAG=$sha
+   perf up -d --wait   # lần đầu seed lớn và sinh lịch sử bán hàng mất vài phút
    ```
 
 3. Trong lúc đo, ghi CPU và RAM từng container: `while sleep 5; do date -u +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; done > stats.log`.
-4. Trên máy k6, với hai file `apps/api/perf/*.js` của main:
+   `drop.compose.yaml` thay khoá ký token và khoá VNPay bằng giá trị chỉ dùng để đo, và cho Nginx nhận tên `web`; khoá thật trong `.env` không rời VPS.
+
+   Đang đo thì không gộp gì vào `main`: deploy tự động sẽ bật lại bản demo giữa chừng.
+4. Trên máy k6 (Git Bash hay Linux), trong thư mục `apps/api/perf` của main, chạy lần lượt từng bài:
 
    ```sh
-   k6() { docker run --rm -i -v "$PWD:/out" -w /out -e API_URL=https://stride.huzgle.me:8443 \
-     -e TARGET_IP=<IP của VPS> -e INSECURE_TLS=1 "$@" grafana/k6 run - ; }
+   export TARGET_IP=<IP của VPS> PERF_SSH=stride-vps PERF_PASSWORD=<PERF_ADMIN_PASSWORD ở bước 2>
+   k6() { docker run --rm -i -e API_URL=https://web:8443 -e TARGET_IP -e PERF_PASSWORD \
+     -e INSECURE_TLS=1 "$@" grafana/k6:2.4.0 run --quiet - ; }
    k6 < products-k6.js                       # mốc NFR-01: 20 người dùng, 30 giây
-   k6 -e PERF_PASSWORD="$PERF_ADMIN_PASSWORD" < browse-k6.js   # khách xem và đặt đơn, bậc 20 → 300
+   k6 < browse-k6.js                         # khách xem và đặt đơn, bậc 20 → 300
+   k6 < login-k6.js                          # đăng nhập dồn dập, 0 → 120 lượt mỗi giây
+   bash drop-run.sh spread                   # 1.000 người tranh 100 đôi; rồi: one
+   k6 -e LEVELS=100,100,100,100,100,100 -e STEP_SECONDS=300 < browse-k6.js   # 30 phút: có chậm dần không
    ```
 
-   `TARGET_IP` gửi request thẳng tới VPS mà vẫn đúng tên miền, để Nginx nhận. `INSECURE_TLS=1` vì chứng chỉ Origin của Cloudflare chỉ Cloudflare tin. Bộ đo đặt giới hạn tốc độ rất cao: k6 bắn từ một IP, giữ 300 request/phút thì chỉ đo được bộ giới hạn. `browse-k6.js` in bảng từng bậc; điểm gãy là bậc đầu tiên "KHÔNG ĐẠT" (p95 > 300 ms hoặc lỗi > 1%). Đổi bậc bằng `-e LEVELS=20,60,100 -e STEP_SECONDS=90`.
+   `TARGET_IP` gửi request thẳng tới VPS mà vẫn mang tên Nginx chờ. `INSECURE_TLS=1` vì chứng chỉ của VPS không cấp cho tên `web`. Bộ đo đặt giới hạn tốc độ rất cao: k6 bắn từ một IP, giữ 300 request/phút thì chỉ đo được bộ giới hạn. `browse-k6.js` in bảng từng bậc; điểm gãy là bậc đầu tiên "KHÔNG ĐẠT" (p95 > 300 ms hoặc lỗi > 1%). Đổi bậc bằng `-e LEVELS=20,60,100 -e STEP_SECONDS=90`.
 5. Câu nào tốn nhất, xoá số đếm trước lần đo sau:
 
    ```sh
-   docker compose -f compose.perf.yaml exec postgres psql -U stride -c "SELECT calls, round(mean_exec_time::numeric, 1) AS mean_ms, round(total_exec_time::numeric) AS total_ms, left(query, 100) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10"
-   docker compose -f compose.perf.yaml exec postgres psql -U stride -c "SELECT pg_stat_statements_reset()"
+   perf exec postgres psql -U stride -c "SELECT calls, round(mean_exec_time::numeric, 1) AS mean_ms, round(total_exec_time::numeric) AS total_ms, left(query, 100) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10"
+   perf exec postgres psql -U stride -c "SELECT pg_stat_statements_reset()"
    ```
 
 6. Mốc gốc của M7 đo API ở commit trước FAV-01 nhưng dữ liệu phải giống các lần sau: thêm `SEED_TAG=<SHA mới nhất>` khi `up`, để migrate và seed chạy bằng image mới còn API chạy bằng `STRIDE_TAG` cũ.
@@ -649,7 +657,7 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
 **Kết thúc.**
 
 ```sh
-docker compose -f compose.perf.yaml down   # giữ volume perfdata cho lần đo sau; `down -v` khi story xong
+perf down                                  # giữ volume perfdata cho lần đo sau; `down -v` khi story xong
 docker compose up -d --wait                # bật lại bản demo
 curl -fsS -o /dev/null https://stride.huzgle.me/api/v1/categories && echo ok
 ```
