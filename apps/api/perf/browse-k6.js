@@ -16,7 +16,8 @@ const ORDERING = 0.3
 const LEVELS = (__ENV.LEVELS || '20,40,80,120,160,200,250,300').split(',').map(Number)
 const STEP_SECONDS = Number(__ENV.STEP_SECONDS || 60)
 
-const name = (vus) => `vus_${String(vus).padStart(3, '0')}`
+// Kèm số thứ tự: đo lâu thì lặp một bậc nhiều lần (LEVELS=100,100,100) để thấy có chậm dần không
+const name = (vus, i) => `step_${i}_vus_${vus}`
 
 const scenarios = {
   staff: {
@@ -31,7 +32,7 @@ const thresholds = {
   http_req_failed: [{ threshold: 'rate<0.2', abortOnFail: true, delayAbortEval: '30s' }],
 }
 LEVELS.forEach((vus, i) => {
-  scenarios[name(vus)] = {
+  scenarios[name(vus, i)] = {
     executor: 'constant-vus',
     vus,
     duration: `${STEP_SECONDS}s`,
@@ -39,9 +40,9 @@ LEVELS.forEach((vus, i) => {
     gracefulStop: '5s',
   }
   // Ngưỡng theo từng bậc để k6 tách số đo của bậc đó (scenario là tag k6 tự gắn)
-  thresholds[`http_req_duration{scenario:${name(vus)}}`] = ['p(95)<300']
-  thresholds[`http_req_failed{scenario:${name(vus)}}`] = ['rate<0.01']
-  thresholds[`http_reqs{scenario:${name(vus)}}`] = ['count>=0']
+  thresholds[`http_req_duration{scenario:${name(vus, i)}}`] = ['p(95)<300']
+  thresholds[`http_req_failed{scenario:${name(vus, i)}}`] = ['rate<0.01']
+  thresholds[`http_reqs{scenario:${name(vus, i)}}`] = ['count>=0']
 })
 
 // TARGET_IP: gọi thẳng VPS nhưng vẫn gửi đúng tên miền (SNI, Host), để Nginx nhận request
@@ -90,13 +91,18 @@ export function setup() {
   return { slugs }
 }
 
-// Mỗi người dùng ảo giữ phiên của mình, như một trình duyệt
+// Mỗi người dùng ảo giữ phiên của mình, như một trình duyệt. Access token sống 15 phút, nên bài đo
+// lâu phải đăng nhập lại trước đó
+const SESSION_MS = 10 * 60_000
 const sessions = {}
 function signIn(email) {
-  sessions[email] ??= call('POST', '/auth/login', {
-    body: { email, password: PASSWORD },
-  }).json('accessToken')
-  return sessions[email]
+  const current = sessions[email]
+  if (current && Date.now() - current.at < SESSION_MS) return current.token
+  const token = call('POST', '/auth/login', { body: { email, password: PASSWORD } }).json(
+    'accessToken',
+  )
+  sessions[email] = { token, at: Date.now() }
+  return token
 }
 
 /** Trang chủ, danh sách có lọc, chi tiết và đánh giá; nghỉ như người thật. */
@@ -160,8 +166,8 @@ export function staff() {
 }
 
 export function handleSummary(data) {
-  const rows = LEVELS.map((vus) => {
-    const metric = (key) => data.metrics[`${key}{scenario:${name(vus)}}`]?.values
+  const rows = LEVELS.map((vus, i) => {
+    const metric = (key) => data.metrics[`${key}{scenario:${name(vus, i)}}`]?.values
     const duration = metric('http_req_duration')
     const failed = metric('http_req_failed')
     const reqs = metric('http_reqs')

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Một lượt đo đợt mở bán trên bộ đo đang chạy (docs/08-operations.md, "Đo đợt mở bán").
 # Dùng: bash apps/api/perf/drop-run.sh spread|one   (100 đôi chia 5 size, hoặc dồn một size)
+# Đo VPS: đặt PERF_SSH=<user>@<máy> và TARGET_IP=<IP>; k6 vẫn chạy ở máy này, database đọc qua SSH.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")"
 here="$(pwd -W 2>/dev/null || pwd)"
-psql() { docker exec -i stride-perf-postgres-1 psql -U stride -d stride -qAt -v ON_ERROR_STOP=1 -c "$1"; }
+# SQL đi qua stdin để không phải lồng dấu nháy qua SSH
+psql() { echo "$1;" | ${PERF_SSH:+ssh "$PERF_SSH"} docker exec -i stride-perf-postgres-1 psql -U stride -d stride -qAt -v ON_ERROR_STOP=1; }
 if [ "${1:-spread}" = one ]; then sizes=1 stock=100; else sizes=5 stock=20; fi
 
 colorway=$(psql "select colorway_id from skus where is_active group by 1 having count(*) >= 5 order by 1 limit 1")
@@ -19,9 +21,14 @@ buyers=$(mktemp -d)
 psql "select json_agg(json_build_object('userId', user_id, 'addressId', id)) from (select a.user_id, a.id from addresses a join users u on u.id = a.user_id where u.email like 'perf-%' and u.role = 'CUSTOMER' order by u.email limit 1000) b" >"$buyers/buyers.json"
 
 secret=$(sed -n 's/^  JWT_SECRET: //p' ../../../infra/perf/drop.compose.yaml)
-docker run --rm --network stride-perf_default --cpuset-cpus "${K6_CPUS:-4-7}" \
+if [ -n "${TARGET_IP:-}" ]; then
+  target=(-e API_URL=https://web:8443 -e TARGET_IP="$TARGET_IP")
+else
+  target=(--network stride-perf_default --cpuset-cpus "${K6_CPUS:-4-7}" -e API_URL=https://web)
+fi
+docker run --rm "${target[@]}" \
   -v "$here:/script:ro" -v "$(cd "$buyers" && (pwd -W 2>/dev/null || pwd)):/data:ro" \
-  -e API_URL=https://web -e JWT_SECRET="$secret" -e DROP_ID="$drop" -e SKUS="$skus" -e TOTAL="$total" \
+  -e JWT_SECRET="$secret" -e DROP_ID="$drop" -e SKUS="$skus" -e TOTAL="$total" \
   -e BUYERS=/data/buyers.json grafana/k6:2.4.0 run --quiet /script/drop-k6.js
 rm -r "$buyers"
 

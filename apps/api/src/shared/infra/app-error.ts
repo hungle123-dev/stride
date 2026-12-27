@@ -139,7 +139,6 @@ interface AppErrorOptions {
   errors?: readonly unknown[]
   /** Header gửi kèm phản hồi lỗi, ví dụ `Retry-After` của 429. */
   headers?: Readonly<Record<string, string>>
-  cause?: unknown
 }
 
 /** Lỗi nghiệp vụ có chủ đích. Service ném ra; errorHandler đổi thành problem+json. */
@@ -152,7 +151,7 @@ export class AppError extends Error {
   readonly headers: Readonly<Record<string, string>>
 
   constructor(code: ErrorCode, options: AppErrorOptions = {}) {
-    super(options.detail ?? code, { cause: options.cause })
+    super(options.detail ?? code)
     this.code = code
     this.status = ERROR_STATUS[code]
     this.detail = options.detail

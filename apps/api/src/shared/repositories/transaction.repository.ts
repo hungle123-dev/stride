@@ -1,5 +1,4 @@
 import { Prisma } from '../../generated/prisma/client.ts'
-import { AppError } from '../infra/app-error.ts'
 import { prisma } from '../infra/prisma.ts'
 
 /** Client trong một transaction; repository nhận nó qua tham số `db`, mặc định là `prisma`. */
@@ -25,26 +24,14 @@ export function definedOnly<T extends object>(changes: T): Defined<T> {
  * Service quyết định ranh giới transaction (03-architecture mục 3) nhưng không chạm Prisma:
  * nó gọi hàm này rồi truyền `tx` vào các repository. `work` ném lỗi thì mọi thay đổi rollback.
  */
-export async function runInTransaction<T>(work: (tx: Db) => Promise<T>): Promise<T> {
-  try {
-    return await prisma.$transaction(work, TRANSACTION_LIMITS)
-  } catch (error) {
-    // P2028: hết thời gian chờ kết nối hay chờ khoá. Quá tải chứ không phải lỗi của app
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2028') {
-      throw error
-    }
-    throw new AppError('SERVICE_UNAVAILABLE', {
-      detail: 'Hệ thống đang quá tải. Hãy thử lại sau ít giây.',
-      headers: { 'Retry-After': '5' },
-      cause: error,
-    })
-  }
+export function runInTransaction<T>(work: (tx: Db) => Promise<T>): Promise<T> {
+  return prisma.$transaction(work, TRANSACTION_LIMITS)
 }
 
 /**
  * Mặc định của Prisma là chờ kết nối 2 giây, chạy tối đa 5 giây. Lúc nhiều khách cùng đặt
  * hàng (NFR-02), request phải xếp hàng chờ kết nối trong pool rồi chờ khoá dòng SKU, nên nới
- * thời gian chờ ra để giờ cao điểm không thành lỗi 500. Thời gian chạy vẫn có giới hạn, để một
+ * thời gian chờ ra để giờ cao điểm ít bị từ chối (hết giờ chờ thì error-handler trả 503). Thời gian chạy vẫn có giới hạn, để một
  * transaction treo không giữ khoá mãi.
  */
 const TRANSACTION_LIMITS = { maxWait: 10_000, timeout: 15_000 } as const

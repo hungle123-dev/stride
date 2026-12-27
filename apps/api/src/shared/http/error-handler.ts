@@ -43,6 +43,14 @@ function isBodyParserError(error: unknown): error is { type: string; status: num
   return typeof error === 'object' && error !== null && 'type' in error && 'status' in error
 }
 
+/**
+ * P2028 của Prisma: không kịp có kết nối hay khoá, tức là quá tải chứ không phải lỗi của app. Xét ở
+ * đây vì câu đọc thường cũng gặp: Prisma tự mở transaction cho một số câu (PERF-09).
+ */
+function isOverload(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'P2028'
+}
+
 export const notFoundHandler: RequestHandler = (req, res) => {
   sendProblem(res, req.requestId, {
     code: 'NOT_FOUND',
@@ -53,6 +61,15 @@ export const notFoundHandler: RequestHandler = (req, res) => {
 export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {
   // Đã gửi một phần phản hồi thì không ghi thêm được; để Express đóng kết nối.
   if (res.headersSent) return next(error)
+
+  if (isOverload(error)) {
+    req.log.error({ err: error }, 'overloaded')
+    res.set('Retry-After', '5')
+    return sendProblem(res, req.requestId, {
+      code: 'SERVICE_UNAVAILABLE',
+      detail: 'Hệ thống đang quá tải. Hãy thử lại sau ít giây.',
+    })
+  }
 
   if (error instanceof AppError) {
     if (error.status >= 500) req.log.error({ err: error }, 'app error')
