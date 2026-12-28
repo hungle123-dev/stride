@@ -43,12 +43,32 @@ function isBodyParserError(error: unknown): error is { type: string; status: num
   return typeof error === 'object' && error !== null && 'type' in error && 'status' in error
 }
 
+function isClientError(error: unknown): boolean {
+  if (!(error instanceof Error) || !('status' in error)) return false
+  return typeof error.status === 'number' && error.status >= 400 && error.status < 500
+}
+
+/** SQLSTATE khi database cắt một câu vì hết hạn: chờ khoá (lock_timeout), chạy lâu (statement_timeout). */
+const DATABASE_TIMEOUTS = new Set(['55P03', '57014'])
+
+function sqlState(error: object): unknown {
+  const meta = 'meta' in error ? error.meta : undefined
+  const adapter = (meta as { driverAdapterError?: { cause?: { originalCode?: unknown } } })
+    ?.driverAdapterError
+  return adapter?.cause?.originalCode
+}
+
 /**
- * P2028 của Prisma: không kịp có kết nối hay khoá, tức là quá tải chứ không phải lỗi của app. Xét ở
- * đây vì câu đọc thường cũng gặp: Prisma tự mở transaction cho một số câu (PERF-09).
+ * Quá tải chứ không phải lỗi của app: P2028 của Prisma (không kịp mở transaction, gặp cả ở câu đọc
+ * thường vì Prisma tự mở transaction cho một số câu, PERF-09), hết hạn chờ kết nối của pg, và câu
+ * bị database cắt (shared/infra/prisma.ts).
  */
 function isOverload(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'P2028'
+  if (!(error instanceof Error)) return false
+  if ('code' in error && error.code === 'P2028') return true
+  if (error.message === 'timeout exceeded when trying to connect') return true
+  const state = sqlState(error)
+  return typeof state === 'string' && DATABASE_TIMEOUTS.has(state)
 }
 
 export const notFoundHandler: RequestHandler = (req, res) => {
@@ -86,6 +106,15 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
   }
   if (isBodyParserError(error) && error.type === 'entity.too.large') {
     return sendProblem(res, req.requestId, { code: 'PAYLOAD_TOO_LARGE' })
+  }
+
+  // body-parser (charset lạ, gzip hỏng) và router (URL giải mã không được) gắn `status` 4xx: lỗi của
+  // request, không tính vào tỉ lệ 5xx
+  if (isClientError(error)) {
+    return sendProblem(res, req.requestId, {
+      code: 'VALIDATION_ERROR',
+      detail: 'Request không đúng định dạng.',
+    })
   }
 
   // Lỗi không lường trước: log đầy đủ, nhưng không trả stack hay câu SQL cho client.

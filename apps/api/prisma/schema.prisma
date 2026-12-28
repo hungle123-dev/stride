@@ -188,6 +188,7 @@ model Sku {
   colorway   Colorway     @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
   cartItems  CartItem[]
   orderItems OrderItem[]
+  returnItems OrderReturnItem[]
   alerts     StockAlert[]
 
   // Unique (colorway_id, size) cũng phục vụ truy vấn theo colorway_id, nên không thêm index riêng.
@@ -533,6 +534,7 @@ model OrderReturnItem {
   /// CHECK quantity > 0, xem migration
   quantity    Int
   orderReturn OrderReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  sku         Sku         @relation(fields: [skuId], references: [id], onDelete: Restrict)
 
   @@id([returnId, skuId])
   @@map("order_return_items")

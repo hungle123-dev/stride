@@ -42,7 +42,7 @@ REST, JSON, tiền tố `/api/v1`. Hình dạng chính xác của đầu vào n�
 | 413 | Body lớn hơn 100 KB (`PAYLOAD_TOO_LARGE`) |
 | 429 | Quá giới hạn tần suất |
 | 500 | Lỗi không lường trước. Không trả chi tiết; tra theo `requestId` |
-| 503 | Chưa sẵn sàng: database không trả lời ở `/readyz`, hoặc quá tải nên không kịp có kết nối database (`SERVICE_UNAVAILABLE`, kèm `Retry-After`) |
+| 503 | Chưa sẵn sàng: database không trả lời ở `/readyz`, hoặc quá tải: không kịp có kết nối database, chờ khoá quá 10 giây hay một câu chạy quá 15 giây (`SERVICE_UNAVAILABLE`, kèm `Retry-After`) |
 
 ## 3. Phản hồi lỗi
 
@@ -100,7 +100,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `PAYLOAD_TOO_LARGE` | 413 | `express.json({ limit: '100kb' })` |
 | `TOO_MANY_REQUESTS` | 429 | NFR-05; kèm header `Retry-After` |
 | `INTERNAL_ERROR` | 500 | |
-| `SERVICE_UNAVAILABLE` | 503 | `/readyz`; không kịp có kết nối database khi quá tải (`Retry-After`) |
+| `SERVICE_UNAVAILABLE` | 503 | `/readyz`; hết hạn chờ database khi quá tải (`Retry-After`) |
 
 ## 4. Danh sách endpoint
 
