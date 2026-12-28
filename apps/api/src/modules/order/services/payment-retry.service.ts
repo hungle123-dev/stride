@@ -6,7 +6,11 @@ import {
   findOwnedOrderPaymentState,
   lockOrderPaymentState,
 } from '../repositories/order.repository.ts'
-import { expirePendingPayments, insertPayment } from '../repositories/payment.repository.ts'
+import {
+  expirePendingPayments,
+  hasSuspectPayment,
+  insertPayment,
+} from '../repositories/payment.repository.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 
 export interface RetryPaymentRequest {
@@ -29,6 +33,12 @@ export function retryPayment(request: RetryPaymentRequest): Promise<OrderWithPay
     if (!canRetryPayment(order, request.now, PAYMENT_TTL_MS)) {
       throw new AppError('PAYMENT_NOT_ALLOWED', {
         detail: 'Chỉ thanh toán lại được đơn online chưa trả, đang chờ xác nhận và còn hạn.',
+      })
+    }
+    // Trả thêm lần nữa khi lần trước có thể đã trừ tiền là trả hai lần
+    if (await hasSuspectPayment(order.id, tx)) {
+      throw new AppError('PAYMENT_NOT_ALLOWED', {
+        detail: 'VNPay đang kiểm tra lần trả trước của đơn này. Hãy liên hệ cửa hàng.',
       })
     }
     await expirePendingPayments(order.id, tx)

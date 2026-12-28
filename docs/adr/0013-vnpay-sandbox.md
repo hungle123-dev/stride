@@ -57,7 +57,8 @@ Chọn 1, VNPay sandbox, API 2.1.0. Chủ dự án chọn ngày 2026-12-23.
   - `01`: không có giao dịch;
   - `04`: số tiền lệch (BR-16);
   - `02`: giao dịch đã xử lý, nên IPN trùng chỉ được xử lý một lần (FR-PAY-03);
-  - `00`: đã ghi nhận.
+  - `00`: đã ghi nhận;
+  - `99`: thiếu mã kết quả.
 - Thành công khi `vnp_ResponseCode = 00` và `vnp_TransactionStatus = 00`; mọi kết quả khác là thất bại (khách huỷ là mã `24`).
 - IPN của VNPay không có thời điểm ký. Vì vậy FR-PAY-02 bỏ yêu cầu "lệch quá 5 phút": gửi lại một IPN cũ không đổi được gì, vì mỗi giao dịch chỉ đi theo máy trạng thái ở SRS mục 3.2.
 

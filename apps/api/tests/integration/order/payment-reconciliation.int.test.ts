@@ -104,6 +104,19 @@ describe('reconcilePendingPayments', () => {
     ])
   })
 
+  it('BR-16: a reply with another amount is counted for someone to look at', async () => {
+    const payment = await stalePayment()
+
+    const report = await reconcile(NOW, async (body) =>
+      vnpayReply(body, payment.amount + 1000, '00'),
+    )
+
+    expect(report).toMatchObject({ settled: 0, rejected: 1 })
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).status).toBe(
+      'PENDING',
+    )
+  })
+
   it('BR-15: an unsigned reply, or one about another payment, changes nothing', async () => {
     const payment = await stalePayment()
 

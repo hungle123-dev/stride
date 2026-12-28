@@ -23,7 +23,7 @@ const CLAIM_MS = 30_000
 export interface ReconcileReport {
   checked: number
   settled: number
-  /** Phản hồi sai chữ ký hoặc của giao dịch khác: bỏ qua, cần người xem */
+  /** Phản hồi sai chữ ký, của giao dịch khác hay lệch số tiền: bỏ qua, cần người xem */
   rejected: number
   /** Không gọi được VNPay: lần sau thử lại */
   unreachable: number
@@ -80,5 +80,7 @@ async function reconcileOne(
   if (answer.kind === 'rejected') return 'rejected'
   if (answer.kind === 'unsettled') return 'unchanged'
   const outcome = await settlePayment(payment.id, answer.result)
+  // BR-16: lệch số tiền cũng cần người xem, như phản hồi không tin được
+  if (outcome === 'amount_mismatch') return 'rejected'
   return outcome === 'recorded' ? 'settled' : 'unchanged'
 }

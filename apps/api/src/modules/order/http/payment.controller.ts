@@ -9,7 +9,7 @@ export const getVnpayIpn: RequestHandler = async (req, res) => {
   const params = parseInput(vnpayIpnQuerySchema, req.query)
   const { code, paymentId, reply } = await answerVnpayIpn(params, paymentService.settlePayment)
   // Sai chữ ký hay lệch số tiền (BR-16) là dấu hiệu bị giả mạo hoặc lỗi cấu hình: ghi warn
-  const level = code === '97' || code === '04' ? 'warn' : 'info'
+  const level = code === '97' || code === '04' || code === '99' ? 'warn' : 'info'
   req.log[level]({ rspCode: code, paymentId, txnRef: params['vnp_TxnRef'] }, 'vnpay ipn')
   res.json(reply)
 }

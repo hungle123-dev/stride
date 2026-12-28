@@ -561,11 +561,13 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | `RspCode` | Khi nào | Thay đổi |
 |---|---|---|
 | `97` | `vnp_SecureHash` thiếu hoặc sai: HMAC-SHA512 khoá `VNPAY_HASH_SECRET` trên các tham số `vnp_*` khác, xếp và mã hoá như `paymentUrl` (BR-15) | Không |
+| `99` | Thiếu `vnp_ResponseCode` hoặc `vnp_TransactionStatus`: không phải IPN (link thanh toán cũng ký cùng khoá); log `warn` | Không |
 | `01` | `vnp_TxnRef` không phải id của giao dịch nào | Không |
 | `04` | `vnp_Amount` khác số tiền của giao dịch × 100 (BR-16); log `warn` | Không |
 | `02` | Giao dịch đã xử lý, hoặc kết quả đòi một chuyển ✗ ở SRS mục 3.2 (IPN trùng, tới trễ, sai thứ tự; FR-PAY-03) | Không |
 | `00` | Đã ghi nhận | Giao dịch `SUCCEEDED` (lưu `vnp_TransactionNo`) hoặc `FAILED` |
 
+- `vnp_ResponseCode = 07` (đã trừ tiền, nghi gian lận) trả `00` nhưng giao dịch giữ nguyên trạng thái, chỉ đánh dấu `suspectAt`: đơn không thanh toán lại được, không tự huỷ, và trang quản trị báo nhân viên kiểm ở cổng.
 - Thành công khi `vnp_ResponseCode` và `vnp_TransactionStatus` đều là `00`; mọi kết quả khác (khách huỷ là `24`) là thất bại, đơn vẫn `UNPAID` để khách thanh toán lại.
 - Thành công thì đơn sang `paymentStatus = PAID` trong cùng transaction (FR-PAY-04), kể cả khi đơn đã huỷ: giao dịch `EXPIRED` vẫn nhận tiền về trễ, đơn giữ `CANCELLED` và cần hoàn tiền (BR-17). Đơn vừa chuyển sang `PAID` thì ghi sự kiện `PAYMENT_SUCCEEDED` vào outbox, để worker gửi email "thanh toán thành công" (FR-NTF-02); đơn huỷ rồi thì email báo sẽ hoàn tiền.
 - Dòng giao dịch bị khoá trong lúc xử lý, nên cùng một IPN tới nhiều lần cùng lúc chỉ được ghi một lần; các lần sau nhận `02`.
@@ -687,6 +689,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - `customer`;
   - `returnRefunded`: tổng tiền đã hoàn qua yêu cầu đổi trả;
   - mỗi dòng `history` thêm `actor`: tên người thao tác, `null` nếu hệ thống tự đổi;
+  - `suspectedCharge`: VNPay đã trừ tiền nhưng nghi ngờ, chưa có kết quả (FR-PAY-04);
   - `needsRefund` và `payments`: các khoản đã thu, mỗi khoản `{ id, amount, gatewayTransactionNo, createdAt, refundedAt, needsRefund }`;
   - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng. Đơn `ONLINE` chưa trả không có `CONFIRMED` (BR-18).
 - `POST /admin/orders/{code}/payments/{paymentId}/refund` ghi nhận nhân viên đã hoàn khoản đó ở cổng (không gọi VNPay), trả chi tiết đơn. Khoản không thuộc đơn → 404; không chờ hoàn → 409 `REFUND_NOT_ALLOWED` (BR-27).

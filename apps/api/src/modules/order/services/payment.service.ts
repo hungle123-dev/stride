@@ -7,6 +7,7 @@ import {
   expirePendingPayments,
   findPaymentOrderId,
   lockPaymentForSettlement,
+  markPaymentSuspect,
   updatePaymentSettled,
 } from '../repositories/payment.repository.ts'
 
@@ -25,6 +26,11 @@ async function settle(tx: Db, paymentId: string, result: GatewayResult): Promise
   // BR-16: thu khác số tiền của giao dịch thì không ghi nhận gì
   if (result.amount !== payment.amount) return 'amount_mismatch'
   const { outcome, transactionNo: gatewayTransactionNo } = result
+  if (outcome === 'SUSPECT') {
+    if (payment.status !== 'PENDING' && payment.status !== 'EXPIRED') return 'already_settled'
+    await markPaymentSuspect(paymentId, new Date(), tx)
+    return 'recorded'
+  }
   // Trùng hoặc sai thứ tự (SRS mục 3.2): bỏ qua, cổng được báo là đã xử lý và thôi gửi lại
   if (!canSettle(payment.status, outcome)) return 'already_settled'
   await updatePaymentSettled({ id: paymentId, status: outcome, gatewayTransactionNo }, tx)

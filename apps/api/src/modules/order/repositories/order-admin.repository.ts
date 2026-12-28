@@ -7,7 +7,7 @@ import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { AdminOrderSort } from '../models/admin-order-sort.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import { ORDER_DETAIL_SELECT } from './order-read.repository.ts'
-import { CHARGE_SELECT } from './payment.repository.ts'
+import { CHARGE_SELECT, UNRESOLVED_SUSPECT } from './payment.repository.ts'
 
 export interface AdminOrderFilter {
   status?: OrderStatus
@@ -94,6 +94,7 @@ const ADMIN_DETAIL_SELECT = {
   ...ORDER_DETAIL_SELECT,
   version: true,
   payments: CHARGES,
+  _count: { select: { payments: { where: UNRESOLVED_SUSPECT } } },
   history: {
     ...ORDER_DETAIL_SELECT.history,
     select: { ...ORDER_DETAIL_SELECT.history.select, changedBy: { select: { fullName: true } } },

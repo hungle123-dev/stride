@@ -33,6 +33,7 @@ export function sampleAdminOrder(
   return {
     ...order,
     needsRefund: owed,
+    suspectedCharge: false,
     returnRefunded: 0,
     payments: owed ? [payment] : [],
     version: 0,
