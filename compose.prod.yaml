@@ -22,6 +22,8 @@ x-api-image: &api-image ghcr.io/hungle123-dev/stride-api:${STRIDE_TAG:?đặt ST
 # URL ghép từ POSTGRES_PASSWORD, để mật khẩu chỉ nằm một chỗ trong .env. Vì vậy mật khẩu phải
 # không có ký tự cần mã hoá trong URL: sinh bằng `openssl rand -hex 24`.
 x-database-url: &database-url postgresql://stride:${POSTGRES_PASSWORD:?đặt POSTGRES_PASSWORD trong .env}@postgres:5432/stride
+# API và worker: vai chỉ đọc, ghi dữ liệu (INF-70), cùng luật mật khẩu như trên
+x-app-database-url: &app-database-url postgresql://stride_app:${APP_DB_PASSWORD:?đặt APP_DB_PASSWORD trong .env}@postgres:5432/stride
 
 # Biến của API và worker (08-operations mục 2). Để trống giá trị: Compose lấy từ `.env`, biến không
 # khai thì không truyền. Mỗi container chỉ nhận thứ nó đọc, không nhận mật khẩu của Postgres, Grafana
@@ -146,6 +148,28 @@ services:
       postgres: { condition: service_healthy }
     mem_limit: 256m
 
+  # Cho vai `stride_app` (migration tạo) đăng nhập bằng mật khẩu trong .env; đổi mật khẩu thì chỉ
+  # cần sửa .env rồi `up` lại. Đọc câu lệnh qua stdin vì `-c` không thay biến của psql
+  app-role:
+    <<: *service
+    image: postgres:17-alpine
+    restart: 'no'
+    environment:
+      PGHOST: postgres
+      PGUSER: stride
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: stride
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    command:
+      - sh
+      - -c
+      - |
+        echo "ALTER ROLE stride_app LOGIN PASSWORD :'password'" |
+          psql -v ON_ERROR_STOP=1 -v password="$$APP_DB_PASSWORD"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    mem_limit: 64m
+
   # Tên service `api` là tên Nginx tìm (API_UPSTREAM mặc định api:3000)
   api:
     <<: *service
@@ -156,7 +180,7 @@ services:
       R2_ACCESS_KEY_ID:
       R2_SECRET_ACCESS_KEY:
       IMAGE_PUBLIC_URL:
-      DATABASE_URL: *database-url
+      DATABASE_URL: *app-database-url
       # Request đi qua đúng một proxy là Nginx; IP thật của khách do Nginx lấy từ Cloudflare
       TRUST_PROXY: '1'
       # Nghe trong mạng của Compose để Prometheus hỏi được; cổng này không publish ra máy
@@ -168,7 +192,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
       OTEL_SERVICE_NAME: stride-api
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      app-role: { condition: service_completed_successfully }
       redis: { condition: service_started }
       cache: { condition: service_started }
     # Tắt êm: chờ request đang dở (08-operations mục 6)
@@ -186,7 +210,7 @@ services:
       R2_BUCKET_BACKUPS:
       R2_BACKUP_ACCESS_KEY_ID:
       R2_BACKUP_SECRET_ACCESS_KEY:
-      DATABASE_URL: *database-url
+      DATABASE_URL: *app-database-url
       REDIS_URL: redis://redis:6379
       HEALTHCHECK_URL: http://127.0.0.1:9465/metrics
       METRICS_HOST: 0.0.0.0
@@ -196,7 +220,7 @@ services:
     volumes:
       - backups:/backups:ro
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      app-role: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
     # Tắt êm: chờ job đang chạy xong (08-operations mục 6)
     stop_grace_period: 30s

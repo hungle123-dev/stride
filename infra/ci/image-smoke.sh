@@ -44,6 +44,7 @@ expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: muốn '
 cat > "$WORK/.env" <<ENV
 STRIDE_TAG=$STRIDE_TAG
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
+APP_DB_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -hex 32)
 WEB_ORIGIN=$BASE
 VNPAY_TMN_CODE=SMOKETS1
@@ -88,6 +89,7 @@ expect "seed có sản phẩm" "$(c "$BASE/api/v1/products" | grep -cE '"total":
 expect "admin seed đăng nhập được" "$(c -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
   -d "{\"email\":\"ops@example.com\",\"password\":\"$password\"}" "$BASE/api/v1/auth/login")" 200
 expect "/readyz của API" "$(compose exec -T api node -e "fetch('http://127.0.0.1:3000/readyz').then((r) => console.log(r.status))")" 200
+expect "API và worker dùng vai ít quyền" "$(compose exec -T postgres psql -U stride -d stride -tAc "SELECT string_agg(DISTINCT usename, ',') FROM pg_stat_activity WHERE datname = 'stride' AND client_addr IS NOT NULL")" stride_app
 expect "/metrics không ra ngoài" "$(c "$BASE/metrics" | grep -c '^# HELP' || true)" 0
 
 # INF-29: Prometheus hỏi được API và worker qua mạng của Compose; lần hỏi đầu sau tối đa 15 giây

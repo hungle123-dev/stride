@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
-import { resetDatabase } from '../../support/database.ts'
+import { ownerPrisma, resetDatabase } from '../../support/database.ts'
 import { makeOrder, makeSku, makeUser } from '../../support/factories.ts'
 
 beforeEach(resetDatabase)
@@ -82,10 +82,15 @@ describe('order constraints', () => {
     const user = await makeUser()
     const order = await makeOrder({ userId: user.id })
 
-    await expect(prisma.orderStatusHistory.updateMany({ data: { reason: 'sửa' } })).rejects.toThrow(
-      /chỉ được thêm/,
-    )
-    await expect(prisma.orderStatusHistory.deleteMany({})).rejects.toThrow(/chỉ được thêm/)
+    // Vai của app không có quyền; vai chủ có quyền nhưng trigger chặn
+    for (const [client, refusal] of [
+      [prisma, /permission denied/],
+      [ownerPrisma, /chỉ được thêm/],
+    ] as const) {
+      const history = client.orderStatusHistory
+      await expect(history.updateMany({ data: { reason: 'sửa' } })).rejects.toThrow(refusal)
+      await expect(history.deleteMany({})).rejects.toThrow(refusal)
+    }
     await prisma.orderStatusHistory.create({
       data: {
         orderId: order.id,
@@ -95,6 +100,17 @@ describe('order constraints', () => {
       },
     })
     expect(await prisma.orderStatusHistory.count()).toBe(2)
+  })
+
+  it('INF-70: the app role cannot change the schema', async () => {
+    for (const ddl of [
+      prisma.$executeRaw`DROP TABLE orders CASCADE`,
+      prisma.$executeRaw`ALTER TABLE orders DROP COLUMN total`,
+      prisma.$executeRaw`TRUNCATE audit_logs`,
+      prisma.$executeRaw`CREATE TABLE intruder (id int)`,
+    ]) {
+      await expect(ddl).rejects.toThrow(/permission denied|must be owner/)
+    }
   })
 
   it('BR-11: a SKU with order lines cannot be deleted', async () => {

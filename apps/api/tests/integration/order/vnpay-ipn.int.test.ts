@@ -6,7 +6,7 @@ import { hasSuspectPayment } from '../../../src/modules/order/repositories/payme
 import { expireOverdueOrders } from '../../../src/modules/order/services/payment-expiry.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
-import { resetDatabase } from '../../support/database.ts'
+import { ownerPrisma, resetDatabase } from '../../support/database.ts'
 import { makeOrder, makePayment } from '../../support/factories.ts'
 
 const app = createApp()
@@ -54,9 +54,9 @@ const UNCHANGED = { payment: 'PENDING', order: 'PENDING', paid: 'UNPAID' }
 describe('GET /api/v1/payments/vnpay/ipn', () => {
   it('FR-PAY-02: an unexpected error answers 99 so the gateway sends the IPN again', async () => {
     const payment = await makePayment()
-    await prisma.$executeRaw`
+    await ownerPrisma.$executeRaw`
       CREATE FUNCTION fail_ipn() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''boom''; END'`
-    await prisma.$executeRaw`
+    await ownerPrisma.$executeRaw`
       CREATE TRIGGER fail_ipn BEFORE UPDATE ON payments FOR EACH ROW EXECUTE FUNCTION fail_ipn()`
     try {
       const res = await sendIpn(ipnParams(payment))
@@ -64,7 +64,7 @@ describe('GET /api/v1/payments/vnpay/ipn', () => {
       expect([res.status, res.body.RspCode]).toEqual([200, '99'])
       expect(await stateOf(payment)).toEqual(UNCHANGED)
     } finally {
-      await prisma.$executeRaw`DROP FUNCTION fail_ipn CASCADE`
+      await ownerPrisma.$executeRaw`DROP FUNCTION fail_ipn CASCADE`
     }
   })
 
