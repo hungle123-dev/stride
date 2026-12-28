@@ -1,6 +1,6 @@
-import { NavLink, useNavigate } from 'react-router'
+import { NavLink } from 'react-router'
 import { TextButton } from '@/components/actions/text-button.tsx'
-import { useLogout } from '@/features/auth/api/use-session.ts'
+import { useSignOut } from '@/features/auth/api/use-sign-out.ts'
 import { ACCOUNT_LINKS } from '@/features/auth/utils/account-links.ts'
 
 const ROW =
@@ -8,15 +8,7 @@ const ROW =
 
 /** Cột trái các trang tài khoản và đăng xuất. */
 export function AccountNav() {
-  const logout = useLogout()
-  const navigate = useNavigate()
-  // Đăng xuất là rời đi: về trang chủ, không phải trang đăng nhập hẹn quay lại đây.
-  // Máy chủ không nhận thì ở lại, `RequireLogin` đưa sang trang đăng nhập kèm câu báo
-  const leave = () =>
-    void logout.mutateAsync().then(
-      () => navigate('/'),
-      () => undefined,
-    )
+  const { signOut, isPending } = useSignOut()
   return (
     <nav
       aria-label="Mục tài khoản"
@@ -35,7 +27,7 @@ export function AccountNav() {
           </li>
         ))}
       </ul>
-      <TextButton tone="muted" disabled={logout.isPending} onClick={leave} className={ROW}>
+      <TextButton tone="muted" disabled={isPending} onClick={signOut} className={ROW}>
         Đăng xuất
       </TextButton>
     </nav>

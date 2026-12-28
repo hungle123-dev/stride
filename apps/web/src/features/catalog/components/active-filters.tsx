@@ -1,6 +1,8 @@
 import { Chip } from '@/components/actions/chip.tsx'
 import { TextButton } from '@/components/actions/text-button.tsx'
-import type { ProductFacets } from '@/features/catalog/api/products-api.ts'
+import { useCategories } from '@/features/catalog/api/use-categories.ts'
+import { useSports } from '@/features/catalog/api/use-sports.ts'
+import { filterName } from '@/features/catalog/utils/filter-name.ts'
 import {
   clearFilters,
   MULTI_KEYS,
@@ -8,7 +10,6 @@ import {
   toggleValue,
 } from '@/features/catalog/utils/listing-params.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
-import { COLOR_LABELS, GENDER_LABELS, labelOf } from '@/utils/labels.ts'
 import { sizeLabel } from '@/utils/size-label.ts'
 import { withParam } from '@/utils/url-params.ts'
 
@@ -17,20 +18,22 @@ interface Chip {
   next: URLSearchParams
 }
 
+type Names = Parameters<typeof filterName>[2]
+
 /**
  * Chip của từng bộ lọc đang bật, bấm để bỏ; "Xoá bộ lọc" bỏ hết nhưng giữ từ khoá và sắp xếp.
  * Không có bộ lọc nào thì không hiện gì.
  */
 export function ActiveFilters({
   params,
-  facets,
   onChange,
 }: {
   params: URLSearchParams
-  facets: ProductFacets | undefined
   onChange: (next: URLSearchParams) => void
 }) {
-  const chips = chipsOf(params, facets)
+  const tree = useCategories().data ?? []
+  const sports = useSports().data ?? []
+  const chips = chipsOf(params, { tree, sports })
   if (chips.length === 0) return null
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -52,17 +55,10 @@ export function ActiveFilters({
   )
 }
 
-function chipsOf(params: URLSearchParams, facets: ProductFacets | undefined): Chip[] {
-  const name = (key: string, value: string): string => {
-    if (key === 'gender') return labelOf(GENDER_LABELS, value)
-    if (key === 'color') return labelOf(COLOR_LABELS, value)
-    if (key === 'size') return sizeLabel(value, 'Size ')
-    if (key === 'category') return facets?.category.find((c) => c.slug === value)?.name ?? value
-    return facets?.sport.find((s) => s.value === value)?.name ?? value
-  }
+function chipsOf(params: URLSearchParams, names: Names): Chip[] {
   const multi = MULTI_KEYS.flatMap((key) =>
     selectedValues(params, key).map((value) => ({
-      label: name(key, value),
+      label: key === 'size' ? sizeLabel(value, 'Size ') : filterName(key, value, names),
       next: toggleValue(params, key, value),
     })),
   )

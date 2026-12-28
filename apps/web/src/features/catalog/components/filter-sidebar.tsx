@@ -6,7 +6,9 @@ import { TextInput } from '@/components/forms/text-input.tsx'
 import type { CategoryNode } from '@/features/catalog/api/categories-api.ts'
 import type { ProductFacets } from '@/features/catalog/api/products-api.ts'
 import { useCategories } from '@/features/catalog/api/use-categories.ts'
+import { useSports } from '@/features/catalog/api/use-sports.ts'
 import { PricePresets } from '@/features/catalog/components/price-presets.tsx'
+import { filterName } from '@/features/catalog/utils/filter-name.ts'
 import { selectedValues, type MultiKey } from '@/features/catalog/utils/listing-params.ts'
 import { readText } from '@/utils/form-data.ts'
 import { COLOR_LABELS, GENDER_LABELS, labelOf } from '@/utils/labels.ts'
@@ -34,19 +36,21 @@ interface Group {
 export function FilterSidebar({ params, facets, onToggle, onSet }: SidebarProps) {
   const onSale = params.get('onSale') === 'true'
   const tree = useCategories().data ?? []
+  const sports = useSports().data ?? []
   const { category, size, more } = facetGroups(facets, tree)
   const show = (group: Group) => (
     <FilterGroup
       key={group.name}
       {...group}
       selected={selectedValues(params, group.name)}
+      nameOf={(value) => filterName(group.name, value, { tree, sports })}
       onToggle={onToggle}
     />
   )
   return (
     <aside aria-label="Bộ lọc">
       {show(category)}
-      <PriceForm key={params.toString()} params={params} onSet={onSet} />
+      <PriceForm params={params} onSet={onSet} />
       {show(size)}
       {more.map(show)}
       <Disclosure title="Ưu đãi" count={onSale ? 1 : 0} open={onSale}>
@@ -132,7 +136,12 @@ function PriceForm({ params, onSet }: Pick<SidebarProps, 'params' | 'onSet'>) {
   return (
     <Disclosure title="Khoảng giá">
       <PricePresets params={params} onSet={onSet} />
-      <form onSubmit={submit} className="mt-4 space-y-3">
+      {/* key chỉ theo giá: đổi giá thì ô hiện số mới mà không dựng lại cả khối (mất focus) */}
+      <form
+        key={`${params.get('minPrice')}-${params.get('maxPrice')}`}
+        onSubmit={submit}
+        className="mt-4 space-y-3"
+      >
         <div className="grid grid-cols-2 gap-2">
           {field('minPrice', 'Giá từ', 'Từ')}
           {field('maxPrice', 'Giá đến', 'Đến')}

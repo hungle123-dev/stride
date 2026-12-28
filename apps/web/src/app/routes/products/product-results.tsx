@@ -31,6 +31,10 @@ export function ProductResults({ products, params, onClearFilters }: ProductResu
     return <Empty text="Bộ lọc trên đường dẫn không hợp lệ." onClear={onClearFilters} />
   }
   const { data: cards, meta } = products.data
+  // ?page=99 (gõ tay, link cũ): để `Pagination` đưa về trang cuối thay vì báo không có gì
+  if (cards.length === 0 && meta.totalPages > 0 && meta.page > meta.totalPages) {
+    return <Pagination params={params} page={meta.page} totalPages={meta.totalPages} />
+  }
   if (cards.length === 0) {
     if (q && activeFilterCount(params) === 0) {
       return <Empty text={`Không tìm thấy sản phẩm nào cho “${q}”.`} />

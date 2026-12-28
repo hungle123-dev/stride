@@ -29,7 +29,7 @@ export function AccountPage() {
   return (
     <section className="space-y-4">
       <title>Tài khoản | Stride</title>
-      <h1 className="pb-4 text-4xl font-semibold">Chào {user.fullName}</h1>
+      <h1 className="pb-4 text-4xl font-semibold wrap-anywhere">Chào {user.fullName}</h1>
       {!user.emailVerified && <VerifyEmailNotice email={user.email} />}
       <Profile fullName={user.fullName} email={user.email} />
       <LatestOrder />
