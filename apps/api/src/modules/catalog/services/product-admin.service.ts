@@ -6,6 +6,7 @@ import {
   type Db,
 } from '../../../shared/repositories/transaction.repository.ts'
 import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
+import { assertVersion } from '../../../shared/services/version-check.service.ts'
 import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   AdminProductListQuery,
@@ -92,7 +93,8 @@ export async function updateProduct(
   input: UpdateProductInput,
   actorId: string,
 ): Promise<AdminProductDetail> {
-  const { category, sports, ...changes } = input
+  const { version, ...patch } = input
+  const { category, sports, ...changes } = patch
   const categoryId = category === undefined ? undefined : await resolveCategory(category)
   const sportIds = sports === undefined ? undefined : await resolveSports(sports)
   const ids = {
@@ -103,9 +105,10 @@ export async function updateProduct(
     runInTransaction(async (tx) => {
       if (!(await lockProductById(id, tx))) throw notFound('sản phẩm')
       const current = await getAdminProduct(id, tx)
+      assertVersion(current.version, version)
       if (input.isActive && !current.isActive) assertSellable(current)
       await updateProductById(id, { ...changes, ...ids }, tx)
-      const after = { ...input, ...(sports && { sports: sports.toSorted() }) }
+      const after = { ...patch, ...(sports && { sports: sports.toSorted() }) }
       const before = pickChanged(
         {
           ...current,

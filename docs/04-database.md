@@ -216,7 +216,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + shipping_fee`), `orders_discount_range`, `orders_amounts_nonnegative`, `orders_code_format` (`^STR-[0-9]{6}-[2-9A-HJ-NP-Z]{6}$`), `orders_note_length` (≤ 500), `orders_cancelled_at_matches_status` (có `cancelled_at` khi và chỉ khi `CANCELLED`). `user_id` là `ON DELETE RESTRICT`: không xoá được người dùng đã có đơn.
 
-**`promo_codes`** (BR-24): `code` (unique, chữ hoa và số, 3–20 ký tự), `percent` (CHECK 1–90), `max_uses` (≥ 1), `used_count`, `expires_at`, `is_active`, `created_at`, `updated_at`. Lượt được lấy bằng `UPDATE … WHERE used_count < max_uses` trong transaction đặt hàng; thứ tự khoá luôn là đơn → SKU → mã. Đơn chỉ chụp chuỗi `code`, không khoá ngoại.
+**`promo_codes`** (BR-24): `code` (unique, chữ hoa và số, 3–20 ký tự), `percent` (CHECK 1–90), `max_uses` (≥ 1), `used_count`, `expires_at`, `is_active`, `version`, `created_at`, `updated_at`. Lượt được lấy bằng `UPDATE … WHERE used_count < max_uses` trong transaction đặt hàng; thứ tự khoá luôn là đơn → SKU → mã. Đơn chỉ chụp chuỗi `code`, không khoá ngoại.
 
 **`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`.
 
@@ -225,6 +225,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 **`order_returns`** (FR-RET-01): `order_id` (FK, cascade), `status`, `reason`, `note` (lý do từ chối), `refund_amount` (chốt lúc gửi, BR-28), `bank_name`, `bank_account`, `bank_holder` (đơn COD; cả ba cùng có hoặc cùng NULL, CHECK `order_returns_bank_check`), `created_at`, `updated_at`. **`order_return_items`**: khoá chính (`return_id`, `sku_id`), `quantity` (CHECK > 0). Tạo yêu cầu khoá đơn trước nên không trả quá số đã mua; đổi trạng thái là `UPDATE … WHERE status = <cũ>` nên hàng chỉ nhập kho một lần.
 
 **`stock_alerts`** (FR-NTF-05): khoá chính (`user_id`, `sku_id`), `sent_at` (NULL là còn chờ), `created_at`; cascade theo người dùng và SKU. Worker quét mỗi phút các dòng còn chờ mà `stock > 0`, đặt `sent_at` bằng `UPDATE … WHERE sent_at IS NULL` rồi mới gửi.
+
+**Khoá lạc quan ở màn sửa:** `products`, `colorways`, `promo_codes` có `version` (mặc định 0), tăng mỗi lần quản trị sửa; lưu bằng số cũ thì 409, để hai người cùng sửa không đè nhau.
 
 **`audit_logs`** (FR-ADM-13): `actor_id`, `action` (`<đối tượng>.<việc>`), `target_id`, `target_label` (tên đọc được lúc ghi), `before`, `after` (JSONB, NULL được), `created_at`. Chỉ thêm: trigger `audit_logs_no_update_delete`, như `order_status_history`.
 

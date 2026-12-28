@@ -86,5 +86,5 @@ const vietnamDate = (iso: string) =>
 /** Chỉ gửi phần đã đổi: ngày giữ nguyên thì không làm lệch giờ hết hạn đang có. */
 function changesOf(promo: PromoCode, { percent, maxUses, expiresAt }: PromoInput) {
   const sameDay = expiresAt !== '' && expiresAt.startsWith(vietnamDate(promo.expiresAt))
-  return { id: promo.id, percent, maxUses, ...(!sameDay && { expiresAt }) }
+  return { id: promo.id, version: promo.version, percent, maxUses, ...(!sameDay && { expiresAt }) }
 }

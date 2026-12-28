@@ -26,6 +26,7 @@ export interface ColorwayWrite {
 
 export interface ColorwayForUpdate extends ColorwayWrite {
   productId: string
+  version: number
 }
 
 /** Khoá sản phẩm tới hết transaction, để hai phối màu thêm cùng lúc không trùng vị trí. */
@@ -46,6 +47,7 @@ async function findColorwayForUpdate(id: string, db: Db): Promise<ColorwayForUpd
     where: { id },
     select: {
       productId: true,
+      version: true,
       styleCode: true,
       name: true,
       colors: true,
@@ -102,6 +104,7 @@ export async function updateColorwayById(
         where: { id },
         data: {
           ...definedOnly(changes),
+          version: { increment: 1 },
           ...(images !== undefined && { images: { deleteMany: {}, create: imageRows(images) } }),
         },
         select: { id: true },

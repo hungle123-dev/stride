@@ -83,7 +83,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `ORDER_PENDING_LIMIT` | 409 | BR-29: đã có 5 đơn COD chờ xác nhận; đơn `ONLINE` không bị chặn |
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
 | `REFUND_NOT_ALLOWED` | 409 | Giao dịch không chờ hoàn: đã ghi nhận, hoặc đơn còn sống và chỉ thu một lần (BR-27) |
-| `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
+| `VERSION_CONFLICT` | 409 | FR-ADM-01, 03, 07, 11 |
 | `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
 | `RETURN_NOT_ALLOWED` | 409 | BR-28: đơn chưa giao, quá 30 ngày hoặc không còn món để trả |
 | `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
@@ -625,11 +625,12 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - `category` và `sports` là slug, như ở API công khai;
   - `isActive` mặc định `false`, gửi `true` → 400: chưa có phối màu thì khách chỉ gặp 404, hiện nó bằng `PATCH` sau khi thêm phối màu có ảnh và size đang bán;
   - trả 201 với chi tiết.
-- `PATCH /admin/products/{id}` nhận một phần các trường đó:
+- `PATCH /admin/products/{id}` nhận `version` đang thấy cùng một phần các trường đó:
   - gửi `sports` là thay cả danh sách;
   - body rỗng → 400.
-- Chi tiết (`GET /admin/products/{id}` và phản hồi của POST, PATCH): `{ id, name, slug, description, gender, isActive, createdAt, updatedAt, category, sports: [{ slug, name }], colorways: [{ id, styleCode, name, colors, price, salePrice, isActive, position, images: [{ url, alt }], skus: [{ id, size, stock, version }] }] }`.
+- Chi tiết (`GET /admin/products/{id}` và phản hồi của POST, PATCH): `{ id, version, name, slug, description, gender, isActive, createdAt, updatedAt, category, sports: [{ slug, name }], colorways: [{ id, version, styleCode, name, colors, price, salePrice, isActive, position, images: [{ url, alt }], skus: [{ id, size, stock, version }] }] }`.
 - Lỗi:
+  - `version` đã cũ (người khác vừa lưu) → 409 `VERSION_CONFLICT`, không đổi gì; áp dụng cho sản phẩm, phối màu và mã giảm giá;
   - slug đã có → 409 `SLUG_TAKEN`, `errors: [{ path: "slug" }]`;
   - danh mục hoặc môn không tồn tại → 400 `VALIDATION_ERROR` chỉ đúng ô `category` hoặc `sports`.
 - Không có endpoint xoá: ẩn bằng `isActive: false` (FR-ADM-01, BR-13).
@@ -641,7 +642,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - `releasedAt` mặc định là lúc tạo;
   - phối màu mới đứng cuối;
   - trả 201.
-- `PATCH /admin/colorways/{id}` nhận một phần các trường đó:
+- `PATCH /admin/colorways/{id}` nhận `version` của phối màu cùng một phần các trường đó:
   - chỉ gửi một trong hai giá thì BR-02 được kiểm với giá còn lại đang lưu;
   - đổi giá không đổi đơn cũ (BR-11).
 - `images` là `[{ url, alt }]` (tối đa 10, `alt` bắt buộc); `url` là `http(s)://…` hoặc file shop tự phục vụ `/catalog/<tên>.<đuôi>`:
@@ -678,7 +679,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 **Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
 - `GET /admin/promo-codes?page&limit`: mọi mã, mới tạo trước.
 - `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`. `expiresAt` phải ở tương lai lúc tạo (`PATCH` thì không ràng buộc, để kết thúc sớm một mã).
-- `PATCH /admin/promo-codes/{id}` sửa một phần; gửi `code` → 400. `maxUses` thấp hơn `usedCount` → 400 ở trường `maxUses`. Đơn đã đặt giữ số tiền giảm cũ.
+- `PATCH /admin/promo-codes/{id}` nhận `version` đang thấy (mỗi dòng danh sách có sẵn) và sửa một phần; gửi `code` → 400. `maxUses` thấp hơn `usedCount` → 400 ở trường `maxUses`. Đơn đã đặt giữ số tiền giảm cũ.
 
 **Đơn hàng.**
 - `GET /admin/orders?status&from&to&q&needsRefund&sort&page&limit`:

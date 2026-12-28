@@ -4,6 +4,7 @@ import { apiRequest, type Paged } from '@/lib/api-client.ts'
 // Định dạng ở docs/05-api.md mục 4.6, phần "Mã giảm giá"
 export interface PromoCode {
   id: string
+  version: number
   code: string
   percent: number
   maxUses: number
@@ -34,13 +35,13 @@ export function usePromoMutations() {
       onSuccess: refresh,
     }),
     update: useMutation({
-      mutationFn: ({ id, ...input }: Partial<PromoInput> & { id: string }) =>
+      mutationFn: ({ id, ...input }: Partial<PromoInput> & { id: string; version: number }) =>
         apiRequest<PromoCode>(`/admin/promo-codes/${id}`, { method: 'PATCH', body: input }),
       onSuccess: refresh,
     }),
     setActive: useMutation({
-      mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-        apiRequest<PromoCode>(`/admin/promo-codes/${id}`, { method: 'PATCH', body: { isActive } }),
+      mutationFn: ({ id, ...body }: { id: string; version: number; isActive: boolean }) =>
+        apiRequest<PromoCode>(`/admin/promo-codes/${id}`, { method: 'PATCH', body }),
       onSuccess: refresh,
     }),
   }

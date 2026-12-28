@@ -39,7 +39,7 @@ describe('catalog cache', () => {
     await request(app)
       .patch(`/api/v1/admin/products/${product.id}`)
       .set('Authorization', auth)
-      .send({ name: 'Tên mới' })
+      .send({ version: 0, name: 'Tên mới' })
       .expect(200)
     expect(await total()).toBe(2)
   })

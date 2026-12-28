@@ -46,6 +46,7 @@ export async function releasePromoCodeUse(code: string, db: Db = prisma): Promis
 const ADMIN_SELECT = {
   id: true,
   code: true,
+  version: true,
   percent: true,
   maxUses: true,
   usedCount: true,
@@ -56,6 +57,7 @@ const ADMIN_SELECT = {
 
 export interface AdminPromoCodeRow extends PromoCodeRow {
   id: string
+  version: number
   code: string
   createdAt: Date
 }
@@ -109,7 +111,7 @@ export async function updatePromoCodeById(
 ): Promise<AdminPromoCodeRow | null> {
   const [row] = await db.promoCode.updateManyAndReturn({
     where: { id },
-    data: definedOnly(changes),
+    data: { ...definedOnly(changes), version: { increment: 1 } },
     select: ADMIN_SELECT,
   })
   return row ?? null

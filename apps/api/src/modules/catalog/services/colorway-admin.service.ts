@@ -2,6 +2,7 @@ import { fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { priceError } from '../../../shared/models/pricing.ts'
 import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
+import { assertVersion } from '../../../shared/services/version-check.service.ts'
 import { pickChanged, recordAudit } from '../../audit/index.ts'
 import type {
   CreateColorwayInput,
@@ -65,13 +66,15 @@ export async function updateColorway(
     runInTransaction(async (tx) => {
       // Khoá rồi mới đọc: giá còn lại dùng để so phải là giá lúc ghi
       const current = await colorwayOrNotFound(id, tx)
+      const { version, ...patch } = input
+      assertVersion(current.version, version)
       assertPrices({
         price: input.price ?? current.price,
         salePrice: input.salePrice === undefined ? current.salePrice : input.salePrice,
       })
-      await updateColorwayById(id, input, tx)
-      const before = pickChanged(current, input)
-      const log = { actorId, targetId: id, targetLabel: current.styleCode, before, after: input }
+      await updateColorwayById(id, patch, tx)
+      const before = pickChanged(current, patch)
+      const log = { actorId, targetId: id, targetLabel: current.styleCode, before, after: patch }
       await recordAudit({ ...log, action: 'colorway.update' }, tx)
       return current.productId
     }),

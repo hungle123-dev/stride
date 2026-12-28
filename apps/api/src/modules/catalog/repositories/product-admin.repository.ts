@@ -39,6 +39,7 @@ const DETAIL_SELECT = {
   description: true,
   gender: true,
   isActive: true,
+  version: true,
   createdAt: true,
   updatedAt: true,
   category: { select: { slug: true, name: true } },
@@ -47,6 +48,7 @@ const DETAIL_SELECT = {
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     select: {
       id: true,
+      version: true,
       styleCode: true,
       name: true,
       colors: true,
@@ -142,6 +144,7 @@ export async function updateProductById(
         where: { id },
         data: {
           ...definedOnly(product),
+          version: { increment: 1 },
           ...(sportIds !== undefined && {
             sports: { deleteMany: {}, create: sportIds.map((sportId) => ({ sportId })) },
           }),

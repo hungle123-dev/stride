@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/forms/checkbox.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import type { AdminColorway, ColorwayInput } from '@/features/admin/api/admin-products-api.ts'
 import { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
+import { useVersionedSave } from '@/features/admin/hooks/use-versioned-save.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { useUnsaved } from '@/hooks/use-unsaved.ts'
 import { readText } from '@/utils/form-data.ts'
@@ -30,10 +31,11 @@ export function ColorwayForm({
 }) {
   const [changed, setChanged] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const save = useVersionedSave(initial?.version, onSave)
   const images = useImageRows(initial?.images ?? [])
   // Lỗi của API đánh số theo các dòng đã gửi, không theo dòng trên màn hình
   const [sent, setSent] = useState<typeof images.rows>([])
-  const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
+  const { formRef, errors, saving, saved, submit } = useFormSubmit(save)
   const failed = errors.form !== undefined || Object.keys(errors.fields).length > 0
   const dirty = changed || (failed && !saving)
   useUnsaved(dirty)

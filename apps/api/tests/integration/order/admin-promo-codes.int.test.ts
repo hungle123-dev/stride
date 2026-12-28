@@ -1,6 +1,7 @@
 import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
+import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makePromoCode, makeUser } from '../../support/factories.ts'
@@ -25,8 +26,14 @@ async function asAdmin() {
   return {
     list: () => request(app).get(PATH).set('Authorization', bearer),
     create: (body: object) => request(app).post(PATH).set('Authorization', bearer).send(body),
-    update: (id: string, body: object) =>
-      request(app).patch(`${PATH}/${id}`).set('Authorization', bearer).send(body),
+    // Như trang quản trị: gửi kèm phiên bản đang thấy
+    update: async (id: string, body: object) => {
+      const row = await prisma.promoCode.findUnique({ where: { id: id.toLowerCase() } })
+      return request(app)
+        .patch(`${PATH}/${id}`)
+        .set('Authorization', bearer)
+        .send({ version: row?.version ?? 0, ...body })
+    },
   }
 }
 
@@ -100,5 +107,17 @@ describe('/api/v1/admin/promo-codes', () => {
     expect((await admin.update(promo.id, { code: 'OTHER' })).status).toBe(400)
     const missing = '01890000-0000-7000-8000-000000000000'
     expect((await admin.update(missing, { isActive: false })).status).toBe(404)
+  })
+
+  it('FR-ADM-11: saving a code over a newer edit is refused', async () => {
+    const admin = await asAdmin()
+    const promo = await makePromoCode({ percent: 10 })
+    await admin.update(promo.id, { percent: 20 })
+
+    const late = await admin.update(promo.id, { version: 0, percent: 30 })
+
+    expect(late.body.code).toBe('VERSION_CONFLICT')
+    const row = await prisma.promoCode.findUniqueOrThrow({ where: { id: promo.id } })
+    expect(row).toMatchObject({ percent: 20, version: 1 })
   })
 })

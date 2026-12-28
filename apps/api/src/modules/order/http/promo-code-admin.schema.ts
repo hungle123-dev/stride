@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { idParams } from '../../../shared/http/params.schema.ts'
+import { idParams, version, versionedPatch } from '../../../shared/http/params.schema.ts'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
 import { MAX_PROMO_PERCENT, MIN_PROMO_PERCENT } from '../models/promo-code.ts'
 import { promoCodeValue } from './order.schema.ts'
@@ -39,6 +39,8 @@ export const createPromoCodeSchema = z.strictObject({
 export type CreatePromoCodeInput = z.output<typeof createPromoCodeSchema>
 
 /** Không đổi được `code`: đơn cũ ghi mã theo chữ; muốn mã khác thì tắt mã này, tạo mã mới. */
-export const updatePromoCodeSchema = z.strictObject(editable).partial()
+export const updatePromoCodeSchema = versionedPatch(
+  z.strictObject({ ...z.object(editable).partial().shape, version }),
+)
 
 export type UpdatePromoCodeInput = z.output<typeof updatePromoCodeSchema>

@@ -133,7 +133,7 @@ describe('POST /api/v1/admin/products', () => {
     const body = { ...(await newProductBody()), sports: ['chay-bo', 'yoga'] }
     const { id } = (await staff.post('/admin/products', body)).body
 
-    await staff.patch(`/admin/products/${id}`, { sports: ['yoga', 'chay-bo'] })
+    await staff.patch(`/admin/products/${id}`, { version: 0, sports: ['yoga', 'chay-bo'] })
 
     expect(await prisma.auditLog.count({ where: { action: 'product.update' } })).toBe(0)
   })
@@ -178,9 +178,25 @@ describe('PATCH /api/v1/admin/products/:id', () => {
   it('FR-ADM-01: keeps an incomplete product hidden until a colorway has an image and size', async () => {
     const staff = await admin()
     const product = await makeProduct({ isActive: false })
-    const res = await staff.patch('/admin/products/' + product.id, { isActive: true })
+    const res = await staff.patch('/admin/products/' + product.id, { version: 0, isActive: true })
     expect(res.status).toBe(400)
     expect(res.body.errors[0].path).toBe('isActive')
+  })
+
+  it('FR-ADM-01: saving over someone else’s newer edit is refused', async () => {
+    const staff = await admin()
+    const product = await makeProduct()
+    const url = `/admin/products/${product.id}`
+    await staff.patch(url, { version: 0, name: 'Tên của người thứ nhất' })
+
+    const late = await staff.patch(url, { version: 0, name: 'Tên của người thứ hai' })
+
+    expect(late.status).toBe(409)
+    expect(late.body.code).toBe('VERSION_CONFLICT')
+    expect((await staff.get(url)).body).toMatchObject({
+      version: 1,
+      name: 'Tên của người thứ nhất',
+    })
   })
 
   it('FR-ADM-01: edits fields and replaces the sports list', async () => {
@@ -189,6 +205,7 @@ describe('PATCH /api/v1/admin/products/:id', () => {
     await makeSport({ slug: 'tap-luyen', name: 'Tập luyện' })
 
     const res = await staff.patch(`/admin/products/${created.id}`, {
+      version: 0,
       name: 'Stride Pace Runner 3 GTX',
       description: null,
       sports: ['tap-luyen'],
@@ -209,7 +226,7 @@ describe('PATCH /api/v1/admin/products/:id', () => {
     await makeSku({ colorwayId: (await makeColorway({ productId: product.id })).id })
     expect((await request(app).get('/api/v1/products/an-di')).status).toBe(200)
 
-    const res = await staff.patch(`/admin/products/${product.id}`, { isActive: false })
+    const res = await staff.patch(`/admin/products/${product.id}`, { version: 0, isActive: false })
 
     expect(res.body.isActive).toBe(false)
     expect((await request(app).get('/api/v1/products/an-di')).status).toBe(404)
@@ -222,7 +239,7 @@ describe('PATCH /api/v1/admin/products/:id', () => {
     const product = await makeProduct()
     await makeProduct({ slug: 'da-co' })
 
-    const res = await staff.patch(`/admin/products/${product.id}`, { slug: 'da-co' })
+    const res = await staff.patch(`/admin/products/${product.id}`, { version: 0, slug: 'da-co' })
 
     expect(res.status).toBe(409)
     expect(res.body.code).toBe('SLUG_TAKEN')
@@ -233,9 +250,10 @@ describe('PATCH /api/v1/admin/products/:id', () => {
     const product = await makeProduct()
 
     const unknown = await staff.patch('/admin/products/01970000-0000-7000-8000-000000000000', {
+      version: 0,
       isActive: false,
     })
-    const empty = await staff.patch(`/admin/products/${product.id}`, {})
+    const empty = await staff.patch(`/admin/products/${product.id}`, { version: 0 })
 
     expect(unknown.status).toBe(404)
     expect(empty.status).toBe(400)

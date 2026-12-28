@@ -26,6 +26,7 @@ export interface AdminSku {
 
 export interface AdminColorway {
   id: string
+  version: number
   styleCode: string
   name: string
   colors: string[]
@@ -39,6 +40,7 @@ export interface AdminColorway {
 
 export interface AdminProduct {
   id: string
+  version: number
   name: string
   slug: string
   description: string | null
@@ -58,6 +60,8 @@ export interface ProductInput {
   gender: Gender
   /** Bỏ trống khi chưa tải được danh sách: sửa thì giữ nguyên, tạo thì API đòi */
   category?: string
+  /** Chỉ khi sửa: bản đang cầm, lệch thì 409 */
+  version?: number
   /** Bỏ trống: giữ nguyên khi sửa, không môn nào khi tạo. */
   sports?: string[]
   isActive?: boolean
@@ -87,6 +91,7 @@ export function updateProduct(id: string, patch: Partial<ProductInput>): Promise
 }
 
 export interface ColorwayInput {
+  version?: number
   styleCode: string
   name: string
   colors: string[]
