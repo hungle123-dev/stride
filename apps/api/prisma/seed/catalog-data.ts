@@ -54,7 +54,7 @@ export const SPORTS = [
   { slug: 'tennis', name: 'Tennis' },
 ] as const
 
-export type SportSlug = (typeof SPORTS)[number]['slug']
+type SportSlug = (typeof SPORTS)[number]['slug']
 
 export interface ProductLine {
   /** Tiền tố mã style, ví dụ SR2 → SR2-001, SR2-002. */

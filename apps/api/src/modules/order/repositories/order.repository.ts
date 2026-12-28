@@ -119,7 +119,7 @@ const TRANSITION_SELECT = {
  * Đơn đủ để đổi trạng thái. Luồng của khách tìm bằng `{ code, userId }`: đơn của người khác coi
  * như không có (FR-ORD-09).
  */
-export async function findOrderForTransition(
+async function findOrderForTransition(
   where: { id: string } | { code: string; userId?: string },
   db: Db = prisma,
 ): Promise<OrderForTransition | null> {

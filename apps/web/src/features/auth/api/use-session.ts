@@ -55,7 +55,7 @@ export function useSessionSync(): void {
   )
 }
 
-export const logoutKey = ['logout'] as const
+const logoutKey = ['logout'] as const
 
 export function useLogout() {
   return useMutation({ mutationKey: logoutKey, mutationFn: logout })

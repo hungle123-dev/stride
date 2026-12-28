@@ -328,16 +328,6 @@ model Review {
   @@map("reviews")
 }
 
-/// Không còn dùng từ khi bộ đếm chuyển sang Redis (ADR-0021); bỏ ở đợt sau, để bản cũ còn quay lại được.
-model RateLimit {
-  /// Ví dụ `login:an@example.com:203.0.113.7`
-  key         String   @id
-  windowStart DateTime @map("window_start") @db.Timestamptz
-  hits        Int
-
-  @@map("rate_limits")
-}
-
 /// Giỏ hàng lưu ở server, mỗi khách một giỏ (FR-CART-01). Tạo khi thêm món đầu tiên.
 model Cart {
   id          String     @id @default(uuid(7)) @db.Uuid

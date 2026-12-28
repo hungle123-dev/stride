@@ -1,7 +1,7 @@
 import { MAX_CART_LINES, MAX_LINE_QUANTITY } from './cart.ts'
 
 /** Vì sao một dòng của giỏ tạm không vào giỏ, hoặc chỉ vào một phần (FR-CART-06). */
-export type MergeReason =
+type MergeReason =
   | 'UNAVAILABLE'
   | 'DROP_ONLY'
   | 'OUT_OF_STOCK'

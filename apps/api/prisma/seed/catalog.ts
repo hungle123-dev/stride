@@ -18,7 +18,7 @@ export type SeedScale = 'default' | 'large'
  * Mốc thời gian cố định của seed. Nhãn "Mới" (≤ 30 ngày, FR-CAT-09) tính từ mốc này,
  * nên sau một tháng sẽ không còn hàng "Mới": dời mốc nếu cần, test không dựa vào seed.
  */
-export const SEED_ANCHOR = new Date('2026-12-22T00:00:00.000Z')
+const SEED_ANCHOR = new Date('2026-12-22T00:00:00.000Z')
 type Rng = ReturnType<typeof createRng>
 const DAY_MS = 86_400_000
 const COLORWAYS_PER_PRODUCT = 3

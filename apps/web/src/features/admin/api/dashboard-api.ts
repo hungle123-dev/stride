@@ -8,7 +8,7 @@ interface Compared {
   changePercent: number | null
 }
 
-export interface DashboardDay {
+interface DashboardDay {
   date: string
   revenue: number
   orders: number

@@ -31,7 +31,7 @@ export interface CheckoutRequest {
   clientIp: string | null
 }
 
-export interface LookupRequest {
+interface LookupRequest {
   paymentId: string
   orderCode: string
   paymentCreatedAt: Date

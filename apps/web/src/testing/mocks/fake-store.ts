@@ -233,7 +233,7 @@ function placeOrder(state: StoreState, { body, idempotencyKey = '' }: Request): 
 }
 
 /** Như API: đơn online có trang VNPay của giao dịch đang chờ, đơn COD thì null. */
-export function paymentUrlOf(order: OrderDetail): string | null {
+function paymentUrlOf(order: OrderDetail): string | null {
   if (order.paymentMethod !== 'ONLINE') return null
   return `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_OrderInfo=${order.code}`
 }

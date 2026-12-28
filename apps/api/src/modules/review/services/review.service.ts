@@ -89,7 +89,7 @@ export function deleteMyReview(userId: string, slug: string): Promise<void> {
   })
 }
 
-export interface PublicReview {
+interface PublicReview {
   id: string
   /** FR-REV-04: tên rút gọn, không có email */
   author: string

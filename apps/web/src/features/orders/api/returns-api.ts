@@ -31,7 +31,7 @@ export function fetchReturns(code: string, signal?: AbortSignal): Promise<OrderR
   return apiRequest<OrderReturns>(path(code), { signal })
 }
 
-export interface BankAccount {
+interface BankAccount {
   bank: string
   number: string
   holder: string

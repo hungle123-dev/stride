@@ -18,7 +18,7 @@ import {
 export { findOwnedAddress, type AddressRow } from '../repositories/address.repository.ts'
 
 /** FR-AUTH-06 */
-export const MAX_ADDRESSES = 10
+const MAX_ADDRESSES = 10
 
 export type Address = AddressRow
 

@@ -1,6 +1,6 @@
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'link' | 'danger-link'
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'link' | 'danger-link'
 /** `block`: nút chính của trang, kín bề ngang khung chứa (thêm vào giỏ, đặt hàng). */
-export type ButtonSize = 'sm' | 'md' | 'block'
+type ButtonSize = 'sm' | 'md' | 'block'
 
 export interface ButtonLook {
   variant?: ButtonVariant | undefined

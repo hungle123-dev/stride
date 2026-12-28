@@ -5,7 +5,7 @@ import { paymentDueAt, type PaymentMethod, type PaymentStatus } from './payment.
 import { refundableIds, type Charge } from './refund.ts'
 
 /** Địa chỉ giao chụp vào đơn lúc đặt (BR-11). */
-export interface ShippingAddress {
+interface ShippingAddress {
   recipientName: string
   phone: string
   province: string
@@ -48,7 +48,7 @@ export interface OrderDetail {
   createdAt: Date
 }
 
-export interface OrderDetailItem {
+interface OrderDetailItem {
   skuId: string
   /** Slug hiện tại của sản phẩm, để web mở trang viết đánh giá */
   productSlug: string

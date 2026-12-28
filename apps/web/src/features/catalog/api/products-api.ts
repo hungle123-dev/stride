@@ -5,7 +5,7 @@ import type { Gender } from '@/utils/labels.ts'
 // Định dạng phản hồi ở docs/05-api.md mục 4.2.
 export type StockStatus = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'
 
-export interface FacetCount {
+interface FacetCount {
   value: string
   count: number
 }

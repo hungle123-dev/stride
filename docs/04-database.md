@@ -187,8 +187,6 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 **`reviews`** (M7): `product_id`, `user_id`, UNIQUE `(product_id, user_id)` (một khách một đánh giá, BR-20), `rating` smallint CHECK `reviews_rating_range` 1–5, `comment` text NULL CHECK `reviews_comment_length` ≤ 2.000 ký tự, `is_hidden` (BR-21). Viết, sửa, xoá, ẩn khoá dòng đánh giá (`FOR UPDATE`) trước khi đổi điểm của sản phẩm, để khách xoá và nhân viên ẩn cùng lúc không trừ điểm hai lần. FK `ON DELETE CASCADE` cả hai phía.
 
-**`rate_limits`**: không còn dùng từ INF-39, bộ đếm nằm trong Redis ([ADR-0021](adr/0021-dem-gioi-han-tren-redis.md)). Bảng được giữ một đợt để bản cũ còn quay lại được, rồi bỏ.
-
 ### 3.3. Giỏ hàng
 
 **`carts`**: `user_id` UNIQUE, tạo khi khách thêm món đầu tiên; `last_merge_id` là lần gộp giỏ tạm gần nhất, để yêu cầu gửi lại không cộng hai lần (FR-CART-06). **`cart_items`**: khoá chính `(cart_id, sku_id)`, `quantity` có CHECK `cart_items_quantity_range` (1–5, BR-10), index `sku_id` (FK). Không lưu giá: giá luôn tính lại (FR-CART-04).

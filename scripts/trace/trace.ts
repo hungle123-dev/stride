@@ -13,7 +13,7 @@ export interface Requirement {
 }
 
 /** Mốc của từng nhóm FR, theo 09-roadmap mục 1. */
-export const FR_AREA_MILESTONE: Record<string, string> = {
+const FR_AREA_MILESTONE: Record<string, string> = {
   CAT: 'M1',
   AUTH: 'M2',
   CART: 'M3',
@@ -147,7 +147,7 @@ function testCalls(source: string): { kind: string; title: string }[] {
 }
 
 /** M4.5 → 4.5, để so sánh mốc. */
-export function milestoneRank(milestone: string): number {
+function milestoneRank(milestone: string): number {
   return Number(milestone.slice(1))
 }
 

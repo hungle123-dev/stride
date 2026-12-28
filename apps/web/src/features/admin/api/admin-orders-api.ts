@@ -2,7 +2,7 @@ import type { OrderDetail, OrderStatus } from '@/features/orders/index.ts'
 import { apiRequest, type Paged } from '@/lib/api-client.ts'
 
 // Định dạng ở docs/05-api.md mục 4.6, phần "Đơn hàng"
-export interface Customer {
+interface Customer {
   email: string
   fullName: string
 }
