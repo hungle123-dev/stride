@@ -24,6 +24,8 @@ export function checkoutErrorMessage(error: unknown, lines: readonly CartLine[])
       CART_EMPTY: 'Giỏ hàng đang trống.',
       VERSION_CONFLICT:
         'Giỏ hàng đã thay đổi. Hãy kiểm tra lại sản phẩm, size và số lượng trước khi đặt.',
+      ORDER_PENDING_LIMIT:
+        'Bạn đang có nhiều đơn COD chờ xác nhận. Hãy đợi cửa hàng xác nhận hoặc trả bằng VNPay.',
       ORDER_TOTAL_LIMIT: 'Đơn hàng vượt hạn mức. Hãy giảm số lượng hoặc chia thành nhiều đơn.',
       NOT_FOUND: 'Không tìm thấy địa chỉ đã chọn. Hãy chọn địa chỉ khác.',
       IDEMPOTENCY_KEY_REUSED:

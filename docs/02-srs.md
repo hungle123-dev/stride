@@ -57,6 +57,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-26 | Bán chạy của một phối màu là số món trong các đơn **`DELIVERED`** được giao trong 30 ngày gần nhất. |
 | BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
 | BR-28 | Đổi trả trong **30 ngày** kể từ lúc giao; chọn món và số lượng kèm lý do; tổng số lượng ở các yêu cầu không bị từ chối không quá số đã mua. Tiền hoàn là giá các món trả trừ phần giảm giá chia theo tỷ lệ (làm tròn phần trừ lên), **không hoàn phí giao**. Đơn COD phải kèm ngân hàng, số và chủ tài khoản nhận tiền; chỉ người được ghi nhận hoàn tiền xem được. |
+| BR-29 | Đơn COD trừ kho ngay và không tự huỷ, nên mỗi khách có tối đa **5 đơn COD đang `PENDING`**. Đơn `ONLINE` không tính vì tự huỷ khi quá hạn (BR-14). |
 
 ### 3.1. Máy trạng thái đơn hàng
 
@@ -168,6 +169,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-ORD-12 | Khách phải chọn được cách giao (BR-23) và xem tổng tiền của giỏ trước khi đặt (báo giá, không ghi gì). Tổng khi đặt do server tính lại theo cách giao đã chọn; lệch thì `PRICE_CHANGED`. Cách giao hiện trên đơn của khách, đơn ở quản trị và email. | US-07 |
 | FR-ORD-13 | Khách phải dùng được mã giảm giá khi báo giá và đặt hàng (BR-24); mã không dùng được → `PROMO_CODE_INVALID`. Đơn chụp lại mã và số tiền giảm; khi nhiều đơn giành lượt cuối, chỉ một đơn thành công. | US-07 |
 | FR-ORD-14 | Nhân viên phải nhập mã vận đơn khi giao đơn cho vận chuyển; mã hiện ở đơn của khách, đơn quản trị và email "đang giao". Đơn giao từ trước không có mã. | US-07 |
+| FR-ORD-15 | Nếu khách đã có 5 đơn COD chờ xác nhận (BR-29), hệ thống phải từ chối đơn COD mới với `ORDER_PENDING_LIMIT`, không trừ kho. | US-07 |
 
 ### 4.5. Quản trị (ADM)
 
@@ -214,7 +216,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-PAY-02 | Nếu IPN sai chữ ký (`vnp_SecureHash`), hệ thống phải từ chối với `RspCode 97` và không đổi gì; giao dịch không tồn tại → `01`; số tiền lệch → `04` (BR-16); thiếu `vnp_ResponseCode` hoặc `vnp_TransactionStatus` → `99`, không đổi gì. | US-13 |
 | FR-PAY-03 | Khi cùng một IPN (cùng `vnp_TxnRef` và kết quả) tới nhiều lần, kể cả cùng lúc, hệ thống phải xử lý đúng một lần; mọi lần đều trả HTTP 200, các lần sau với `RspCode 02`. | US-13 |
 | FR-PAY-04 | Khi thông báo tới trễ hoặc sai thứ tự, hệ thống chỉ được đổi trạng thái theo mục 3.2; giao dịch thành công thì đặt `paymentStatus = PAID` trong cùng transaction (BR-15 → 17). Mã `07` (đã trừ tiền, nghi gian lận) không đổi trạng thái: giao dịch được đánh dấu cho nhân viên kiểm ở cổng, đơn không thanh toán lại được và không tự huỷ. | US-13 |
-| FR-PAY-05 | Trong khi đơn `ONLINE` còn `PENDING`, chưa trả và chưa quá hạn, khách phải thanh toán lại được: giao dịch `PENDING` cũ chuyển `EXPIRED`, giao dịch mới được tạo. Đơn đã trả, đã huỷ, hoặc là đơn COD → `PAYMENT_NOT_ALLOWED`. | US-13 |
+| FR-PAY-05 | Trong khi đơn `ONLINE` còn `PENDING`, chưa trả và chưa quá hạn, khách phải thanh toán lại được: giao dịch `PENDING` cũ chuyển `EXPIRED`, giao dịch mới được tạo. Đơn đã trả, đã huỷ, hoặc là đơn COD → `PAYMENT_NOT_ALLOWED`. Một khách được thanh toán lại tối đa 5 lần trong 15 phút, quá thì `TOO_MANY_REQUESTS`. | US-13 |
 | FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở VNPay (`querydr`) và áp dụng như một IPN, để IPN bị mất không làm treo đơn. Giao dịch `EXPIRED` vẫn được tra cứu trong 24 giờ từ lúc tạo, thưa dần (5, 15 rồi 60 phút một lần), để không sót tiền đã thu. | US-13 |
 | FR-PAY-07 | Hệ thống phải huỷ đơn quá hạn theo BR-14 (chạy mỗi phút), ghi lịch sử với lý do "Quá hạn thanh toán". | US-13 |
 
@@ -310,3 +312,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 1.7 | 2026-12-26 | Đợt mở bán: FR-DROP-01, FR-DROP-02 |
 | 1.8 | 2026-12-26 | Mua ngay ở đợt mở bán: FR-DROP-03 |
 | 1.9 | 2026-12-26 | Trang đợt mở bán: FR-DROP-04 |
+| 2.0 | 2026-12-28 | Chặn một khách giữ hàng và spam: BR-29, FR-ORD-15, giới hạn thanh toán lại ở FR-PAY-05 |

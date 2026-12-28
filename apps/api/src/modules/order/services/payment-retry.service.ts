@@ -1,6 +1,8 @@
 import { PAYMENT_TTL_MS } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
+import { PAY_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { canRetryPayment } from '../models/payment.ts'
 import {
   findOwnedOrderPaymentState,
@@ -24,7 +26,8 @@ export interface RetryPaymentRequest {
  * Thanh toán lại (FR-PAY-05): giao dịch đang chờ thành EXPIRED, mở giao dịch mới cùng số tiền.
  * Khoá đơn trước khi đụng tới giao dịch, như IPN và job quá hạn (04-database mục 3.6).
  */
-export function retryPayment(request: RetryPaymentRequest): Promise<OrderWithPaymentUrl> {
+export async function retryPayment(request: RetryPaymentRequest): Promise<OrderWithPaymentUrl> {
+  await guardAttempt(`pay:${request.userId}`, request.now, PAY_RATE_LIMIT)
   return runInTransaction(async (tx) => {
     const found = await findOwnedOrderPaymentState(request.userId, request.code, tx)
     if (found === null) throw notFound('đơn hàng')

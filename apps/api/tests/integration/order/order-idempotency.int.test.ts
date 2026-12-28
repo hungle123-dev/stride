@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
-import { makeAddress, makeCartItem, makeSku, makeUser } from '../../support/factories.ts'
+import { makeAddress, makeCartItem, makeOrder, makeSku, makeUser } from '../../support/factories.ts'
 
 const app = createApp()
 const KEY = '7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71'
@@ -66,6 +67,20 @@ describe('Idempotency-Key on POST /api/v1/orders', () => {
     expect(again.body).toEqual(first.body)
     expect(await stockOf(sku.id)).toBe(3)
     expect(await prisma.cartItem.count()).toBe(1)
+  })
+
+  it('FR-ORD-15: a sixth pending COD order is refused, but an online one is not', async () => {
+    const me = await customer()
+    const sku = await makeSku({ stock: 10 })
+    for (let n = 0; n < 5; n++) await makeOrder({ userId: me.user.id })
+    await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 1 })
+
+    const cod = await me.order(me.body(PRICE))
+    const online = await me.order({ ...me.body(PRICE), paymentMethod: 'ONLINE' }, randomUUID())
+
+    expect(cod.body).toMatchObject({ code: 'ORDER_PENDING_LIMIT' })
+    expect(online.status).toBe(201)
+    expect(await stockOf(sku.id)).toBe(9)
   })
 
   it('FR-ORD-04: refuses the same key with a different body', async () => {

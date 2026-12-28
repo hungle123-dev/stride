@@ -73,6 +73,10 @@ export async function countDropOrders(
   return db.order.count({ where: { dropId, userId } })
 }
 
+export async function countPendingCodOrders(userId: string, db: Db = prisma): Promise<number> {
+  return db.order.count({ where: { userId, paymentMethod: 'COD', status: 'PENDING' } })
+}
+
 export async function insertOrder(order: NewOrder, db: Db = prisma): Promise<{ id: string }> {
   const { lines, ...fields } = order
   return rethrowUniqueViolation(
