@@ -30,3 +30,11 @@ Phần "API không kết nối Redis" của [ADR-0011](0011-outbox-va-hang-doi-b
 - (−) Lúc Redis hỏng, giới hạn nới thành `max` × số bản API, và đếm lại từ 0.
 - (−) Trần theo email (100 lần một giờ) cho phép kẻ xấu cố tình làm chủ tài khoản tạm không đăng nhập được. Trần đặt cao, và đặt lại mật khẩu thì xoá bộ đếm.
 - Bảng `rate_limits` không còn dùng, bỏ ở đợt sau.
+
+## Đo dung lượng khoá (2026-12-28)
+
+Người có dải IPv6 rộng hơn /64 đổi được khoá giới hạn, và đăng nhập bằng email ngẫu nhiên tạo nhiều khoá trên Redis `noeviction` 128 MB dùng chung với BullMQ. Đo trên `redis:8-alpine` với 100.000 khoá dạng thật: khoảng **150 byte mỗi khoá**.
+
+Một nguồn bị chặn ở 300 request mỗi phút tạo nhiều nhất khoảng 36.000 khoá sống trong một giờ, tức chừng 5 MB. Muốn làm đầy 128 MB phải giữ hơn 20 nguồn /64 chạy hết tốc độ suốt một giờ.
+
+**Giữ nguyên.** Xem lại (chuyển bộ đếm sang Redis cache, hoặc thêm trần theo /48) khi RAM của Redis hàng đợi tăng bất thường hoặc khi thấy request dồn từ nhiều dải IPv6.
