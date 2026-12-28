@@ -177,3 +177,14 @@ Chỗ nghẽn giống máy dev: ở trần, API dùng khoảng 100% một nhân.
 - **RAM của API tăng đều,** trung bình mỗi 5 phút: 193, 207, 220, 235, 251, 261 MB (trần 512 MB). 30 phút chưa đủ để biết là rò bộ nhớ hay V8 chưa cần dọn; phải đo riêng. Ở cửa hàng thật, tải thấp, RAM của API đứng quanh 208 MB từ 1 giờ tới 11 giờ cùng ngày.
 
 **Chưa đo:** lúc hết CPU credit (máy chạy hết công suất phải hơn 7 giờ mới cạn), đường đi qua Cloudflare, và lúc worker cùng giám sát chạy cạnh API.
+
+## Truy vấn thanh toán 2026-12-28
+
+**Câu hỏi:** đối soát (chạy định kỳ) và tìm đơn bị thu hai lần (trang quản trị) có cần thêm index không? Đo bằng `EXPLAIN ANALYZE` trên PostgreSQL của Testcontainers, 300.000 giao dịch (70% thành công, 20% hết hạn).
+
+| Truy vấn | Hiện tại | Nếu thêm index một phần |
+|---|---|---|
+| Đối soát | 13 ms (quét song song cả bảng) | 0,24 ms |
+| Đơn bị thu hai lần | 93 ms | 39 ms |
+
+**Kết luận: chưa thêm.** 300.000 giao dịch là hàng năm đơn của shop, mà cả hai câu vẫn dưới 0,1 giây và không nằm trên đường khách chờ. Xem lại khi `pg_stat_statements` cho thấy chúng tốn đáng kể.
