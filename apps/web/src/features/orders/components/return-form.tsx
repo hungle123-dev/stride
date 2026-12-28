@@ -6,14 +6,10 @@ import { Textarea } from '@/components/forms/textarea.tsx'
 import type { NewReturn, ReturnLine } from '@/features/orders/api/returns-api.ts'
 import type { useRequestReturn } from '@/features/orders/api/use-returns.ts'
 import { readText } from '@/utils/form-data.ts'
-import { messageFor } from '@/utils/message-for.ts'
+import { returnErrorMessage } from '../utils/order-errors.ts'
 import { BankAccountFields } from './bank-account-fields.tsx'
 
 const REASON_MAX = 500
-const ERRORS = { RETURN_NOT_ALLOWED: 'Đơn này không còn đổi trả được.' }
-
-export const returnErrorMessage = (error: unknown) =>
-  messageFor(error, ERRORS, 'Không gửi được, hãy thử lại.')
 
 function readRequest(data: FormData, lines: ReturnLine[], needsBank: boolean): NewReturn {
   const items = lines
