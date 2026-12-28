@@ -226,7 +226,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 |---|---|---|
 | FR-NTF-01 | Khi đơn được tạo, đổi trạng thái, hoặc được thanh toán, hệ thống phải ghi một sự kiện vào bảng outbox **trong cùng transaction** với thay đổi đó, để tiến trình API chết giữa chừng không làm mất hay bịa ra sự kiện. | US-14 |
 | FR-NTF-02 | Hệ thống phải gửi cho khách một email tiếng Việt cho mỗi sự kiện: đặt hàng thành công, đã xác nhận, đang giao, đã giao, đã huỷ (kèm lý do), thanh toán thành công, đã hoàn tiền (BR-27). | US-14 |
-| FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 5 lần thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
+| FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 11 lần (khoảng 8,5 giờ) thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
 | FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. Một khách có tối đa 100 đăng ký đang chờ (`STOCK_ALERTS_FULL`). | US-19 |
 

@@ -49,6 +49,12 @@ function PaymentState({ order, returning, now, retry }: PaymentProps & { retry: 
     const thanks = returning === 'none' ? null : 'Stride đã nhận thanh toán của bạn. Cảm ơn bạn!'
     return <NoticeText notice={thanks === null ? null : { tone: 'success', text: thanks }} />
   }
+  if (order.paymentUnderReview)
+    return (
+      <p role="status" className="border-l-2 border-ink pl-4 text-sm">
+        VNPay đang kiểm tra lần trả này. Đơn được giữ lại, bạn không cần thanh toán thêm.
+      </p>
+    )
   // Chỉ đơn còn chờ mới đợi kết quả: đơn đã huỷ thì không còn gì để chờ
   const pending = order.status === 'PENDING'
   // VNPay đã báo lần trả này không thành thì không còn gì để chờ

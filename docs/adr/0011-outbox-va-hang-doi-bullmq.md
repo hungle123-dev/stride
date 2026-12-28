@@ -10,7 +10,7 @@
 M5 gửi email khi đơn được tạo, đổi trạng thái hay được thanh toán (FR-NTF-02), và huỷ đơn quá hạn thanh toán mỗi phút (FR-PAY-07). Có ba ràng buộc:
 
 - Sự kiện phải được ghi **cùng transaction** với thay đổi của đơn: API chết giữa chừng thì không mất sự kiện, transaction rollback thì không có sự kiện (FR-NTF-01).
-- Mỗi sự kiện gửi tối đa một email, lỗi thì thử lại với thời gian chờ tăng dần, sau 5 lần thì vào hàng lỗi (FR-NTF-03).
+- Mỗi sự kiện gửi tối đa một email, lỗi thì thử lại với thời gian chờ tăng dần, sau 11 lần thì vào hàng lỗi (FR-NTF-03).
 - Đặt hàng không được chờ email, và không được lỗi khi máy chủ email hay hàng đợi đang hỏng (FR-NTF-04).
 
 Gọi SMTP ngay trong request vi phạm ràng buộc thứ ba. Đẩy job vào hàng đợi ngay sau khi commit thì có thể mất sự kiện: tiến trình chết giữa lúc commit và lúc đẩy. Nên dù dùng hàng đợi nào, sự kiện cũng phải nằm trong PostgreSQL trước (mẫu transactional outbox). Câu hỏi còn lại là cái gì chuyển sự kiện từ outbox tới nơi gửi email.

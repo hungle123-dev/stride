@@ -7,7 +7,7 @@ import { findOverdueOnlineOrderIds, lockOrder } from '../repositories/order.repo
 import { applyTransition } from './order-transition.service.ts'
 
 /** Số đơn huỷ tối đa mỗi lần chạy; còn nữa thì lần sau (một phút sau) làm tiếp. */
-const BATCH_SIZE = 100
+const BATCH_SIZE = 500
 const EXPIRY_REASON = 'Quá hạn thanh toán'
 
 /**

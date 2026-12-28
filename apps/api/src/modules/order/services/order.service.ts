@@ -70,7 +70,8 @@ function toOrderSummary(row: OrderSummaryRow): OrderSummary {
     status: row.status,
     paymentMethod: row.paymentMethod,
     paymentStatus: row.paymentStatus,
-    paymentDueAt: paymentDueAt(row, PAYMENT_TTL_MS),
+    // Đơn đang bị nghi được giữ lại, không có hạn trả
+    paymentDueAt: row.payments.length > 0 ? null : paymentDueAt(row, PAYMENT_TTL_MS),
     total: toMoney(row.total),
     itemCount: row.items.reduce((sum, item) => sum + item.quantity, 0),
     // Đơn luôn có ít nhất một dòng: đặt hàng từ chối giỏ rỗng (FR-ORD-07).

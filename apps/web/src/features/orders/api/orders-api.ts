@@ -21,6 +21,7 @@ export interface OrderDetail {
   refundStatus?: 'PENDING' | 'RECORDED' | null
   /** Lần trả online mới nhất bị VNPay báo không thành */
   lastPaymentFailed?: boolean
+  paymentUnderReview?: boolean
   code: string
   status: OrderStatus
   paymentMethod: 'COD' | 'ONLINE'

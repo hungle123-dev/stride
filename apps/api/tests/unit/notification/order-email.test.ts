@@ -17,6 +17,7 @@ const ORDER: OrderDetail = {
   paymentDueAt: null,
   refundStatus: null,
   lastPaymentFailed: false,
+  paymentUnderReview: false,
   promoCode: null,
   discount: toMoney(0),
   shippingMethod: 'STANDARD',

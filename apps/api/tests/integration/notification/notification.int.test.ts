@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { Queue, type Worker } from 'bullmq'
+import { Queue, UnrecoverableError, type Worker } from 'bullmq'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { config } from '../../../src/config.ts'
 import { sendMail, type MailMessage } from '../../../src/modules/notification/infra/mailer.ts'
@@ -168,7 +168,7 @@ describe('order emails', () => {
     expect(box.sent).toHaveLength(1)
   })
 
-  it('FR-NTF-03: after 5 failed sends the job stays in the dead-letter set and is reported once', async () => {
+  it('FR-NTF-03: after 11 failed sends the job stays in the dead-letter set and is reported once', async () => {
     const { event } = await placedEvent()
     const box = mailbox(Number.POSITIVE_INFINITY)
     const deadLetters: string[] = []
@@ -178,6 +178,20 @@ describe('order emails', () => {
 
     expect(await settled(event.id)).toBe('failed')
     expect(box.calls()).toBe(MAX_ATTEMPTS)
+    expect(deadLetters).toEqual([event.id])
+  })
+
+  it('FR-NTF-03: a job BullMQ gives up on early is reported as dead too', async () => {
+    const { event } = await placedEvent()
+    const deadLetters: string[] = []
+    // Như job treo quá số lần: BullMQ đánh hỏng hẳn khi mới thử một lần
+    startWorker(async () => {
+      throw new UnrecoverableError('job stalled more than allowable limit')
+    }, deadLetters)
+
+    await enqueueEvents([event])
+
+    expect(await settled(event.id)).toBe('failed')
     expect(deadLetters).toEqual([event.id])
   })
 

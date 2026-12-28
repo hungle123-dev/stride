@@ -2,6 +2,7 @@ import type { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
+import { UNRESOLVED_SUSPECT } from './payment.repository.ts'
 
 // Truy vấn đọc đơn để hiển thị (chi tiết, danh sách, email); ghi và khoá ở order.repository.ts
 
@@ -46,7 +47,7 @@ export const ORDER_DETAIL_SELECT = {
   },
   payments: {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    select: { id: true, refundedAt: true, status: true },
+    select: { id: true, refundedAt: true, status: true, suspectAt: true },
   },
   history: {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -98,6 +99,8 @@ const SUMMARY_SELECT = {
     orderBy: { id: 'asc' },
     select: { productName: true, imageUrl: true, quantity: true },
   },
+  // Chỉ để biết đơn có đang bị VNPay nghi hay không
+  payments: { where: UNRESOLVED_SUSPECT, take: 1, select: { id: true } },
 } as const satisfies Prisma.OrderSelect
 
 export type OrderSummaryRow = Prisma.OrderGetPayload<{ select: typeof SUMMARY_SELECT }>

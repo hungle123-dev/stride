@@ -9,9 +9,9 @@ export const NOTIFICATION_QUEUE = 'notifications'
 // BullMQ chỉ bỏ qua jobId trùng khi job cũ còn trong Redis. Giữ job đã xong 7 ngày, lâu hơn
 // nhiều so với khoảng relay có thể đẩy lại một sự kiện (chết giữa lúc đẩy và lúc commit).
 const KEEP_COMPLETED_SECONDS = 7 * 24 * 60 * 60
-// FR-NTF-03: tối đa 5 lần gửi, chờ 30 giây, 1, 2, 4 phút giữa các lần. Hết lượt thì job nằm ở
-// hàng lỗi (tập failed của BullMQ) 30 ngày để tra cứu và đẩy lại bằng tay.
-export const MAX_ATTEMPTS = 5
+// FR-NTF-03: tối đa 11 lần gửi, chờ 30 giây rồi gấp đôi, tổng khoảng 8,5 giờ: máy chủ thư hỏng qua
+// đêm vẫn gửi được. Hết lượt thì job nằm ở hàng lỗi (tập failed của BullMQ) 30 ngày để đẩy lại bằng tay.
+export const MAX_ATTEMPTS = 11
 const RETRY_BASE_MS = 30_000
 const KEEP_FAILED_SECONDS = 30 * 24 * 60 * 60
 const BACKOFF_TYPE = 'notification'
@@ -85,7 +85,9 @@ export function createNotificationWorker(
     settings: { backoffStrategy: (attemptsMade) => retryBaseMs * 2 ** (attemptsMade - 1) },
   })
   worker.on('failed', (job, error) => {
-    if (job !== undefined) onFailure(job.data, error, job.attemptsMade < (job.opts.attempts ?? 1))
+    // Không đếm attemptsMade: job treo quá số lần thì BullMQ đánh hỏng hẳn dù còn lượt. Chỉ job đã
+    // hỏng hẳn mới có finishedOn
+    if (job !== undefined) onFailure(job.data, error, job.finishedOn === undefined)
   })
   return worker
 }

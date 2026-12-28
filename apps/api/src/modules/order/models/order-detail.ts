@@ -18,6 +18,8 @@ export interface OrderDetail {
   refundStatus: 'PENDING' | 'RECORDED' | null
   /** Lần trả online mới nhất bị cổng báo không thành, để web không chờ tiếp */
   lastPaymentFailed: boolean
+  /** VNPay nghi một lần trả của đơn: đơn được giữ lại chờ kiểm, không còn hạn trả */
+  paymentUnderReview: boolean
   code: string
   status: OrderStatus
   paymentMethod: PaymentMethod
@@ -63,7 +65,7 @@ export interface OrderDetailItem {
 /** Đơn như đọc từ database: các trường `ship*` là bản chụp địa chỉ, tiền là số nguyên VND. */
 export interface OrderDetailSource {
   /** Trang của khách đọc mọi giao dịch (kèm `status`), theo thứ tự tạo; quản trị chỉ đọc giao dịch đã thu */
-  payments: (Charge & { status?: string })[]
+  payments: (Charge & { status?: string; suspectAt?: Date | null })[]
   code: string
   status: OrderStatus
   paymentMethod: OrderDetail['paymentMethod']
@@ -96,7 +98,12 @@ export interface OrderDetailSource {
 /** Phản hồi chi tiết đơn, dùng chung cho trang của khách và của nhân viên. */
 export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): OrderDetail {
   const charges = row.payments.filter((p) => (p.status ?? 'SUCCEEDED') === 'SUCCEEDED')
+  // Cùng nghĩa với UNRESOLVED_SUSPECT: bị nghi mà chưa có kết quả cuối
+  const underReview = row.payments.some(
+    (p) => p.suspectAt && (p.status === 'PENDING' || p.status === 'EXPIRED'),
+  )
   return {
+    paymentUnderReview: underReview,
     lastPaymentFailed: row.payments.at(-1)?.status === 'FAILED',
     refundStatus:
       refundableIds(row.status, charges).size > 0
@@ -108,7 +115,7 @@ export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): Ord
     status: row.status,
     paymentMethod: row.paymentMethod,
     paymentStatus: row.paymentStatus,
-    paymentDueAt: paymentDueAt(row, paymentTtlMs),
+    paymentDueAt: underReview ? null : paymentDueAt(row, paymentTtlMs),
     shippingMethod: row.shippingMethod,
     subtotal: toMoney(row.subtotal),
     promoCode: row.promoCode,
