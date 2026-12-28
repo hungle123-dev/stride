@@ -5,10 +5,7 @@ import { createLimiter } from '../../../shared/infra/limiter.ts'
 import { ordersPlaced } from '../../../shared/infra/metrics.ts'
 import { DROP_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
-import {
-  UniqueViolationError,
-  type Db,
-} from '../../../shared/repositories/transaction.repository.ts'
+import { type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { findOwnedAddress } from '../../account/index.ts'
@@ -31,8 +28,8 @@ import {
 } from './order-lines.service.ts'
 import type { PlacedOrder } from './order-placement.service.ts'
 import { withPaymentUrl } from './payment-link.service.ts'
+import { retryOnDuplicate } from './retry-duplicate.service.ts'
 
-const WRITE_ATTEMPTS = 3
 // Nửa pool: nửa còn lại cho người đang xem hàng (DROP-03, số đo ở docs/11)
 const inTurn = createLimiter(Math.max(1, Math.floor(config.DATABASE_POOL_SIZE / 2)))
 
@@ -62,16 +59,11 @@ export async function placeDropOrder(purchase: DropPurchase): Promise<PlacedOrde
 }
 
 async function writeDropOrder(purchase: DropPurchase): Promise<PlacedOrder> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const placed = await withUserLock(purchase.userId, (tx) => placeIn(tx, purchase))
-      if (!placed.replayed) ordersPlaced.inc({ payment_method: 'ONLINE' })
-      return placed
-    } catch (error) {
-      // Trùng mã đơn thì sinh mã khác ở lần sau
-      if (!(error instanceof UniqueViolationError) || attempt >= WRITE_ATTEMPTS) throw error
-    }
-  }
+  const placed = await retryOnDuplicate(() =>
+    withUserLock(purchase.userId, (tx) => placeIn(tx, purchase)),
+  )
+  if (!placed.replayed) ordersPlaced.inc({ payment_method: 'ONLINE' })
+  return placed
 }
 
 /**
@@ -111,7 +103,7 @@ async function createDropOrder(
 ): Promise<string> {
   const { userId, dropId, input, now } = purchase
   await assertMayBuy(tx, purchase)
-  const line = await dropLine(tx, input.skuId)
+  const line = await dropLine(tx, input.skuId, purchase.now)
   const totals = orderTotals([line], { fees: SHIPPING_FEES, method: input.shippingMethod })
   assertExpectedTotal(input.expectedTotal, totals.total)
   const address = await findOwnedAddress(userId, input.addressId, tx)
@@ -152,8 +144,8 @@ async function assertMayBuy(tx: Db, { userId, dropId, input, now }: DropPurchase
   }
 }
 
-async function dropLine(tx: Db, skuId: string) {
-  const [sku] = await findLineSkus([skuId], tx)
+async function dropLine(tx: Db, skuId: string, now: Date) {
+  const [sku] = await findLineSkus([skuId], now, tx)
   if (sku === undefined) throw notFound('size này')
   const row = { quantity: 1, sku }
   if (!toCartLineInput(row).isActive) {

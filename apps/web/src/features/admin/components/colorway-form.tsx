@@ -8,14 +8,13 @@ import { TextField } from '@/components/forms/text-field.tsx'
 import type { AdminColorway, ColorwayInput } from '@/features/admin/api/admin-products-api.ts'
 import { useImageRows } from '@/features/admin/hooks/use-image-rows.ts'
 import { useVersionedSave } from '@/features/admin/hooks/use-versioned-save.ts'
+import { SAVED } from '@/features/admin/utils/saved-notice.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { useUnsaved } from '@/hooks/use-unsaved.ts'
 import { readText } from '@/utils/form-data.ts'
 import { COLOR_LABELS } from '@/utils/labels.ts'
 import { parseInteger } from '@/utils/parse-integer.ts'
 import { ImageListField } from './image-list-field.tsx'
-
-const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
 
 /** Form tạo và sửa phối màu (WEB-15): giá theo BR-02, ảnh có alt, thứ tự ảnh theo danh sách. */
 export function ColorwayForm({

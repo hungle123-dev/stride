@@ -83,7 +83,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `ORDER_PENDING_LIMIT` | 409 | BR-29: đã có 5 đơn COD chờ xác nhận; đơn `ONLINE` không bị chặn |
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
 | `REFUND_NOT_ALLOWED` | 409 | Giao dịch không chờ hoàn: đã ghi nhận, hoặc đơn còn sống và chỉ thu một lần (BR-27) |
-| `VERSION_CONFLICT` | 409 | FR-ADM-01, 03, 07, 11 |
+| `VERSION_CONFLICT` | 409 | FR-ADM-01, 03, 07, 11; đặt hàng khi giỏ đã đổi so với `expectedLines` |
 | `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
 | `RETURN_NOT_ALLOWED` | 409 | BR-28: đơn chưa giao, quá 30 ngày hoặc không còn món để trả |
 | `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
@@ -553,6 +553,15 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 - `GET /orders/{code}/returns` → `{ returnableUntil, returnable: [{ skuId, quantity }], requests }`; `returnableUntil` là `null` khi không còn gửi được. Mỗi yêu cầu: `{ id, status, reason, note, refundAmount, createdAt, items: [{ skuId, quantity }] }`.
 - `POST /orders/{code}/returns` nhận `{ reason, items: [{ skuId, quantity }], bankAccount? }`, trả 201 cùng dạng trên. Đơn COD bắt buộc có `bankAccount: { bank, number, holder }` (`number` 6–20 chữ số); đơn online thì bỏ qua. Không đủ điều kiện → 409 `RETURN_NOT_ALLOWED`; quá số còn trả → 400 ở `items`.
 
+**Mở bán giới hạn** (FR-DROP-02, 03):
+
+| Method | Path | | Mô tả | Story |
+|---|---|---|---|---|
+| GET | `/api/v1/drops` | 🔓 | Đợt sắp mở và đang mở: `{ now, shippingOptions, data: [{ id, opensAt, endsAt, product, colorway, sizes: [{ skuId, size, available }] }] }`; không cache | DROP-05 |
+| POST | `/api/v1/drops/{id}/orders` | 🔑 | `{ skuId, addressId, shippingMethod?, expectedTotal }`, header `Idempotency-Key`; trả đơn và `paymentUrl` (201, gửi lại 200) | DROP-02 |
+
+Lỗi của `POST /drops/{id}/orders`: 404 đợt, size hay địa chỉ không có (hoặc của người khác); 409 `DROP_NOT_OPEN`, `DROP_LIMIT`, `OUT_OF_STOCK`, `PRICE_CHANGED`, `IDEMPOTENCY_KEY_REUSED`; 422 `ITEM_UNAVAILABLE`; 429 khi gọi quá dày.
+
 ### 4.6. Thanh toán
 
 | Method | Path | | Mô tả |
@@ -611,8 +620,6 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
 | GET, POST | `/api/v1/admin/drops` | 🛡️ | `{ colorwayId, opensAt, endsAt }` (ISO 8601) | DROP-01 |
 | PATCH, DELETE | `/api/v1/admin/drops/{id}` | 🛡️ | `{ opensAt?, endsAt? }` | DROP-01 |
-| POST | `/api/v1/drops/{id}/orders` | 🔑 | `{ skuId, addressId, shippingMethod?, expectedTotal }`, header `Idempotency-Key`; trả đơn và `paymentUrl` (201, gửi lại 200) | DROP-02 |
-| GET | `/api/v1/drops` | 🔓 | Đợt sắp mở và đang mở: `{ now, shippingOptions, data: [{ id, opensAt, endsAt, product, colorway, sizes: [{ skuId, size, available }] }] }`; không cache | DROP-05 |
 
 Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireStaff` (đọc vai trò từ database) trước khi tới route con; mỗi route kiểm thêm quyền của nó (`requirePermission`). Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 

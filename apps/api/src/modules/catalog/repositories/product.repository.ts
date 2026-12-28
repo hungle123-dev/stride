@@ -1,6 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
+import { deliveredBetween } from '../../../shared/repositories/delivered-orders.repository.ts'
 import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { ProductFilters, ProductSort } from '../models/catalog.ts'
@@ -56,11 +57,9 @@ const ORDER_BY: Record<ProductSort, Sql> = {
 function salesJoin(since: Date): Sql {
   return Prisma.sql`LEFT JOIN (
     SELECT k.colorway_id, sum(oi.quantity) AS sold
-    FROM order_status_history h
-    JOIN orders o ON o.id = h.order_id AND o.status = 'DELIVERED'
-    JOIN order_items oi ON oi.order_id = o.id
+    FROM (SELECT o.id ${deliveredBetween(since)}) d
+    JOIN order_items oi ON oi.order_id = d.id
     JOIN skus k ON k.id = oi.sku_id
-    WHERE h.to_status = 'DELIVERED' AND h.created_at >= ${since}
     GROUP BY k.colorway_id
   ) sales ON sales.colorway_id = c.id`
 }

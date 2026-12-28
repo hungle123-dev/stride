@@ -175,7 +175,7 @@ kiểm đầu vào → mở transaction → khoá → đọc lại dưới khoá
 - Khoá bằng `FOR NO KEY UPDATE`, qua hàm `lock…` của repository. Hàm khoá đọc luôn dòng vừa khoá khi service cần dữ liệu của nó. Luồng đụng nhiều bảng khoá theo một thứ tự: đơn → giao dịch → SKU (theo id tăng dần) → mã giảm giá.
 - `DELETE` luôn trả 204, kể cả khi không có gì để xoá.
 - Nhật ký chỉ ghi khi có thay đổi thật (`recordAudit` tự bỏ qua). Đổi trạng thái đơn ghi ở `order_status_history`, không ghi thêm nhật ký.
-- `version` chỉ dùng cho đơn hàng và tồn kho: nhân viên quyết định theo con số đang thấy, mà hệ thống cũng tự đổi nó. Các form khác: người lưu sau thắng.
+- `version` dùng cho đơn hàng, tồn kho, sản phẩm, phối màu và mã giảm giá: hai người cùng sửa thì người lưu sau nhận 409 `VERSION_CONFLICT`. Các form khác: người lưu sau thắng.
 
 ### 2.9. Một việc, một cách
 

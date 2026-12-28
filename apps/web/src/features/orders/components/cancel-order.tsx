@@ -4,9 +4,8 @@ import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import { useCancelOrder } from '@/features/orders/api/use-orders.ts'
 import { cancelErrorMessage } from '@/features/orders/utils/order-errors.ts'
+import { REASON_MAX } from '@/features/orders/utils/reason.ts'
 import { readText } from '@/utils/form-data.ts'
-
-const REASON_MAX = 500
 
 interface ConfirmFormProps {
   code: string

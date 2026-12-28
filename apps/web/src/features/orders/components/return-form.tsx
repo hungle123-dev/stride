@@ -5,11 +5,10 @@ import { Select } from '@/components/forms/select.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import type { NewReturn, ReturnLine } from '@/features/orders/api/returns-api.ts'
 import type { useRequestReturn } from '@/features/orders/api/use-returns.ts'
+import { REASON_MAX } from '@/features/orders/utils/reason.ts'
 import { readText } from '@/utils/form-data.ts'
 import { returnErrorMessage } from '../utils/order-errors.ts'
 import { BankAccountFields } from './bank-account-fields.tsx'
-
-const REASON_MAX = 500
 
 function readRequest(data: FormData, lines: ReturnLine[], needsBank: boolean): NewReturn {
   const items = lines

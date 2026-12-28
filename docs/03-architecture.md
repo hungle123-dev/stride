@@ -64,7 +64,7 @@ flowchart TB
     subgraph express [Express app]
         mw1["Middleware chung<br/>requestId · pino-http · helmet · json · cookie"]
         routes["<b>routes/</b><br/>URL → middleware → controller"]
-        mw2["Middleware theo route<br/>authenticate · requireRole · ipRateLimit · requireSameOrigin"]
+        mw2["Middleware theo route<br/>authenticate · requireStaff · requirePermission · ipRateLimit · requireSameOrigin"]
         ctrl["<b>controllers/</b><br/>parseInput (Zod) → gọi service → trả res"]
         svc["<b>services/</b><br/>điều phối, luật nghiệp vụ,<br/>ranh giới transaction"]
         repo["<b>repositories/</b><br/>truy vấn database có tên"]
@@ -92,11 +92,12 @@ API chia theo **module nghiệp vụ**, trong mỗi module chia **tầng** ([ADR
 - `shared/` không import module nào. Không có import vòng.
 
 ```
-notification → order → cart, catalog, account, payment
+notification → account, favorite, order
+order → account, cart, catalog, payment, audit
 dashboard → order, catalog, review
 cart, favorite → catalog
 review → catalog, audit
-account, catalog, order → audit
+account, catalog → audit
 ```
 
 **Trong một module**, mũi tên chỉ đi một chiều:

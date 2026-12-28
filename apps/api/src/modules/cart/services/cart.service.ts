@@ -84,8 +84,8 @@ function toCartLine(row: CartLineRow): CartLine {
 }
 
 /** FR-CART-01, 04: giỏ của khách với giá hiện tại; chưa có giỏ thì trả giỏ rỗng. */
-export async function getCart(userId: string, db?: Db): Promise<Cart> {
-  return toCart(await findCartLines(userId, db))
+export async function getCart(userId: string, now: Date, db?: Db): Promise<Cart> {
+  return toCart(await findCartLines(userId, now, db))
 }
 
 export interface CartPreview extends Cart {
@@ -97,10 +97,15 @@ export interface CartPreview extends Cart {
  * FR-CART-07: giỏ tạm của khách chưa đăng nhập, tính bằng giá hiện tại như giỏ thật, để web
  * không tự tính tiền (BR-06). Không ghi gì.
  */
-export async function previewCart(items: readonly GuestLine[]): Promise<CartPreview> {
+export async function previewCart(items: readonly GuestLine[], now: Date): Promise<CartPreview> {
   for (const item of items) assertQuantity(item.quantity)
   const skus = new Map(
-    (await findLineSkus(items.map((item) => item.skuId))).map((sku) => [sku.id, sku]),
+    (
+      await findLineSkus(
+        items.map((item) => item.skuId),
+        now,
+      )
+    ).map((sku) => [sku.id, sku]),
   )
   const rows: CartLineRow[] = []
   const missing: string[] = []
@@ -139,14 +144,16 @@ export async function setCartItem({
   userId,
   skuId,
   quantity,
+  now,
 }: {
   userId: string
   skuId: string
   quantity: number
+  now: Date
 }): Promise<Cart> {
   assertQuantity(quantity)
   return withUserLock(userId, async (tx) => {
-    const sku = await findSkuForCart(skuId, tx)
+    const sku = await findSkuForCart(skuId, now, tx)
     if (sku === null) throw notFound('sản phẩm')
     if (!sku.isActive) {
       throw new AppError('ITEM_UNAVAILABLE', { detail: 'Sản phẩm này đã ngừng bán.' })
@@ -165,7 +172,7 @@ export async function setCartItem({
       throw new AppError('CART_FULL', { detail: `Giỏ hàng có tối đa ${MAX_CART_LINES} sản phẩm.` })
     }
     await upsertCartLine(cartId, skuId, quantity, tx)
-    return getCart(userId, tx)
+    return getCart(userId, now, tx)
   })
 }
 
@@ -179,25 +186,31 @@ export interface MergedCart extends Cart {
  * `mergeId` (mất phản hồi) thì chỉ trả giỏ; không có `mergeId` thì lần nào cũng cộng.
  * Khoá dòng user như setCartItem, để gộp cùng lúc với thêm vào giỏ không vượt 20 dòng.
  */
-export async function mergeCart(
-  userId: string,
-  items: readonly GuestLine[],
-  mergeId?: string,
-): Promise<MergedCart> {
+export async function mergeCart({
+  userId,
+  items,
+  mergeId,
+  now,
+}: {
+  userId: string
+  items: readonly GuestLine[]
+  mergeId?: string | undefined
+  now: Date
+}): Promise<MergedCart> {
   // Không kiểm 1–5 ở đây: planCartMerge cắt dòng quá giới hạn, một dòng sai không làm mất cả giỏ
   return withUserLock(userId, async (tx) => {
     const cartId = await upsertCart(userId, tx)
     if (mergeId !== undefined && !(await claimCartMerge(cartId, mergeId, tx))) {
-      return { ...(await getCart(userId, tx)), adjustments: [] }
+      return { ...(await getCart(userId, now, tx)), adjustments: [] }
     }
     const skuIds = items.map((item) => item.skuId)
     const [current, skus] = await Promise.all([
       findCartQuantities(cartId, tx),
-      findSkusForCart(skuIds, tx),
+      findSkusForCart(skuIds, now, tx),
     ])
     const plan = planCartMerge(items, current, skus)
     for (const line of plan.writes) await upsertCartLine(cartId, line.skuId, line.quantity, tx)
-    return { ...(await getCart(userId, tx)), adjustments: plan.adjustments }
+    return { ...(await getCart(userId, now, tx)), adjustments: plan.adjustments }
   })
 }
 

@@ -17,7 +17,7 @@ interface Checkout {
 
 /** Tổng tiền của đơn nếu đặt bây giờ. Báo giá và đặt hàng dùng chung để không lệch nhau (BR-06). */
 export async function priceCheckout({ userId, input, now }: Checkout, db?: Db) {
-  const rows = await findCartLines(userId, db)
+  const rows = await findCartLines(userId, now, db)
   assertOrderable(rows)
   const lines = rows.map(toOrderLine)
   const totals = orderTotals(lines, { fees: SHIPPING_FEES, method: input.shippingMethod })
