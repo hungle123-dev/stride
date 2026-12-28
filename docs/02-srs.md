@@ -49,7 +49,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-18 | Đơn `ONLINE` chỉ được xác nhận (`PENDING → CONFIRMED`) khi đã trả (`paymentStatus = PAID`). Đơn COD giữ nguyên BR-12. |
 | BR-19 | Khách chỉ được đánh giá một sản phẩm khi có ít nhất một đơn **`DELIVERED`** của chính mình chứa một SKU của sản phẩm đó. |
 | BR-20 | Mỗi khách có tối đa **một** đánh giá cho một sản phẩm; gửi lại thì sửa đánh giá cũ. Số sao là số nguyên 1 → 5; nhận xét không bắt buộc, tối đa 2.000 ký tự, chỉ là văn bản (không HTML). |
-| BR-21 | Điểm trung bình và số đánh giá của sản phẩm chỉ tính các đánh giá **đang hiện**. Nhân viên ẩn được đánh giá vi phạm; đánh giá bị ẩn không hiện với khách nào khác, kể cả trong điểm trung bình. |
+| BR-21 | Điểm trung bình và số đánh giá của sản phẩm chỉ tính các đánh giá **đang hiện**. Nhân viên ẩn được đánh giá vi phạm; đánh giá bị ẩn không hiện với khách nào khác, kể cả trong điểm trung bình, và người viết không xoá được (nếu xoá được thì viết lại sẽ hiện trở lại). |
 | BR-22 | Danh sách yêu thích của một khách có tối đa 100 sản phẩm. Sản phẩm ngừng bán (BR-13) vẫn nằm trong danh sách nhưng không hiện với khách, và hiện lại khi bán tiếp. |
 | BR-23 | Có hai cách giao: tiêu chuẩn (`STANDARD`, 2–4 ngày, mặc định) và nhanh (`EXPRESS`, 1–2 ngày). Đơn lưu cách giao đã chọn. |
 | BR-24 | Mã giảm giá giảm **1–90% tiền hàng** (không giảm phí giao), làm tròn xuống đồng. Một đơn một mã. Mã có hạn dùng, giới hạn lượt và bật hoặc tắt được. Đơn huỷ thì trả lại lượt. |

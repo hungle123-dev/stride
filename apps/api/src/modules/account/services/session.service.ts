@@ -12,6 +12,7 @@ import {
   insertRefreshToken,
   revokeFamily,
   revokeIfActive,
+  revokeUserTokens,
   updateReplacedBy,
 } from '../repositories/refresh-token.repository.ts'
 import type { UserRow } from '../repositories/user.repository.ts'
@@ -144,8 +145,14 @@ export async function refreshSession({
   return session
 }
 
-/** Đăng xuất (FR-AUTH-05): thu hồi token đang dùng; không có hay đã hết hạn thì thôi. */
+/**
+ * Đăng xuất (FR-AUTH-05): thu hồi cả phiên của token đang dùng, trong khoá user để token đang
+ * xoay dở không sống sót. Không có token thì thôi.
+ */
 export async function endSession(rawToken: string | undefined, now: Date): Promise<void> {
   if (rawToken === undefined) return
-  await revokeIfActive({ tokenHash: hashToken(rawToken) }, now)
+  const stored = await findRefreshToken(hashToken(rawToken))
+  if (stored === null) return
+  const { familyId, user } = stored
+  await withUserLock(user.id, (tx) => revokeUserTokens({ userId: user.id, familyId }, now, tx))
 }

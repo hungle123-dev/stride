@@ -103,7 +103,8 @@ describe('admin reviews', () => {
       request(app).delete(`/api/v1/products/${product.slug}/reviews/me`).set(owner),
     ])
 
-    expect(await prisma.review.count()).toBe(0)
+    // Xoá trước thì không còn gì; ẩn trước thì khách không xoá được, chỉ còn đánh giá đang ẩn
+    expect(await prisma.review.count({ where: { isHidden: false } })).toBe(0)
     expect(await ratingOf(product.id)).toEqual({ ratingCount: 0, ratingSum: 0 })
   })
 

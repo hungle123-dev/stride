@@ -93,4 +93,15 @@ describe('POST /api/v1/auth/register', () => {
     expect(res.status).toBe(400)
     expect(res.body.errors).toEqual([{ path: 'password', message: expect.any(String) }])
   })
+
+  it.each(['Bấm http://xau.example', 'Xem www.xau.example', 'An\nChúc mừng'])(
+    'FR-AUTH-01: a name that could carry a link into our mail is refused: %j',
+    async (fullName) => {
+      const response = await request(app)
+        .post('/api/v1/auth/register')
+        .send({ email: 'an@example.com', password: 'mat-khau-moi-2026', fullName })
+
+      expect(response.status).toBe(400)
+    },
+  )
 })

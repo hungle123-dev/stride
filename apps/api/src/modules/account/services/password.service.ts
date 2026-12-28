@@ -3,6 +3,7 @@ import { clearAttempts, guardAttempt } from '../../../shared/services/attempt-li
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import type { ChangePasswordInput } from '../http/auth.schema.ts'
 import { hashPassword, verifyPassword } from '../infra/password.ts'
+import { consumeUserEmailTokens } from '../repositories/email-token.repository.ts'
 import { revokeUserTokens } from '../repositories/refresh-token.repository.ts'
 import { findUserById, updateUserPassword } from '../repositories/user.repository.ts'
 import type { AuthRequest } from './auth.service.ts'
@@ -32,6 +33,8 @@ export async function changePassword({
     if (current?.passwordHash !== user.passwordHash) throw wrongPassword()
     await updateUserPassword(userId, passwordHash, db)
     await revokeUserTokens({ userId }, now, db)
+    // Link đặt lại đã gửi trước đó không được đè mật khẩu vừa đổi
+    await consumeUserEmailTokens({ userId, purpose: 'RESET_PASSWORD' }, now, db)
     return startSession({ user: { ...current, passwordHash }, client, now, db })
   })
   await clearAttempts(attemptKey)

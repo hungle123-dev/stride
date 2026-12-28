@@ -1,3 +1,4 @@
+import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { findActiveSessions, revokeUserTokens } from '../repositories/refresh-token.repository.ts'
 
 export interface DeviceSession {
@@ -25,7 +26,8 @@ export async function listDevices(
 }
 
 export async function signOutDevice(userId: string, familyId: string, now: Date): Promise<void> {
-  await revokeUserTokens({ userId, familyId }, now)
+  // Cùng khoá với xoay token, để token đang xoay dở không sống sót
+  await withUserLock(userId, (tx) => revokeUserTokens({ userId, familyId }, now, tx))
 }
 
 export async function signOutOtherDevices(
@@ -33,5 +35,7 @@ export async function signOutOtherDevices(
   currentId: string,
   now: Date,
 ): Promise<void> {
-  await revokeUserTokens({ userId, familyId: { not: currentId } }, now)
+  await withUserLock(userId, (tx) =>
+    revokeUserTokens({ userId, familyId: { not: currentId } }, now, tx),
+  )
 }
