@@ -44,21 +44,35 @@ STRIDE_TAG=$tag docker compose --project-directory . -f next/compose.prod.yaml p
 switch_to() {
   rm -rf infra && cp -R "$2/." . && sed -i "s/^STRIDE_TAG=.*/STRIDE_TAG=$1/" .env
 }
-# `--wait`: migrate thoát mã 0, các service còn lại chạy và healthy. Rồi gọi qua tên miền như
-# khách: Cloudflare → Nginx → API → PostgreSQL.
+# `--wait`: migrate thoát mã 0, các service còn lại chạy và healthy. Rồi hỏi API có nói được với
+# database không (/readyz; các đường công khai có cache nên database hỏng vẫn trả 200), và gọi qua
+# tên miền như khách: Cloudflare → Nginx → API.
+ready() {
+  docker compose exec -T api node -e \
+    "fetch('http://127.0.0.1:3000/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+}
 start() {
   docker compose up -d --remove-orphans --wait --wait-timeout 180 || return 1
-  # infra/ vừa được thay, mà `up` không tạo lại hai service này: mount của chúng còn trỏ vào thư
+  # infra/ vừa được thay, mà `up` không tạo lại ba service này: mount của chúng còn trỏ vào thư
   # mục đã xoá. Lỗi ở đây chỉ cảnh báo, không đáng để quay ngược bản đang bán hàng.
-  docker compose restart prometheus grafana || log 'cảnh báo: không khởi động lại được giám sát'
+  docker compose restart prometheus grafana tempo || log 'cảnh báo: không khởi động lại được giám sát'
   for _ in $(seq 12); do
-    curl -fsS -o /dev/null --max-time 10 "$SITE/api/v1/categories" && return 0
+    ready && curl -fsS -o /dev/null --max-time 10 "$SITE/api/v1/categories" && return 0
     sleep 5
   done
   return 1
 }
 
-rm -rf prev && mkdir prev && cp compose.prod.yaml prev/ && { [ ! -d infra ] || cp -R infra prev/; }
+# Mỗi lệnh một dòng: trong chuỗi `a && b && c` lỗi giữa chừng không làm `set -e` dừng script
+rm -rf prev
+mkdir prev
+cp compose.prod.yaml prev/
+if [ -d infra ]; then cp -R infra prev/; fi
+# Bản chụp ngay trước migration, giữ đúng một file. Lần dựng đầu chưa có gì để chụp
+if [ -n "$(docker compose ps --status running -q backup)" ]; then
+  docker compose exec -T backup sh -c \
+    'pg_dump -Fc -f /backups/predeploy.tmp && mv /backups/predeploy.tmp /backups/predeploy.dump'
+fi
 log "deploy $tag, bản trước $previous"
 switch_to "$tag" next
 if ! start; then

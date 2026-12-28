@@ -27,6 +27,8 @@ describe('newestBackupAgeSeconds', () => {
     await file('stride-2026-12-23.dump', 48)
     await file('stride-2026-12-24.dump', 24)
     await file('stride-2026-12-25.dump.tmp', 0)
+    await file('tay.dump', 1)
+    await file('predeploy.dump', 1)
 
     expect(await newestBackupAgeSeconds(dir, NOW)).toBe(24 * 3600)
   })
