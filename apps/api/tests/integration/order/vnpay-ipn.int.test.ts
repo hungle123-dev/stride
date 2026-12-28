@@ -52,6 +52,22 @@ async function stateOf(payment: { id: string; orderId: string }) {
 const UNCHANGED = { payment: 'PENDING', order: 'PENDING', paid: 'UNPAID' }
 
 describe('GET /api/v1/payments/vnpay/ipn', () => {
+  it('FR-PAY-02: an unexpected error answers 99 so the gateway sends the IPN again', async () => {
+    const payment = await makePayment()
+    await prisma.$executeRaw`
+      CREATE FUNCTION fail_ipn() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''boom''; END'`
+    await prisma.$executeRaw`
+      CREATE TRIGGER fail_ipn BEFORE UPDATE ON payments FOR EACH ROW EXECUTE FUNCTION fail_ipn()`
+    try {
+      const res = await sendIpn(ipnParams(payment))
+
+      expect([res.status, res.body.RspCode]).toEqual([200, '99'])
+      expect(await stateOf(payment)).toEqual(UNCHANGED)
+    } finally {
+      await prisma.$executeRaw`DROP FUNCTION fail_ipn CASCADE`
+    }
+  })
+
   it('FR-PAY-04: a successful payment marks the transaction SUCCEEDED and the order PAID', async () => {
     const payment = await makePayment()
 
@@ -204,6 +220,15 @@ describe('GET /api/v1/payments/vnpay/ipn', () => {
     expect(await stateOf(payment)).toEqual(UNCHANGED)
     expect(await hasSuspectPayment(payment.orderId)).toBe(true)
     expect(await expireOverdueOrders(new Date(Date.now() + 24 * 60 * 60_000))).toBe(0)
+    // Đơn được giữ lại, nên khách không được thấy hạn trả hay câu "sẽ được huỷ"
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: payment.orderId } })
+    const token = await signAccessToken({ userId: order.userId, role: 'CUSTOMER' }, new Date())
+    const detail = await request(app)
+      .get(`/api/v1/orders/${order.code}`)
+      .set('Authorization', `Bearer ${token}`)
+    expect(detail.body).toMatchObject({ paymentUnderReview: true, paymentDueAt: null })
+    const list = await request(app).get('/api/v1/orders').set('Authorization', `Bearer ${token}`)
+    expect(list.body.data[0]).toMatchObject({ code: order.code, paymentDueAt: null })
     expect((await sendIpn(ipnParams(payment))).body.RspCode).toBe('00')
     expect(await hasSuspectPayment(payment.orderId)).toBe(false)
   })

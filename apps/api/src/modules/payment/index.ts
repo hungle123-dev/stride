@@ -10,6 +10,7 @@ export {
   type GatewayCircuit,
 } from './infra/gateway-circuit.ts'
 export { answerVnpayIpn, createVnpayGateway } from './infra/vnpay-gateway.ts'
+export { vnpayIpnReply } from './models/vnpay.ts'
 export type {
   GatewayOutcome,
   GatewayResult,

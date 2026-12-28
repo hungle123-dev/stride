@@ -82,6 +82,7 @@ export async function getAdminOrder(code: string, db?: Db): Promise<AdminOrderDe
     ...toOrderDetail(row, PAYMENT_TTL_MS),
     needsRefund: refundable.size > 0,
     suspectedCharge: suspects.payments > 0,
+    paymentUnderReview: suspects.payments > 0,
     // Người thao tác chỉ trả cho nhân viên; hệ thống tự đổi thì null (BR-14)
     history: row.history.map(({ changedBy, ...entry }) => ({
       ...entry,
