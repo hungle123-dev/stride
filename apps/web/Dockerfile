@@ -21,7 +21,7 @@ COPY apps/web apps/web
 RUN pnpm --filter web build
 
 # Nhánh stable hiện tại của Nginx; 1.28 không còn được dựng lại với bản vá của Alpine
-FROM nginx:1.30-alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 # Mặc định cho production; CI và máy dev đổi bằng biến môi trường
 ENV SERVER_NAME=stride.huzgle.me \
     API_UPSTREAM=api:3000 \
