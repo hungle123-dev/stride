@@ -28,18 +28,20 @@ export function OrderDetailPage() {
   const [params] = useSearchParams()
   const returning = useReturnFromVnpay()
   const order = useOrder(code, (data) =>
-    returning === 'waiting' && data?.status === 'PENDING' && awaitsOnlinePayment(data)
+    returning === 'waiting' &&
+    data?.status === 'PENDING' &&
+    !data.lastPaymentFailed &&
+    awaitsOnlinePayment(data)
       ? POLL_INTERVAL_MS
       : false,
   )
   const now = useNow(order.data?.paymentDueAt ? 1000 : 30_000)
 
   if (order.isPending) return <LoadingMessage what="đơn hàng" />
-  if (order.isError) {
-    // Đơn của người khác cũng là 404 (FR-ORD-09)
-    if (isNotFound(order.error)) return <NotFoundPage />
-    return <ErrorMessage what="đơn hàng" error={order.error} />
-  }
+  // Tải lại nền lỗi thì giữ trang đang có; riêng mất hẳn (404) thì đổi
+  // Đơn của người khác cũng là 404 (FR-ORD-09)
+  if (isNotFound(order.error)) return <NotFoundPage />
+  if (order.isLoadingError) return <ErrorMessage what="đơn hàng" error={order.error} />
   return (
     <OrderDetailView
       order={order.data}
@@ -51,9 +53,11 @@ export function OrderDetailPage() {
       itemAction={order.data.status === 'DELIVERED' ? reviewAction : undefined}
       // BR-08: khách chỉ huỷ được đơn còn chờ xác nhận
       action={
-        order.data.status === 'PENDING' && (
-          <CancelOrder code={order.data.code} asking={params.has('huy')} />
-        )
+        <CancelOrder
+          code={order.data.code}
+          asking={params.has('huy')}
+          allowed={order.data.status === 'PENDING'}
+        />
       }
     >
       <OnlinePayment now={now} order={order.data} returning={returning} />

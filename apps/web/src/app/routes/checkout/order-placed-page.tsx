@@ -24,7 +24,7 @@ export function OrderPlacedPage() {
   const order = useOrder(code)
 
   if (order.isPending) return <LoadingMessage what="đơn hàng" />
-  if (order.isError) return <ErrorMessage what="đơn hàng" error={order.error} />
+  if (order.isLoadingError) return <ErrorMessage what="đơn hàng" error={order.error} />
   const { status } = order.data
   if (status === 'CANCELLED' || order.data.paymentMethod === 'ONLINE') {
     return <Navigate replace to={`/tai-khoan/don-hang/${order.data.code}`} />

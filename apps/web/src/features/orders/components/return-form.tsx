@@ -4,13 +4,12 @@ import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { Select } from '@/components/forms/select.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import type { NewReturn, ReturnLine } from '@/features/orders/api/returns-api.ts'
-import { useRequestReturn } from '@/features/orders/api/use-returns.ts'
+import type { useRequestReturn } from '@/features/orders/api/use-returns.ts'
 import { readText } from '@/utils/form-data.ts'
-import { messageFor } from '@/utils/message-for.ts'
+import { returnErrorMessage } from '../utils/order-errors.ts'
 import { BankAccountFields } from './bank-account-fields.tsx'
 
 const REASON_MAX = 500
-const ERRORS = { RETURN_NOT_ALLOWED: 'Đơn này không còn đổi trả được.' }
 
 function readRequest(data: FormData, lines: ReturnLine[], needsBank: boolean): NewReturn {
   const items = lines
@@ -24,19 +23,18 @@ function readRequest(data: FormData, lines: ReturnLine[], needsBank: boolean): N
 }
 
 export function ReturnForm({
-  code,
+  send,
   lines,
   needsBank,
   onClose,
 }: {
-  code: string
+  send: ReturnType<typeof useRequestReturn>
   /** Đơn COD: phải cho tài khoản nhận tiền */
   needsBank: boolean
   /** Món còn trả được, `quantity` là số tối đa. */
   lines: (ReturnLine & { name: string })[]
   onClose: () => void
 }) {
-  const send = useRequestReturn(code)
   const [empty, setEmpty] = useState(false)
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -48,7 +46,7 @@ export function ReturnForm({
   const error = empty
     ? 'Chọn số lượng ít nhất một món.'
     : send.isError
-      ? messageFor(send.error, ERRORS, 'Không gửi được, hãy thử lại.')
+      ? returnErrorMessage(send.error)
       : null
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border-[1.5px] border-ink p-6">

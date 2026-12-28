@@ -31,7 +31,7 @@ export function ProductRail({ id, title, query, moreHref, excludeSlug }: RailPro
     seen.add(productSlug)
     return true
   })
-  if (products.isError || cards?.length === 0) return null
+  if (products.isLoadingError || cards?.length === 0) return null
   const header = { id, title, moreHref }
   return (
     <section aria-labelledby={id}>

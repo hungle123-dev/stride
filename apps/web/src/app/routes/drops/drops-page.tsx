@@ -17,7 +17,7 @@ export function DropsPage() {
       <PageHeading title="Mở bán giới hạn" subtitle="Số lượng ít, mỗi tài khoản một sản phẩm." />
       {drops.isPending ? (
         <LoadingMessage />
-      ) : drops.isError ? (
+      ) : drops.isLoadingError ? (
         <ErrorMessage what="đợt mở bán" error={drops.error} />
       ) : drops.data.data.length === 0 ? (
         <EmptyState icon="box" title="Chưa có đợt mở bán nào" />

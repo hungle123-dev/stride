@@ -54,7 +54,9 @@ interface ProblemBody {
  * thử thêm một lần.
  */
 export function retryTransient(failureCount: number, error: Error): boolean {
-  return failureCount < 1 && !(error instanceof ApiError && error.status < 500)
+  // status 0: mất mạng, chưa có phản hồi
+  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500
+  return failureCount < 1 && !refused
 }
 
 /**
@@ -99,11 +101,13 @@ export interface SessionResponse {
  * lại bằng cookie refresh httpOnly.
  */
 let accessToken: string | null = null
+let userId: string | null = null
 const listeners = new Set<(user: SessionUser | null) => void>()
 
 /** Lưu phiên mới (đăng nhập, đăng ký, refresh) hoặc xoá phiên (null), rồi báo cho giao diện. */
 export function setSession(session: SessionResponse | null): void {
   accessToken = session?.accessToken ?? null
+  userId = session?.user.id ?? null
   for (const listener of listeners) listener(session?.user ?? null)
 }
 
@@ -146,9 +150,15 @@ declare global {
 
 /** Gặp 401 thì refresh rồi thử lại đúng một lần; phản hồi lỗi ném ra `ApiError`. */
 async function sendAuthorized(path: string, options: RequestOptions): Promise<Response> {
+  const sentAs = userId
   let response = await send(path, options)
   if (response.status === 401 && !path.startsWith('/auth/')) {
-    if ((await refreshSession()) !== null) response = await send(path, options)
+    const user = await refreshSession()
+    // Tab khác đã đổi tài khoản: gửi lại là làm việc đó dưới tên người khác
+    if (user !== null && sentAs !== null && user.id !== sentAs) {
+      throw new ApiError(401, 'SESSION_CHANGED', 'Tài khoản đã đổi ở tab khác', undefined)
+    }
+    if (user !== null) response = await send(path, options)
   }
   if (!response.ok) throw await toApiError(response)
   return response
@@ -167,7 +177,13 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const response = await sendAuthorized(path, options)
   // 202, 204 của API không có nội dung
   if (response.status === 202 || response.status === 204) return undefined as T
-  return (await response.json()) as T
+  return (await response.json().catch(networkError)) as T
+}
+
+/** Mất mạng, hay phản hồi không phải JSON: báo bằng tiếng Việt. Huỷ request thì giữ nguyên. */
+function networkError(error: unknown): never {
+  if (error instanceof DOMException && error.name === 'AbortError') throw error
+  throw new ApiError(0, 'NETWORK_ERROR', 'Không kết nối được máy chủ, hãy thử lại', undefined)
 }
 
 /**
@@ -203,7 +219,7 @@ async function postRefresh(): Promise<SessionUser | null> {
 function send(path: string, options: RequestOptions): Promise<Response> {
   const { method = 'GET', body, signal } = options
   const early = method === 'GET' ? takeEarly(`/api/v1${path}`) : undefined
-  if (early !== undefined) return early
+  if (early !== undefined) return early.catch(networkError)
   const headers: Record<string, string> = { ...options.headers, Accept: 'application/json' }
   if (accessToken !== null) headers['Authorization'] = `Bearer ${accessToken}`
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -212,7 +228,7 @@ function send(path: string, options: RequestOptions): Promise<Response> {
     headers,
     ...(body !== undefined && { body: JSON.stringify(body) }),
     ...(signal !== undefined && { signal }),
-  })
+  }).catch(networkError)
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

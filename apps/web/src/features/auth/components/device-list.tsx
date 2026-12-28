@@ -7,7 +7,7 @@ import { deviceLabel } from '../utils/device-label.ts'
 export function DeviceList() {
   const devices = useDevices()
   const signOut = useSignOutDevices()
-  if (devices.isError)
+  if (devices.isLoadingError)
     return (
       <div className="flex flex-wrap items-center gap-3">
         <p role="alert">Không tải được danh sách thiết bị.</p>

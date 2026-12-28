@@ -36,15 +36,14 @@ export function AdminOrderPage() {
   const order = useAdminOrder(code)
 
   if (order.isPending) return <LoadingMessage what="đơn hàng" />
-  if (order.isError) {
-    if (isNotFound(order.error))
-      return (
-        <EmptyState icon="box" title="Không tìm thấy đơn hàng">
-          <ButtonLink to="/admin/don-hang">Về danh sách đơn</ButtonLink>
-        </EmptyState>
-      )
-    return <ErrorMessage what="đơn hàng" error={order.error} />
-  }
+  // Tải lại nền lỗi thì giữ trang đang có; riêng mất hẳn (404) thì đổi
+  if (isNotFound(order.error))
+    return (
+      <EmptyState icon="box" title="Không tìm thấy đơn hàng">
+        <ButtonLink to="/admin/don-hang">Về danh sách đơn</ButtonLink>
+      </EmptyState>
+    )
+  if (order.isLoadingError) return <ErrorMessage what="đơn hàng" error={order.error} />
   const { data } = order
   return (
     <section className="space-y-6">

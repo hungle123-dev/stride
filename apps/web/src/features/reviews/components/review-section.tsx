@@ -25,7 +25,7 @@ export function ReviewSection({ slug }: { slug: string }) {
         }
       >
         <div className="space-y-6">
-          {reviews.isPending ? null : reviews.isError ? (
+          {reviews.isPending ? null : reviews.isLoadingError ? (
             <ErrorMessage what="đánh giá" error={reviews.error} />
           ) : (
             <Reviews slug={slug} reviews={reviews} pages={reviews.data.pages} />

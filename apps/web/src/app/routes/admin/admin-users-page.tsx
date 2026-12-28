@@ -46,7 +46,7 @@ export function AdminUsersPage() {
       <NoticeText notice={notice} />
       {users.isPending ? (
         <LoadingMessage />
-      ) : users.isError ? (
+      ) : users.isLoadingError ? (
         <ErrorMessage what="tài khoản" error={users.error} />
       ) : users.data.meta.total === 0 ? (
         <EmptyState icon="user" title="Không có tài khoản nào khớp" />

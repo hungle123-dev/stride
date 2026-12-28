@@ -6,7 +6,12 @@ import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
 import { Select } from '@/components/forms/select.tsx'
 import { loginPath, useSession } from '@/features/auth/index.ts'
 import { useSubscribeStockAlert } from '@/features/favorites/api/stock-alert-api.ts'
+import { messageFor } from '@/utils/message-for.ts'
 import { sizeLabel } from '@/utils/size-label.ts'
+
+const ERRORS = {
+  STOCK_ALERTS_FULL: 'Bạn đang chờ báo hàng cho quá nhiều size. Hãy đợi email rồi đăng ký thêm.',
+}
 
 /** "Báo khi có hàng" cho các size đã hết (FR-NTF-05). Chưa đăng nhập thì sang đăng nhập. */
 export function StockAlert({ sizes }: { sizes: { skuId: string; size: string }[] }) {
@@ -35,7 +40,10 @@ export function StockAlert({ sizes }: { sizes: { skuId: string; size: string }[]
     subscribe.isSuccess && subscribe.variables === skuId
       ? { tone: 'success', text: 'Đã ghi nhận. Stride sẽ gửi email khi có hàng.' }
       : subscribe.isError
-        ? { tone: 'error', text: 'Chưa đăng ký được. Hãy thử lại.' }
+        ? {
+            tone: 'error',
+            text: messageFor(subscribe.error, ERRORS, 'Chưa đăng ký được. Hãy thử lại.'),
+          }
         : null
   return (
     <div className="space-y-2">

@@ -25,14 +25,21 @@ import { formatVnd } from '@/utils/format-vnd.ts'
 export function CartPage() {
   const cart = useShownCart()
 
-  if (cart.isPending) return <LoadingMessage what="giỏ hàng" />
-  if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
+  // Giỏ tạm đổi khoá query theo từng dòng: lỗi thì mất dữ liệu, nên nhớ giỏ xem được gần nhất
+  const [last, setLast] = useState(cart.data)
+  if (cart.data && cart.data !== last) setLast(cart.data)
+
+  if (!last) {
+    if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
+    return <LoadingMessage what="giỏ hàng" />
+  }
   return (
     <section className="space-y-6">
       <title>Giỏ hàng | Stride</title>
       <Steps current={1} />
       <MergeNotice />
-      {cart.data.items.length === 0 ? <EmptyCart /> : <CartBody cart={cart.data} />}
+      {cart.isError && <ErrorMessage what="giỏ hàng" error={cart.error} />}
+      {last.items.length === 0 ? <EmptyCart /> : <CartBody cart={last} />}
     </section>
   )
 }
