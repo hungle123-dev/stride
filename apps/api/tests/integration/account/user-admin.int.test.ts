@@ -103,4 +103,25 @@ describe('admin users', () => {
       { action: 'user.role', before: { role: 'CUSTOMER' }, after: { role: 'SALES' } },
     ])
   })
+
+  it('FR-ADM-14: an upper-case id is still my own account', async () => {
+    const { user, patch } = await signIn()
+
+    const res = await patch(user.id.toUpperCase(), { isLocked: true })
+
+    expect(res.status).toBe(403)
+  })
+
+  it('FR-ADM-14: two admins demoting each other at once still leave one', async () => {
+    const first = await signIn()
+    const second = await signIn()
+
+    const results = await Promise.all([
+      first.patch(second.user.id, { role: 'CUSTOMER' }),
+      second.patch(first.user.id, { isLocked: true }),
+    ])
+
+    expect(results.map((res) => res.status).toSorted()).toEqual([200, 403])
+    expect(await prisma.user.count({ where: { role: 'ADMIN', lockedAt: null } })).toBe(1)
+  })
 })

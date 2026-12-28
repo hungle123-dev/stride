@@ -4,7 +4,7 @@ import { can, type Role } from '../../../shared/models/role.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { recordAudit } from '../../audit/index.ts'
-import { incrementStock } from '../../catalog/index.ts'
+import { incrementStock, sizeText } from '../../catalog/index.ts'
 import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.schema.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import { nextReturnStatuses, type BankAccount, type ReturnStatus } from '../models/return.ts'
@@ -40,7 +40,7 @@ function toAdminReturn(row: ReturnRow, role: Role): AdminReturn {
   // Số tài khoản chỉ người chuyển tiền cần thấy
   const visible = can(role, 'refund:record') && bankName && bankAccount && bankHolder
   const names = new Map(
-    order.items.map((i) => [i.skuId, `${i.productName} (${i.colorwayName}, size ${i.size})`]),
+    order.items.map((i) => [i.skuId, `${i.productName} (${i.colorwayName}, ${sizeText(i.size)})`]),
   )
   return {
     ...request,

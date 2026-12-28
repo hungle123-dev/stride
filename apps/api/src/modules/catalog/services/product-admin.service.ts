@@ -67,6 +67,8 @@ export async function createProduct(
   actorId: string,
 ): Promise<AdminProductDetail> {
   const { category, sports, description, slug, ...product } = input
+  // Chưa có phối màu nào, hiện ra thì khách chỉ gặp 404 (FR-ADM-01)
+  if (product.isActive) throw fieldError('isActive', 'Thêm phối màu rồi mới hiển thị được.')
   const categoryId = await resolveCategory(category)
   const sportIds = await resolveSports(sports)
   // Mỗi lần thử một transaction: slug trùng làm hỏng transaction, không thử lại trong đó được
@@ -103,15 +105,17 @@ export async function updateProduct(
       const current = await getAdminProduct(id, tx)
       if (input.isActive && !current.isActive) assertSellable(current)
       await updateProductById(id, { ...changes, ...ids }, tx)
+      const after = { ...input, ...(sports && { sports: sports.toSorted() }) }
       const before = pickChanged(
         {
           ...current,
           category: current.category.slug,
-          sports: current.sports.map(({ slug }) => slug),
+          sports: current.sports.map(({ slug }) => slug).toSorted(),
         },
-        input,
+        // Môn không có thứ tự: đảo chỗ không phải là sửa
+        after,
       )
-      const log = { actorId, targetId: id, targetLabel: current.name, before, after: input }
+      const log = { actorId, targetId: id, targetLabel: current.name, before, after }
       await recordAudit({ ...log, action: 'product.update' }, tx)
       return getAdminProduct(id, tx)
     }),
@@ -119,7 +123,12 @@ export async function updateProduct(
 }
 
 function assertSellable({ colorways }: AdminProductDetail): void {
-  if (colorways.some((color) => color.isActive && color.images.length && color.skus.length)) return
+  if (
+    colorways.some(
+      (color) => color.isActive && color.images.length && color.skus.some((sku) => sku.isActive),
+    )
+  )
+    return
   throw fieldError('isActive', 'Cần một phối màu đang bật có ảnh và size trước khi hiển thị.')
 }
 

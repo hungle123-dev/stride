@@ -47,6 +47,14 @@ function slugFrom(name: string): string {
   return slug
 }
 
+// Đổi tên thì slug giữ nguyên nên UNIQUE không chặn được trùng tên: so theo cách sinh slug
+function assertNameFree(rows: readonly { id: string; name: string }[], id: string, name: string) {
+  const wanted = slugFrom(name)
+  if (rows.some((row) => row.id !== id && slugify(row.name) === wanted)) {
+    throw fieldError('name', 'Đã có mục cùng tên', 'SLUG_TAKEN')
+  }
+}
+
 // UNIQUE nằm ở slug, mà slug sinh từ tên
 const nameChecked = <T>(write: () => Promise<T>) =>
   uniqueConflict(write, { name: { code: 'SLUG_TAKEN', detail: 'Đã có mục cùng tên' } })
@@ -79,6 +87,7 @@ export function updateCategory(
     const current = rows.find((row) => row.id === id)
     if (current === undefined) throw notFound('danh mục')
     if (input.parentId !== undefined) assertParent(rows, input.parentId, id)
+    if (input.name !== undefined) assertNameFree(rows, id, input.name)
     const before = pickChanged(current, input)
     const log = { actorId, targetId: id, targetLabel: current.name, before, after: input }
     await recordAudit({ ...log, action: 'category.update' }, tx)
@@ -105,8 +114,10 @@ export function updateSport(
 ): Promise<AdminSportRow> {
   return runInTransaction(async (tx) => {
     await lockSportById(id, tx)
-    const current = (await findAdminSports(tx)).find((row) => row.id === id)
+    const rows = await findAdminSports(tx)
+    const current = rows.find((row) => row.id === id)
     if (current === undefined) throw notFound('môn thể thao')
+    if (input.name !== undefined) assertNameFree(rows, id, input.name)
     const before = pickChanged(current, input)
     const log = { actorId, targetId: id, targetLabel: current.name, before, after: input }
     await recordAudit({ ...log, action: 'sport.update' }, tx)

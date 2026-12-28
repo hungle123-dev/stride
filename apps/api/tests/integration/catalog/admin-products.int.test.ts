@@ -108,7 +108,7 @@ describe('POST /api/v1/admin/products', () => {
       name: 'Stride Pace Runner 3',
       slug: 'stride-pace-runner-3',
       gender: 'MEN',
-      isActive: true,
+      isActive: false,
       category: { slug: 'giay-chay-bo', name: 'Chạy bộ' },
       sports: [{ slug: 'chay-bo', name: 'Chạy bộ' }],
       colorways: [],
@@ -116,6 +116,27 @@ describe('POST /api/v1/admin/products', () => {
     expect((await staff.get(`/admin/products/${res.body.id}`)).body).toEqual(res.body)
   })
 
+  it('FR-ADM-01: refuses to show a product that has no colorway yet', async () => {
+    const staff = await admin()
+
+    const res = await staff.post('/admin/products', {
+      ...(await newProductBody()),
+      isActive: true,
+    })
+
+    expect(res.status).toBe(400)
+    expect(res.body.errors).toMatchObject([{ path: 'isActive' }])
+  })
+  it('FR-ADM-01: saving the sports in another order writes no audit line', async () => {
+    const staff = await admin()
+    await makeSport({ slug: 'yoga', name: 'Yoga' })
+    const body = { ...(await newProductBody()), sports: ['chay-bo', 'yoga'] }
+    const { id } = (await staff.post('/admin/products', body)).body
+
+    await staff.patch(`/admin/products/${id}`, { sports: ['yoga', 'chay-bo'] })
+
+    expect(await prisma.auditLog.count({ where: { action: 'product.update' } })).toBe(0)
+  })
   it('FR-ADM-02: generates unique URLs for two products with the same Vietnamese name', async () => {
     const staff = await admin()
     const body = { ...(await newProductBody()), slug: undefined, name: 'Đường chạy mới' }

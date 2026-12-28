@@ -1,7 +1,10 @@
 import { z } from 'zod'
 
-/** `/:id` của một tài nguyên; `message` gọi đúng tên thứ bị sai. */
-export const idParams = (message: string) => z.strictObject({ id: z.uuid(message) })
+/**
+ * `/:id` của một tài nguyên; `message` gọi đúng tên thứ bị sai. Đổi về chữ thường vì database coi
+ * UUID hoa thường như nhau, còn `===` trong code thì không.
+ */
+export const idParams = (message: string) => z.strictObject({ id: z.uuid(message).toLowerCase() })
 
 /** PATCH phải đổi ít nhất một trường. */
 export const nonEmptyPatch = <T extends z.ZodType<object>>(schema: T) =>
