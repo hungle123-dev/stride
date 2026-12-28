@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
 import { browser } from '@/lib/browser.ts'
-import { problem, type Request } from '@/testing/mocks/fake-http.ts'
+import { json, problem, type Request } from '@/testing/mocks/fake-http.ts'
 import { fakeStore, sampleAddress, type FakeSku } from '@/testing/mocks/fake-store.ts'
 import { renderApp } from '@/testing/render.tsx'
 
@@ -172,6 +172,23 @@ describe('CheckoutPage', () => {
     // Trình duyệt hiện lại trang từ bộ nhớ: tải lại theo URL mới
     window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
     expect(reload).toHaveBeenCalled()
+  })
+
+  it('FR-ORD-04: a reused key keeps its message even though the cart is now empty', async () => {
+    let ordered = false
+    const { user } = setup({
+      override: ({ method, path }) => {
+        if (ordered && method === 'GET' && path === '/cart')
+          return json({ items: [], itemCount: 0, subtotal: 0, shippingFee: 0, total: 0 })
+        if (method !== 'POST' || path !== '/orders') return undefined
+        ordered = true
+        return problem(409, 'IDEMPOTENCY_KEY_REUSED')
+      },
+    })
+
+    await placeOrder(user)
+
+    expect(await main().findByText(/Đơn của bạn có thể đã được tạo/)).toBeInTheDocument()
   })
 
   it('FR-ORD-03: shows the new total when the price changed and lets the shopper confirm', async () => {

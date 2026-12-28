@@ -44,6 +44,8 @@ export function useQuote(cart: Cart | undefined, method: ShippingMethod = 'STAND
   const key = 'stride.promo-code:' + (user?.id ?? 'guest')
   const [draft, setDraft] = useState<{ key: string; value: string }>()
   const code = draft?.key === key ? draft.value : savedCode(key)
+  // Báo giá là của giỏ trên server: giỏ tạm đã có tổng từ lúc xem trước
+  const enabled = user !== null && cart?.canCheckout === true
   const quote = useQuery({
     queryKey: [
       ...cartKeys.all,
@@ -53,8 +55,7 @@ export function useQuote(cart: Cart | undefined, method: ShippingMethod = 'STAND
       cart?.items.map(({ skuId, quantity, unitPrice }) => [skuId, quantity, unitPrice]),
     ],
     queryFn: ({ signal }) => load(method, code, signal),
-    // Báo giá là của giỏ trên server: giỏ tạm đã có tổng từ lúc xem trước
-    enabled: user !== null && cart?.canCheckout === true,
+    enabled,
     placeholderData: keepPreviousData,
   })
   const applyCode = (value: string) => {
@@ -66,5 +67,6 @@ export function useQuote(cart: Cart | undefined, method: ShippingMethod = 'STAND
       // Vẫn dùng được mã trên trang hiện tại khi trình duyệt chặn lưu trữ.
     }
   }
-  return { ...quote, code, applyCode }
+  // Giỏ vừa thành không đặt được thì báo giá giữ lại là của giỏ cũ: bỏ, hiện số của giỏ
+  return { ...quote, data: enabled ? quote.data : undefined, code, applyCode }
 }

@@ -45,8 +45,12 @@ export function CheckoutPage() {
   if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
   if (addresses.isError) return <ErrorMessage what="sổ địa chỉ" error={addresses.error} />
   if (cart.isPending || addresses.isPending) return <LoadingMessage />
-  if (cart.data.items.length === 0)
-    return unsure ? <UnknownResult /> : <Navigate to="/gio-hang" replace />
+  if (cart.data.items.length === 0) {
+    if (unsure) return <UnknownResult />
+    // Vừa bị từ chối mà giỏ rỗng (đơn đã tạo từ trước): chuyển trang là mất câu báo
+    if (error !== null) return <RejectedWithEmptyCart message={error} />
+    return <Navigate to="/gio-hang" replace />
+  }
   return (
     <section className="space-y-6">
       <title>Thanh toán | Stride</title>
@@ -201,6 +205,17 @@ function UnknownResult() {
         Đơn hàng
       </Link>{' '}
       trước khi đặt lại.
+    </p>
+  )
+}
+
+function RejectedWithEmptyCart({ message }: { message: string }) {
+  return (
+    <p role="alert">
+      {message}{' '}
+      <Link to="/tai-khoan/don-hang" className="font-medium underline underline-offset-4">
+        Đơn hàng
+      </Link>
     </p>
   )
 }
