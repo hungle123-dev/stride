@@ -211,9 +211,9 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | ID | Yêu cầu | Story |
 |---|---|---|
 | FR-PAY-01 | Khi khách đặt hàng với `paymentMethod = ONLINE`, hệ thống phải tạo đơn như FR-ORD-01 → 05, cùng một giao dịch `PENDING` có số tiền bằng `total`, rồi trả về `paymentUrl` của cổng. | US-13 |
-| FR-PAY-02 | Nếu IPN sai chữ ký (`vnp_SecureHash`), hệ thống phải từ chối với `RspCode 97` và không đổi gì; giao dịch không tồn tại → `01`; số tiền lệch → `04` (BR-16). | US-13 |
+| FR-PAY-02 | Nếu IPN sai chữ ký (`vnp_SecureHash`), hệ thống phải từ chối với `RspCode 97` và không đổi gì; giao dịch không tồn tại → `01`; số tiền lệch → `04` (BR-16); thiếu `vnp_ResponseCode` hoặc `vnp_TransactionStatus` → `99`, không đổi gì. | US-13 |
 | FR-PAY-03 | Khi cùng một IPN (cùng `vnp_TxnRef` và kết quả) tới nhiều lần, kể cả cùng lúc, hệ thống phải xử lý đúng một lần; mọi lần đều trả HTTP 200, các lần sau với `RspCode 02`. | US-13 |
-| FR-PAY-04 | Khi thông báo tới trễ hoặc sai thứ tự, hệ thống chỉ được đổi trạng thái theo mục 3.2; giao dịch thành công thì đặt `paymentStatus = PAID` trong cùng transaction (BR-15 → 17). | US-13 |
+| FR-PAY-04 | Khi thông báo tới trễ hoặc sai thứ tự, hệ thống chỉ được đổi trạng thái theo mục 3.2; giao dịch thành công thì đặt `paymentStatus = PAID` trong cùng transaction (BR-15 → 17). Mã `07` (đã trừ tiền, nghi gian lận) không đổi trạng thái: giao dịch được đánh dấu cho nhân viên kiểm ở cổng, đơn không thanh toán lại được và không tự huỷ. | US-13 |
 | FR-PAY-05 | Trong khi đơn `ONLINE` còn `PENDING`, chưa trả và chưa quá hạn, khách phải thanh toán lại được: giao dịch `PENDING` cũ chuyển `EXPIRED`, giao dịch mới được tạo. Đơn đã trả, đã huỷ, hoặc là đơn COD → `PAYMENT_NOT_ALLOWED`. | US-13 |
 | FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở VNPay (`querydr`) và áp dụng như một IPN, để IPN bị mất không làm treo đơn. Giao dịch `EXPIRED` vẫn được tra cứu trong 24 giờ từ lúc tạo, thưa dần (5, 15 rồi 60 phút một lần), để không sót tiền đã thu. | US-13 |
 | FR-PAY-07 | Hệ thống phải huỷ đơn quá hạn theo BR-14 (chạy mỗi phút), ghi lịch sử với lý do "Quá hạn thanh toán". | US-13 |

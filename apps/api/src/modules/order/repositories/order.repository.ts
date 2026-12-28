@@ -7,6 +7,7 @@ import {
 } from '../../../shared/repositories/transaction.repository.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import type { PaymentMethod, PaymentStatus } from '../models/payment.ts'
+import { UNRESOLVED_SUSPECT } from './payment.repository.ts'
 
 export interface NewOrderLine {
   skuId: string
@@ -207,6 +208,8 @@ export async function findOverdueOnlineOrderIds(
       paymentStatus: 'UNPAID',
       status: 'PENDING',
       createdAt: { lt: createdBefore },
+      // Tiền có thể đã bị trừ: không tự huỷ, để đơn nằm lại hàng chờ cho nhân viên kiểm ở cổng
+      payments: { none: UNRESOLVED_SUSPECT },
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: limit,

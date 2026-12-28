@@ -2,7 +2,8 @@
 // Thêm cổng mới là viết thêm một adapter theo interface này.
 import type { Money } from '../../../shared/models/money.ts'
 
-export type GatewayOutcome = 'SUCCEEDED' | 'FAILED'
+/** SUSPECT: cổng đã trừ tiền nhưng nghi gian lận; chưa phải kết quả cuối (VNPay mã 07). */
+export type GatewayOutcome = 'SUCCEEDED' | 'FAILED' | 'SUSPECT'
 
 /** Kết quả cổng báo cho một giao dịch, qua thông báo của cổng hay do mình tra cứu. */
 export interface GatewayResult {

@@ -83,12 +83,18 @@ export function paymentIdFromTxnRef(txnRef: string): string | null {
 
 /** ADR-0013: chỉ thành công khi cả mã phản hồi lẫn trạng thái giao dịch là `00`. */
 export function vnpayOutcome(params: Record<string, string>): GatewayOutcome {
+  // Đã trừ tiền nhưng bị nghi ngờ: ghi thất bại thì tiền không còn ai theo dõi
+  if (params['vnp_ResponseCode'] === '07') return 'SUSPECT'
   const paid = params['vnp_ResponseCode'] === '00' && params['vnp_TransactionStatus'] === '00'
   return paid ? 'SUCCEEDED' : 'FAILED'
 }
 
-/** Kết quả trong một IPN đã kiểm chữ ký. */
-export function vnpayIpnResult(params: Record<string, string>): GatewayResult {
+/**
+ * Kết quả trong một IPN đã kiểm chữ ký; null khi thiếu trường VNPay ghi là bắt buộc. Link thanh
+ * toán của Stride ký cùng khoá, nên chỉ chữ ký đúng chưa đủ chứng minh đây là IPN.
+ */
+export function vnpayIpnResult(params: Record<string, string>): GatewayResult | null {
+  if (!params['vnp_ResponseCode'] || !params['vnp_TransactionStatus']) return null
   return {
     amount: vndAmount(params['vnp_Amount']),
     outcome: vnpayOutcome(params),
@@ -101,7 +107,7 @@ function vndAmount(value: string | undefined): number {
   return Number(value ?? '') / 100
 }
 
-export type VnpayIpnCode = '00' | '01' | '02' | '04' | '97'
+export type VnpayIpnCode = '00' | '01' | '02' | '04' | '97' | '99'
 
 // Câu trả lời VNPay mong đợi cho từng mã; VNPay đọc `RspCode`, `Message` chỉ để người xem
 const IPN_MESSAGES: Record<VnpayIpnCode, string> = {
@@ -110,6 +116,7 @@ const IPN_MESSAGES: Record<VnpayIpnCode, string> = {
   '02': 'Order already confirmed',
   '04': 'Invalid amount',
   '97': 'Invalid signature',
+  '99': 'Unknown error',
 }
 
 export function vnpayIpnReply(code: VnpayIpnCode): { RspCode: VnpayIpnCode; Message: string } {

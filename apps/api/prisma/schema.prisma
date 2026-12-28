@@ -624,6 +624,8 @@ model Payment {
   gatewayTransactionNo String?                  @map("gateway_transaction_no")
   /// Lần đối soát gần nhất (FR-PAY-06)
   lastCheckedAt        DateTime?                @map("last_checked_at") @db.Timestamptz
+  /// Cổng đã trừ tiền nhưng nghi gian lận (VNPay mã 07); nhân viên kiểm ở cổng
+  suspectAt            DateTime?                @map("suspect_at") @db.Timestamptz
   /// Nhân viên đã hoàn tay ở cổng rồi ghi nhận (BR-27)
   refundedAt           DateTime?                @map("refunded_at") @db.Timestamptz
   refundedById         String?                  @map("refunded_by") @db.Uuid

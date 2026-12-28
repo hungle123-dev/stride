@@ -1,6 +1,5 @@
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
-import type { GatewayOutcome } from '../../payment/index.ts'
 import type { PaymentTransactionStatus, RecheckWindow } from '../models/payment.ts'
 
 /** Giao dịch mới ở trạng thái PENDING (FR-PAY-01). */
@@ -47,11 +46,27 @@ export async function lockPaymentForSettlement(
 }
 
 export async function updatePaymentSettled(
-  settlement: { id: string; status: GatewayOutcome; gatewayTransactionNo: string | null },
+  settlement: { id: string; status: 'SUCCEEDED' | 'FAILED'; gatewayTransactionNo: string | null },
   db: Db = prisma,
 ): Promise<void> {
   const { id, ...data } = settlement
   await db.payment.update({ where: { id }, data })
+}
+
+/** Giao dịch bị cổng nghi ngờ mà chưa có kết quả cuối: tiền có thể đã bị trừ. */
+export const UNRESOLVED_SUSPECT = {
+  suspectAt: { not: null },
+  status: { in: ['PENDING' as const, 'EXPIRED' as const] },
+}
+
+/** Giữ nguyên trạng thái, chỉ đánh dấu cho nhân viên kiểm ở cổng. */
+export async function markPaymentSuspect(id: string, at: Date, db: Db = prisma): Promise<void> {
+  await db.payment.update({ where: { id }, data: { suspectAt: at } })
+}
+
+export async function hasSuspectPayment(orderId: string, db: Db = prisma): Promise<boolean> {
+  const count = await db.payment.count({ where: { orderId, ...UNRESOLVED_SUSPECT } })
+  return count > 0
 }
 
 /** Đơn của giao dịch, chưa khoá gì: để khoá đơn trước giao dịch (04-database mục 3.6). */

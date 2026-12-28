@@ -106,6 +106,12 @@ function Payment({ order }: { order: AdminOrderDetail }) {
           {adminPaymentLabel(order)}
         </span>
       </p>
+      {order.suspectedCharge && (
+        <p role="status" className="font-medium text-danger">
+          VNPay đã trừ tiền nhưng đang nghi ngờ giao dịch. Kiểm tra trên cổng VNPay trước khi huỷ
+          đơn.
+        </p>
+      )}
       {order.returnRefunded > 0 && (
         <p>
           <span className="text-neutral-500">Đã hoàn do đổi trả: </span>

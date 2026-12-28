@@ -60,5 +60,7 @@ export async function answerVnpayIpn(
   if (!vnpaySignatureValid(params, VNPAY_MERCHANT.hashSecret)) return answer('97', null)
   const paymentId = paymentIdFromTxnRef(params['vnp_TxnRef'] ?? '')
   if (paymentId === null) return answer('01', null)
-  return answer(IPN_CODE[await settle(paymentId, vnpayIpnResult(params))], paymentId)
+  const result = vnpayIpnResult(params)
+  if (result === null) return answer('99', paymentId)
+  return answer(IPN_CODE[await settle(paymentId, result)], paymentId)
 }

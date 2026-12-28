@@ -45,6 +45,8 @@ export interface AdminOrderDetail extends OrderDetail {
   /** Trạng thái nhân viên chuyển tới được, theo SRS mục 3.1 */
   allowedTransitions: OrderStatus[]
   needsRefund: boolean
+  /** VNPay đã trừ tiền nhưng nghi ngờ, chưa có kết quả cuối: kiểm ở cổng trước khi xử lý đơn */
+  suspectedCharge: boolean
   /** Tiền đã hoàn qua yêu cầu đổi trả; 0 nếu không có */
   returnRefunded: number
   /** Các khoản đã thu; rỗng với đơn COD hay chưa trả */
@@ -75,9 +77,11 @@ export async function getAdminOrder(code: string, db?: Db): Promise<AdminOrderDe
   const row = await findAdminOrderByCode(code, db)
   if (row === null) throw notFound('đơn hàng')
   const refundable = refundableIds(row.status, row.payments)
+  const { _count: suspects } = row
   return {
     ...toOrderDetail(row, PAYMENT_TTL_MS),
     needsRefund: refundable.size > 0,
+    suspectedCharge: suspects.payments > 0,
     // Người thao tác chỉ trả cho nhân viên; hệ thống tự đổi thì null (BR-14)
     history: row.history.map(({ changedBy, ...entry }) => ({
       ...entry,

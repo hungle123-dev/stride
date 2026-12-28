@@ -2,6 +2,8 @@ import { createHmac, randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
+import { hasSuspectPayment } from '../../../src/modules/order/repositories/payment.repository.ts'
+import { expireOverdueOrders } from '../../../src/modules/order/services/payment-expiry.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeOrder, makePayment } from '../../support/factories.ts'
@@ -169,5 +171,31 @@ describe('GET /api/v1/payments/vnpay/ipn', () => {
 
     expect(res.body.RspCode).toBe('02')
     expect((await stateOf(payment)).payment).toBe('EXPIRED')
+  })
+
+  it('FR-PAY-02: a signed query without the result fields is 99 and changes nothing', async () => {
+    const payment = await makePayment()
+    // Chính là query của link thanh toán: chữ ký đúng, số tiền đúng, không có kết quả
+    const { vnp_ResponseCode: _c, vnp_TransactionStatus: _s, ...linkQuery } = ipnParams(payment)
+
+    expect((await sendIpn(linkQuery)).body.RspCode).toBe('99')
+
+    expect(await stateOf(payment)).toEqual(UNCHANGED)
+    expect((await sendIpn(ipnParams(payment))).body.RspCode).toBe('00')
+  })
+
+  it('FR-PAY-04: a suspected charge (07) stays pending, blocks retry and expiry', async () => {
+    const payment = await makePayment()
+
+    const res = await sendIpn(
+      ipnParams(payment, { vnp_ResponseCode: '07', vnp_TransactionStatus: '07' }),
+    )
+
+    expect(res.body.RspCode).toBe('00')
+    expect(await stateOf(payment)).toEqual(UNCHANGED)
+    expect(await hasSuspectPayment(payment.orderId)).toBe(true)
+    expect(await expireOverdueOrders(new Date(Date.now() + 24 * 60 * 60_000))).toBe(0)
+    expect((await sendIpn(ipnParams(payment))).body.RspCode).toBe('00')
+    expect(await hasSuspectPayment(payment.orderId)).toBe(false)
   })
 })
