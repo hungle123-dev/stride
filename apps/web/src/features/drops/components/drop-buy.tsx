@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Button } from '@/components/actions/button.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { ChoiceTile } from '@/components/forms/choice-tile.tsx'
 import { AddressPicker, useAddresses } from '@/features/account/index.ts'
@@ -14,7 +15,7 @@ import { useServerNow } from '@/features/drops/hooks/use-server-now.ts'
 import { countdown } from '@/features/drops/utils/countdown.ts'
 import { dropErrorMessage } from '@/features/drops/utils/drop-errors.ts'
 import { SHIPPING_LABELS } from '@/features/orders/index.ts'
-import { browser } from '@/lib/browser.ts'
+import { ApiError } from '@/lib/api-client.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 
 interface DropBuyProps {
@@ -28,6 +29,15 @@ interface DropBuyProps {
 export function DropBuy({ drop, list, receivedAt }: DropBuyProps) {
   const now = useServerNow(list.now, receivedAt)
   const opensIn = Date.parse(drop.opensAt) - now
+  // Giữ ở đây: size bán hết giữa chừng làm khung chọn dựng lại, nhưng kết quả lần bấm vẫn còn
+  const buy = useBuyDrop()
+  const { reset } = buy
+  // Bấm Back từ VNPay, trình duyệt dựng lại trang từ bộ nhớ với nút đang khoá
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => event.persisted && reset()
+    window.addEventListener('pageshow', restore)
+    return () => window.removeEventListener('pageshow', restore)
+  }, [reset])
   return (
     <section aria-label="Mở bán giới hạn" className="space-y-4 border-t border-neutral-200 pt-5">
       <h2 className="text-lg font-semibold">Mở bán giới hạn: mỗi tài khoản một sản phẩm</h2>
@@ -46,13 +56,38 @@ export function DropBuy({ drop, list, receivedAt }: DropBuyProps) {
       ) : now >= Date.parse(drop.endsAt) ? (
         <p>Đợt mở bán đã đóng.</p>
       ) : (
-        <BuyForm drop={drop} list={list} />
+        <BuyForm drop={drop} list={list} buy={buy} />
       )}
+      <BuyResult buy={buy} />
     </section>
   )
 }
 
-function BuyForm({ drop, list }: { drop: Drop; list: DropList }) {
+type Buy = ReturnType<typeof useBuyDrop>
+
+interface BuyFormProps {
+  drop: Drop
+  list: DropList
+  buy: Buy
+}
+
+function BuyResult({ buy }: { buy: Buy }) {
+  const bought = buy.error instanceof ApiError && buy.error.code === 'DROP_LIMIT'
+  return (
+    <>
+      <NoticeText
+        notice={buy.isError ? { tone: 'error', text: dropErrorMessage(buy.error) } : null}
+      />
+      {bought && (
+        <Link to="/tai-khoan/don-hang" className="font-medium underline underline-offset-4">
+          Xem đơn hàng
+        </Link>
+      )}
+    </>
+  )
+}
+
+function BuyForm({ drop, list, buy }: BuyFormProps) {
   const { user, isPending } = useSession()
   const location = useLocation()
   if (isPending) return null
@@ -64,10 +99,18 @@ function BuyForm({ drop, list }: { drop: Drop; list: DropList }) {
         Đăng nhập để mua
       </ButtonLink>
     )
-  return <SignedInForm drop={drop} list={list} />
+  return <SignedInForm drop={drop} list={list} buy={buy} />
 }
 
-function SignedInForm({ drop, list }: { drop: Drop; list: DropList }) {
+/** Đổi lựa chọn là một lần mua khác: câu báo của lần trước không còn đúng. */
+const afterReset =
+  <T,>(buy: Buy, set: (value: T) => void) =>
+  (value: T) => {
+    buy.reset()
+    set(value)
+  }
+
+function SignedInForm({ drop, list, buy }: BuyFormProps) {
   const addresses = useAddresses()
   const [skuId, setSkuId] = useState<string | null>(null)
   const [chosenAddress, setAddress] = useState<string | null>(null)
@@ -78,6 +121,8 @@ function SignedInForm({ drop, list }: { drop: Drop; list: DropList }) {
   const total = (drop.colorway.salePrice ?? drop.colorway.price) + fee
   const size = drop.sizes.find((s) => s.skuId === skuId && s.available)
 
+  if (addresses.isError && !addresses.data)
+    return <ErrorMessage what="sổ địa chỉ" error={addresses.error} />
   if (!addresses.data) return null
   return (
     <div className="space-y-4">
@@ -87,20 +132,25 @@ function SignedInForm({ drop, list }: { drop: Drop; list: DropList }) {
           stockStatus: available ? 'IN_STOCK' : 'OUT_OF_STOCK',
         }))}
         selected={size?.skuId ?? null}
-        onSelect={setSkuId}
+        onSelect={afterReset(buy, setSkuId)}
       />
-      <AddressPicker addresses={addresses.data} selected={addressId} onSelect={setAddress} />
+      <AddressPicker
+        addresses={addresses.data}
+        selected={addressId}
+        onSelect={afterReset(buy, setAddress)}
+      />
       <ShippingPicker
         options={list.shippingOptions}
         selected={shippingMethod}
-        onSelect={setShipping}
+        onSelect={afterReset(buy, setShipping)}
       />
       <p className="flex justify-between font-semibold">
         <span>Tổng cộng (gồm phí giao {formatVnd(fee)})</span>
         <span>{formatVnd(total)}</span>
       </p>
-      {/* key: đổi lựa chọn là một lần mua khác, nên Idempotency-Key và câu báo cũng mới */}
+      {/* key: đổi lựa chọn là một lần mua khác, nên Idempotency-Key cũng mới */}
       <BuyButton
+        buy={buy}
         key={`${size?.skuId}|${addressId}|${shippingMethod}|${total}`}
         purchase={
           size && addressId
@@ -145,20 +195,12 @@ function ShippingPicker({ options, selected, onSelect }: ShippingPickerProps) {
   )
 }
 
-type Choice = Omit<Parameters<ReturnType<typeof useBuyDrop>['mutate']>[0], 'idempotencyKey'>
+type Choice = Omit<Parameters<Buy['mutate']>[0], 'idempotencyKey'>
 
-function BuyButton({ purchase }: { purchase: Choice | null }) {
-  const buy = useBuyDrop()
+function BuyButton({ purchase, buy }: { purchase: Choice | null; buy: Buy }) {
   const [idempotencyKey] = useState(() => crypto.randomUUID())
   const submit = () => {
-    if (!purchase) return
-    buy.mutate(
-      { ...purchase, idempotencyKey },
-      {
-        onSuccess: ({ code, paymentUrl }) =>
-          browser.assign(paymentUrl ?? `/tai-khoan/don-hang/${code}`),
-      },
-    )
+    if (purchase) buy.mutate({ ...purchase, idempotencyKey })
   }
   return (
     <>
@@ -168,9 +210,6 @@ function BuyButton({ purchase }: { purchase: Choice | null }) {
       <p className="text-sm text-neutral-500">
         Trả bằng VNPay trong 15 phút, quá hạn thì mất suất.
       </p>
-      <NoticeText
-        notice={buy.isError ? { tone: 'error', text: dropErrorMessage(buy.error) } : null}
-      />
     </>
   )
 }
