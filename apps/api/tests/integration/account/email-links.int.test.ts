@@ -1,6 +1,7 @@
 import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
+import { prepareEmailLink } from '../../../src/modules/account/services/email-link.service.ts'
 import { purgeAuthData } from '../../../src/modules/account/services/purge.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
@@ -69,6 +70,20 @@ describe('forgotten password', () => {
     expect((await reset(token, 'lan-thu-hai-2026')).body.errors).toEqual([
       { path: 'token', message: 'Link đã hết hạn hoặc đã được dùng' },
     ])
+  })
+
+  it('FR-AUTH-11: sending the same request again keeps the first mail’s link working', async () => {
+    await register()
+    await forgot(account.email)
+    const { id } = await prisma.emailToken.findFirstOrThrow({
+      where: { purpose: 'RESET_PASSWORD' },
+    })
+
+    const first = await prepareEmailLink(id, new Date())
+    const retried = await prepareEmailLink(id, new Date())
+
+    expect(retried?.link).toBe(first?.link)
+    expect((await reset(first?.link.split('#')[1] ?? '')).status).toBe(204)
   })
 
   it('FR-AUTH-11: using one link also kills the older ones', async () => {

@@ -113,6 +113,7 @@ Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/d
 | `orders_placed_total` | API | Đơn tạo mới theo `payment_method`; gửi lại cùng `Idempotency-Key` không tính |
 | `app_errors_total` | API | Phản hồi lỗi theo `code` (mục 3 của [05](05-api.md)), trong đó có `OUT_OF_STOCK` |
 | `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `prioritized`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
+| `emails_dead_lettered_total` | Worker | Số email hết lượt gửi (FR-NTF-03), dùng cho cảnh báo |
 | `catalog_cache_requests_total` | API | Request danh mục công khai theo `result` (`hit`, `miss`) |
 | `payment_gateway_calls_total` | Worker | Lần tra cứu VNPay theo `result`; `skipped` là bỏ qua vì đang ngắt mạch (5 lần hỏng liên tiếp thì nghỉ 5 phút) |
 | `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
@@ -177,7 +178,7 @@ Grafana trên VPS (INF-32) gửi email qua SMTP của Resend tới `GRAFANA_ALER
 | Hơn 5% request trả 5xx | Trong 15 phút, ít nhất 5 request lỗi, kéo dài 2 phút | [API trả lỗi 5xx](#api-trả-lỗi-5xx) |
 | Email kẹt trong outbox | `outbox_lag_seconds` trên 5 phút, kéo dài 5 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
 | API hay worker không trả `/metrics` | `up` = 0 quá 5 phút | [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback) |
-| Có job email thất bại mới | `queue_jobs{state="failed"}` tăng trong 15 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
+| Có job email thất bại mới | `emails_dead_lettered_total` tăng trong 15 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
 | Database quá một ngày chưa được sao lưu | `backup_age_seconds` trên 26 giờ, hoặc không có số, kéo dài 30 phút | [Khôi phục từ backup](#khôi-phục-từ-backup) |
 
 Job `deploy` đỏ thì GitHub đã gửi email cho người kích hoạt workflow (cài đặt Notifications của tài khoản GitHub), không cần quy tắc riêng. Thử cảnh báo: `docker compose stop worker`, chờ khoảng 6 phút tới khi có email, rồi `docker compose start worker`; email "đã hết" tới sau vài phút. Trong lúc dừng, email đơn hàng chờ trong outbox và gửi bù khi worker chạy lại.

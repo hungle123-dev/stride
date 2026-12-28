@@ -1,5 +1,5 @@
 import { config } from '../../../config.ts'
-import { hashToken, newRefreshToken } from '../../../shared/infra/tokens.ts'
+import { emailLinkToken, hashToken } from '../../../shared/infra/tokens.ts'
 import type { MailEvent } from '../../../shared/models/mail-event.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
@@ -65,7 +65,7 @@ export async function prepareEmailLink(tokenId: string, now: Date): Promise<Emai
   const request = await findPendingEmailToken(tokenId, now)
   if (request === null) return null
   const { purpose, user } = request
-  const token = newRefreshToken()
+  const token = emailLinkToken(tokenId)
   await updateEmailTokenHash({ id: tokenId, tokenHash: hashToken(token), sentAt: now })
   // Token nằm sau dấu #: trình duyệt không gửi phần này lên server, nên không lọt vào log
   const link = `${new URL(LINK_PATHS[purpose], config.WEB_ORIGIN).href}#${token}`
