@@ -350,6 +350,8 @@ Cài một lần (chủ dự án làm, không gửi key hay IP qua chat, issue):
 
 Sau khi `up`, script khởi động lại Prometheus và Grafana để hai service đọc file của bản mới.
 
+Trước khi đổi bản, `deploy.sh` chụp database vào `/backups/predeploy.dump` (một file, ghi đè mỗi lần): migration làm hỏng dữ liệu thì khôi phục từ đó.
+
 `deploy.sh` không tự cập nhật (là forced command). Sửa nó trong repo thì lần deploy sau ghi cảnh báo vào log; chép lại bằng lệnh `curl` ở bước 3 của [Dựng VPS từ đầu](#dựng-vps-từ-đầu).
 
 ### Database đầy kết nối
@@ -363,7 +365,9 @@ Sau khi `up`, script khởi động lại Prometheus và Grafana để hai servi
 
 **Kiểm tra**
 
-```sql
+```
+   Ở production seed không ghi đè danh mục khi database đã có sản phẩm (chỉ tạo hay sửa tài khoản admin); muốn ghi đè thật thì thêm `-e SEED_FORCE=1`.
+sql
 -- Ai đang giữ kết nối, ở trạng thái nào
 SELECT application_name, state, count(*) FROM pg_stat_activity
 WHERE datname = current_database() GROUP BY 1, 2 ORDER BY 3 DESC;

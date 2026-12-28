@@ -81,6 +81,7 @@ expect "index.html không cache" "$(c -D - -o /dev/null "$BASE/" | grep -i '^cac
 expect "trang có CSP" "$(c -D - -o /dev/null "$BASE/" | grep -ci '^content-security-policy')" 1
 asset=$(c "$BASE/" | grep -oE '/assets/[^"]+\.js' | head -1)
 expect "asset cache một năm" "$(c -D - -o /dev/null "$BASE$asset" | grep -i '^cache-control' | tr -d '\r' | cut -d' ' -f2-)" "public, max-age=31536000, immutable"
+expect "favicon cache một ngày" "$(c -D - -o /dev/null "$BASE/favicon.svg" | grep -i '^cache-control' | tr -d '\r' | cut -d' ' -f2-)" "public, max-age=86400"
 expect "asset không có thì 404" "$(c -o /dev/null -w '%{http_code}' "$BASE/assets/khong-co.js")" 404
 expect "/api/ tới API qua Nginx" "$(c -o /dev/null -w '%{http_code}' "$BASE/api/v1/categories")" 200
 expect "seed có sản phẩm" "$(c "$BASE/api/v1/products" | grep -cE '"total":[1-9]')" 1

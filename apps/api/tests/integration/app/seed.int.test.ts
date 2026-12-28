@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { seedAccounts, seedUsers } from '../../../prisma/seed/accounts.ts'
 import { buildCatalog, seedCatalog } from '../../../prisma/seed/catalog.ts'
+import { mayWriteCatalog } from '../../../prisma/seed/guard.ts'
 import { verifyPassword } from '../../../src/modules/account/infra/password.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
@@ -43,6 +44,17 @@ describe('seedCatalog', () => {
     await seedCatalog(prisma, 'default')
 
     expect(await fingerprint()).toBe(seeded)
+  })
+
+  it('INF-26: in production never overwrites a catalog that is already there', async () => {
+    const production = { NODE_ENV: 'production' }
+    expect(await mayWriteCatalog(prisma, production)).toBe(true)
+
+    await seedCatalog(prisma, 'default')
+
+    expect(await mayWriteCatalog(prisma, production)).toBe(false)
+    expect(await mayWriteCatalog(prisma, { ...production, SEED_FORCE: '1' })).toBe(true)
+    expect(await mayWriteCatalog(prisma, {})).toBe(true)
   })
 
   it('INF-09: writes the documented volume and edge cases', async () => {
