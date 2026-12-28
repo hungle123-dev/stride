@@ -184,3 +184,5 @@ Yêu cầu tới hạn khi:
 - [ ] Tài liệu liên quan đã cập nhật trong cùng PR (API, database, ADR nếu có quyết định mới)
 - [ ] Chạy thử trên máy: thao tác bằng tay đúng luồng của story ít nhất một lần
 - [ ] Gộp vào `main` bằng squash merge, commit theo Conventional Commits
+
+**Hợp đồng phản hồi web ↔ API.** `apps/web/contract/api-contract.ts` so kiểu phản hồi của API (giỏ, báo giá, đơn, sản phẩm) với kiểu web đang đọc; `pnpm typecheck` báo lỗi khi hai bên lệch.
