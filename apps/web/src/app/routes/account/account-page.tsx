@@ -14,7 +14,9 @@ import {
   VerifyEmailNotice,
 } from '@/features/auth/index.ts'
 import { useOrders } from '@/features/orders/index.ts'
+import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { readText } from '@/utils/form-data.ts'
+import { NO_ERRORS } from '@/utils/form-errors.ts'
 import { formatAddress } from '@/utils/format-address.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
@@ -68,38 +70,47 @@ interface BlockProps {
 function Profile({ fullName, email }: { fullName: string; email: string }) {
   const [editing, setEditing] = useState(false)
   const update = useUpdateName()
-  const [missing, setMissing] = useState(false)
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  // Đóng form thì trả focus về nút "Sửa"
+  const [closed, setClosed] = useState(false)
+  const { formRef, errors, setErrors, saving, submit } = useFormSubmit(update.mutateAsync)
+  const close = () => {
+    setErrors(NO_ERRORS)
+    setClosed(true)
+    setEditing(false)
+  }
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const name = readText(new FormData(event.currentTarget), 'fullName').trim()
-    setMissing(name === '')
-    if (name !== '') update.mutate(name, { onSuccess: () => setEditing(false) })
+    if (name === '') return setErrors({ fields: { fullName: 'Nhập họ tên.' } })
+    if (await submit(name)) close()
   }
   return (
     <Block
       title="Hồ sơ cá nhân"
       action={
         !editing && (
-          <Button variant="link" onClick={() => setEditing(true)}>
+          <Button variant="link" autoFocus={closed} onClick={() => setEditing(true)}>
             Sửa
           </Button>
         )
       }
     >
       {editing ? (
-        <form onSubmit={save} className="max-w-md space-y-3">
-          <FormAlert message={update.isError ? 'Không lưu được. Hãy thử lại.' : undefined} />
+        <form ref={formRef} onSubmit={(event) => void save(event)} className="max-w-md space-y-3">
+          <FormAlert message={errors.form} />
           <TextField
             name="fullName"
             label="Họ tên"
+            autoFocus
+            maxLength={100}
             defaultValue={fullName}
-            error={missing ? 'Nhập họ tên.' : undefined}
+            error={errors.fields['fullName']}
           />
           <div className="flex gap-3">
-            <Button type="submit" disabled={update.isPending}>
+            <Button type="submit" disabled={saving}>
               Lưu
             </Button>
-            <Button variant="secondary" onClick={() => setEditing(false)}>
+            <Button variant="secondary" onClick={close}>
               Huỷ
             </Button>
           </div>

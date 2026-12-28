@@ -111,6 +111,9 @@ describe('MyReview', () => {
     expect(mine.getByLabelText(/Nhận xét/)).toHaveValue('Hơi chật')
     expect(mine.getByText(/đang bị ẩn/)).toBeInTheDocument()
     await user.click(mine.getByRole('button', { name: 'Xoá đánh giá' }))
+    // Phải xác nhận trong hộp hỏi lại rồi mới xoá
+    expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Xoá' }))
 
     expect(await screen.findByText('Đã xoá đánh giá.')).toBeInTheDocument()
     expect(requests.some(({ method }) => method === 'DELETE')).toBe(true)

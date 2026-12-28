@@ -21,7 +21,7 @@ export function AccountMenu() {
 
   if (user === null) {
     return (
-      <nav aria-label="Tài khoản" className="ml-auto flex shrink-0 items-center gap-3">
+      <nav aria-label="Đăng nhập và đăng ký" className="ml-auto flex shrink-0 items-center gap-3">
         <Link to={registerPath(location)} className="hover:text-neutral-300">
           Tạo tài khoản
         </Link>

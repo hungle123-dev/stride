@@ -64,7 +64,10 @@ describe('CartPage', () => {
   it('FR-CART-03: offers no more than the quantity still available', async () => {
     setup({ skus: [sku('a', { maxQuantity: 2 })], cart: { a: 2 } })
 
-    expect((await lines()).getByRole('button', { name: /^Thêm / })).toBeDisabled()
+    expect((await lines()).getByRole('button', { name: /^Thêm / })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
     expect((await lines()).getByRole('button', { name: /^Bớt / })).toBeEnabled()
   })
 

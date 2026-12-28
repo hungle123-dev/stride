@@ -4,6 +4,7 @@ import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
 import { RatingInput } from '@/components/forms/rating-input.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
+import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
 import { useSession } from '@/features/auth/index.ts'
 import type { MyReview as MyReviewData, ReviewInput } from '@/features/reviews/api/reviews-api.ts'
 import { useMyReview, useReviewMutations } from '@/features/reviews/api/use-my-review.ts'
@@ -133,15 +134,26 @@ interface ReviewActionsProps {
 }
 
 function ReviewActions({ saving, existing, removing, onDelete }: ReviewActionsProps) {
+  const [confirming, setConfirming] = useState(false)
   return (
     <div className="flex items-center gap-4">
       <Button type="submit" disabled={saving}>
         {saving ? 'Đang lưu…' : existing ? 'Lưu đánh giá' : 'Gửi đánh giá'}
       </Button>
       {existing && (
-        <Button variant="danger-link" disabled={removing} onClick={onDelete}>
+        <Button variant="danger-link" disabled={removing} onClick={() => setConfirming(true)}>
           Xoá đánh giá
         </Button>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title="Xoá đánh giá?"
+          description="Số sao và nhận xét của bạn sẽ mất, không khôi phục được."
+          action="Xoá"
+          destructive
+          onClose={() => setConfirming(false)}
+          onConfirm={onDelete}
+        />
       )}
     </div>
   )

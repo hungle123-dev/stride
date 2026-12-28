@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '@/components/display/icon.tsx'
 import { TextInput } from '@/components/forms/text-input.tsx'
@@ -18,6 +18,8 @@ export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }
   const [tooShort, setTooShort] = useState(false)
   // Chữ đang gõ, chỉ để gợi ý; rỗng là đóng gợi ý
   const [typed, setTyped] = useState('')
+
+  const input = useSyncedValue(current)
 
   const dismiss = () => {
     setTooShort(false)
@@ -46,10 +48,9 @@ export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }
       <label className="search-field flex h-10 cursor-text items-center gap-2 rounded-full bg-neutral-100 px-3 hover:bg-neutral-200 motion-safe:transition-colors">
         <Icon name="search" />
         <span className="sr-only">{label}</span>
-        {/* key: đổi từ khoá trên URL (Back, bấm liên kết) thì ô hiện đúng từ khoá mới */}
         <TextInput
+          ref={input}
           look="bare"
-          key={current}
           name="q"
           type="search"
           maxLength={100}
@@ -67,6 +68,15 @@ export function HeaderSearch({ label = 'Tìm sản phẩm' }: { label?: string }
       {tooShort && <SearchHint id={hintId} />}
     </form>
   )
+}
+
+/** Đổi từ khoá trên URL (Back, bấm liên kết) thì ô hiện đúng, mà không dựng lại ô (mất focus sau Enter). */
+function useSyncedValue(value: string) {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (input.current) input.current.value = value
+  }, [value])
+  return input
 }
 
 function SearchHint({ id }: { id: string }) {

@@ -40,7 +40,7 @@ function GalleryNav({ images, index, onSelect }: GalleryNavProps) {
   const step = (delta: number) => onSelect((index + delta + images.length) % images.length)
   return (
     <>
-      <ul className="mt-3 flex gap-2.5 overflow-x-auto">
+      <ul className="mt-2 flex gap-2.5 overflow-x-auto p-1">
         {images.map((image, position) => (
           <li key={image.url} className="shrink-0">
             <ToggleButton

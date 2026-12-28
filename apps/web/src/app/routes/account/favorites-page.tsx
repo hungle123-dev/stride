@@ -43,6 +43,7 @@ function FavoriteList({ favorites, params, page }: ListProps) {
   }
   return (
     <>
+      <h2 className="sr-only">Sản phẩm đã lưu</h2>
       <ul
         aria-label="Sản phẩm yêu thích"
         className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3"

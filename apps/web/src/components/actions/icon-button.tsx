@@ -31,7 +31,7 @@ export function IconButton({
     <button
       type={type}
       aria-label={label}
-      className={`grid shrink-0 place-items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:text-neutral-300 ${TONES[tone]} ${SIZES[size]} ${className}`}
+      className={`grid shrink-0 place-items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:text-neutral-300 aria-disabled:cursor-not-allowed aria-disabled:text-neutral-300 ${TONES[tone]} ${SIZES[size]} ${className}`}
       {...button}
     />
   )

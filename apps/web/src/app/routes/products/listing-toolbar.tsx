@@ -54,6 +54,7 @@ export function ListingToolbar({
         <Button
           variant="secondary"
           aria-controls="filter-panel"
+          aria-expanded={!filtersHidden}
           onClick={onToggleFilters}
           className="gap-2"
         >

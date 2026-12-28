@@ -26,7 +26,7 @@ export function ShopBySport() {
             />
             <Link
               to={productListPath({ sport: sport.slug })}
-              className="font-display-caps absolute inset-0 flex items-end bg-linear-to-t from-black/50 to-transparent px-3 pb-4 text-2xl sm:px-6 sm:pb-5 sm:text-3xl lg:text-5xl"
+              className="font-display-caps absolute inset-0 focus-visible:-outline-offset-4 flex items-end bg-linear-to-t from-black/50 to-transparent px-3 pb-4 text-2xl sm:px-6 sm:pb-5 sm:text-3xl lg:text-5xl"
             >
               {sport.name}
             </Link>

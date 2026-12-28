@@ -12,6 +12,7 @@ import { RegionFields } from './region-fields.tsx'
 const FIELDS: {
   name: 'recipientName' | 'phone' | 'street'
   label: string
+  type?: 'tel'
   autoComplete: string
   empty: string
 }[] = [
@@ -21,7 +22,13 @@ const FIELDS: {
     autoComplete: 'name',
     empty: 'Nhập tên người nhận.',
   },
-  { name: 'phone', label: 'Số điện thoại', autoComplete: 'tel', empty: 'Nhập số điện thoại.' },
+  {
+    name: 'phone',
+    type: 'tel',
+    label: 'Số điện thoại',
+    autoComplete: 'tel',
+    empty: 'Nhập số điện thoại.',
+  },
   {
     name: 'street',
     label: 'Số nhà, tên đường',
@@ -66,10 +73,13 @@ export function AddressForm({ initial, allowDefault, onSave, onCancel }: Address
     >
       <FormAlert message={errors.form} />
       <div className="grid gap-4 sm:grid-cols-2">
-        {FIELDS.map(({ name, label, autoComplete }) => (
+        {FIELDS.map(({ name, label, autoComplete, type }, index) => (
           <TextField
             key={name}
             name={name}
+            type={type}
+            // Form vừa mở: đưa focus vào ô đầu
+            autoFocus={index === 0}
             label={label}
             autoComplete={autoComplete}
             defaultValue={initial?.[name]}

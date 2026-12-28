@@ -50,6 +50,7 @@ export function StockAlert({ sizes }: { sizes: { skuId: string; size: string }[]
       <div className="flex items-end gap-3">
         <div className="flex-1">
           <Select
+            autoFocus
             label="Size đã hết"
             value={skuId}
             onChange={(event) => setChosen(event.target.value)}

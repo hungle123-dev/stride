@@ -15,15 +15,18 @@ interface QuantityProps {
 export function QuantityStepper({ line, label, busy, onChange, onRemove }: QuantityProps) {
   const orderable = line.issue === null || line.issue === 'INSUFFICIENT_STOCK'
   const max = Math.min(MAX_LINE_QUANTITY, line.maxQuantity)
+  // `aria-disabled` chứ không `disabled`: nút đang focus mà bị khoá thì focus rơi về đầu trang
+  const less = !busy && line.quantity > 1
+  const more = !busy && line.quantity < max
   return (
     <div className="flex items-center gap-4">
       {orderable && (
         <div className="flex items-center rounded-full border border-neutral-200">
           <IconButton
             label={`Bớt ${label}`}
-            disabled={busy || line.quantity <= 1}
+            aria-disabled={!less}
             // Đang vượt số còn đặt được thì một lần bấm về đúng số đó
-            onClick={() => onChange(Math.min(line.quantity - 1, max))}
+            onClick={() => less && onChange(Math.min(line.quantity - 1, max))}
           >
             <Icon name="minus" className="size-4" />
           </IconButton>
@@ -33,8 +36,8 @@ export function QuantityStepper({ line, label, busy, onChange, onRemove }: Quant
           </p>
           <IconButton
             label={`Thêm ${label}`}
-            disabled={busy || line.quantity >= max}
-            onClick={() => onChange(line.quantity + 1)}
+            aria-disabled={!more}
+            onClick={() => more && onChange(line.quantity + 1)}
           >
             <Icon name="plus" className="size-4" />
           </IconButton>
