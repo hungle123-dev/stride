@@ -23,3 +23,10 @@ export function retryPaymentErrorMessage(error: unknown): string {
     'Không mở được trang thanh toán. Hãy thử lại.',
   )
 }
+
+export const returnErrorMessage = (error: unknown) =>
+  messageFor(
+    error,
+    { RETURN_NOT_ALLOWED: 'Đơn này không còn đổi trả được.' },
+    'Không gửi được, hãy thử lại.',
+  )

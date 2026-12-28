@@ -8,7 +8,8 @@ import { useRequestReturn, useReturns } from '@/features/orders/api/use-returns.
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { sizeLabel } from '@/utils/size-label.ts'
-import { returnErrorMessage, ReturnForm } from './return-form.tsx'
+import { returnErrorMessage } from '../utils/order-errors.ts'
+import { ReturnForm } from './return-form.tsx'
 import { ReturnStatusBadge } from './return-status-badge.tsx'
 
 /** Đổi trả của một đơn đã giao (FR-RET-01): yêu cầu đã gửi và lối gửi yêu cầu mới. */
