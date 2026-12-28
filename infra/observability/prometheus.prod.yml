@@ -4,9 +4,14 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
+  # Tìm qua DNS của Compose: chạy mấy bản của một service thì hỏi đủ từng bản
   - job_name: api
-    static_configs:
-      - targets: ['api:9464']
+    dns_sd_configs:
+      - names: ['api']
+        type: A
+        port: 9464
   - job_name: worker
-    static_configs:
-      - targets: ['worker:9465']
+    dns_sd_configs:
+      - names: ['worker']
+        type: A
+        port: 9465

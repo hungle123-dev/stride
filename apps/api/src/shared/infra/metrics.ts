@@ -53,6 +53,31 @@ export const emailsDeadLettered = new Counter({
   registers: [registry],
 })
 
+const taskSucceeded = new Gauge({
+  name: 'task_last_success_timestamp_seconds',
+  help: 'Lúc việc lặp lại của worker chạy xong lần cuối (lúc khởi động nếu chưa lần nào)',
+  labelNames: ['task'] as const,
+  registers: [registry],
+})
+
+const taskInterval = new Gauge({
+  name: 'task_interval_seconds',
+  help: 'Nhịp chạy của việc lặp lại',
+  labelNames: ['task'] as const,
+  registers: [registry],
+})
+
+/**
+ * Ghi số đo cho một việc lặp lại, trả hàm gọi mỗi lần chạy xong. Đặt giá trị ngay lúc đăng ký:
+ * việc hỏng từ lần đầu vẫn có chuỗi số để cảnh báo.
+ */
+export function trackTask(task: string, intervalMs: number): () => void {
+  const succeeded = () => taskSucceeded.set({ task }, Date.now() / 1_000)
+  taskInterval.set({ task }, intervalMs / 1_000)
+  succeeded()
+  return succeeded
+}
+
 export interface WorkerMetricsSources {
   /** Số job của hàng đợi email theo trạng thái BullMQ (waiting, active, delayed, failed). */
   queueJobs: () => Promise<Record<string, number>>
@@ -61,6 +86,8 @@ export interface WorkerMetricsSources {
   /** Chỉ có ở nơi có sao lưu (production); `undefined` khi chưa có bản nào. */
   offsiteBackupAgeSeconds?: (() => Promise<number>) | undefined
   backupAgeSeconds?: (() => Promise<number | undefined>) | undefined
+  /** Phần còn trống (0–1) của ổ đĩa chứa bản sao lưu, cũng là ổ của database. */
+  diskFreeRatio?: (() => Promise<number>) | undefined
 }
 
 /**
@@ -97,32 +124,39 @@ export function registerWorkerMetrics(sources: WorkerMetricsSources): void {
     }),
   )
   if (sources.backupAgeSeconds !== undefined) {
-    registerAge(
+    registerReading(
       'backup_age_seconds',
       'Tuổi của bản sao lưu database mới nhất',
       sources.backupAgeSeconds,
     )
   }
   if (sources.offsiteBackupAgeSeconds !== undefined) {
-    registerAge(
+    registerReading(
       'backup_offsite_age_seconds',
       'Tuổi của bản sao lưu mới nhất đã ở ngoài máy',
       sources.offsiteBackupAgeSeconds,
     )
   }
+  if (sources.diskFreeRatio !== undefined) {
+    registerReading('disk_free_ratio', 'Phần ổ đĩa còn trống', sources.diskFreeRatio)
+  }
 }
 
-function registerAge(name: string, help: string, read: () => Promise<number | undefined>): void {
+function registerReading(
+  name: string,
+  help: string,
+  read: () => Promise<number | undefined>,
+): void {
   registry.registerMetric(
     new Gauge({
       name,
       help,
       registers: [],
       async collect() {
-        // Gauge không nhãn mặc định là 0, tức "vừa sao lưu": phải xoá hẳn khi không biết
+        // Gauge không nhãn mặc định là 0, đọc ra thành số thật: phải xoá hẳn khi không biết
         this.remove()
-        const age = await read().catch(warnAndSkip(name))
-        if (age !== undefined) this.set(age)
+        const value = await read().catch(warnAndSkip(name))
+        if (value !== undefined) this.set(value)
       },
     }),
   )

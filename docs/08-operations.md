@@ -177,11 +177,25 @@ Grafana trên VPS (INF-32) gửi email qua SMTP của Resend tới `GRAFANA_ALER
 | SLO `GET /products` dưới 99% trong 1 giờ | Công thức như [SLO sơ bộ](#slo-sơ-bộ), cửa sổ 1 giờ, từ 50 request trở lên, kéo dài 5 phút | [SLO sơ bộ](#slo-sơ-bộ) |
 | Hơn 5% request trả 5xx | Trong 15 phút, ít nhất 5 request lỗi, kéo dài 2 phút | [API trả lỗi 5xx](#api-trả-lỗi-5xx) |
 | Email kẹt trong outbox | `outbox_lag_seconds` trên 5 phút, kéo dài 5 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
-| API hay worker không trả `/metrics` | `up` = 0 quá 5 phút | [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback) |
+| API hay worker không trả `/metrics` | `up` = 0 hay không còn mục tiêu nào, quá 5 phút | [Deploy lỗi, cần rollback](#deploy-lỗi-cần-rollback) |
 | Có job email thất bại mới | `emails_dead_lettered_total` tăng trong 15 phút | [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn) |
 | Database quá một ngày chưa được sao lưu | `backup_age_seconds` trên 26 giờ, hoặc không có số, kéo dài 30 phút | [Khôi phục từ backup](#khôi-phục-từ-backup) |
+| Việc nền không chạy xong | Quá 3 nhịp cộng 5 phút từ lần chạy xong cuối, kéo dài 5 phút | [Việc nền không chạy](#việc-nền-không-chạy) |
+| Ổ đĩa còn dưới 15% | `disk_free_ratio` dưới 0,15, kéo dài 30 phút | [Ổ đĩa sắp đầy](#ổ-đĩa-sắp-đầy) |
 
 Job `deploy` đỏ thì GitHub đã gửi email cho người kích hoạt workflow (cài đặt Notifications của tài khoản GitHub), không cần quy tắc riêng. Thử cảnh báo: `docker compose stop worker`, chờ khoảng 6 phút tới khi có email, rồi `docker compose start worker`; email "đã hết" tới sau vài phút. Trong lúc dừng, email đơn hàng chờ trong outbox và gửi bù khi worker chạy lại.
+
+### Việc nền không chạy
+
+Email cảnh báo ghi tên việc (`outbox-relay`, `order-expiry`, `payment-reconciliation`…). Xem lỗi: `docker logs stride-worker-1 --since 1h | grep failed`. Worker sống mà việc cứ lỗi thì thường do database hay Redis; kiểm `docker compose -f compose.prod.yaml ps`. Sửa xong không cần khởi động lại: việc tự chạy ở nhịp sau.
+
+### Ổ đĩa sắp đầy
+
+Database, bản sao lưu, metrics, trace và image cùng nằm trên một ổ. Xem `df -h /` và `docker system df`. Dọn an toàn: `docker image prune -a` (image cũ, rollback thì kéo lại từ GHCR). Không xoá volume.
+
+### Đọc log Nginx
+
+Mỗi dòng: thời gian, method, đường dẫn, status, số byte, thời gian xử lý, mã request, status của API, thời gian API. Lấy mã request rồi tìm trong log API: `docker logs stride-api-1 | grep <mã>`. Nginx chờ API tối đa 30 giây rồi trả 504.
 
 ### Email trên VPS
 
