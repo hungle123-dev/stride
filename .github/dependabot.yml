@@ -18,3 +18,16 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+  # Image nền trong Dockerfile và trong các file Compose
+  - package-ecosystem: docker
+    directories: [/apps/api, /apps/web]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore

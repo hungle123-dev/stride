@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ConfigError, loadConfig } from '../../../src/config.ts'
@@ -86,7 +86,10 @@ describe('loadConfig', () => {
   it('INF-41: hands every setting to the production containers that read it', () => {
     const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), 'utf8')
     const names = [...read('../../../src/config.ts').matchAll(/^ {4}([A-Z0-9_]+):/gm)]
-    const compose = read('../../../../../compose.prod.yaml')
+    // Tìm ngược lên: Stryker chạy test trong một bản sao nằm sâu hơn (.stryker-tmp/)
+    let root = import.meta.dirname
+    while (!existsSync(path.join(root, 'compose.prod.yaml'))) root = path.dirname(root)
+    const compose = read(path.join(root, 'compose.prod.yaml'))
 
     expect(names.length).toBeGreaterThan(30)
     // NODE_ENV đặt sẵn trong image

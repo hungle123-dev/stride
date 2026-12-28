@@ -1,25 +1,53 @@
 name: Deploy
 
-# INF-26, INF-27: mỗi commit vào main được build, quét lỗ hổng, đẩy lên GHCR với tag là SHA của
-# commit, rồi deploy lên VPS (ADR-0014, 08-operations "Deploy tự động").
+# INF-26, INF-27: commit vào main mà CI xanh thì được build, quét lỗ hổng, đẩy lên GHCR với tag là
+# SHA của commit, rồi deploy lên VPS (ADR-0014, 08-operations "Deploy tự động").
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
-
-# Hai lần đẩy liên tiếp không chạy chồng nhau; lần sau chờ lần trước xong, không huỷ giữa chừng
-concurrency:
-  group: deploy
-  cancel-in-progress: false
 
 permissions:
   contents: read
 
+env:
+  # workflow_run có github.sha là đầu main lúc chạy, không phải commit vừa qua CI
+  TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+
 jobs:
+  gate:
+    name: gate
+    # workflow_run chạy cả khi CI đỏ, và PR từ fork có nhánh tên main cũng khớp bộ lọc: chỉ nhận
+    # lần CI xanh của một lần đẩy vào main. Chạy tay từ nhánh khác thì không được deploy
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+      # Bỏ qua commit chỉ sửa tài liệu, và commit đã bị một commit code mới hơn vượt qua (CI của nó
+      # xong sau thì không được kéo trang lùi về bản cũ)
+      - id: decide
+        run: |
+          code() { git diff --name-only "$1" "$2" | grep -vE '^docs/|\.md$' || true; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then deploy=true
+          elif [ -z "$(code "$TAG^" "$TAG")" ]; then deploy=false
+          elif [ -n "$(code "$TAG" origin/main)" ]; then deploy=false
+          else deploy=true; fi
+          echo "deploy=$deploy" | tee -a "$GITHUB_OUTPUT"
+
   publish:
     name: publish
-    # Chạy tay từ nhánh khác thì không được đẩy image hay deploy bản chưa vào main
-    if: github.ref == 'refs/heads/main'
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -27,9 +55,10 @@ jobs:
       packages: write
     env:
       REGISTRY: ghcr.io/hungle123-dev
-      TAG: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
       - name: Build images
         # Nhãn source gắn package GHCR với repo; revision cho biết image build từ commit nào
         run: |
@@ -50,6 +79,10 @@ jobs:
   deploy:
     name: deploy
     needs: publish
+    # Đặt ở job chứ không ở workflow: lần chạy bị gate bỏ qua không được đẩy lần đang chờ ra khỏi hàng
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Secret của VPS chỉ nằm trong environment này; quy tắc của environment chỉ cho nhánh main
@@ -69,13 +102,15 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "stride@$DEPLOY_HOST" "$GITHUB_SHA"
+            "stride@$DEPLOY_HOST" "$TAG"
       - name: Check site
         run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null https://stride.huzgle.me/api/v1/categories
 
       # INF-31: hành trình chỉ đọc bằng trình duyệt trên trang thật (07-test-plan mục 4.6). Hỏng
       # thì job đỏ; bản vừa deploy vẫn chạy, xem runbook "Deploy lỗi, cần rollback" trong 08.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

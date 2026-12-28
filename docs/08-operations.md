@@ -149,7 +149,7 @@ Không cần `pnpm infra:up` hay `.env`: `e2e/run.ts` tự chạy PostgreSQL, Re
 
 ### Image Docker
 
-Hai image ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)): `apps/api/Dockerfile` cho API, worker, migration và seed; `apps/web/Dockerfile` là Nginx chứa bản build của web. Mỗi commit vào `main`, job `publish` của workflow `deploy.yml` đẩy cả hai lên GHCR với tag là SHA của commit: `ghcr.io/hungle123-dev/stride-api:<sha>`, `stride-web:<sha>`. Job `image` của CI build cả hai và chạy `bash infra/ci/image-smoke.sh`: dựng chính `compose.prod.yaml` (cổng, tên miền đổi bằng `infra/ci/compose.smoke.yaml`), chạy seed production, kiểm chuyển HTTPS, cache header, CSP, `/api/`, đăng nhập admin, việc chặn kết nối không qua Cloudflare và tắt êm. Script chạy được cả trên máy, kể cả Git Bash trên Windows. Sau đó `bash infra/ci/trivy-scan.sh` quét lỗ hổng của hai image (chỉ chạy trên Linux); job `publish` quét lại trước khi đẩy lên GHCR.
+Hai image ([ADR-0014](adr/0014-deploy-vps-docker-compose.md)): `apps/api/Dockerfile` cho API, worker, migration và seed; `apps/web/Dockerfile` là Nginx chứa bản build của web. Mỗi commit code vào `main` qua CI, job `publish` của workflow `deploy.yml` đẩy cả hai lên GHCR với tag là SHA của commit: `ghcr.io/hungle123-dev/stride-api:<sha>`, `stride-web:<sha>`. Job `image` của CI build cả hai và chạy `bash infra/ci/image-smoke.sh`: dựng chính `compose.prod.yaml` (cổng, tên miền đổi bằng `infra/ci/compose.smoke.yaml`), chạy seed production, kiểm chuyển HTTPS, cache header, CSP, `/api/`, đăng nhập admin, việc chặn kết nối không qua Cloudflare và tắt êm. Script chạy được cả trên máy, kể cả Git Bash trên Windows. Sau đó `bash infra/ci/trivy-scan.sh` quét lỗ hổng của hai image (chỉ chạy trên Linux); job `publish` quét lại trước khi đẩy lên GHCR.
 
 ```sh
 docker build -f apps/api/Dockerfile -t stride-api .                    # build từ gốc repo
@@ -328,7 +328,7 @@ Giới hạn RAM trong `compose.prod.yaml`: PostgreSQL 768 MB, API 512 MB, Prome
 
 ### Cài deploy tự động
 
-Mỗi commit vào `main`, workflow `deploy.yml` chạy job `publish` (build, Trivy quét, đẩy lên GHCR với tag SHA) rồi job `deploy`: SSH vào VPS bằng key deploy, VPS chạy `/opt/stride/deploy.sh <sha>`:
+Mỗi commit vào `main` có workflow `CI` xanh, workflow `deploy.yml` chạy job `gate` (bỏ qua commit chỉ sửa `docs/`, `*.md`, hay đã có commit code mới hơn), rồi job `publish` (build, Trivy quét, đẩy lên GHCR với tag SHA) rồi job `deploy`: SSH vào VPS bằng key deploy, VPS chạy `/opt/stride/deploy.sh <sha>`:
 
 1. Lấy `compose.prod.yaml` và `infra/observability/` đúng SHA (tarball của commit trên GitHub) vào `next/`, kéo image. Bước này lỗi thì bản đang chạy vẫn nguyên.
 2. Ghi tag mới vào `.env`, `docker compose up -d --wait`: migrate chạy trước, API, worker, Nginx phải healthy trong 3 phút.
