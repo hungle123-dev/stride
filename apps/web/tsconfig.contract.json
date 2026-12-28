@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "ES2024.String", "DOM"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node", "vite/client"],
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "allowArbitraryExtensions": true,
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["contract", "../api/src/shared/http/express.d.ts"]
+}

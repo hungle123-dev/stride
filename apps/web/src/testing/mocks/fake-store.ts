@@ -30,6 +30,8 @@ export interface FakeSku {
   maxQuantity: number
   /** Sản phẩm hoặc phối màu đã ngừng bán. */
   unavailable?: boolean
+  /** Phối màu chỉ bán theo đợt mở bán (FR-DROP-02). */
+  dropOnly?: boolean
 }
 
 /** BR-07: giỏ tính phí giao tiêu chuẩn, mặc định miễn phí. */
@@ -49,12 +51,13 @@ function totals(items: CartLine[]): Omit<Cart, 'items'> {
 
 function lineIssue(sku: FakeSku, quantity: number): CartLine['issue'] {
   if (sku.unavailable === true) return 'UNAVAILABLE'
+  if (sku.dropOnly === true) return 'DROP_ONLY'
   if (sku.maxQuantity === 0) return 'OUT_OF_STOCK'
   return sku.maxQuantity < quantity ? 'INSUFFICIENT_STOCK' : null
 }
 
 function toLine(sku: FakeSku, quantity: number): CartLine {
-  const { maxQuantity, unavailable: _unavailable, ...rest } = sku
+  const { maxQuantity, unavailable: _unavailable, dropOnly: _dropOnly, ...rest } = sku
   return {
     ...rest,
     quantity,
