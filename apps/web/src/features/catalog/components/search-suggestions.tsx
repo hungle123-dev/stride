@@ -17,13 +17,31 @@ export function SearchSuggestions({ q, onPick }: { q: string; onPick: () => void
   return <Results q={settled} onPick={onPick} />
 }
 
+interface ListProps {
+  cards: NonNullable<ReturnType<typeof useProducts>['data']>['data']
+  onPick: () => void
+}
+
 function Results({ q, onPick }: { q: string; onPick: () => void }) {
   const found = useProducts(new URLSearchParams({ q, limit: '5' }).toString())
   const cards = found.data?.data ?? []
-  if (cards.length === 0) return null
+  // Vùng thông báo luôn có mặt để trình đọc màn hình nghe được khi số gợi ý đổi
+  return (
+    <>
+      <p role="status" className="sr-only">
+        {cards.length > 0 && `${cards.length} gợi ý`}
+      </p>
+      {cards.length > 0 && <SuggestionList cards={cards} onPick={onPick} />}
+    </>
+  )
+}
+
+function SuggestionList({ cards, onPick }: ListProps) {
   return (
     <ul
       aria-label="Gợi ý sản phẩm"
+      // Safari không cho liên kết nhận focus khi bấm: chặn mousedown để ô tìm không mất focus trước khi nhận click
+      onMouseDown={(event) => event.preventDefault()}
       className="absolute top-full right-0 z-30 mt-2 w-full min-w-72 rounded-[10px] bg-white py-2 text-ink shadow-float"
     >
       {cards.map((card) => (

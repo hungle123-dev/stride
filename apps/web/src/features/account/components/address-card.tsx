@@ -6,12 +6,15 @@ import { formatAddress } from '@/utils/format-address.ts'
 interface AddressCardProps {
   address: Address
   busy: boolean
+  /** Vừa đóng form sửa địa chỉ này: trả focus về nút "Sửa". */
+  focusEdit: boolean
   onEdit: () => void
   onMakeDefault: () => void
   onDelete: () => void
 }
 
-export function AddressCard({ address, busy, onEdit, onMakeDefault, onDelete }: AddressCardProps) {
+export function AddressCard(props: AddressCardProps) {
+  const { address, busy, focusEdit, onEdit, onMakeDefault, onDelete } = props
   const { recipientName, phone, isDefault } = address
   const border = isDefault ? 'border-[1.5px] border-ink' : 'border border-neutral-200'
   return (
@@ -23,7 +26,7 @@ export function AddressCard({ address, busy, onEdit, onMakeDefault, onDelete }: 
       <p className="text-neutral-500">{phone}</p>
       <p className="text-neutral-500">{formatAddress(address)}</p>
       <div className="mt-4 flex flex-wrap gap-4">
-        <Button variant="link" onClick={onEdit}>
+        <Button variant="link" autoFocus={focusEdit} onClick={onEdit}>
           Sửa<span className="sr-only"> địa chỉ của {recipientName}</span>
         </Button>
         {!isDefault && (

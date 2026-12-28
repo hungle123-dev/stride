@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from '@/components/actions/button.tsx'
 import { EmptyState } from '@/components/feedback/empty-state.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
@@ -20,6 +21,7 @@ type Editing = string | 'new' | null
 export function AddressBookPage() {
   const addresses = useAddresses()
   const [editing, setEditing] = useState<Editing>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
 
   const items = addresses.data ?? []
   const full = items.length >= MAX_ADDRESSES
@@ -29,6 +31,7 @@ export function AddressBookPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-semibold">Địa chỉ giao hàng</h1>
         <Button
+          ref={addButton}
           disabled={(addresses.isError && !addresses.data) || full || editing === 'new'}
           aria-describedby={full ? 'address-limit' : undefined}
           onClick={() => setEditing('new')}
@@ -49,6 +52,7 @@ export function AddressBookPage() {
           loading={addresses.isPending}
           editing={editing}
           setEditing={setEditing}
+          addButton={addButton}
         />
       )}
     </section>
@@ -60,12 +64,33 @@ interface BodyProps {
   loading: boolean
   editing: Editing
   setEditing: (editing: Editing) => void
+  addButton: RefObject<HTMLButtonElement | null>
 }
 
-function AddressBookBody({ items, loading, editing, setEditing }: BodyProps) {
+/** Đóng form thì trả focus về nút đã mở nó, và `reset` câu lỗi của lần lưu trước. */
+function useCloseForm(
+  editing: Editing,
+  setEditing: (editing: Editing) => void,
+  addButton: RefObject<HTMLButtonElement | null>,
+  reset: () => void,
+) {
+  const [returnTo, setReturnTo] = useState<string | null>(null)
+  const close = () => {
+    reset()
+    setReturnTo(editing)
+    flushSync(() => setEditing(null))
+    if (editing === 'new') addButton.current?.focus()
+  }
+  return { returnTo, close }
+}
+
+function AddressBookBody({ items, loading, editing, setEditing, addButton }: BodyProps) {
   const { create, update, remove } = useAddressMutations()
   const [deleting, setDeleting] = useState<Address | null>(null)
-  const close = () => setEditing(null)
+  const { returnTo, close } = useCloseForm(editing, setEditing, addButton, () => {
+    create.reset()
+    update.reset()
+  })
   const busy = update.isPending || remove.isPending
   // Lỗi khi đang sửa thì form tự hiện; ở đây chỉ còn xoá và đặt mặc định
   const failed = remove.isError || (update.isError && editing === null)
@@ -102,6 +127,7 @@ function AddressBookBody({ items, loading, editing, setEditing }: BodyProps) {
               key={address.id}
               address={address}
               busy={busy}
+              focusEdit={returnTo === address.id}
               onEdit={() => setEditing(address.id)}
               onMakeDefault={() => update.mutate({ id: address.id, patch: { isDefault: true } })}
               onDelete={() => setDeleting(address)}
@@ -110,15 +136,33 @@ function AddressBookBody({ items, loading, editing, setEditing }: BodyProps) {
         )}
       </ul>
       {deleting && (
-        <ConfirmDialog
-          title="Xoá địa chỉ giao hàng?"
-          description={`${deleting.recipientName} · ${deleting.street}, ${deleting.ward}, ${deleting.province}`}
-          action="Xoá địa chỉ"
-          destructive
+        <DeleteDialog
+          address={deleting}
           onClose={() => setDeleting(null)}
           onConfirm={() => remove.mutate(deleting.id)}
         />
       )}
     </>
+  )
+}
+
+function DeleteDialog({
+  address,
+  onClose,
+  onConfirm,
+}: {
+  address: Address
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <ConfirmDialog
+      title="Xoá địa chỉ giao hàng?"
+      description={`${address.recipientName} · ${address.street}, ${address.ward}, ${address.province}`}
+      action="Xoá địa chỉ"
+      destructive
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />
   )
 }

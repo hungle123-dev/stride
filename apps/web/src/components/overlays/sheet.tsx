@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { IconButton } from '@/components/actions/icon-button.tsx'
 import { Icon } from '@/components/display/icon.tsx'
 
@@ -14,7 +14,8 @@ interface SheetProps {
 /** Ngăn kéo từ cạnh phải bằng `<dialog>`: trình duyệt lo giữ focus, phím Esc và lớp phủ. */
 export function Sheet({ id, closeLabel = 'Đóng', title, onClose, children, footer }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  // Layout effect: đóng khi `dialog` còn trong trang thì trình duyệt mới trả focus về nút đã mở
+  useLayoutEffect(() => {
     const node = dialog.current
     node?.showModal()
     node?.querySelector('button')?.focus({ preventScroll: true })

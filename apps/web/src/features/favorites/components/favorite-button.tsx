@@ -35,6 +35,8 @@ export function FavoriteButton({
   const pressed = slugs.data?.has(slug) ?? false
 
   const onClick = () => {
+    // Đang gửi thì bỏ qua lần bấm; không dùng `disabled` để nút giữ được focus
+    if (toggle.isPending) return
     if (user === null) {
       void navigate(loginPath(location), { state: { favoriteSlug: slug } })
       return
@@ -46,7 +48,8 @@ export function FavoriteButton({
   const toggleProps = {
     'aria-pressed': pressed,
     'aria-label': label,
-    disabled: isPending || toggle.isPending || (user !== null && slugs.isPending),
+    disabled: isPending || (user !== null && slugs.isPending),
+    'aria-disabled': toggle.isPending,
     onClick,
   }
   const heart = <Icon name="heart" filled={pressed} className="size-5.5" />

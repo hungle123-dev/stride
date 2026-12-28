@@ -28,7 +28,7 @@ export function ListingTabs({ params }: { params: URLSearchParams }) {
               aria-current={
                 filters.toString() === new URLSearchParams(filter).toString() ? 'page' : undefined
               }
-              className="block border-b-2 border-transparent py-3 text-neutral-500 hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink"
+              className="block focus-visible:-outline-offset-2 border-b-2 border-transparent py-3 text-neutral-500 hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink"
             >
               {label}
             </Link>

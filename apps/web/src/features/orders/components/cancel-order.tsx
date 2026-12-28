@@ -1,12 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
-import { NoticeText } from '@/components/feedback/notice-text.tsx'
+import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import { useCancelOrder } from '@/features/orders/api/use-orders.ts'
 import { cancelErrorMessage } from '@/features/orders/utils/order-errors.ts'
 import { readText } from '@/utils/form-data.ts'
 
 const REASON_MAX = 500
+
+interface ConfirmFormProps {
+  code: string
+  pending: boolean
+  refusal: Notice
+  onSubmit: (reason: string) => void
+  onDismiss: () => void
+}
 
 /**
  * Huỷ đơn PENDING (FR-ORD-10). Bấm "Huỷ đơn" mới mở phần xác nhận kèm ô lý do, để một cú bấm
@@ -23,6 +31,8 @@ export function CancelOrder({
   allowed?: boolean
 }) {
   const [confirming, setConfirming] = useState(asking)
+  // Đóng phần xác nhận thì trả focus về nút "Huỷ đơn"
+  const [dismissed, setDismissed] = useState(false)
   const cancel = useCancelOrder(code)
 
   const refusal = cancel.isError
@@ -31,14 +41,30 @@ export function CancelOrder({
   if (!allowed) return <NoticeText notice={refusal} />
   if (!confirming) {
     return (
-      <Button variant="secondary" onClick={() => setConfirming(true)}>
+      <Button variant="secondary" autoFocus={dismissed} onClick={() => setConfirming(true)}>
         Huỷ đơn
       </Button>
     )
   }
+  return (
+    <ConfirmForm
+      code={code}
+      pending={cancel.isPending}
+      refusal={refusal}
+      onSubmit={(reason) => cancel.mutate(reason)}
+      onDismiss={() => {
+        cancel.reset()
+        setDismissed(true)
+        setConfirming(false)
+      }}
+    />
+  )
+}
+
+function ConfirmForm({ code, pending, refusal, onSubmit, onDismiss }: ConfirmFormProps) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    cancel.mutate(readText(new FormData(event.currentTarget), 'reason'))
+    onSubmit(readText(new FormData(event.currentTarget), 'reason'))
   }
   return (
     <form onSubmit={submit} className="w-full space-y-4 rounded-xl border-[1.5px] border-ink p-6">
@@ -49,13 +75,19 @@ export function CancelOrder({
           Hàng sẽ được trả lại kho và không thể khôi phục đơn.
         </p>
       </div>
-      <Textarea label="Lý do (không bắt buộc)" name="reason" maxLength={REASON_MAX} rows={2} />
+      <Textarea
+        autoFocus
+        label="Lý do (không bắt buộc)"
+        name="reason"
+        maxLength={REASON_MAX}
+        rows={2}
+      />
       <NoticeText notice={refusal} />
       <div className="flex gap-3">
-        <Button type="submit" variant="danger" disabled={cancel.isPending}>
-          {cancel.isPending ? 'Đang huỷ…' : 'Xác nhận huỷ'}
+        <Button type="submit" variant="danger" disabled={pending}>
+          {pending ? 'Đang huỷ…' : 'Xác nhận huỷ'}
         </Button>
-        <Button variant="secondary" onClick={() => setConfirming(false)}>
+        <Button variant="secondary" onClick={onDismiss}>
           Không huỷ
         </Button>
       </div>

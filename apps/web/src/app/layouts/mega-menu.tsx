@@ -6,6 +6,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
 } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
@@ -128,6 +129,8 @@ function useMenu() {
   const [open, setOpen] = useState<MenuGender | null>(null)
   const buttons = useRef(new Map<MenuGender, HTMLButtonElement>())
   const close = () => setOpen(null)
+  // Chạm vào mục đang mở thì đóng. Phải ghi lại lúc chạm xuống: `mouseenter` giả lập chạy trước `click`
+  const closeOnTap = useRef(false)
 
   const navProps = {
     onKeyDown: (event: KeyboardEvent) => {
@@ -145,10 +148,14 @@ function useMenu() {
       if (node) buttons.current.set(gender, node)
     },
     'aria-expanded': open === gender,
+    onPointerDown: (event: PointerEvent) => {
+      closeOnTap.current = event.pointerType !== 'mouse' && open === gender
+    },
     onClick: (event: MouseEvent) => {
       // detail = 0 là bấm bằng bàn phím. Chuột đã mở bảng lúc rê vào, bấm thêm không được đóng mất
       const byKeyboard = event.detail === 0
-      setOpen(byKeyboard && open === gender ? null : gender)
+      setOpen(closeOnTap.current || (byKeyboard && open === gender) ? null : gender)
+      closeOnTap.current = false
     },
   })
   return { open, setOpen, close, navProps, buttonProps }
