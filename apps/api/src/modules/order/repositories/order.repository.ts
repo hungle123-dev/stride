@@ -63,7 +63,6 @@ export async function findOrderByIdempotencyKey(
   })
 }
 
-/** Ghi đơn, các dòng (bản chụp) và dòng lịch sử đầu tiên `→ PENDING` (FR-ORD-11). */
 /** Kể cả đơn đã huỷ: mỗi tài khoản chỉ một lần mỗi đợt (ADR-0026). */
 export async function countDropOrders(
   dropId: string,
@@ -77,6 +76,7 @@ export async function countPendingCodOrders(userId: string, db: Db = prisma): Pr
   return db.order.count({ where: { userId, paymentMethod: 'COD', status: 'PENDING' } })
 }
 
+/** Ghi đơn, các dòng (bản chụp) và dòng lịch sử đầu tiên `→ PENDING` (FR-ORD-11). */
 export async function insertOrder(order: NewOrder, db: Db = prisma): Promise<{ id: string }> {
   const { lines, ...fields } = order
   return rethrowUniqueViolation(

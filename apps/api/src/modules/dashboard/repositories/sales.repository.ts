@@ -1,13 +1,7 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
+import { deliveredBetween } from '../../../shared/repositories/delivered-orders.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
-
-// BR-25, BR-26: chỉ đơn đã giao, tính theo lúc giao (lịch sử trạng thái), không theo lúc đặt
-const deliveredBetween = (since: Date, until?: Date) => Prisma.sql`
-  FROM order_status_history h
-  JOIN orders o ON o.id = h.order_id AND o.status = 'DELIVERED'
-  WHERE h.to_status = 'DELIVERED' AND h.created_at >= ${since}
-    ${until === undefined ? Prisma.empty : Prisma.sql`AND h.created_at < ${until}`}`
 
 export interface DailySalesRow {
   date: string

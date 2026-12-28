@@ -14,14 +14,13 @@ import type { AdminProduct, ProductInput } from '@/features/admin/api/admin-prod
 import { useTaxonomy } from '@/features/admin/api/use-taxonomy.ts'
 import { useVersionedSave } from '@/features/admin/hooks/use-versioned-save.ts'
 import { categoryOptions } from '@/features/admin/utils/category-options.ts'
+import { SAVED } from '@/features/admin/utils/saved-notice.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { useUnsaved } from '@/hooks/use-unsaved.ts'
 import { readText } from '@/utils/form-data.ts'
 import { GENDER_LABELS, GENDERS, type Gender } from '@/utils/labels.ts'
 
 // Ô tích thật, chỉ vẽ lại thành công tắc: bàn phím và trình đọc màn hình dùng như ô tích
-
-const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
 
 type FieldErrors = Partial<Record<string, string>>
 

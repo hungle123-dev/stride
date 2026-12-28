@@ -22,14 +22,14 @@ export interface CartLineRow {
 }
 
 /** Đợt mở bán chưa kết thúc: từ lúc tạo đợt, phối màu không mua được qua giỏ. */
-const openDrops = () => ({
-  where: { endsAt: { gt: new Date() } },
+const openDrops = (now: Date) => ({
+  where: { endsAt: { gt: now } },
   take: 1,
   select: { id: true },
 })
 
 /** Phần của SKU mà một dòng giỏ cần để hiện và tính tiền. */
-const lineSkuSelect = () =>
+const lineSkuSelect = (now: Date) =>
   ({
     id: true,
     size: true,
@@ -42,7 +42,7 @@ const lineSkuSelect = () =>
         price: true,
         salePrice: true,
         isActive: true,
-        drops: openDrops(),
+        drops: openDrops(now),
         images: { orderBy: { position: 'asc' }, take: 1, select: { url: true, alt: true } },
         product: { select: { name: true, slug: true, isActive: true } },
       },
@@ -52,18 +52,26 @@ const lineSkuSelect = () =>
 export type CartSkuRow = CartLineRow['sku']
 
 /** SKU theo id, cho giỏ tạm chưa đăng nhập; SKU không tồn tại thì vắng mặt. */
-export async function findLineSkus(skuIds: string[], db: Db = prisma): Promise<CartSkuRow[]> {
-  return db.sku.findMany({ where: { id: { in: skuIds } }, select: lineSkuSelect() })
+export async function findLineSkus(
+  skuIds: string[],
+  now: Date,
+  db: Db = prisma,
+): Promise<CartSkuRow[]> {
+  return db.sku.findMany({ where: { id: { in: skuIds } }, select: lineSkuSelect(now) })
 }
 
 /** Các dòng trong giỏ của khách, dòng thêm trước đứng trước; chưa có giỏ thì rỗng. */
-export async function findCartLines(userId: string, db: Db = prisma): Promise<CartLineRow[]> {
+export async function findCartLines(
+  userId: string,
+  now: Date,
+  db: Db = prisma,
+): Promise<CartLineRow[]> {
   return db.cartItem.findMany({
     where: { cart: { userId } },
     orderBy: [{ createdAt: 'asc' }, { skuId: 'asc' }],
     select: {
       quantity: true,
-      sku: { select: lineSkuSelect() },
+      sku: { select: lineSkuSelect(now) },
     },
   })
 }
@@ -77,12 +85,12 @@ export interface SkuForCart {
 }
 
 /** Phần của SKU để biết có cho vào giỏ được không. */
-const addableSelect = () =>
+const addableSelect = (now: Date) =>
   ({
     stock: true,
     isActive: true,
     colorway: {
-      select: { isActive: true, drops: openDrops(), product: { select: { isActive: true } } },
+      select: { isActive: true, drops: openDrops(now), product: { select: { isActive: true } } },
     },
   }) as const
 
@@ -96,19 +104,24 @@ const toSkuForCart = (sku: {
   dropOnly: sku.colorway.drops.length > 0,
 })
 
-export async function findSkuForCart(skuId: string, db: Db = prisma): Promise<SkuForCart | null> {
-  const sku = await db.sku.findUnique({ where: { id: skuId }, select: addableSelect() })
+export async function findSkuForCart(
+  skuId: string,
+  now: Date,
+  db: Db = prisma,
+): Promise<SkuForCart | null> {
+  const sku = await db.sku.findUnique({ where: { id: skuId }, select: addableSelect(now) })
   return sku === null ? null : toSkuForCart(sku)
 }
 
 /** Tồn kho và trạng thái bán của nhiều SKU trong một truy vấn; SKU không tồn tại thì vắng mặt. */
 export async function findSkusForCart(
   skuIds: string[],
+  now: Date,
   db: Db = prisma,
 ): Promise<Map<string, SkuForCart>> {
   const skus = await db.sku.findMany({
     where: { id: { in: skuIds } },
-    select: { id: true, ...addableSelect() },
+    select: { id: true, ...addableSelect(now) },
   })
   return new Map(skus.map((sku) => [sku.id, toSkuForCart(sku)]))
 }

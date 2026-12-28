@@ -10,23 +10,25 @@ import {
 } from './cart.schema.ts'
 
 export const getCart: RequestHandler = async (req, res) => {
-  res.json(await cartService.getCart(authOf(req).userId))
+  res.json(await cartService.getCart(authOf(req).userId, new Date()))
 }
 
 export const postCartPreview: RequestHandler = async (req, res) => {
   const { items } = parseInput(previewCartSchema, req.body)
-  res.json(await cartService.previewCart(items))
+  res.json(await cartService.previewCart(items, new Date()))
 }
 
 export const putCartItem: RequestHandler = async (req, res) => {
   const { skuId } = parseInput(cartSkuParamsSchema, req.params)
   const { quantity } = parseInput(setCartItemSchema, req.body)
-  res.json(await cartService.setCartItem({ userId: authOf(req).userId, skuId, quantity }))
+  const item = { userId: authOf(req).userId, skuId, quantity, now: new Date() }
+  res.json(await cartService.setCartItem(item))
 }
 
 export const postCartMerge: RequestHandler = async (req, res) => {
   const { items, mergeId } = parseInput(mergeCartSchema, req.body)
-  res.json(await cartService.mergeCart(authOf(req).userId, items, mergeId))
+  const merge = { userId: authOf(req).userId, items, mergeId, now: new Date() }
+  res.json(await cartService.mergeCart(merge))
 }
 
 export const deleteCartItem: RequestHandler = async (req, res) => {

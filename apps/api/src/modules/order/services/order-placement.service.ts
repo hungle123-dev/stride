@@ -2,10 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { ordersPlaced } from '../../../shared/infra/metrics.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
-import {
-  UniqueViolationError,
-  type Db,
-} from '../../../shared/repositories/transaction.repository.ts'
+import { type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { findOwnedAddress } from '../../account/index.ts'
 import { deleteOrderedLines } from '../../cart/index.ts'
@@ -22,9 +19,9 @@ import { priceCheckout } from './checkout.service.ts'
 import { assertExpectedTotal, shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { withPaymentUrl, type OrderWithPaymentUrl } from './payment-link.service.ts'
 import { claimPromoCode, guardPromoLookup } from './promo-code.service.ts'
+import { retryOnDuplicate } from './retry-duplicate.service.ts'
 
 /** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
-const WRITE_ATTEMPTS = 3
 /** BR-29: đơn COD trừ kho ngay và không tự huỷ, nên số đơn chưa xác nhận phải có trần. */
 const MAX_PENDING_COD_ORDERS = 5
 
@@ -50,18 +47,12 @@ export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrde
   // Gửi lại đơn đã tạo không phải lần tra mã mới (FR-ORD-04)
   if ((await findOrderByIdempotencyKey(request.userId, request.idempotencyKey)) === null)
     await guardPromoLookup(request.userId, request.input.promoCode ?? undefined, request.now)
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const placed = await withUserLock(request.userId, (tx) => placeOrderIn(tx, request))
-      // Đếm sau commit: đơn rollback hay gửi lại cùng key không phải đơn mới (NFR-13)
-      if (!placed.replayed) ordersPlaced.inc({ payment_method: placed.order.paymentMethod })
-      return placed
-    } catch (error) {
-      // Lỗi unique làm PostgreSQL huỷ cả transaction, nên phải thử lại từ đầu ở bên ngoài.
-      // Trùng mã đơn thì lần sau sinh mã khác; trùng key thì lần sau rơi vào nhánh replay.
-      if (!(error instanceof UniqueViolationError) || attempt >= WRITE_ATTEMPTS) throw error
-    }
-  }
+  const placed = await retryOnDuplicate(() =>
+    withUserLock(request.userId, (tx) => placeOrderIn(tx, request)),
+  )
+  // Đếm sau commit: đơn rollback hay gửi lại cùng key không phải đơn mới (NFR-13)
+  if (!placed.replayed) ordersPlaced.inc({ payment_method: placed.order.paymentMethod })
+  return placed
 }
 
 /**

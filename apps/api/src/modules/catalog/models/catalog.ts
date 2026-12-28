@@ -19,10 +19,10 @@ export const COLOR_FAMILIES = [
 ] as const
 export type ColorFamily = (typeof COLOR_FAMILIES)[number]
 
-/** FR-CAT-05: `featured` là mặc định. Giá so theo giá bán (BR-02). */
 /** BR-26: bán chạy tính trên đơn đã giao trong chừng này ngày. */
 export const BESTSELLER_DAYS = 30
 
+/** FR-CAT-05: `featured` là mặc định. Giá so theo giá bán (BR-02). */
 export const PRODUCT_SORTS = [
   'featured',
   'newest',
