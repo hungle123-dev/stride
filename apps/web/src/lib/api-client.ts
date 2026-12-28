@@ -177,7 +177,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
  */
 function withRefreshLock<T>(work: () => Promise<T>): Promise<T> {
   const locks = globalThis.navigator?.locks
-  return locks === undefined ? work() : locks.request('stride-auth-refresh', work)
+  if (locks === undefined) return work()
+  // Trình duyệt chặn lưu trữ thì Web Locks cũng từ chối: chạy thẳng, vẫn đăng nhập được
+  return locks.request('stride-auth-refresh', work).catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === 'SecurityError') return work()
+    throw error
+  })
 }
 
 async function postRefresh(): Promise<SessionUser | null> {

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProductDetail } from '@/features/catalog/index.ts'
 import { setSession } from '@/lib/api-client.ts'
-import { problem } from '@/testing/mocks/fake-http.ts'
+import { json, problem } from '@/testing/mocks/fake-http.ts'
 import { fakeStore, type FakeSku } from '@/testing/mocks/fake-store.ts'
 import { renderApp } from '@/testing/render.tsx'
 
@@ -58,6 +58,15 @@ function setup(options: Parameters<typeof fakeStore>[0] = {}, url = '/san-pham/s
   return { ...renderApp(url), store, user: userEvent.setup() }
 }
 
+const EMPTY_CART = {
+  itemCount: 0,
+  subtotal: 0,
+  shippingFee: 0,
+  total: 0,
+  freeShippingThreshold: 2_000_000,
+  canCheckout: false,
+}
+
 const main = () => within(screen.getByRole('main'))
 const puts = (store: ReturnType<typeof fakeStore>) =>
   store.writes().filter((request) => request.method === 'PUT')
@@ -92,6 +101,23 @@ describe('Add to cart', () => {
 
     expect(await main().findByText('Đã thêm vào giỏ.')).toBeInTheDocument()
     expect(puts(store)[0]?.body).toEqual({ quantity: 3 })
+  })
+
+  it('FR-CART-02: counts what another tab added since this page loaded', async () => {
+    let elsewhere = false
+    const { user, store } = setup({
+      cart: { k42: 1 },
+      override: ({ method, path }) =>
+        elsewhere && method === 'GET' && path === '/cart'
+          ? json({ ...EMPTY_CART, items: [{ skuId: 'k42', quantity: 3 }] })
+          : undefined,
+    })
+    expect(await screen.findByRole('link', { name: 'Giỏ hàng: 1 món' })).toBeInTheDocument()
+    elsewhere = true
+
+    await addSize(user, '42')
+
+    await vi.waitFor(() => expect(puts(store)[0]?.body).toEqual({ quantity: 4 }))
   })
 
   it('BR-10: stops at five of one size without calling the API', async () => {

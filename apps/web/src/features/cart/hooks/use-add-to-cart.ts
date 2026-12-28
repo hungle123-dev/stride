@@ -30,7 +30,9 @@ export function useAddToCart(skuId: string | null, onAdded: () => void) {
   const { setQuantity } = useCartMutations()
   const [notice, setNotice] = useState<Notice>(null)
 
-  const add = () => {
+  const [checking, setChecking] = useState(false)
+
+  const add = async () => {
     if (skuId === null) return setNotice(failure('Hãy chọn size trước khi thêm vào giỏ.'))
     if (user === null) {
       const result = addToGuestCart(skuId)
@@ -38,12 +40,14 @@ export function useAddToCart(skuId: string | null, onAdded: () => void) {
       return setNotice(GUEST_NOTICES[result])
     }
 
-    // Giỏ tải lỗi thì không biết đang có mấy đôi: ghi đè có thể làm giảm số đã chọn
-    if (cart.data === undefined) {
-      void cart.refetch()
+    // API đặt số lượng chứ không cộng: hỏi giỏ mới nhất, tab khác có thể vừa thêm. Không tải
+    // được thì không biết đang có mấy đôi, ghi đè có thể làm giảm số đã chọn
+    setChecking(true)
+    const latest = await cart.refetch()
+    setChecking(false)
+    if (latest.isError || latest.data === undefined)
       return setNotice(failure(cartErrorMessage(null)))
-    }
-    const current = cart.data.items.find((line) => line.skuId === skuId)?.quantity ?? 0
+    const current = latest.data.items.find((line) => line.skuId === skuId)?.quantity ?? 0
     if (current >= MAX_LINE_QUANTITY) return setNotice(LINE_LIMIT)
     setNotice(null)
     setQuantity.mutate(
@@ -58,7 +62,7 @@ export function useAddToCart(skuId: string | null, onAdded: () => void) {
     )
   }
 
-  const adding = setQuantity.isPending
+  const adding = checking || setQuantity.isPending
   const waiting = sessionPending || (user !== null && cart.isPending) || adding
   return { add, adding, waiting, notice }
 }

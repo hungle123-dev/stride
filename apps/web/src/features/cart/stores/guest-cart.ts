@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { MAX_CART_LINES, MAX_LINE_QUANTITY } from '@/features/cart/api/cart-api.ts'
+import { readStored, writeStored } from '@/utils/safe-storage.ts'
 
 /** Một dòng của giỏ tạm: chỉ SKU và số lượng, giá và tồn kho do server tính lúc gộp (FR-CART-06). */
 export interface GuestLine {
@@ -16,7 +17,7 @@ let cached: { raw: string | null; lines: GuestLine[] } = { raw: null, lines: [] 
 
 /** Dữ liệu hỏng (sửa tay, bản cũ) thì coi như giỏ trống, không làm vỡ trang. */
 export function readGuestCart(): GuestLine[] {
-  const raw = localStorage.getItem(STORAGE_KEY)
+  const raw = readStored(STORAGE_KEY)
   // useSyncExternalStore cần cùng một mảng khi dữ liệu không đổi
   if (raw === cached.raw) return cached.lines
   let lines: GuestLine[] = []
@@ -79,9 +80,8 @@ function isLine(value: unknown): value is GuestLine {
 }
 
 function write(lines: GuestLine[]): void {
-  localStorage.removeItem(MERGE_ID_KEY)
-  if (lines.length === 0) localStorage.removeItem(STORAGE_KEY)
-  else localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
+  writeStored(MERGE_ID_KEY, null)
+  writeStored(STORAGE_KEY, lines.length === 0 ? null : JSON.stringify(lines))
   for (const listener of listeners) listener()
 }
 
