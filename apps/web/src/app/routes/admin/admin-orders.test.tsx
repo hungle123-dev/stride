@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
 import { sampleAdminOrder } from '@/testing/mocks/fake-admin-orders.ts'
 import { fakeAdmin } from '@/testing/mocks/fake-admin.ts'
-import { problem } from '@/testing/mocks/fake-http.ts'
+import { json, problem } from '@/testing/mocks/fake-http.ts'
 import { renderApp } from '@/testing/render.tsx'
 
 afterEach(() => {
@@ -252,5 +252,26 @@ describe('admin refunds', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Xác nhận đã hoàn' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('đã được ghi nhận')
+  })
+
+  it('FR-ADM-06: keeps the result of a bulk confirm when the tab runs out of orders', async () => {
+    let confirmedAll = false
+    fakeAdmin({
+      orders: [pending],
+      override: ({ method, path }) => {
+        if (method === 'POST' && path.startsWith('/admin/orders')) confirmedAll = true
+        return confirmedAll && method === 'GET' && path.startsWith('/admin/orders?')
+          ? json({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } })
+          : undefined
+      },
+    })
+    renderApp('/admin/don-hang')
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('checkbox', { name: `Chọn đơn ${pending.code}` }))
+    await ui.click(screen.getByRole('button', { name: 'Xác nhận 1 đơn' }))
+
+    expect(await screen.findByText('Chưa có đơn nào')).toBeInTheDocument()
+    expect(screen.getByText('Đã xác nhận 1 đơn.')).toBeInTheDocument()
   })
 })

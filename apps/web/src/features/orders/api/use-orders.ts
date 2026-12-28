@@ -71,6 +71,8 @@ export function useCancelOrder(code: string) {
     mutationFn: (reason: string) => cancelOrder(code, reason),
     onSuccess: (order: OrderDetail) => {
       queryClient.setQueryData(orderKeys.detail(code), order)
+      // Hàng trả về kho: dòng giỏ đang báo thiếu có thể mua lại được
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all })
       void queryClient.invalidateQueries({ queryKey: productKeys.all })
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
     },

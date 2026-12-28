@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { Swatch } from '@/components/display/swatch.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
@@ -21,22 +21,29 @@ export function ColorwayForm({
   initial,
   submitLabel,
   onSave,
+  onDirty,
 }: {
   initial?: AdminColorway
+  onDirty: (dirty: boolean) => void
   submitLabel: string
   onSave: (input: ColorwayInput) => Promise<unknown>
 }) {
   const [changed, setChanged] = useState(false)
   const [uploading, setUploading] = useState(false)
   const images = useImageRows(initial?.images ?? [])
+  // Lỗi của API đánh số theo các dòng đã gửi, không theo dòng trên màn hình
+  const [sent, setSent] = useState<typeof images.rows>([])
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
   const failed = errors.form !== undefined || Object.keys(errors.fields).length > 0
-  useUnsaved(changed || (failed && !saving))
+  const dirty = changed || (failed && !saving)
+  useUnsaved(dirty)
+  useEffect(() => onDirty(dirty), [dirty, onDirty])
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setChanged(false)
-    void submit(readInput(event.currentTarget, images.filled))
+    setSent(images.filled)
+    void submit(readInput(event.currentTarget, images.filled, initial?.colors ?? []))
   }
 
   return (
@@ -53,6 +60,7 @@ export function ColorwayForm({
       <ImageListField
         images={images}
         errors={errors.fields}
+        sent={sent}
         onChange={() => setChanged(true)}
         onBusy={setUploading}
       />
@@ -69,13 +77,23 @@ export function ColorwayForm({
   )
 }
 
-function readInput(form: HTMLFormElement, images: ColorwayInput['images']): ColorwayInput {
+function readInput(
+  form: HTMLFormElement,
+  images: ColorwayInput['images'],
+  saved: string[],
+): ColorwayInput {
   const data = new FormData(form)
+  // Ô tích xếp theo danh mục màu; giữ thứ tự đang lưu, vì màu đầu là ô màu đại diện
+  const picked = data.getAll('colors').map(String)
+  const colors = [
+    ...saved.filter((color) => picked.includes(color)),
+    ...picked.filter((color) => !saved.includes(color)),
+  ]
   const salePrice = readText(data, 'salePrice')
   return {
     styleCode: readText(data, 'styleCode'),
     name: readText(data, 'name'),
-    colors: data.getAll('colors').map(String),
+    colors,
     price: parseInteger(readText(data, 'price')),
     salePrice: salePrice === '' ? null : parseInteger(salePrice),
     isActive: data.get('isActive') === 'on',

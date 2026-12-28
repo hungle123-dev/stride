@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
 import { fakeAdmin, sampleColorway, sampleProduct } from '@/testing/mocks/fake-admin.ts'
+import { problem } from '@/testing/mocks/fake-http.ts'
 import { renderApp } from '@/testing/render.tsx'
 
 afterEach(() => {
@@ -122,5 +123,49 @@ describe('admin colorways', () => {
     await ui.type(within(card).getByLabelText('Thêm size'), '42')
     await ui.click(within(card).getByRole('button', { name: 'Thêm' }))
     expect(await within(card).findByText('Phối màu này đã có size đó.')).toBeInTheDocument()
+  })
+
+  it('FR-ADM-01: saving keeps the colour order, and an image error sits on the row typed', async () => {
+    const server = fakeAdmin({
+      products: [
+        sampleProduct(1, { colorways: [sampleColorway(1, { colors: ['WHITE', 'BLACK'] })] }),
+      ],
+      override: ({ method }) =>
+        method === 'PATCH'
+          ? problem(400, 'VALIDATION_ERROR', [{ path: 'images.0.url', message: 'URL phải https' }])
+          : undefined,
+    })
+    renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: 'Thêm ảnh' }))
+    await fill(ui, screen.getByLabelText('URL ảnh 2'), 'http://img.vn/a.png')
+    await ui.click(screen.getByRole('button', { name: 'Lưu phối màu' }))
+
+    const errors = await screen.findAllByText('URL phải https')
+    const onRow = errors.filter((e) => e.closest('li') !== null)
+    expect(onRow).toHaveLength(1)
+    expect(onRow[0]?.closest('li')).toContainElement(screen.getByLabelText('URL ảnh 2'))
+    expect(server.requests.at(-1)?.body).toMatchObject({ colors: ['WHITE', 'BLACK'] })
+  })
+
+  it('FR-ADM-01: asks before another colorway throws away unsaved edits', async () => {
+    fakeAdmin({
+      products: [
+        sampleProduct(1, {
+          colorways: [sampleColorway(1), sampleColorway(2, { name: 'Đỏ' })],
+        }),
+      ],
+    })
+    renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+
+    await fill(ui, await screen.findByLabelText('Giá sale (VND)'), '1000000')
+    await ui.click(screen.getByRole('button', { name: /TST-002/ }))
+
+    expect(screen.getByRole('dialog', { name: 'Bỏ phần đang sửa?' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: /TST-001/ })).toBeInTheDocument()
+    await ui.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }))
+    expect(screen.getByRole('article', { name: /TST-002/ })).toBeInTheDocument()
   })
 })

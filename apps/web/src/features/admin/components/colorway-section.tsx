@@ -4,10 +4,34 @@ import { ToggleButton } from '@/components/actions/toggle-button.tsx'
 import { Card } from '@/components/display/card.tsx'
 import { Swatch } from '@/components/display/swatch.tsx'
 import { Tag } from '@/components/display/tag.tsx'
+import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
 import type { AdminColorway, AdminProduct } from '@/features/admin/api/admin-products-api.ts'
 import { useColorwayMutations } from '@/features/admin/api/use-admin-products.ts'
 import { ColorwayForm } from './colorway-form.tsx'
 import { SizeList } from './size-list.tsx'
+
+/** Đổi tab hay đóng form là mất phần đang sửa: hỏi trước. */
+function useDiscardGuard() {
+  const [dirty, setDirty] = useState(false)
+  const [leaving, setLeaving] = useState<() => void>()
+  return {
+    setDirty,
+    leave: (go: () => void) => (dirty ? setLeaving(() => go) : go()),
+    dialog: leaving && (
+      <ConfirmDialog
+        title="Bỏ phần đang sửa?"
+        description="Phối màu này có thay đổi chưa lưu."
+        action="Bỏ thay đổi"
+        destructive
+        onClose={() => setLeaving(undefined)}
+        onConfirm={() => {
+          setDirty(false)
+          leaving()
+        }}
+      />
+    ),
+  }
+}
 
 /** Phối màu của một sản phẩm ở trang sửa (WEB-15): mỗi lần sửa một phối màu, hoặc thêm phối màu mới. */
 export function ColorwaySection({
@@ -21,13 +45,14 @@ export function ColorwaySection({
 }) {
   const save = useColorwayMutations(product.id)
   const [adding, setAdding] = useState(false)
+  const { setDirty, leave, dialog } = useDiscardGuard()
   return (
     <Card aria-labelledby="colorways-title" className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 id="colorways-title" className="font-semibold">
           Phối màu
         </h2>
-        <Button variant="secondary" size="sm" onClick={() => setAdding(!adding)}>
+        <Button variant="secondary" size="sm" onClick={() => leave(() => setAdding(!adding))}>
           {adding ? 'Đóng' : 'Thêm phối màu'}
         </Button>
       </div>
@@ -38,7 +63,7 @@ export function ColorwaySection({
               <ColorwayTab
                 colorway={colorway}
                 pressed={colorway === current}
-                onClick={() => onSelect(colorway.id)}
+                onClick={() => colorway !== current && leave(() => onSelect(colorway.id))}
               />
             </li>
           ))}
@@ -47,6 +72,7 @@ export function ColorwaySection({
       {adding ? (
         <ColorwayForm
           submitLabel="Thêm phối màu"
+          onDirty={setDirty}
           onSave={async (input) => {
             const { colorways } = await save.create.mutateAsync(input)
             const created = colorways.find(
@@ -59,10 +85,11 @@ export function ColorwaySection({
           }}
         />
       ) : current ? (
-        <ColorwayCard key={current.id} colorway={current} save={save} />
+        <ColorwayCard key={current.id} colorway={current} save={save} onDirty={setDirty} />
       ) : (
         <p className="text-sm">Chưa có phối màu nào.</p>
       )}
+      {dialog}
     </Card>
   )
 }
@@ -90,7 +117,15 @@ function ColorwayTab({ colorway, pressed, onClick }: TabProps) {
 type Save = ReturnType<typeof useColorwayMutations>
 
 /** Thông tin bên trái, tồn kho bên phải. Hai phần lưu riêng: tồn kho lưu từng size kèm `version`. */
-function ColorwayCard({ colorway, save }: { colorway: AdminColorway; save: Save }) {
+function ColorwayCard({
+  colorway,
+  save,
+  onDirty,
+}: {
+  colorway: AdminColorway
+  save: Save
+  onDirty: (dirty: boolean) => void
+}) {
   return (
     <article
       aria-label={`${colorway.styleCode} · ${colorway.name}`}
@@ -99,6 +134,7 @@ function ColorwayCard({ colorway, save }: { colorway: AdminColorway; save: Save 
       <ColorwayForm
         initial={colorway}
         submitLabel="Lưu phối màu"
+        onDirty={onDirty}
         onSave={(patch) => save.update.mutateAsync({ id: colorway.id, patch })}
       />
       <div>

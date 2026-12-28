@@ -33,14 +33,17 @@ export function AdminOrdersPage() {
         <LoadingMessage />
       ) : orders.isLoadingError ? (
         <ErrorMessage what="đơn hàng" error={orders.error} />
-      ) : orders.data.meta.total === 0 ? (
-        <EmptyState
-          icon="bag"
-          title={filtered ? 'Không có đơn nào khớp bộ lọc' : 'Chưa có đơn nào'}
-        />
       ) : (
         <>
-          <OrderBulkList orders={orders.data.data} />
+          <OrderBulkList
+            orders={orders.data.data}
+            empty={
+              <EmptyState
+                icon="bag"
+                title={filtered ? 'Không có đơn nào khớp bộ lọc' : 'Chưa có đơn nào'}
+              />
+            }
+          />
           <Pagination
             params={params}
             page={filters.page}

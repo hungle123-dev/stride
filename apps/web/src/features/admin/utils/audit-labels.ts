@@ -73,6 +73,9 @@ const FIELD_LABELS: Record<string, string> = {
   amount: 'Số tiền',
   refundAmount: 'Tiền hoàn',
   paymentId: 'Giao dịch',
+  opensAt: 'Mở bán lúc',
+  endsAt: 'Đóng lúc',
+  trackingCode: 'Mã vận đơn',
 }
 
 /** Trường lưu mã trong database: hiện cho người đọc bằng chữ. */
@@ -90,7 +93,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
 }
 
 const ISO_TIME = /^\d{4}-\d\d-\d\dT/
-const HIDDEN_FIELDS = new Set(['parentId', 'paymentId', 'slug'])
+const HIDDEN_FIELDS = new Set(['parentId', 'paymentId', 'slug', 'colorwayId'])
 
 const MONEY_FIELDS = new Set(['price', 'salePrice', 'amount', 'refundAmount'])
 
@@ -119,13 +122,23 @@ function withNames(names: Record<string, string>) {
   }
 }
 
+const describeField = (field: string, change: string) =>
+  `${FIELD_LABELS[field] ?? field}: ${change}`
+
 export function describeChange(
   { before, after }: Pick<AuditLog, 'before' | 'after'>,
   /** Slug danh mục, môn sang tên. */
   names: Record<string, string> = {},
 ): string[] {
+  const named = withNames(names)
+  // Lúc xoá chỉ còn giá trị cũ
+  if (after === null) {
+    return Object.entries(before ?? {})
+      .filter(([field, value]) => !HIDDEN_FIELDS.has(field) && !isBlank(value))
+      .map(([field, value]) => describeField(field, formatValue(field, named(field, value))))
+  }
   // Form gửi mọi trường: chỉ kể trường thật sự đổi. Id nội bộ không giúp người đọc.
-  const changed = Object.entries(after ?? {}).filter(
+  const changed = Object.entries(after).filter(
     ([field, value]) =>
       !HIDDEN_FIELDS.has(field) &&
       // Lúc tạo mới, ô để trống không phải một thay đổi
@@ -135,13 +148,12 @@ export function describeChange(
         JSON.stringify((before as Record<string, unknown>)[field]) === JSON.stringify(value)
       ),
   )
-  const named = withNames(names)
   return changed.map(([field, value]) => {
     const next = formatValue(field, named(field, value))
     const change =
       before && field in before
         ? `${formatValue(field, named(field, before[field]))} → ${next}`
         : next
-    return `${FIELD_LABELS[field] ?? field}: ${change}`
+    return describeField(field, change)
   })
 }

@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
-import { fakeAdmin } from '@/testing/mocks/fake-admin.ts'
+import { fakeAdmin, sampleColorway, sampleProduct } from '@/testing/mocks/fake-admin.ts'
 import { json } from '@/testing/mocks/fake-http.ts'
 import { renderApp } from '@/testing/render.tsx'
 
@@ -56,5 +56,38 @@ describe('admin drops', () => {
 
     await vi.waitFor(() => expect(api.writes()).toHaveLength(1))
     expect(api.writes()[0]?.path).toBe('/admin/drops/d1')
+  })
+
+  it('FR-DROP-01: saving without a change just closes the panel', async () => {
+    const api = server()
+    renderApp('/admin/mo-ban')
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: 'Đổi giờ đợt ST-1' }))
+    await ui.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).not.toBeInTheDocument(),
+    )
+    expect(api.writes()).toEqual([])
+  })
+
+  it('FR-DROP-01: a new search clears the chosen product, and Enter creates nothing', async () => {
+    const api = fakeAdmin({
+      products: [sampleProduct(1, { colorways: [sampleColorway(1)] })],
+      override: ({ path }) => (path.startsWith('/admin/drops') ? json({ data: [] }) : undefined),
+    })
+    renderApp('/admin/mo-ban')
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: /Tạo đợt/ }))
+    await screen.findByRole('option', { name: sampleProduct(1).name })
+    await ui.selectOptions(screen.getByLabelText('Sản phẩm'), 'p1')
+    await screen.findByRole('option', { name: /TST-001/ })
+    await ui.type(screen.getByLabelText('Tìm sản phẩm'), 'x{Enter}')
+
+    expect(screen.getByLabelText('Sản phẩm')).toHaveValue('')
+    expect(screen.queryByRole('option', { name: /TST-001/ })).not.toBeInTheDocument()
+    expect(api.writes()).toEqual([])
   })
 })
