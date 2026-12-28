@@ -27,43 +27,70 @@ export function PromoCodeTable({ codes }: { codes: PromoCode[] }) {
         ]}
       >
         {codes.map((code) => (
-          <tr key={code.id}>
-            <td data-layout="primary" data-title="Mã" className="font-medium">
-              {code.code}
-            </td>
-            <td data-title="Giảm">{code.percent}%</td>
-            <td data-title="Đã dùng">
-              {code.usedCount}/{code.maxUses}
-            </td>
-            <td data-title="Hết hạn">{formatDateTime(code.expiresAt)}</td>
-            <td data-layout="full" data-title="Trạng thái">
-              <PromoState code={code} now={now} />
-            </td>
-            <td data-layout="actions" className="text-right whitespace-nowrap">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mr-2"
-                aria-label={`Sửa mã ${code.code}`}
-                onClick={() => setEditing(code)}
-              >
-                Sửa
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={setActive.isPending}
-                aria-label={`${code.isActive ? 'Tắt' : 'Bật'} mã ${code.code}`}
-                onClick={() => setActive.mutate({ id: code.id, isActive: !code.isActive })}
-              >
-                {code.isActive ? 'Tắt' : 'Bật'}
-              </Button>
-            </td>
-          </tr>
+          <PromoRow
+            key={code.id}
+            code={code}
+            now={now}
+            busy={setActive.isPending}
+            onEdit={() => setEditing(code)}
+            onToggle={() =>
+              setActive.mutate({ id: code.id, version: code.version, isActive: !code.isActive })
+            }
+          />
         ))}
       </DataTable>
       {editing && <PromoCodeSheet promo={editing} onClose={() => setEditing(null)} />}
     </div>
+  )
+}
+
+function PromoRow({
+  code,
+  now,
+  busy,
+  onEdit,
+  onToggle,
+}: {
+  code: PromoCode
+  now: number
+  busy: boolean
+  onEdit: () => void
+  onToggle: () => void
+}) {
+  return (
+    <tr>
+      <td data-layout="primary" data-title="Mã" className="font-medium">
+        {code.code}
+      </td>
+      <td data-title="Giảm">{code.percent}%</td>
+      <td data-title="Đã dùng">
+        {code.usedCount}/{code.maxUses}
+      </td>
+      <td data-title="Hết hạn">{formatDateTime(code.expiresAt)}</td>
+      <td data-layout="full" data-title="Trạng thái">
+        <PromoState code={code} now={now} />
+      </td>
+      <td data-layout="actions" className="text-right whitespace-nowrap">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mr-2"
+          aria-label={`Sửa mã ${code.code}`}
+          onClick={onEdit}
+        >
+          Sửa
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          aria-label={`${code.isActive ? 'Tắt' : 'Bật'} mã ${code.code}`}
+          onClick={onToggle}
+        >
+          {code.isActive ? 'Tắt' : 'Bật'}
+        </Button>
+      </td>
+    </tr>
   )
 }
 

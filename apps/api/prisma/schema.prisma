@@ -109,6 +109,8 @@ model Product {
   /// giá. CHECK: count ≥ 0, count ≤ sum ≤ 5 × count.
   ratingCount Int            @default(0) @map("rating_count")
   ratingSum   Int            @default(0) @map("rating_sum")
+  /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối
+  version     Int      @default(0)
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -137,6 +139,8 @@ model Colorway {
   featuredRank Int?           @map("featured_rank")
   isActive     Boolean        @default(true) @map("is_active")
   position     Int            @default(0)
+  /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối
+  version     Int      @default(0)
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   product      Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -403,6 +407,8 @@ model PromoCode {
   usedCount Int      @default(0) @map("used_count")
   expiresAt DateTime @map("expires_at") @db.Timestamptz
   isActive  Boolean  @default(true) @map("is_active")
+  /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối
+  version     Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 

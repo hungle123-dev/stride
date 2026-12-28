@@ -92,6 +92,7 @@ describe('POST /api/v1/admin/products/:id/colorways', () => {
     const colorway = await makeColorway()
 
     const res = await staff.patch(`/admin/colorways/${colorway.id}`, {
+      version: 0,
       images: [{ url: 'http://img.example/a.png', alt: 'Nhìn nghiêng' }],
     })
 
@@ -144,6 +145,7 @@ describe('PATCH /api/v1/admin/colorways/:id', () => {
     const images = [{ url: 'https://placehold.co/800x800/png?3', alt: 'Đế giày' }]
 
     const res = await staff.patch(`/admin/colorways/${colorwayId}`, {
+      version: 0,
       salePrice: 2_632_000,
       images,
     })
@@ -157,7 +159,10 @@ describe('PATCH /api/v1/admin/colorways/:id', () => {
     const staff = await admin()
     const colorway = await makeColorway({ price: 3_290_000, salePrice: 2_632_000 })
 
-    const res = await staff.patch(`/admin/colorways/${colorway.id}`, { price: 2_000_000 })
+    const res = await staff.patch(`/admin/colorways/${colorway.id}`, {
+      version: 0,
+      price: 2_000_000,
+    })
 
     expect(res.status).toBe(400)
     expect(res.body.errors[0].path).toBe('salePrice')
@@ -169,7 +174,7 @@ describe('PATCH /api/v1/admin/colorways/:id', () => {
     const item = await prisma.orderItem.findFirstOrThrow({ where: { orderId: order.id } })
     const sku = await prisma.sku.findUniqueOrThrow({ where: { id: item.skuId } })
 
-    await staff.patch(`/admin/colorways/${sku.colorwayId}`, { price: 4_000_000 })
+    await staff.patch(`/admin/colorways/${sku.colorwayId}`, { version: 0, price: 4_000_000 })
 
     const after = await prisma.orderItem.findUniqueOrThrow({ where: { id: item.id } })
     expect(after.unitPrice).toBe(item.unitPrice)
@@ -233,7 +238,7 @@ describe('admin catalog writes at the same time', () => {
 
     const res = await during(
       (tx) => tx.colorway.update({ where: { id: colorway.id }, data: { price: 1_000_000 } }),
-      () => staff.patch(`/admin/colorways/${colorway.id}`, { salePrice: 2_000_000 }),
+      () => staff.patch(`/admin/colorways/${colorway.id}`, { version: 0, salePrice: 2_000_000 }),
     )
 
     expect(res?.status).toBe(400)
@@ -272,4 +277,19 @@ describe('admin catalog writes at the same time', () => {
       },
     })
   }
+})
+
+describe('two people editing one colorway', () => {
+  it('FR-ADM-01: saving over a newer edit is refused and changes nothing', async () => {
+    const staff = await admin()
+    const colorway = await makeColorway({ price: 3_000_000 })
+    const url = `/admin/colorways/${colorway.id}`
+    await staff.patch(url, { version: 0, price: 2_500_000 })
+
+    const late = await staff.patch(url, { version: 0, name: 'Đỏ' })
+
+    expect(late.body.code).toBe('VERSION_CONFLICT')
+    const row = await prisma.colorway.findUniqueOrThrow({ where: { id: colorway.id } })
+    expect(row).toMatchObject({ price: 2_500_000, version: 1 })
+  })
 })

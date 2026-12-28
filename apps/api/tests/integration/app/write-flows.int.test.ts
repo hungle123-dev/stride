@@ -124,7 +124,7 @@ describe('the audit log', () => {
       rename: (tx: Tx, id: string) =>
         tx.product.update({ where: { id }, data: { name: 'Vừa đổi' } }),
       path: '/admin/products',
-      body: { name: 'Mới' },
+      body: { version: 0, name: 'Mới' },
       before: { name: 'Vừa đổi' },
     },
     {
@@ -133,7 +133,7 @@ describe('the audit log', () => {
       rename: (tx: Tx, id: string) =>
         tx.colorway.update({ where: { id }, data: { name: 'Vừa đổi' } }),
       path: '/admin/colorways',
-      body: { name: 'Mới' },
+      body: { version: 0, name: 'Mới' },
       before: { name: 'Vừa đổi' },
     },
     {
@@ -149,7 +149,7 @@ describe('the audit log', () => {
       make: async () => (await makePromoCode({ percent: 10 })).id,
       rename: (tx: Tx, id: string) => tx.promoCode.update({ where: { id }, data: { percent: 20 } }),
       path: '/admin/promo-codes',
-      body: { percent: 30 },
+      body: { version: 0, percent: 30 },
       before: { percent: 20 },
     },
   ])(

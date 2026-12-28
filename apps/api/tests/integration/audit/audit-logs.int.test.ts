@@ -29,7 +29,7 @@ describe('audit log', () => {
     const { send, logs } = await signIn()
     const colorway = await makeColorway({ price: 500_000, styleCode: 'STD-001' })
 
-    await send('patch', `/colorways/${colorway.id}`, { price: 600_000 })
+    await send('patch', `/colorways/${colorway.id}`, { version: 0, price: 600_000 })
 
     expect(await logs()).toMatchObject([
       {
@@ -50,7 +50,7 @@ describe('audit log', () => {
     const colorway = await makeColorway()
 
     await send('put', `/skus/${sku.id}/stock`, { stock: 5, version: 0 })
-    await send('patch', `/promo-codes/${promo.id}`, { percent: 20 })
+    await send('patch', `/promo-codes/${promo.id}`, { version: 0, percent: 20 })
     await send('post', `/colorways/${colorway.id}/skus`, { size: '43', stock: 2 })
 
     expect((await logs()).map((log: { action: string }) => log.action)).toEqual([

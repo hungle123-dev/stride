@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { idParams, MAX_SLUG_LENGTH, nonEmptyPatch } from '../../../shared/http/params.schema.ts'
+import {
+  idParams,
+  MAX_SLUG_LENGTH,
+  version,
+  versionedPatch,
+} from '../../../shared/http/params.schema.ts'
 import { adminSearch, pagingShape } from '../../../shared/http/query.schema.ts'
 import { COLOR_FAMILIES, GENDERS } from '../models/catalog.ts'
 import { SIZE_PATTERN } from '../models/size.ts'
@@ -32,7 +37,9 @@ export const createProductSchema = z.strictObject({
   isActive: fields.isActive.default(false),
 })
 
-export const updateProductSchema = nonEmptyPatch(z.strictObject(z.object(fields).partial().shape))
+export const updateProductSchema = versionedPatch(
+  z.strictObject({ ...z.object(fields).partial().shape, version }),
+)
 
 export const productIdParamsSchema = idParams('Mã sản phẩm không hợp lệ')
 
@@ -91,8 +98,8 @@ export const createColorwaySchema = z.strictObject({
   images: colorwayFields.images.default([]),
 })
 
-export const updateColorwaySchema = nonEmptyPatch(
-  z.strictObject(z.object(colorwayFields).partial().shape),
+export const updateColorwaySchema = versionedPatch(
+  z.strictObject({ ...z.object(colorwayFields).partial().shape, version }),
 )
 
 export const colorwayIdParamsSchema = idParams('Mã phối màu không hợp lệ')

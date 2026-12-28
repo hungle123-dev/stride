@@ -12,6 +12,7 @@ import { TextField } from '@/components/forms/text-field.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import type { AdminProduct, ProductInput } from '@/features/admin/api/admin-products-api.ts'
 import { useTaxonomy } from '@/features/admin/api/use-taxonomy.ts'
+import { useVersionedSave } from '@/features/admin/hooks/use-versioned-save.ts'
 import { categoryOptions } from '@/features/admin/utils/category-options.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { useUnsaved } from '@/hooks/use-unsaved.ts'
@@ -45,7 +46,8 @@ export function ProductForm({
   submitLabel,
   onSave,
 }: ProductFormProps) {
-  const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
+  const save = useVersionedSave(initial?.version, onSave)
+  const { formRef, errors, saving, saved, submit } = useFormSubmit(save)
   const [changed, setChanged] = useState(false)
   const sports = useTaxonomy('sports')
   const categories = useTaxonomy('categories')

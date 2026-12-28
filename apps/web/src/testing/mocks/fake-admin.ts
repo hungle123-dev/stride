@@ -59,6 +59,7 @@ const DASHBOARD = {
 export function sampleProduct(n: number, overrides: Partial<AdminProduct> = {}): AdminProduct {
   return {
     id: `p${n}`,
+    version: 0,
     name: `Sản phẩm ${n}`,
     slug: `san-pham-${n}`,
     description: null,
@@ -148,6 +149,7 @@ function productRoute(
 export function sampleColorway(n: number, overrides: Partial<AdminColorway> = {}): AdminColorway {
   return {
     id: `cw${n}`,
+    version: 0,
     styleCode: `TST-${String(n).padStart(3, '0')}`,
     name: 'Đen/Trắng',
     colors: ['BLACK', 'WHITE'],
