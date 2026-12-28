@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchAdminReturns, moveReturn, type AdminReturnFilters } from './admin-returns-api.ts'
+import { refreshInventory } from './inventory-cache.ts'
 
 /** Dưới ['me', …] nên bị xoá khi đăng xuất (use-session.ts). */
 const adminReturnKeys = {
@@ -19,6 +20,8 @@ export function useMoveReturn() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: moveReturn,
+    // Nhận hàng là kho được cộng lại (FR-RET-02)
+    onSuccess: (_, { to }) => to === 'RECEIVED' && refreshInventory(queryClient),
     onSettled: () => queryClient.invalidateQueries({ queryKey: adminReturnKeys.all }),
   })
 }

@@ -197,7 +197,7 @@ function Customer({
       {order.note && (
         <div className="sm:col-span-2">
           <dt className={LABEL}>Ghi chú của khách</dt>
-          <dd>{order.note}</dd>
+          <dd className="wrap-anywhere">{order.note}</dd>
         </div>
       )}
     </dl>

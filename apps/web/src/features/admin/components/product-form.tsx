@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { Card } from '@/components/display/card.tsx'
 import { Disclosure } from '@/components/display/disclosure.tsx'
+import { ErrorMessage } from '@/components/feedback/error-message.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
 import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import { Checkbox } from '@/components/forms/checkbox.tsx'
@@ -46,7 +47,9 @@ export function ProductForm({
 }: ProductFormProps) {
   const { formRef, errors, saving, saved, submit } = useFormSubmit(onSave)
   const [changed, setChanged] = useState(false)
-  const sportsLoaded = useTaxonomy('sports').data !== undefined
+  const sports = useTaxonomy('sports')
+  const categories = useTaxonomy('categories')
+  const failedList = sports.isLoadingError ? sports : categories.isLoadingError ? categories : null
   // Đang gửi thì không tính là dở: tạo xong trang tự chuyển đi
   const failed = errors.form !== undefined || Object.keys(errors.fields).length > 0
   useUnsaved(changed || (failed && !saving))
@@ -54,7 +57,8 @@ export function ProductForm({
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setChanged(false)
-    void submit(readInput(event.currentTarget, sportsLoaded))
+    const loaded = { sports: !!sports.data, category: !!categories.data }
+    void submit(readInput(event.currentTarget, loaded))
   }
 
   return (
@@ -76,6 +80,7 @@ export function ProductForm({
         </div>
       </div>
       <FormAlert message={errors.form} />
+      {failedList && <ErrorMessage what="danh mục và môn" error={failedList.error} />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
         <InfoCard initial={initial} errors={errors.fields} />
         <div className="space-y-4">
@@ -87,7 +92,10 @@ export function ProductForm({
   )
 }
 
-function readInput(form: HTMLFormElement, sportsLoaded: boolean): ProductInput {
+function readInput(
+  form: HTMLFormElement,
+  loaded: { sports: boolean; category: boolean },
+): ProductInput {
   const data = new FormData(form)
   const slug = readText(data, 'slug')
   const description = readText(data, 'description')
@@ -97,9 +105,9 @@ function readInput(form: HTMLFormElement, sportsLoaded: boolean): ProductInput {
     description: description === '' ? null : description,
     // Ô chọn chỉ có các giá trị của GENDERS
     gender: readText(data, 'gender') as Gender,
-    category: readText(data, 'category'),
+    ...(loaded.category && { category: readText(data, 'category') }),
     // Chưa có danh sách môn thì không có ô nào để tích: gửi [] là xoá hết môn của sản phẩm
-    ...(sportsLoaded && { sports: data.getAll('sports').map(String) }),
+    ...(loaded.sports && { sports: data.getAll('sports').map(String) }),
     isActive: data.get('isActive') === 'on',
   }
 }

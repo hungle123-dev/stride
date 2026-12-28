@@ -9,10 +9,13 @@ type Images = ReturnType<typeof useImageRows>
 export function ImageListField({
   images,
   errors,
+  sent,
   onChange,
   onBusy,
 }: {
   images: Images
+  /** Các dòng của lần gửi vừa rồi, đúng thứ tự: lỗi đi theo dòng dù dòng đã đổi chỗ */
+  sent: Images['rows']
   onChange: () => void
   onBusy: (busy: boolean) => void
   errors: Partial<Record<string, string>>
@@ -26,12 +29,14 @@ export function ImageListField({
     >
       <legend className="text-sm font-medium">Ảnh (ảnh đầu tiên hiện ở danh sách)</legend>
       <ol className="space-y-2">
-        {images.rows.map((_, index) => (
+        {images.rows.map((row, index) => (
           <ImageRow
             key={index}
             images={images}
             index={index}
-            error={errors[`images.${index}.url`] ?? errors[`images.${index}.alt`]}
+            error={
+              errors[`images.${sent.indexOf(row)}.url`] ?? errors[`images.${sent.indexOf(row)}.alt`]
+            }
           />
         ))}
       </ol>

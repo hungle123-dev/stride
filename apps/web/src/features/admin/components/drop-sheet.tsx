@@ -18,7 +18,10 @@ export function DropSheet({ drop, onClose }: { drop?: AdminDrop; onClose: () => 
   const { create, update } = useDropMutations()
   const { formRef, errors, saving, submit } = useFormSubmit(async (input: DropInput) => {
     if (drop === undefined) await create.mutateAsync(input)
-    else await update.mutateAsync({ id: drop.id, ...changesOf(drop, input) })
+    else {
+      const changes = changesOf(drop, input)
+      if (Object.keys(changes).length > 0) await update.mutateAsync({ id: drop.id, ...changes })
+    }
     onClose()
   })
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

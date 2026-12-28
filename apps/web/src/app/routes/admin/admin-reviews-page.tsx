@@ -144,7 +144,7 @@ function ReviewRow({ review, onNotice }: { review: AdminReview; onNotice: (n: No
       >
         <Stars value={review.rating} />
         {/* Dạng chữ, không render HTML của khách */}
-        {review.comment && <p className="whitespace-pre-line">{review.comment}</p>}
+        {review.comment && <p className="whitespace-pre-line wrap-anywhere">{review.comment}</p>}
       </td>
       <td data-layout="full" data-title="Trạng thái">
         {review.isHidden ? <Tag tone="plain">Đã ẩn</Tag> : <Tag tone="positive">Đang hiện</Tag>}

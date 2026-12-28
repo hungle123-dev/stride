@@ -16,7 +16,7 @@ export function TrackingCode({ order }: { order: AdminOrderDetail }) {
   if (editing && editable) return <TrackingForm order={order} onClose={() => setEditing(false)} />
   if (!order.trackingCode && !editable) return null
   return (
-    <p>
+    <p className="wrap-anywhere">
       <span className="text-neutral-500">Mã vận đơn: </span>
       <span>{order.trackingCode}</span>
       {editable && (

@@ -56,7 +56,8 @@ export interface ProductInput {
   slug?: string
   description: string | null
   gender: Gender
-  category: string
+  /** Bỏ trống khi chưa tải được danh sách: sửa thì giữ nguyên, tạo thì API đòi */
+  category?: string
   /** Bỏ trống: giữ nguyên khi sửa, không môn nào khi tạo. */
   sports?: string[]
   isActive?: boolean
