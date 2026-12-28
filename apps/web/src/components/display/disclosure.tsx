@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Icon } from '@/components/display/icon.tsx'
 
 interface DisclosureProps {
@@ -16,8 +16,14 @@ interface DisclosureProps {
  * sẵn. `count` ghi số lựa chọn đang bật cạnh tiêu đề (bộ lọc). Kẻ dưới mỗi mục.
  */
 export function Disclosure({ id, title, count = 0, open = true, children }: DisclosureProps) {
+  // Chỉ lấy giá trị lúc đầu: `open` đổi sau đó (bỏ ô tích cuối trong nhóm) không được gập mục lại
+  const [initiallyOpen] = useState(open)
   return (
-    <details id={id} open={open} className="group border-b border-neutral-200 py-6 first:pt-0">
+    <details
+      id={id}
+      open={initiallyOpen}
+      className="group border-b border-neutral-200 py-6 first:pt-0"
+    >
       <summary className="flex cursor-pointer list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
         <span>
           {title}

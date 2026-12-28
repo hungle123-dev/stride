@@ -58,6 +58,8 @@ function DetailSkeleton() {
   return (
     <div aria-busy="true" className={LAYOUT}>
       <p className="sr-only">Đang tải sản phẩm…</p>
+      {/* Giữ chỗ cho breadcrumb, để ảnh và tên không nhảy xuống khi tải xong */}
+      <div aria-hidden="true" className="-mb-1 h-5 max-md:h-11 lg:col-span-2" />
       <div aria-hidden="true" className="space-y-2 lg:col-start-2">
         <div className="h-8 w-3/4 bg-neutral-100" />
         <div className="h-6 w-1/3 bg-neutral-100" />

@@ -74,7 +74,6 @@ export function ProductListPage() {
         <div aria-busy={products.isFetching} className="min-w-0">
           <ActiveFilters
             params={params}
-            facets={facets}
             onChange={(next) => setParams(next, { preventScrollReset: true })}
           />
           {/* Thẻ sản phẩm dùng h3: cần một h2 để thứ bậc tiêu đề không nhảy cóc (NFR-06) */}
@@ -89,11 +88,14 @@ export function ProductListPage() {
 /** Bộ lọc và cách sắp xếp trên URL, cùng các cách đổi chúng. */
 function useListingParams() {
   const [params, setParams] = useSearchParams()
+  // Lọc, sắp xếp thì giữ vị trí cuộn và focus
+  const stay = { preventScrollReset: true }
   const set: SetParams = (changes) =>
     setParams(
       Object.entries(changes).reduce((next, [key, value]) => withParam(next, key, value), params),
+      stay,
     )
-  const clear = () => setParams(clearFilters(params))
+  const clear = () => setParams(clearFilters(params), stay)
   const sort = {
     value: params.get('sort') ?? DEFAULT_SORT,
     onChange: (value: string) => set({ sort: value === DEFAULT_SORT ? '' : value }),

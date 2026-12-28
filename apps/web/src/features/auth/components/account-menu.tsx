@@ -1,7 +1,8 @@
 import { Link, useLocation } from 'react-router'
 import { TextButton } from '@/components/actions/text-button.tsx'
 import { Menu } from '@/components/overlays/menu.tsx'
-import { useLogout, useSession } from '@/features/auth/api/use-session.ts'
+import { useSession } from '@/features/auth/api/use-session.ts'
+import { useSignOut } from '@/features/auth/api/use-sign-out.ts'
 import { ACCOUNT_LINKS } from '@/features/auth/utils/account-links.ts'
 import { loginPath, registerPath } from '@/features/auth/utils/auth-links.ts'
 
@@ -13,7 +14,7 @@ const ITEM = 'block px-4 py-2 text-sm hover:bg-neutral-100'
  */
 export function AccountMenu() {
   const { user, isPending } = useSession()
-  const logout = useLogout()
+  const { signOut, isPending: leaving } = useSignOut()
   const location = useLocation()
 
   // Chưa biết đã đăng nhập chưa: giữ chỗ để header không nhảy
@@ -43,8 +44,10 @@ export function AccountMenu() {
       trigger={
         <>
           <span className="sr-only">Tài khoản: </span>
-          <span aria-hidden="true">Chào, </span>
-          {user.fullName}
+          <span className="block max-w-48 truncate">
+            <span aria-hidden="true">Chào, </span>
+            {user.fullName}
+          </span>
         </>
       }
     >
@@ -53,11 +56,7 @@ export function AccountMenu() {
           {label}
         </Link>
       ))}
-      <TextButton
-        className={`${ITEM} w-full text-left`}
-        disabled={logout.isPending}
-        onClick={() => logout.mutate()}
-      >
+      <TextButton className={`${ITEM} w-full text-left`} disabled={leaving} onClick={signOut}>
         Đăng xuất
       </TextButton>
     </Menu>

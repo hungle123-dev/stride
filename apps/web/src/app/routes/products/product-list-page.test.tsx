@@ -174,6 +174,27 @@ describe('ProductListPage', () => {
   })
 })
 
+describe('ProductListPage filters', () => {
+  it('FR-CAT-03: names a chosen filter in Vietnamese even when the facets do not count it', async () => {
+    setup('/san-pham?gender=WOMEN&color=RED')
+
+    const chips = within(
+      await screen.findByRole('list', { name: 'Bộ lọc đang chọn' }, { timeout: 3000 }),
+    )
+    expect(chips.getByRole('button', { name: 'Bỏ lọc Nữ' })).toBeInTheDocument()
+    expect(chips.getByRole('button', { name: 'Bỏ lọc Đỏ' })).toBeInTheDocument()
+  })
+
+  it('FR-CAT-03: keeps a group open after its last choice is cleared', async () => {
+    const { user } = setup('/san-pham?color=BLACK')
+    const color = await screen.findByRole('checkbox', { name: /Đen/ }, { timeout: 3000 })
+
+    await user.click(color)
+
+    expect(color.closest('details')).toHaveAttribute('open')
+  })
+})
+
 describe('ProductListPage with a bad price filter', () => {
   it('FR-CAT-03: rejects a minimum above the maximum in the form, keeping the list', async () => {
     const { user, router } = setup('/san-pham')
