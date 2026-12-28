@@ -1,6 +1,7 @@
 import { SHIPPING_FEES } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { toMoney, type Money } from '../../../shared/models/money.ts'
+import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { stockStatus, type StockStatus } from '../../catalog/index.ts'
 import { planCartMerge, type GuestLine, type MergeAdjustment } from '../models/cart-merge.ts'
@@ -83,8 +84,8 @@ function toCartLine(row: CartLineRow): CartLine {
 }
 
 /** FR-CART-01, 04: giỏ của khách với giá hiện tại; chưa có giỏ thì trả giỏ rỗng. */
-export async function getCart(userId: string): Promise<Cart> {
-  return toCart(await findCartLines(userId))
+export async function getCart(userId: string, db?: Db): Promise<Cart> {
+  return toCart(await findCartLines(userId, db))
 }
 
 export interface CartPreview extends Cart {
@@ -144,7 +145,7 @@ export async function setCartItem({
   quantity: number
 }): Promise<Cart> {
   assertQuantity(quantity)
-  await withUserLock(userId, async (tx) => {
+  return withUserLock(userId, async (tx) => {
     const sku = await findSkuForCart(skuId, tx)
     if (sku === null) throw notFound('sản phẩm')
     if (!sku.isActive) {
@@ -164,8 +165,8 @@ export async function setCartItem({
       throw new AppError('CART_FULL', { detail: `Giỏ hàng có tối đa ${MAX_CART_LINES} sản phẩm.` })
     }
     await upsertCartLine(cartId, skuId, quantity, tx)
+    return getCart(userId, tx)
   })
-  return getCart(userId)
 }
 
 export interface MergedCart extends Cart {
@@ -184,9 +185,11 @@ export async function mergeCart(
   mergeId?: string,
 ): Promise<MergedCart> {
   // Không kiểm 1–5 ở đây: planCartMerge cắt dòng quá giới hạn, một dòng sai không làm mất cả giỏ
-  const adjustments = await withUserLock(userId, async (tx) => {
+  return withUserLock(userId, async (tx) => {
     const cartId = await upsertCart(userId, tx)
-    if (mergeId !== undefined && !(await claimCartMerge(cartId, mergeId, tx))) return []
+    if (mergeId !== undefined && !(await claimCartMerge(cartId, mergeId, tx))) {
+      return { ...(await getCart(userId, tx)), adjustments: [] }
+    }
     const skuIds = items.map((item) => item.skuId)
     const [current, skus] = await Promise.all([
       findCartQuantities(cartId, tx),
@@ -194,9 +197,8 @@ export async function mergeCart(
     ])
     const plan = planCartMerge(items, current, skus)
     for (const line of plan.writes) await upsertCartLine(cartId, line.skuId, line.quantity, tx)
-    return plan.adjustments
+    return { ...(await getCart(userId, tx)), adjustments: plan.adjustments }
   })
-  return { ...(await getCart(userId)), adjustments }
 }
 
 /** FR-CART-05: không có dòng đó cũng coi như đã xoá. */

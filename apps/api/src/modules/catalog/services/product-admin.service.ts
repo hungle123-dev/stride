@@ -79,12 +79,11 @@ export async function createProduct(
       const id = await insertProduct({ ...data, categoryId, sportIds }, tx)
       const log = { actorId, targetId: id, targetLabel: input.name, after: input }
       await recordAudit({ ...log, action: 'product.create' }, tx)
-      return id
+      return getAdminProduct(id, tx)
     })
-  const id = await slugChecked(() =>
+  return slugChecked(() =>
     slug === undefined ? insertWithSlug(product.name, insert) : insert(slug),
   )
-  return getAdminProduct(id)
 }
 
 /** Ẩn hoặc hiện bằng `isActive`; không có xoá (FR-ADM-01: đơn cũ vẫn trỏ tới sản phẩm). */
@@ -153,7 +152,7 @@ const slugChecked = <T>(write: () => Promise<T>) =>
   uniqueConflict(write, { slug: { code: 'SLUG_TAKEN', detail: 'Slug đã được dùng' } })
 
 // Thử trực tiếp trên ràng buộc unique để hai lần tạo đồng thời không chọn cùng URL.
-async function insertWithSlug(name: string, insert: (candidate: string) => Promise<string>) {
+async function insertWithSlug<T>(name: string, insert: (candidate: string) => Promise<T>) {
   const base = slugify(name) || 'san-pham'
   try {
     return await insert(base)

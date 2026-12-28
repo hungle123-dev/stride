@@ -1,10 +1,9 @@
 import { z } from 'zod'
+import { day } from '../../../shared/http/date.schema.ts'
 import { adminSearch, pagingShape } from '../../../shared/http/query.schema.ts'
 import { ADMIN_ORDER_SORTS } from '../models/admin-order-sort.ts'
 import { ORDER_STATUSES } from '../models/order-status.ts'
 import { orderCodeParamsSchema } from './order.schema.ts'
-
-const day = z.iso.date('Ngày phải có dạng YYYY-MM-DD')
 
 export const adminOrderListQuerySchema = z
   .strictObject({
