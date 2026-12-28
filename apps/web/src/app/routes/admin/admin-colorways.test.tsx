@@ -95,6 +95,19 @@ describe('admin colorways', () => {
     expect(within(card).getByLabelText('Giá sale (VND)')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('FR-ADM-02: sends 500.000 typed with a thousands separator as 500000', async () => {
+    const server = withColorway()
+    renderApp('/admin/san-pham/p1')
+    const ui = userEvent.setup()
+    const card = await screen.findByRole('article', { name: 'TST-001 · Đen/Trắng' })
+
+    await ui.type(within(card).getByLabelText('Giá sale (VND)'), '500.000')
+    await ui.click(within(card).getByRole('button', { name: 'Lưu phối màu' }))
+
+    await within(card).findByText('Đã lưu.')
+    expect(server.writes().at(-1)?.body).toMatchObject({ salePrice: 500_000 })
+  })
+
   it('FR-ADM-02: adds a size, and refuses one the colorway already has', async () => {
     withColorway()
     renderApp('/admin/san-pham/p1')
@@ -104,7 +117,7 @@ describe('admin colorways', () => {
 
     await ui.type(within(card).getByLabelText('Thêm size'), '43')
     await ui.click(within(card).getByRole('button', { name: 'Thêm' }))
-    expect(await within(sizes()).findByLabelText('Tồn size 43')).toHaveValue(0)
+    expect(await within(sizes()).findByLabelText('Tồn size 43')).toHaveValue('0')
 
     await ui.type(within(card).getByLabelText('Thêm size'), '42')
     await ui.click(within(card).getByRole('button', { name: 'Thêm' }))

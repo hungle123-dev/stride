@@ -10,6 +10,7 @@ import {
 } from '@/features/admin/api/admin-promo-api.ts'
 import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { readText } from '@/utils/form-data.ts'
+import { parseInteger } from '@/utils/parse-integer.ts'
 
 /** Ngăn thêm hoặc sửa mã giảm giá (FR-ADM-11, BR-24); không có `promo` là thêm mới. */
 export function PromoCodeSheet({ promo, onClose }: { promo?: PromoCode; onClose: () => void }) {
@@ -42,17 +43,16 @@ export function PromoCodeSheet({ promo, onClose }: { promo?: PromoCode; onClose:
         <TextField
           label="Giảm (%)"
           name="percent"
-          type="number"
-          min={1}
-          max={90}
+          type="text"
+          inputMode="numeric"
           defaultValue={promo?.percent}
           error={errors.fields['percent']}
         />
         <TextField
           label="Số lượt"
           name="maxUses"
-          type="number"
-          min={1}
+          type="text"
+          inputMode="numeric"
           defaultValue={promo?.maxUses}
           error={errors.fields['maxUses']}
         />
@@ -73,8 +73,8 @@ function readPromo(data: FormData): PromoInput {
   const day = readText(data, 'expiresAt')
   return {
     code: readText(data, 'code').toUpperCase(),
-    percent: Number(readText(data, 'percent')),
-    maxUses: Number(readText(data, 'maxUses')),
+    percent: parseInteger(readText(data, 'percent')),
+    maxUses: parseInteger(readText(data, 'maxUses')),
     // Hết ngày theo giờ Việt Nam
     expiresAt: day === '' ? '' : `${day}T23:59:59+07:00`,
   }
