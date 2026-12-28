@@ -43,7 +43,7 @@ export async function createColorway({
   actorId: string
 }): Promise<AdminProductDetail> {
   assertPrices(input)
-  await duplicateChecked(() =>
+  return duplicateChecked(() =>
     runInTransaction(async (tx) => {
       if (!(await lockProductById(productId, tx))) throw notFound('sản phẩm')
       const position = await findNextColorwayPosition(productId, tx)
@@ -51,9 +51,9 @@ export async function createColorway({
       const id = await insertColorway(productId, position, colorway, tx)
       const log = { actorId, targetId: id, targetLabel: input.styleCode, after: colorway }
       await recordAudit({ ...log, action: 'colorway.create' }, tx)
+      return getAdminProduct(productId, tx)
     }),
   )
-  return getAdminProduct(productId)
 }
 
 /** Đổi giá không động tới đơn cũ: đơn đã chụp giá lúc đặt (BR-11). */
@@ -62,7 +62,7 @@ export async function updateColorway(
   input: UpdateColorwayInput,
   actorId: string,
 ): Promise<AdminProductDetail> {
-  const productId = await duplicateChecked(() =>
+  return duplicateChecked(() =>
     runInTransaction(async (tx) => {
       // Khoá rồi mới đọc: giá còn lại dùng để so phải là giá lúc ghi
       const current = await colorwayOrNotFound(id, tx)
@@ -76,10 +76,9 @@ export async function updateColorway(
       const before = pickChanged(current, patch)
       const log = { actorId, targetId: id, targetLabel: current.styleCode, before, after: patch }
       await recordAudit({ ...log, action: 'colorway.update' }, tx)
-      return current.productId
+      return getAdminProduct(current.productId, tx)
     }),
   )
-  return getAdminProduct(productId)
 }
 
 /** FR-ADM-02: size không trùng trong cùng phối màu; vị trí theo `sizeOrder`. */
@@ -88,7 +87,7 @@ export async function createSku(
   input: CreateSkuInput,
   actorId: string,
 ): Promise<AdminProductDetail> {
-  const productId = await duplicateChecked(() =>
+  return duplicateChecked(() =>
     runInTransaction(async (tx) => {
       const current = await colorwayOrNotFound(colorwayId, tx)
       const sku = { ...input, sizeOrder: sizeOrder(input.size) }
@@ -96,10 +95,9 @@ export async function createSku(
       const targetLabel = `${current.styleCode} size ${input.size}`
       const log = { actorId, targetId: id, targetLabel, after: input }
       await recordAudit({ ...log, action: 'sku.create' }, tx)
-      return current.productId
+      return getAdminProduct(current.productId, tx)
     }),
   )
-  return getAdminProduct(productId)
 }
 
 /** FR-ADM-01: ẩn hoặc hiện một size; đơn cũ giữ bản chụp nên không đổi. */
@@ -108,7 +106,7 @@ export async function updateSku(
   input: UpdateSkuInput,
   actorId: string,
 ): Promise<AdminProductDetail> {
-  const productId = await runInTransaction(async (tx) => {
+  return runInTransaction(async (tx) => {
     const current = await lockSkuStockById(id, tx)
     if (current === null) throw notFound('SKU')
     await updateSkuById(id, input, tx)
@@ -116,9 +114,8 @@ export async function updateSku(
     const before = pickChanged(current, input)
     const log = { actorId, targetId: id, targetLabel, before, after: input }
     await recordAudit({ ...log, action: 'sku.update' }, tx)
-    return findProductIdBySkuId(id, tx)
+    return getAdminProduct(await findProductIdBySkuId(id, tx), tx)
   })
-  return getAdminProduct(productId)
 }
 
 async function colorwayOrNotFound(id: string, tx: Db): Promise<ColorwayForUpdate> {

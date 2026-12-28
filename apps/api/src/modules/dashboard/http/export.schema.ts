@@ -1,7 +1,6 @@
 import { z } from 'zod'
+import { day } from '../../../shared/http/date.schema.ts'
 import { addDays } from '../../../shared/models/vietnam-day.ts'
-
-const day = z.iso.date('Ngày dạng YYYY-MM-DD')
 
 export const exportRangeQuerySchema = z
   .strictObject({ from: day, to: day })

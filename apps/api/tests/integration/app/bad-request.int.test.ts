@@ -1,9 +1,13 @@
 import request from 'supertest'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
+import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
+import { resetDatabase } from '../../support/database.ts'
+import { makeUser } from '../../support/factories.ts'
 
 const app = createApp()
+beforeEach(resetDatabase)
 afterAll(async () => {
   await prisma.$disconnect()
 })
@@ -37,5 +41,23 @@ describe('malformed requests', () => {
       .send({ email: 'nul@example.com', password: 'Chay-bo-moi-sang-7', fullName: 'A\u0000B' })
 
     expect([search.status, register.status]).toEqual([400, 400])
+  })
+
+  it('NFR-06: a lone surrogate, a number beyond int4 or a year 0001 answers 400', async () => {
+    const admin = await makeUser({ role: 'ADMIN' })
+    const token = await signAccessToken({ userId: admin.id, role: 'ADMIN' }, new Date())
+    const auth = { Authorization: `Bearer ${token}` }
+
+    const responses = await Promise.all([
+      request(app).post('/api/v1/admin/sports').set(auth).send({ name: 'xa\ud800', slug: 'xa' }),
+      request(app)
+        .put(`/api/v1/admin/skus/${admin.id}/stock`)
+        .set(auth)
+        .send({ stock: 1, version: 3_000_000_000 }),
+      request(app).get('/api/v1/admin/orders?from=0001-01-01').set(auth),
+      request(app).get('/api/v1/admin/exports/orders.csv?from=0001-01-01').set(auth),
+    ])
+
+    expect(responses.map((response) => response.status)).toEqual([400, 400, 400, 400])
   })
 })

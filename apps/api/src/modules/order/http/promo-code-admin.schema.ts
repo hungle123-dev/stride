@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { instant } from '../../../shared/http/date.schema.ts'
 import { idParams, version, versionedPatch } from '../../../shared/http/params.schema.ts'
 import { pagingShape } from '../../../shared/http/query.schema.ts'
 import { MAX_PROMO_PERCENT, MIN_PROMO_PERCENT } from '../models/promo-code.ts'
@@ -22,9 +23,7 @@ const editable = {
     .min(1, 'Ít nhất 1 lượt')
     .max(1_000_000, 'Tối đa 1.000.000 lượt'),
   /** ISO 8601 kèm múi giờ; mã hết hạn từ đúng thời điểm này */
-  expiresAt: z.iso
-    .datetime({ offset: true, error: 'Thời điểm không hợp lệ' })
-    .transform((value) => new Date(value)),
+  expiresAt: instant,
   isActive: z.boolean(),
 }
 

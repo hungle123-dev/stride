@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { instant } from '../../../shared/http/date.schema.ts'
 import {
   idParams,
   MAX_SLUG_LENGTH,
@@ -84,7 +85,7 @@ const colorwayFields = {
   colors: z.array(z.enum(COLOR_FAMILIES)).min(1, 'Chọn ít nhất một màu').max(3),
   price: vnd,
   salePrice: vnd.nullable(),
-  releasedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+  releasedAt: instant,
   isActive: z.boolean(),
   /** Thứ tự ảnh là thứ tự trong mảng; gửi lên là thay cả danh sách */
   images: z.array(image).max(10),

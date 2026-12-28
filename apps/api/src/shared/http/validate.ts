@@ -4,13 +4,23 @@ import { AppError } from '../infra/app-error.ts'
 // Câu mặc định của Zod cho luật không có message riêng: khách đọc được thay vì tiếng Anh
 z.config(z.locales.vi())
 
-/** PostgreSQL không chứa được ký tự NUL trong text; để lọt tới câu SQL thì thành 500. */
-function hasNul(input: unknown): boolean {
+const INT4_MAX = 2_147_483_647
+
+/**
+ * Giá trị PostgreSQL không chứa được, để lọt tới câu SQL thì thành 500: ký tự NUL, nửa cặp
+ * surrogate (jsonb từ chối), số ngoài int4. Mọi số client gửi lên ở đây đều nằm trong int4.
+ */
+function isStorable(value: unknown): boolean {
+  if (typeof value === 'string') return !value.includes('\0') && value.isWellFormed()
+  return typeof value !== 'number' || Math.abs(value) <= INT4_MAX
+}
+
+function hasUnstorable(input: unknown): boolean {
   // Duyệt bằng ngăn xếp: body lồng rất sâu không làm tràn ngăn xếp gọi hàm
   const pending = [input]
   while (pending.length > 0) {
     const value = pending.pop()
-    if (typeof value === 'string' && value.includes('\0')) return true
+    if (!isStorable(value)) return true
     if (typeof value === 'object' && value !== null) {
       for (const child of Object.values(value)) pending.push(child)
     }
@@ -24,8 +34,8 @@ function hasNul(input: unknown): boolean {
  * vẫn thành 500 chứ không bị coi là lỗi của client.
  */
 export function parseInput<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
-  if (hasNul(input)) {
-    throw new AppError('VALIDATION_ERROR', { detail: 'Dữ liệu gửi lên chứa ký tự không hợp lệ.' })
+  if (hasUnstorable(input)) {
+    throw new AppError('VALIDATION_ERROR', { detail: 'Dữ liệu gửi lên chứa giá trị không hợp lệ.' })
   }
   const result = schema.safeParse(input)
   if (result.success) return result.data

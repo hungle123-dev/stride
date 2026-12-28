@@ -1,13 +1,15 @@
 import request from 'supertest'
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { Prisma } from '../../../src/generated/prisma/client.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
+import { resetDatabase } from '../../support/database.ts'
 import { makeSku, makeUser } from '../../support/factories.ts'
 
 const app = createApp()
 
+beforeEach(resetDatabase)
 afterEach(() => vi.restoreAllMocks())
 afterAll(async () => {
   await prisma.$disconnect()

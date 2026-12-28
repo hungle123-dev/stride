@@ -76,6 +76,43 @@ describe('POST /api/v1/drops/:id/orders', () => {
     expect(await stockOf(drop.skuId)).toBe(4)
   })
 
+  it('FR-ORD-03, FR-DROP-03: a total that no longer matches places no order', async () => {
+    const drop = await makeDrop(5)
+    const buy = await buyer({ ...drop, total: drop.total - 1000 })
+
+    const response = await buy()
+
+    expect([response.status, response.body.code]).toEqual([409, 'PRICE_CHANGED'])
+    expect(await stockOf(drop.skuId)).toBe(5)
+  })
+
+  it('FR-DROP-03: a key reused for another size is refused', async () => {
+    const drop = await makeDrop(5)
+    const buy = await buyer(drop)
+    const key = randomUUID()
+    await buy(key)
+
+    const response = await buy(key, (await makeSku()).id)
+
+    expect([response.status, response.body.code]).toEqual([409, 'IDEMPOTENCY_KEY_REUSED'])
+  })
+
+  it("FR-DROP-03: another account's address is not accepted", async () => {
+    const drop = await makeDrop(5)
+    const other = await makeAddress({ userId: (await makeUser()).id })
+    const user = await makeUser()
+    const token = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, new Date())
+
+    const response = await request(app)
+      .post(`/api/v1/drops/${drop.dropId}/orders`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ skuId: drop.skuId, addressId: other.id, expectedTotal: drop.total })
+
+    expect(response.status).toBe(404)
+    expect(await stockOf(drop.skuId)).toBe(5)
+  })
+
   it('FR-DROP-03: resending the same key returns the same order with its payment link', async () => {
     const drop = await makeDrop(5)
     const buy = await buyer(drop)
