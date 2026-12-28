@@ -2,7 +2,7 @@ import { config } from '../../config.ts'
 import { logger } from './logger.ts'
 import { createRedisConnection } from './redis.ts'
 
-export interface Window {
+interface Window {
   hits: number
   windowStart: Date
 }

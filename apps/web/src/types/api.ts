@@ -4,7 +4,7 @@
 
 export type Badge = 'NEW' | 'SALE' | 'SOLD_OUT'
 
-export interface CardColorway {
+interface CardColorway {
   styleCode: string
   colorwayName: string
   image: { url: string; alt: string } | null

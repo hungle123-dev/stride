@@ -5,7 +5,7 @@
  * khi làm bộ component Studio (ADR-0017): chậm thêm cỡ 0,05 s trên 4G, LCP vẫn do `pnpm perf` canh.
  * Tăng nữa thì ghi lý do trong PR.
  */
-export const ENTRY_BUDGET_BYTES = 140_000
+const ENTRY_BUDGET_BYTES = 140_000
 
 // Script module và modulepreload trong index.html: mọi thứ trình duyệt tải trước khi vẽ trang.
 // Chunk tải lười (route `lazy`) không nằm ở đây nên không tính.

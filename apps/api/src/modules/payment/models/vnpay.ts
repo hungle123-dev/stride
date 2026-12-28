@@ -12,7 +12,7 @@ export interface VnpayMerchant {
 }
 
 /** VNPay tính tiền theo đơn vị nhỏ nhất: 10.000 ₫ là `1000000`. */
-export function vnpayAmount(amount: Money): string {
+function vnpayAmount(amount: Money): string {
   return String(amount * 100)
 }
 

@@ -39,7 +39,7 @@ export {
 
 const DROP_ONLY_DETAIL = 'Sản phẩm này chỉ bán theo đợt mở bán, không bỏ giỏ được.'
 
-export interface CartLine {
+interface CartLine {
   skuId: string
   size: string
   quantity: number

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 
 /** FR-ADM-13: việc được ghi nhật ký. Phần trước dấu chấm là loại đối tượng, dùng để lọc. */
-export const AUDIT_ACTIONS = [
+const AUDIT_ACTIONS = [
   'product.create',
   'product.update',
   'colorway.create',
@@ -26,7 +26,7 @@ export const AUDIT_ACTIONS = [
   'drop.delete',
 ] as const
 
-export type AuditAction = (typeof AUDIT_ACTIONS)[number]
+type AuditAction = (typeof AUDIT_ACTIONS)[number]
 export type AuditTarget = AuditAction extends `${infer Target}.${string}` ? Target : never
 
 export const AUDIT_TARGETS = [

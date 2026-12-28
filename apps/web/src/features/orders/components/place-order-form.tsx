@@ -19,7 +19,7 @@ const HINTS: Record<PaymentMethod, string> = {
 const SECTION = 'space-y-3 border-t border-neutral-200 py-6'
 const TITLE = 'text-xl font-bold'
 
-export interface ShippingOption {
+interface ShippingOption {
   method: ShippingMethod
   fee: number
   minDays: number

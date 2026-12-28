@@ -3,7 +3,7 @@ import { apiRequest, type Paged } from '@/lib/api-client.ts'
 
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED'
 
-export interface OrderItem {
+interface OrderItem {
   skuId: string
   productSlug: string
   productName: string

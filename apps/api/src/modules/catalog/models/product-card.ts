@@ -22,7 +22,7 @@ interface CardColorwayRow {
   image: { url: string; alt: string } | null
 }
 
-export interface CardColorway extends Omit<CardColorwayRow, 'releasedAt'> {
+interface CardColorway extends Omit<CardColorwayRow, 'releasedAt'> {
   discountPercent: number | null
   badges: Badge[]
 }

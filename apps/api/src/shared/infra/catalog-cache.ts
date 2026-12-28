@@ -7,7 +7,7 @@ const TTL_SECONDS = 30
 // Khoá chứa số phiên bản: tăng số là mọi bản đã lưu thành rác, Redis tự dọn khi hết hạn
 const VERSION_KEY = 'catalog:v'
 
-export interface CacheEntry {
+interface CacheEntry {
   /** null: chưa có, hoặc cache đang không dùng được. */
   body: string | null
   save(body: string): Promise<void>

@@ -6,14 +6,14 @@ export interface DailySales {
   orders: number
 }
 
-export interface Comparison {
+interface Comparison {
   total: number
   previous: number
   /** null khi kỳ trước bằng 0: không có gì để so (BR-25) */
   changePercent: number | null
 }
 
-export interface SalesPoint extends DailySales {
+interface SalesPoint extends DailySales {
   previousRevenue: number
   placed: number
   previousPlaced: number

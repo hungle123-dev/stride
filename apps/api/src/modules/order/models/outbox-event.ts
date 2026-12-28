@@ -2,14 +2,14 @@ import type { OrderStatus } from './order-status.ts'
 import type { ReturnStatus } from './return.ts'
 
 /** Đơn đổi trạng thái; `reason` là lý do huỷ khi có. */
-export interface StatusChangedPayload {
+interface StatusChangedPayload {
   from: OrderStatus
   to: OrderStatus
   reason: string | null
 }
 
 /** Yêu cầu đổi trả của đơn vừa được gửi hay đổi trạng thái. */
-export interface ReturnUpdatedPayload {
+interface ReturnUpdatedPayload {
   status: ReturnStatus
   refundAmount: number
   note: string | null
