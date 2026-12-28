@@ -52,7 +52,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `IMAGE_PUBLIC_URL` | | (trống: tắt) | Tên miền công khai (`https://…`) của bucket ảnh |
 | `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD` | | xem `.env.example` | Chỉ seed đọc. Ở production chỉ có admin: `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (luật như đăng ký: 8–72 ký tự, không phải mật khẩu phổ biến) truyền lúc chạy, hoặc ghi tạm vào `.env` rồi xoá ngay sau khi seed ([Dựng VPS từ đầu](#dựng-vps-từ-đầu)) |
 | `RESEND_API_KEY`, `GRAFANA_ALERT_EMAIL` | ✅ ở production | | Chỉ Grafana đọc, để gửi cảnh báo ([Cảnh báo](#cảnh-báo)): key Resend như trong `SMTP_URL`, email nhận. Thiếu thì Compose dừng ngay |
-| `STRIDE_TAG`, `POSTGRES_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | ✅ ở production | | Chỉ `compose.prod.yaml` đọc: tag image trên GHCR (SHA của commit, `deploy.sh` ghi), mật khẩu PostgreSQL, mật khẩu admin của Grafana. Compose ghép `DATABASE_URL`, `REDIS_URL` từ đó; mẫu ở `infra/deploy/env.example` |
+| `STRIDE_TAG`, `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | ✅ ở production | | Chỉ `compose.prod.yaml` đọc: tag image trên GHCR (SHA của commit, `deploy.sh` ghi), mật khẩu của vai chủ database và của vai `stride_app` ([Quyền trong database](#quyền-trong-database)), mật khẩu admin của Grafana. Compose ghép `DATABASE_URL`, `REDIS_URL` từ đó; mẫu ở `infra/deploy/env.example` |
 
 `apps/api/src/config.ts` kiểm tra toàn bộ biến khi khởi động. Thiếu biến hoặc sai định dạng thì in rõ biến nào và **thoát ngay** (fail-fast). Ở production còn đòi: `WEB_ORIGIN` là `https://`; tiến trình có `BACKUP_DIR` (worker) phải có đủ bốn biến của bucket sao lưu.
 
@@ -196,6 +196,19 @@ Database, bản sao lưu, metrics, trace và image cùng nằm trên một ổ. 
 ### Đọc log Nginx
 
 Mỗi dòng: thời gian, method, đường dẫn, status, số byte, thời gian xử lý, mã request, status của API, thời gian API. Lấy mã request rồi tìm trong log API: `docker logs stride-api-1 | grep <mã>`. Nginx chờ API tối đa 30 giây rồi trả 504.
+
+### Quyền trong database
+
+| Vai | Ai dùng | Được làm |
+|---|---|---|
+| `stride` (chủ) | `migrate`, `backup`, `app-role`, `psql` của người vận hành | Mọi thứ |
+| `stride_app` | API, worker | Đọc, thêm, sửa, xoá dữ liệu. Không đổi schema, không `TRUNCATE`, không sửa hay xoá `audit_logs` và `order_status_history` |
+
+Vai `stride_app` do migration tạo, chưa đăng nhập được; service `app-role` đặt mật khẩu `APP_DB_PASSWORD` mỗi lần `up`. Đổi mật khẩu: sửa `.env` rồi `docker compose -f compose.prod.yaml up -d`. Bảng tạo bởi migration sau tự được cấp quyền. Khôi phục bản dump vào một máy PostgreSQL mới hoàn toàn thì tạo vai trước (`create role stride_app`), vì dump có câu `GRANT` cho nó mà không kèm vai; sau đó đặt lại `alter role stride set lock_timeout = '5s'`.
+
+### Migration hết giờ chờ khoá
+
+Vai `stride` có `lock_timeout` 5 giây: migration không lấy được khoá thì dừng, thay vì đứng chờ và bắt mọi request phía sau xếp hàng. Deploy đỏ, bản cũ vẫn chạy. Tìm phiên đang giữ khoá ([Database đầy kết nối](#database-đầy-kết-nối) có câu SQL xem phiên), rồi làm theo [Migration lỗi giữa chừng](#migration-lỗi-giữa-chừng).
 
 ### Email trên VPS
 

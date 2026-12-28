@@ -12,6 +12,8 @@ process.env['JWT_SECRET'] ??= 'test-only-secret-test-only-secret-test-only'
 // Unit test không kết nối database: PrismaClient chỉ mở kết nối ở câu truy vấn đầu tiên.
 process.env['DATABASE_URL'] = databaseUrl ?? 'postgresql://unit:unit@127.0.0.1:1/unit'
 // Unit test không có Redis; chỉ worker mở kết nối, API không bao giờ dùng biến này.
+// Việc app không được làm (xoá sạch bảng, tạo trigger giả lỗi) thì test dùng vai chủ
+process.env['OWNER_DATABASE_URL'] = inject('ownerDatabaseUrl') as string | undefined
 process.env['REDIS_URL'] = redisUrl ?? 'redis://127.0.0.1:1'
 // Test không gửi email thật: service nhận `send` giả. Cổng 1 luôn đóng, nên SMTP thật thì lỗi ngay.
 process.env['SMTP_URL'] = 'smtp://127.0.0.1:1'

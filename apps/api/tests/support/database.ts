@@ -1,6 +1,13 @@
+import { PrismaPg } from '@prisma/adapter-pg'
 import { config } from '../../src/config.ts'
+import { PrismaClient } from '../../src/generated/prisma/client.ts'
 import { prisma } from '../../src/shared/infra/prisma.ts'
 import { createRedisConnection } from '../../src/shared/infra/redis.ts'
+
+/** Kết nối bằng vai chủ database, cho việc chỉ test cần làm. */
+export const ownerPrisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env['OWNER_DATABASE_URL'] }),
+})
 
 /** Bộ đếm giới hạn nằm trong Redis; không xoá thì lần thử của test trước dồn sang test sau. */
 async function resetRateCounters(): Promise<void> {
@@ -23,5 +30,5 @@ export async function resetDatabase(): Promise<void> {
   if (rows.length === 0) return
   const tables = rows.map(({ tablename }) => `"public"."${tablename}"`).join(', ')
   // Tên bảng lấy từ pg_tables, không từ đầu vào người dùng.
-  await prisma.$executeRawUnsafe(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`)
+  await ownerPrisma.$executeRawUnsafe(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`)
 }
