@@ -11,7 +11,16 @@ const newPassword = z
   .max(72, 'Mật khẩu tối đa 72 ký tự')
   .refine((password) => !isCommonPassword(password), 'Mật khẩu này quá phổ biến, dễ bị đoán')
 
-const fullName = z.string().trim().min(1, 'Nhập họ tên').max(100)
+// Họ tên đi vào email gửi cho chủ địa chỉ, có thể không phải người đăng ký: không cho kèm đường dẫn
+// hay xuống dòng
+const LINK_OR_CONTROL = /[\p{Cc}\p{Zl}\p{Zp}]|:\/\/|www\./iu
+
+const fullName = z
+  .string()
+  .trim()
+  .min(1, 'Nhập họ tên')
+  .max(100)
+  .refine((name) => !LINK_OR_CONTROL.test(name), 'Họ tên không được chứa đường dẫn hay xuống dòng')
 
 /** strictObject: gửi kèm `role` hay trường lạ khác → 400 (TC-SEC-03, FR-AUTH-07). */
 export const registerSchema = z.strictObject({

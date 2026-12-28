@@ -79,8 +79,8 @@ export function createNotificationWorker(
 ): Worker<NotificationEvent> {
   const worker = new Worker<NotificationEvent>(NOTIFICATION_QUEUE, (job) => handle(job.data), {
     connection,
-    // Lần lượt từng job, để email của một đơn tới theo đúng thứ tự (đã nhận rồi mới đang giao).
-    // Một shop nhỏ gửi vài chục email một giờ, chạy song song không cần thiết.
+    // Một shop nhỏ gửi vài chục email một giờ, chạy song song không cần thiết. Thứ tự chỉ giữ được
+    // khi không lỗi: job lỗi chờ thử lại thì job sau đi trước.
     concurrency: 1,
     settings: { backoffStrategy: (attemptsMade) => retryBaseMs * 2 ** (attemptsMade - 1) },
   })

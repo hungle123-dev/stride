@@ -42,6 +42,18 @@ describe('POST /api/v1/me/password', () => {
     expect((await login(newPassword)).status).toBe(200)
   })
 
+  it('FR-AUTH-09: a reset link sent before the change stops working', async () => {
+    const here = await register()
+    await request(app).post('/api/v1/auth/forgot-password').send({ email: account.email })
+
+    await change(here.token, { currentPassword: account.password, newPassword })
+
+    const open = await prisma.emailToken.count({
+      where: { purpose: 'RESET_PASSWORD', usedAt: null },
+    })
+    expect(open).toBe(0)
+  })
+
   it('FR-AUTH-09: a wrong current password changes nothing and points at that field', async () => {
     const { token } = await register()
 

@@ -150,4 +150,16 @@ describe('favorites page and heart button', () => {
     expect(router.state.location.search).toBe('?gender=MEN')
     expect(await heart('Stride Volt')).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('FR-FAV-01: the save resumed after logging in also says the list is full', async () => {
+    fakeServer([], { signedIn: false, putFails: 'FAVORITES_FULL' })
+    renderApp('/san-pham')
+
+    await userEvent.click(await heart('Stride Volt'))
+    await userEvent.type(await screen.findByLabelText('Email'), 'an@example.com')
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'ValidPassword123')
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    expect(await screen.findByText(/đã đủ 100 sản phẩm/)).toBeVisible()
+  })
 })

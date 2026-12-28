@@ -132,7 +132,8 @@ describe('my review', () => {
 
     expect(res.body).toMatchObject({ rating: 1, isHidden: true })
     expect(await ratingOf(shoe.id)).toEqual({ ratingCount: 0, ratingSum: 0 })
-    await me.remove(shoe.slug)
+    expect((await me.remove(shoe.slug)).body).toMatchObject({ code: 'REVIEW_NOT_ALLOWED' })
+    expect((await me.save(shoe.slug, { rating: 5 })).body).toMatchObject({ isHidden: true })
     expect(await ratingOf(shoe.id)).toEqual({ ratingCount: 0, ratingSum: 0 })
   })
 

@@ -206,7 +206,7 @@ Chỉ đánh giá đang hiện, mới nhất trước (BR-21, FR-REV-02). `autho
 
 - `GET /products/{slug}/reviews/me` → `{ "canReview": true, "review": { "rating", "comment", "isHidden", "createdAt", "updatedAt" } | null }`. `canReview`: khách có ít nhất một đơn `DELIVERED` chứa SKU của sản phẩm (BR-19); web dựa vào đây để hiện form.
 - `PUT /products/{slug}/reviews/me` nhận `{ "rating": 1–5, "comment": "…" | null }` (trường lạ → 400). Chưa có thì tạo → 201, có rồi thì sửa → 200 (BR-20); trả đánh giá như trên. Nhận xét cắt khoảng trắng hai đầu, rỗng thì là `null`, tối đa 2.000 ký tự, lưu nguyên văn (không lọc HTML; client hiện dạng chữ). Chưa đủ điều kiện → 403 `REVIEW_NOT_ALLOWED`. Đánh giá nhân viên đã ẩn thì sửa xong vẫn ẩn.
-- `DELETE /products/{slug}/reviews/me` → 204, kể cả khi chưa có đánh giá hay sản phẩm đã ẩn.
+- `DELETE /products/{slug}/reviews/me` → 204, kể cả khi chưa có đánh giá hay sản phẩm đã ẩn. Đánh giá đang bị ẩn thì 403 `REVIEW_NOT_ALLOWED` (BR-21).
 - Sản phẩm đã ẩn hoặc không tồn tại → 404 cho `GET`, `PUT`. Điểm của sản phẩm (`rating_count`, `rating_sum`) đổi trong cùng transaction.
 
 `GET /products/facets` *(CAT-07)*: nhận cùng bộ lọc với `GET /products` (không có `sort`, `page`, `limit`). Mỗi nhóm bỏ qua bộ lọc của chính nó (disjunctive), nên `count` của một giá trị bằng `meta.total` của danh sách khi chọn thêm giá trị đó. Chỉ trả giá trị có `count > 0`. Phản hồi là một object, không bọc.
@@ -278,7 +278,7 @@ Ví dụ một thẻ trong `GET /products`:
 | GET | `/api/v1/me/favorites/slugs` | 🔑 | Slug mọi sản phẩm yêu thích | FAV-03 |
 | PUT, DELETE | `/api/v1/me/favorites/{slug}` | 🔑 | Thêm, bỏ một sản phẩm → 204 | FAV-01 |
 
-`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`modules/account/models/common-passwords.ts`). Thành công → 201: Quá 20 lần đăng ký trong một giờ từ một IP → 429.
+`POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Họ tên không chứa đường dẫn hay ký tự điều khiển (nó đi vào email). Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`modules/account/models/common-passwords.ts`). Thành công → 201: Quá 20 lần đăng ký trong một giờ từ một IP → 429.
 
 ```json
 {
@@ -414,6 +414,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 - Cùng SKU thì cộng dồn với dòng đang có, nhưng không vượt 5, không vượt tồn kho và không quá 20 dòng (BR-10). Dòng đang có mà đã quá tồn kho thì giữ nguyên, không bị bớt (BR-04).
 - `adjustments` chỉ có các dòng vào một phần (`added` < `requested`) hoặc không vào được (`added` = 0). `reason`: `QUANTITY_LIMIT` (chạm 5 một dòng), `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `UNAVAILABLE` (ngừng bán hoặc SKU không tồn tại), `CART_FULL` (giỏ đã đủ 20 dòng). Gộp trọn vẹn thì `adjustments` rỗng.
+- Server chỉ nhớ `mergeId` gần nhất: gửi lại một lần gộp cũ sau khi đã có lần gộp khác thì cộng lại (chấp nhận, rất hẹp).
 - Không có `mergeId` thì gửi lại cùng body sẽ cộng thêm lần nữa. Web xoá giỏ tạm sau khi gộp xong, hoặc khi server từ chối hẳn (400, 422). Dòng nào vượt 5 thì cắt về 5 và nằm trong `adjustments`; dòng dưới 1 không thêm gì. SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`.
 
 `POST /cart/preview` (công khai) tính giỏ tạm của khách chưa đăng nhập (FR-CART-07). Body `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. 200 cùng dạng `GET /cart`, dòng theo thứ tự gửi lên, thêm `missing`: các `skuId` không còn tồn tại (web bỏ khỏi giỏ tạm). Sản phẩm ngừng bán vẫn trả về với `issue: "UNAVAILABLE"`. `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY`.

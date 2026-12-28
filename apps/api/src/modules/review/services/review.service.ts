@@ -78,6 +78,12 @@ export function deleteMyReview(userId: string, slug: string): Promise<void> {
     if (productId === null) return
     const before = await lockOwnReview(productId, userId, tx)
     if (before === null) return
+    // Xoá rồi viết lại sẽ hiện trở lại, nên đánh giá bị ẩn không xoá được (BR-21)
+    if (before.isHidden) {
+      throw new AppError('REVIEW_NOT_ALLOWED', {
+        detail: 'Đánh giá đang bị ẩn nên không xoá được.',
+      })
+    }
     await deleteReviewById(before.id, tx)
     await updateProductRating(productId, ratingChange(before, null), tx)
   })

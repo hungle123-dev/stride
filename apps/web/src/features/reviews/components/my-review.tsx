@@ -42,6 +42,8 @@ interface ReviewFormProps {
   onNotice: (notice: Notice) => void
 }
 
+const DELETE_ERRORS = { REVIEW_NOT_ALLOWED: 'Đánh giá đang bị ẩn nên không xoá được.' }
+
 function ReviewForm({ slug, review, onNotice }: ReviewFormProps) {
   const { save, remove } = useReviewMutations(slug)
   const { formRef, errors, setErrors, saving, submit } = useFormSubmit(
@@ -67,7 +69,10 @@ function ReviewForm({ slug, review, onNotice }: ReviewFormProps) {
       await remove.mutateAsync()
       onNotice({ tone: 'success', text: 'Đã xoá đánh giá.' })
     } catch (error) {
-      onNotice({ tone: 'error', text: messageFor(error, {}, 'Không xoá được, hãy thử lại.') })
+      onNotice({
+        tone: 'error',
+        text: messageFor(error, DELETE_ERRORS, 'Không xoá được, hãy thử lại.'),
+      })
     }
   }
 
