@@ -11,6 +11,7 @@ import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { useUnsaved } from '@/hooks/use-unsaved.ts'
 import { readText } from '@/utils/form-data.ts'
 import { COLOR_LABELS } from '@/utils/labels.ts'
+import { parseInteger } from '@/utils/parse-integer.ts'
 import { ImageListField } from './image-list-field.tsx'
 
 const SAVED = { tone: 'success', text: 'Đã lưu.' } as const
@@ -75,9 +76,8 @@ function readInput(form: HTMLFormElement, images: ColorwayInput['images']): Colo
     styleCode: readText(data, 'styleCode'),
     name: readText(data, 'name'),
     colors: data.getAll('colors').map(String),
-    // Ô số để trống gửi NaN cho API báo lỗi đúng ô, thay vì lặng lẽ thành 0
-    price: Number(readText(data, 'price') || Number.NaN),
-    salePrice: salePrice === '' ? null : Number(salePrice),
+    price: parseInteger(readText(data, 'price')),
+    salePrice: salePrice === '' ? null : parseInteger(salePrice),
     isActive: data.get('isActive') === 'on',
     images,
   }
@@ -101,16 +101,16 @@ function ColorwayFields({ initial, errors }: ColorwayFieldsProps) {
       <TextField
         name="price"
         label="Giá gốc (VND)"
-        type="number"
-        min={1}
+        type="text"
+        inputMode="numeric"
         defaultValue={initial?.price}
         error={errors['price']}
       />
       <TextField
         name="salePrice"
         label="Giá sale (VND)"
-        type="number"
-        min={1}
+        type="text"
+        inputMode="numeric"
         hint="Để trống nếu không giảm giá; phải nhỏ hơn giá gốc"
         defaultValue={initial?.salePrice ?? ''}
         error={errors['salePrice']}

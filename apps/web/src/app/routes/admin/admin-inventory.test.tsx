@@ -60,14 +60,14 @@ describe('admin inventory', () => {
     await vi.waitFor(() => expect(sizeColumn()).toEqual(['43']))
     await ui.selectOptions(screen.getByLabelText('Lọc theo tồn'), '')
     const restored = await screen.findByLabelText(/Tồn .* size 42/)
-    expect(restored).toHaveValue(17)
+    expect(restored).toHaveValue('17')
     expect(server.writes()).toHaveLength(0)
     await ui.click(screen.getByRole('button', { name: /Lưu tồn .* size 42/ }))
     await screen.findByText('Đã lưu.')
     await ui.clear(await screen.findByLabelText(/Tồn .* size 42/))
     expect(screen.queryByText('Đã lưu.')).not.toBeInTheDocument()
     await ui.click(screen.getByRole('button', { name: /Bỏ thay đổi tồn .* size 42/ }))
-    expect(screen.getByLabelText(/Tồn .* size 42/)).toHaveValue(17)
+    expect(screen.getByLabelText(/Tồn .* size 42/)).toHaveValue('17')
   })
 
   it('FR-ADM-03: blocks a restored draft when the server version changed while away', async () => {
@@ -83,7 +83,7 @@ describe('admin inventory', () => {
     renderApp('/admin/san-pham/p1')
     expect(await screen.findByText(/Tồn vừa đổi thành 2.*18/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Lưu tồn size 42' })).toBeDisabled()
-    expect(screen.getByLabelText('Tồn size 42')).toHaveValue(2)
+    expect(screen.getByLabelText('Tồn size 42')).toHaveValue('2')
     expect(server.writes()).toHaveLength(0)
   })
 
@@ -111,7 +111,7 @@ describe('admin inventory', () => {
 
     await setStockTo('Tồn size 42', '10')
     expect(await screen.findByText(/Tồn vừa đổi thành 2/)).toBeInTheDocument()
-    expect(input).toHaveValue(2)
+    expect(input).toHaveValue('2')
     expect(input).toHaveAttribute('aria-invalid', 'true')
 
     await setStockTo('Tồn size 42', '9')

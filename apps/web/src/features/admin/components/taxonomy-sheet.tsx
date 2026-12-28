@@ -13,6 +13,7 @@ import type {
 import { useSaveTaxonomy } from '@/features/admin/api/use-taxonomy.ts'
 import { readText } from '@/utils/form-data.ts'
 import { formErrorsFrom } from '@/utils/form-errors.ts'
+import { parseInteger } from '@/utils/parse-integer.ts'
 
 interface TaxonomySheetProps {
   kind: TaxonomyKind
@@ -27,7 +28,7 @@ interface TaxonomySheetProps {
 function readInput(data: FormData, props: TaxonomySheetProps): TaxonomyInput {
   return {
     name: readText(data, 'name'),
-    position: Number(readText(data, 'position')),
+    position: parseInteger(readText(data, 'position')),
     ...(props.parents && { parentId: readText(data, 'parentId') || null }),
     ...(props.entry && { isActive: data.has('isActive') }),
   }
@@ -68,9 +69,8 @@ export function TaxonomySheet(props: TaxonomySheetProps) {
         <TextField
           label="Thứ tự"
           name="position"
-          type="number"
-          min={0}
-          max={1000}
+          type="text"
+          inputMode="numeric"
           hint="Số nhỏ đứng trước."
           defaultValue={entry?.position ?? 0}
         />

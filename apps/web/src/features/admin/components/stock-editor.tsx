@@ -7,6 +7,7 @@ import { stockConflict, useSetStock } from '@/features/admin/api/use-inventory.t
 import { useStockDraft } from '@/features/admin/hooks/use-stock-draft.ts'
 import { useCan } from '@/features/auth/index.ts'
 import { formErrorsFrom } from '@/utils/form-errors.ts'
+import { parseInteger } from '@/utils/parse-integer.ts'
 
 interface StockEditorProps {
   sku: AdminSku
@@ -38,9 +39,8 @@ function StockForm({ sku, label, hideLabel = false }: StockEditorProps) {
       <TextInput
         look="inline"
         id={id}
-        type="number"
-        min={0}
-        max={100_000}
+        type="text"
+        inputMode="numeric"
         value={value}
         disabled={saving}
         onChange={(event) => setValue(event.target.value)}
@@ -92,8 +92,8 @@ function useStockForm(sku: AdminSku) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!draft || conflict || save.isPending) return
-    const stock = Number(draft.value)
-    if (!draft.value || !Number.isInteger(stock) || stock < 0 || stock > 100_000) {
+    const stock = parseInteger(draft.value)
+    if (stock < 0 || stock > 100_000) {
       setNotice({ tone: 'error', text: 'Nhập số nguyên từ 0 đến 100.000.' })
       return
     }
