@@ -50,7 +50,10 @@ export interface DropPurchase {
  * trả thì job BR-14 huỷ đơn và trả kho (ADR-0026).
  */
 export async function placeDropOrder(purchase: DropPurchase): Promise<PlacedOrder> {
-  await guardAttempt(`drop:${purchase.userId}`, purchase.now, DROP_RATE_LIMIT)
+  const { userId, idempotencyKey, now } = purchase
+  // Gửi lại đơn đã tạo không tính là lần bấm mới (FR-ORD-04)
+  if ((await findOrderByIdempotencyKey(userId, idempotencyKey)) === null)
+    await guardAttempt(`drop:${userId}`, now, DROP_RATE_LIMIT)
   // Đọc tồn kho sau khi tới lượt: người xếp hàng lâu thấy ngay là đã hết
   return inTurn(async () => {
     await assertNotSoldOut(purchase)

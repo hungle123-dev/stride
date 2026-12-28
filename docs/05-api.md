@@ -80,6 +80,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `PRICE_CHANGED` | 409 | FR-ORD-03 |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | FR-ORD-04 |
 | `ORDER_TOTAL_LIMIT` | 422 | Tổng đơn vượt số tiền cột database chứa được |
+| `ORDER_PENDING_LIMIT` | 409 | BR-29: đã có 5 đơn COD chờ xác nhận; đơn `ONLINE` không bị chặn |
 | `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
 | `REFUND_NOT_ALLOWED` | 409 | Giao dịch không chờ hoàn: đã ghi nhận, hoặc đơn còn sống và chỉ thu một lần (BR-27) |
 | `VERSION_CONFLICT` | 409 | FR-ADM-03, 07 |
@@ -540,7 +541,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 
 `POST /orders/{code}/payments` mở một giao dịch mới khi lần trả trước lỗi hoặc bị bỏ dở (FR-PAY-05), trả 201 với chi tiết đơn và `paymentUrl` như `POST /orders`:
 
-- Chỉ đơn `ONLINE` của chính mình, còn `PENDING`, chưa trả và chưa quá `PAYMENT_TTL` kể từ lúc đặt (BR-14). Khác → 409 `PAYMENT_NOT_ALLOWED`. Đơn của khách khác → 404.
+- Chỉ đơn `ONLINE` của chính mình, còn `PENDING`, chưa trả và chưa quá `PAYMENT_TTL` kể từ lúc đặt (BR-14). Khác → 409 `PAYMENT_NOT_ALLOWED`. Đơn của khách khác → 404. Quá 5 lần trong 15 phút của một tài khoản → 429.
 - Trong cùng một transaction: giao dịch `PENDING` cũ (nếu có) thành `EXPIRED`, thêm giao dịch `PENDING` mới bằng `total`, nên `vnp_TxnRef` mới. Hạn của URL vẫn tính từ lúc đặt đơn, không gia hạn.
 - Khách lỡ trả cả giao dịch cũ thì IPN của nó vẫn được ghi nhận (`EXPIRED → SUCCEEDED`, SRS mục 3.2).
 - Nhiều yêu cầu cùng lúc chạy lần lượt (khoá đơn), luôn còn đúng một giao dịch `PENDING`.

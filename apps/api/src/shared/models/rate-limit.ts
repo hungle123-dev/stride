@@ -13,6 +13,9 @@ export const REGISTER_RATE_LIMIT: RateLimitRule = { max: 20, windowMs: 60 * 60_0
 /** Số lần một khách được tra mã giảm giá, chặn dò mã. */
 export const PROMO_RATE_LIMIT: RateLimitRule = { max: 30, windowMs: 15 * 60_000 }
 
+/** Số lần một khách được mở lại trang thanh toán; mỗi lần thêm một giao dịch phải đối soát. */
+export const PAY_RATE_LIMIT: RateLimitRule = { max: 5, windowMs: 15 * 60_000 }
+
 /** Số lần một tài khoản được bấm mua ở đợt mở bán, chặn bấm dồn. */
 export const DROP_RATE_LIMIT: RateLimitRule = { max: 10, windowMs: 60_000 }
 

@@ -12,7 +12,11 @@ import { deleteOrderedLines } from '../../cart/index.ts'
 import type { PlaceOrderInput } from '../http/order.schema.ts'
 import { isSameCart, requestHash } from '../models/checkout.ts'
 import { orderCode } from '../models/order-code.ts'
-import { findOrderByIdempotencyKey, insertOrder } from '../repositories/order.repository.ts'
+import {
+  countPendingCodOrders,
+  findOrderByIdempotencyKey,
+  insertOrder,
+} from '../repositories/order.repository.ts'
 import { insertPayment } from '../repositories/payment.repository.ts'
 import { priceCheckout } from './checkout.service.ts'
 import { assertExpectedTotal, shippingSnapshot, takeStock } from './order-lines.service.ts'
@@ -21,6 +25,8 @@ import { claimPromoCode, guardPromoLookup } from './promo-code.service.ts'
 
 /** Số lần chạy lại khi ghi đơn gặp lỗi unique (mã đơn trùng, xác suất ~1/32⁶, hoặc key trùng). */
 const WRITE_ATTEMPTS = 3
+/** BR-29: đơn COD trừ kho ngay và không tự huỷ, nên số đơn chưa xác nhận phải có trần. */
+const MAX_PENDING_COD_ORDERS = 5
 
 export interface PlaceOrderRequest {
   userId: string
@@ -41,7 +47,9 @@ export interface PlacedOrder extends OrderWithPaymentUrl {
  * khoá user: hoặc trừ kho mọi dòng, ghi đơn và xoá giỏ, hoặc không có gì thay đổi (BR-05).
  */
 export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrder> {
-  await guardPromoLookup(request.userId, request.input.promoCode ?? undefined, request.now)
+  // Gửi lại đơn đã tạo không phải lần tra mã mới (FR-ORD-04)
+  if ((await findOrderByIdempotencyKey(request.userId, request.idempotencyKey)) === null)
+    await guardPromoLookup(request.userId, request.input.promoCode ?? undefined, request.now)
   for (let attempt = 1; ; attempt++) {
     try {
       const placed = await withUserLock(request.userId, (tx) => placeOrderIn(tx, request))
@@ -77,11 +85,20 @@ async function placeOrderIn(tx: Db, request: PlaceOrderRequest): Promise<PlacedO
   return { ...(await withPaymentUrl(existing.id, request, tx)), replayed: true }
 }
 
+/** Khoá user làm các lần đặt chạy lần lượt, nên đếm không bị chen. */
+async function assertCodAllowed(userId: string, tx: Db): Promise<void> {
+  if ((await countPendingCodOrders(userId, tx)) < MAX_PENDING_COD_ORDERS) return
+  throw new AppError('ORDER_PENDING_LIMIT', {
+    detail: `Bạn đang có ${MAX_PENDING_COD_ORDERS} đơn COD chờ xác nhận. Hãy đợi cửa hàng xác nhận hoặc trả bằng VNPay.`,
+  })
+}
+
 async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> {
   const { userId, input } = request
   const { lines, totals, promoCode, percent } = await priceCheckout(request, tx)
   const address = await findOwnedAddress(userId, input.addressId, tx)
   if (address === null) throw notFound('địa chỉ')
+  if (input.paymentMethod === 'COD') await assertCodAllowed(userId, tx)
 
   assertExpectedTotal(input.expectedTotal, totals.total)
   if (!isSameCart(input.expectedLines, lines)) {

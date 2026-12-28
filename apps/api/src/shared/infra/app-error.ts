@@ -24,6 +24,7 @@ export type ErrorCode =
   | 'ORDER_NOT_PAID'
   | 'RETURN_NOT_ALLOWED'
   | 'PAYMENT_NOT_ALLOWED'
+  | 'ORDER_PENDING_LIMIT'
   | 'PAYLOAD_TOO_LARGE'
   | 'INVALID_QUANTITY'
   | 'CART_FULL'
@@ -68,6 +69,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   ORDER_NOT_PAID: 409,
   RETURN_NOT_ALLOWED: 409,
   PAYMENT_NOT_ALLOWED: 409,
+  ORDER_PENDING_LIMIT: 409,
   PAYLOAD_TOO_LARGE: 413,
   INVALID_QUANTITY: 422,
   CART_FULL: 422,
@@ -113,6 +115,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   ORDER_NOT_PAID: 'Đơn chưa được thanh toán',
   RETURN_NOT_ALLOWED: 'Đơn không còn đổi trả được',
   PAYMENT_NOT_ALLOWED: 'Đơn không thanh toán được nữa',
+  ORDER_PENDING_LIMIT: 'Đang có quá nhiều đơn chờ xác nhận',
   PAYLOAD_TOO_LARGE: 'Dữ liệu gửi lên quá lớn',
   INVALID_QUANTITY: 'Số lượng không hợp lệ',
   CART_FULL: 'Giỏ hàng đã đầy',

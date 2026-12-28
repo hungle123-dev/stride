@@ -74,8 +74,9 @@ describe('POST /api/v1/orders/{code}/payments', () => {
   })
 
   it('FR-PAY-05: retries at once leave exactly one pending payment, without a 500', async () => {
-    const { user, auth } = await customer()
     for (let round = 0; round < 10; round++) {
+      // Khách mới mỗi vòng, để không chạm giới hạn thanh toán lại
+      const { user, auth } = await customer()
       const order = await makeOrder({ userId: user.id, paymentMethod: 'ONLINE' })
       await makePayment({ orderId: order.id, status: 'FAILED' })
 
@@ -89,5 +90,15 @@ describe('POST /api/v1/orders/{code}/payments', () => {
         1,
       )
     }
+  })
+
+  it('FR-PAY-05: the sixth retry within 15 minutes is 429 and opens no payment', async () => {
+    const { user, auth } = await customer()
+    const order = await makeOrder({ userId: user.id, paymentMethod: 'ONLINE' })
+    for (let time = 1; time <= 5; time++) expect((await retry(order.code, auth)).status).toBe(201)
+
+    expect((await retry(order.code, auth)).status).toBe(429)
+
+    expect(await prisma.payment.count({ where: { orderId: order.id } })).toBe(5)
   })
 })
