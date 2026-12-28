@@ -192,7 +192,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "queue_jobs{queue=\"notifications\"}",
+          "expr": "max by (state) (queue_jobs{queue=\"notifications\"})",
           "legendFormat": "{{state}}"
         }
       ]
@@ -229,7 +229,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "outbox_lag_seconds",
+          "expr": "max(outbox_lag_seconds)",
           "legendFormat": "sự kiện cũ nhất chưa chuyển"
         }
       ]

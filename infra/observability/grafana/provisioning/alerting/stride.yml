@@ -99,7 +99,7 @@ groups:
               refId: A
               instant: true
               expr: >-
-                outbox_lag_seconds
+                max(outbox_lag_seconds)
           - refId: C
             datasourceUid: __expr__
             model:
@@ -122,7 +122,14 @@ groups:
           - refId: A
             relativeTimeRange: { from: 300, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'up{job=~"api|worker"}' }
+            model:
+              refId: A
+              instant: true
+              # Mục tiêu tìm qua DNS: container chết thì chuỗi `up` biến mất, nên cần thêm absent
+              expr: >-
+                min by (job) (up{job=~"api|worker"})
+                or absent(up{job="api"}) * 0
+                or absent(up{job="worker"}) * 0
           - refId: C
             datasourceUid: __expr__
             model:
@@ -145,7 +152,8 @@ groups:
           - refId: A
             relativeTimeRange: { from: 900, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'increase(emails_dead_lettered_total[15m])' }
+            model:
+              { refId: A, instant: true, expr: 'sum(increase(emails_dead_lettered_total[15m]))' }
           - refId: C
             datasourceUid: __expr__
             model:
@@ -168,7 +176,7 @@ groups:
           - refId: A
             relativeTimeRange: { from: 300, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: backup_age_seconds }
+            model: { refId: A, instant: true, expr: max(backup_age_seconds) }
           - refId: C
             datasourceUid: __expr__
             model:
@@ -191,7 +199,7 @@ groups:
           - refId: A
             relativeTimeRange: { from: 300, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: backup_offsite_age_seconds }
+            model: { refId: A, instant: true, expr: min(backup_offsite_age_seconds) }
           - refId: C
             datasourceUid: __expr__
             model:
@@ -206,3 +214,55 @@ groups:
         annotations:
           summary: Quá 26 giờ không có bản sao lưu nào lên được R2.
           runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#khôi-phục-từ-backup
+      # Huỷ đơn, đối soát, outbox… lỗi mãi thì chỉ có log: so lần chạy xong cuối với nhịp của nó.
+      # `max` để một worker chạy được là đủ
+      - uid: task-stale
+        title: Một việc nền của worker không chạy xong
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                time() - max by (task) (task_last_success_timestamp_seconds)
+                - 3 * max by (task) (task_interval_seconds)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [300] }
+        # Worker chết thì metrics-down đã kêu
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'Việc {{ $labels.task }} không chạy xong lần nào đã quá lâu.'
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#việc-nền-không-chạy
+      - uid: disk-low
+        title: Ổ đĩa của máy chủ còn dưới 15%
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: min(disk_free_ratio) }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [0.15] }
+        noDataState: OK
+        execErrState: Error
+        for: 30m
+        annotations:
+          summary: Ổ đĩa chứa database và bản sao lưu còn trống dưới 15%.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#ổ-đĩa-sắp-đầy

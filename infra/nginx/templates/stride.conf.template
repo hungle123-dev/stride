@@ -35,6 +35,8 @@ server {
         proxy_pass http://stride_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
+        # API treo thì trả 504 sau 30 giây, không giữ khách 60 giây mặc định
+        proxy_read_timeout 30s;
         proxy_set_header Host $host;
         # Ghi đè chứ không nối thêm: chỉ tin IP do Nginx xác định (TRUST_PROXY=1 ở API)
         proxy_set_header X-Forwarded-For $remote_addr;

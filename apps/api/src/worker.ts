@@ -1,3 +1,4 @@
+import { statfs } from 'node:fs/promises'
 import type { Worker } from 'bullmq'
 import { BACKUP_STORAGE, config } from './config.ts'
 import { purgeAuthDataJob } from './modules/account/index.ts'
@@ -61,27 +62,27 @@ for (const worker of workers) {
 
 // Không chờ Redis ở đây: việc chỉ cần database (huỷ đơn quá hạn, đối soát) phải chạy được ngay
 const loops = [
-  repeatEvery(RELAY_INTERVAL_MS, relayOutboxJob, (error) => {
+  repeatEvery('outbox-relay', RELAY_INTERVAL_MS, relayOutboxJob, (error) => {
     // Redis hỏng: sự kiện vẫn nằm trong outbox, lần sau chuyển tiếp (FR-NTF-04)
     logger.warn({ err: error }, 'outbox relay failed')
   }),
-  repeatEvery(PURGE_INTERVAL_MS, purgeOutboxJob, (error) => {
+  repeatEvery('outbox-purge', PURGE_INTERVAL_MS, purgeOutboxJob, (error) => {
     logger.error({ err: error }, 'outbox purge failed')
   }),
-  repeatEvery(PURGE_INTERVAL_MS, purgeStockAlertsJob, (error) => {
+  repeatEvery('stock-alert-purge', PURGE_INTERVAL_MS, purgeStockAlertsJob, (error) => {
     logger.error({ err: error }, 'stock alert purge failed')
   }),
-  repeatEvery(PURGE_INTERVAL_MS, purgeAuthDataJob, (error) => {
+  repeatEvery('auth-purge', PURGE_INTERVAL_MS, purgeAuthDataJob, (error) => {
     logger.error({ err: error }, 'auth data purge failed')
   }),
-  repeatEvery(STOCK_ALERT_INTERVAL_MS, queueStockAlertsJob, (error) => {
+  repeatEvery('stock-alerts', STOCK_ALERT_INTERVAL_MS, queueStockAlertsJob, (error) => {
     logger.error({ err: error }, 'stock alert queueing failed')
   }),
-  repeatEvery(EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {
+  repeatEvery('order-expiry', EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {
     logger.error({ err: error }, 'overdue order expiry failed')
   }),
   // FR-PAY-06: cùng nhịp một phút; mỗi giao dịch chờ được hỏi tối đa vài lần trước khi đơn hết hạn
-  repeatEvery(EXPIRY_INTERVAL_MS, reconcilePaymentsJob, (error) => {
+  repeatEvery('payment-reconciliation', EXPIRY_INTERVAL_MS, reconcilePaymentsJob, (error) => {
     logger.error({ err: error }, 'payment reconciliation failed')
   }),
 ]
@@ -90,7 +91,7 @@ const offsite =
   BACKUP_DIR && BACKUP_STORAGE ? createOffsiteBackup(BACKUP_STORAGE, BACKUP_DIR) : undefined
 if (offsite) {
   loops.push(
-    repeatEvery(OFFSITE_BACKUP_INTERVAL_MS, offsite.sync, (error) => {
+    repeatEvery('offsite-backup', OFFSITE_BACKUP_INTERVAL_MS, offsite.sync, (error) => {
       logger.error({ err: error }, 'offsite backup failed')
     }),
   )
@@ -100,6 +101,9 @@ registerWorkerMetrics({
   outboxLagSeconds: outboxLagJob,
   backupAgeSeconds: BACKUP_DIR ? () => newestBackupAgeSeconds(BACKUP_DIR, new Date()) : undefined,
   offsiteBackupAgeSeconds: offsite && (() => Promise.resolve(offsite.ageSeconds(new Date()))),
+  diskFreeRatio: BACKUP_DIR
+    ? () => statfs(BACKUP_DIR).then(({ bavail, blocks }) => bavail / blocks)
+    : undefined,
 })
 const metricsServer = startMetricsServer(config.WORKER_METRICS_PORT, config.METRICS_HOST)
 logger.info({ workers: workers.length, loops: loops.length }, 'worker ready')
