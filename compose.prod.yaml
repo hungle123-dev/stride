@@ -241,7 +241,7 @@ services:
   # Chỉ nghe trên 127.0.0.1 của VPS: xem qua SSH tunnel (08-operations, Metrics trên VPS)
   grafana:
     <<: *service
-    image: grafana/grafana:13.0
+    image: grafana/grafana:13.4
     depends_on: [prometheus, tempo]
     environment:
       GF_SECURITY_ADMIN_USER: admin
