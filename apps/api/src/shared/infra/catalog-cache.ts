@@ -1,6 +1,6 @@
 import { config } from '../../config.ts'
 import { logger } from './logger.ts'
-import { createRedisConnection } from './redis.ts'
+import { lazyRequestRedis } from './redis.ts'
 
 /** NFR-14: khách thấy dữ liệu cũ tối đa 30 giây. */
 const TTL_SECONDS = 30
@@ -24,17 +24,9 @@ const MISS: CacheEntry = { body: null, save: async () => {} }
 
 /** Cache-aside cho danh mục công khai (ADR-0023). Không có URL hay Redis hỏng thì đọc database. */
 export function createCatalogCache(url: string | undefined): CatalogCache {
-  let client: ReturnType<typeof createRedisConnection> | undefined
+  // Không có URL thì `attempt` trả dự phòng trước khi đụng tới kết nối
+  const connection = lazyRequestRedis(url ?? '')
   let degraded = false
-
-  const redis = () => {
-    if (client === undefined) {
-      client = createRedisConnection(url!, 'request')
-      // Lỗi kết nối đã lộ ở lệnh bị từ chối; không ghi log mỗi lần thử nối lại
-      client.on('error', () => {})
-    }
-    return client
-  }
 
   const attempt = async <T>(command: () => Promise<T>, fallback: T): Promise<T> => {
     if (url === undefined) return fallback
@@ -53,19 +45,18 @@ export function createCatalogCache(url: string | undefined): CatalogCache {
     open: (path) =>
       attempt(async () => {
         // Đọc phiên bản trước khi đọc database: bản tính từ dữ liệu cũ không lọt vào phiên bản mới
-        const version = (await redis().get(VERSION_KEY)) ?? '0'
+        const redis = await connection.get()
+        const version = (await redis.get(VERSION_KEY)) ?? '0'
         const key = `catalog:${version}:${path}`
         return {
-          body: await redis().get(key),
+          body: await redis.get(key),
           save: (body) =>
-            attempt(async () => void (await redis().set(key, body, 'EX', TTL_SECONDS)), undefined),
+            attempt(async () => void (await redis.set(key, body, 'EX', TTL_SECONDS)), undefined),
         }
       }, MISS),
-    invalidate: () => attempt(async () => void (await redis().incr(VERSION_KEY)), undefined),
-    close: async () => {
-      client?.disconnect()
-      client = undefined
-    },
+    invalidate: () =>
+      attempt(async () => void (await (await connection.get()).incr(VERSION_KEY)), undefined),
+    close: async () => connection.close(),
   }
 }
 

@@ -48,27 +48,34 @@ function isClientError(error: unknown): boolean {
   return typeof error.status === 'number' && error.status >= 400 && error.status < 500
 }
 
-/** SQLSTATE khi database cắt một câu vì hết hạn: chờ khoá (lock_timeout), chạy lâu (statement_timeout). */
-const DATABASE_TIMEOUTS = new Set(['55P03', '57014'])
+/**
+ * SQLSTATE mà thử lại sẽ qua: deadlock, hết hạn chờ khoá (lock_timeout), chạy lâu
+ * (statement_timeout), database đang tắt hay đang khởi động.
+ */
+const RETRYABLE_STATES = new Set(['40P01', '55P03', '57014', '57P01', '57P03'])
+// P2028: không kịp mở transaction, gặp cả ở câu đọc thường vì Prisma tự mở transaction cho một số
+// câu (PERF-09). P2034: xung đột ghi hay deadlock. P1001, P1017: không nối được, mất kết nối
+const RETRYABLE_CODES = new Set(['P2028', 'P2034', 'P1001', 'P1017'])
+const LOST_DATABASE = new Set(['DatabaseNotReachable', 'ConnectionClosed', 'SocketTimeout'])
 
-function sqlState(error: object): unknown {
-  const meta = 'meta' in error ? error.meta : undefined
-  const adapter = (meta as { driverAdapterError?: { cause?: { originalCode?: unknown } } })
-    ?.driverAdapterError
-  return adapter?.cause?.originalCode
+interface AdapterCause {
+  kind?: string
+  originalCode?: string
 }
 
-/**
- * Quá tải chứ không phải lỗi của app: P2028 của Prisma (không kịp mở transaction, gặp cả ở câu đọc
- * thường vì Prisma tự mở transaction cho một số câu, PERF-09), hết hạn chờ kết nối của pg, và câu
- * bị database cắt (shared/infra/prisma.ts).
- */
-function isOverload(error: unknown): boolean {
+function adapterCause(error: object): AdapterCause {
+  const meta = 'meta' in error ? error.meta : undefined
+  const adapter = (meta as { driverAdapterError?: { cause?: AdapterCause } })?.driverAdapterError
+  return adapter?.cause ?? {}
+}
+
+/** Database bận hay mất, không phải lỗi của app: trả 503 để khách thử lại. */
+function isUnavailable(error: unknown): boolean {
   if (!(error instanceof Error)) return false
-  if ('code' in error && error.code === 'P2028') return true
+  if ('code' in error && RETRYABLE_CODES.has(String(error.code))) return true
   if (error.message === 'timeout exceeded when trying to connect') return true
-  const state = sqlState(error)
-  return typeof state === 'string' && DATABASE_TIMEOUTS.has(state)
+  const { kind = '', originalCode = '' } = adapterCause(error)
+  return LOST_DATABASE.has(kind) || RETRYABLE_STATES.has(originalCode)
 }
 
 export const notFoundHandler: RequestHandler = (req, res) => {
@@ -82,8 +89,8 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
   // Đã gửi một phần phản hồi thì không ghi thêm được; để Express đóng kết nối.
   if (res.headersSent) return next(error)
 
-  if (isOverload(error)) {
-    req.log.error({ err: error }, 'overloaded')
+  if (isUnavailable(error)) {
+    req.log.error({ err: error }, 'database unavailable')
     res.set('Retry-After', '5')
     return sendProblem(res, req.requestId, {
       code: 'SERVICE_UNAVAILABLE',

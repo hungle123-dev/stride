@@ -45,6 +45,11 @@ export function createApp({ logger = defaultLogger }: AppOptions = {}): Express 
   app.use(express.json({ limit: '100kb' }))
 
   app.use(healthRouter)
+  // Mặc định không ai được lưu phản hồi; chỉ route danh mục mở ra (cacheCatalog)
+  app.use('/api/v1', (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-store')
+    next()
+  })
   // Healthcheck và IPN không bị giới hạn: bộ giám sát và máy chủ VNPay gọi dồn từ vài IP. IPN đã
   // có chữ ký thay cho xác thực (BR-15)
   app.use('/api/v1', paymentRouter)

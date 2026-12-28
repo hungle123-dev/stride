@@ -11,3 +11,21 @@ export function listen(app: Express, port: number, onListening?: () => void): Se
   server.headersTimeout = KEEP_ALIVE_MS + 1_000
   return server
 }
+
+/**
+ * Ngừng nhận kết nối mới rồi chờ request đang dở xong. `server.close` không đóng kết nối keep-alive
+ * đang bận, và Nginx gửi tiếp request trên đó: nên bảo khách đóng sau câu trả lời, và quét kết nối
+ * rảnh tới khi hết.
+ */
+export async function closeGracefully(server: Server): Promise<void> {
+  const closed = new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()))
+  })
+  server.prependListener('request', (_req, res) => res.setHeader('Connection', 'close'))
+  const sweep = setInterval(() => server.closeIdleConnections(), 100)
+  try {
+    await closed
+  } finally {
+    clearInterval(sweep)
+  }
+}

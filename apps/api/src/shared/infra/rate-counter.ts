@@ -1,6 +1,6 @@
 import { config } from '../../config.ts'
 import { logger } from './logger.ts'
-import { createRedisConnection } from './redis.ts'
+import { lazyRequestRedis } from './redis.ts'
 
 interface Window {
   hits: number
@@ -61,18 +61,8 @@ function createMemoryCounter() {
 
 export function createRateCounter(url: string): RateCounter {
   const memory = createMemoryCounter()
-  let client: ReturnType<typeof createRedisConnection> | undefined
+  const connection = lazyRequestRedis(url)
   let degraded = false
-
-  // Mở kết nối ở lần dùng đầu: import module không kéo theo kết nối mạng
-  const redis = () => {
-    if (client === undefined) {
-      client = createRedisConnection(url, 'request')
-      // Lỗi kết nối đã lộ ở lệnh bị từ chối; không ghi log mỗi lần thử nối lại
-      client.on('error', () => {})
-    }
-    return client
-  }
 
   const withFallback = async <T>(command: () => Promise<T>, fallback: () => T): Promise<T> => {
     try {
@@ -90,7 +80,9 @@ export function createRateCounter(url: string): RateCounter {
     hit: (key, windowMs, now) =>
       withFallback(
         async () => {
-          const reply = await redis().eval(HIT, 1, PREFIX + key, now.getTime(), windowMs)
+          const reply = await (
+            await connection.get()
+          ).eval(HIT, 1, PREFIX + key, now.getTime(), windowMs)
           // Script trên luôn trả đúng hai số
           const [hits, start] = reply as [number, number]
           return { hits, windowStart: new Date(start) }
@@ -100,15 +92,11 @@ export function createRateCounter(url: string): RateCounter {
     clear: async (key) => {
       memory.clear(key)
       await withFallback(
-        async () => void (await redis().del(PREFIX + key)),
+        async () => void (await (await connection.get()).del(PREFIX + key)),
         () => {},
       )
     },
-    close: async () => {
-      // disconnect chứ không quit: quit chờ Redis trả lời, lúc Redis hỏng thì tắt không xong
-      client?.disconnect()
-      client = undefined
-    },
+    close: async () => connection.close(),
   }
 }
 
