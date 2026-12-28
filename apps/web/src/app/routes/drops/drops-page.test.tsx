@@ -5,7 +5,7 @@ import type { ProductDetail } from '@/features/catalog/api/products-api.ts'
 import type { DropList } from '@/features/drops/api/drops-api.ts'
 import { setSession } from '@/lib/api-client.ts'
 import { browser } from '@/lib/browser.ts'
-import { json } from '@/testing/mocks/fake-http.ts'
+import { json, problem } from '@/testing/mocks/fake-http.ts'
 import { fakeStore, sampleAddress, sampleOrder } from '@/testing/mocks/fake-store.ts'
 import { renderApp } from '@/testing/render.tsx'
 
@@ -96,5 +96,49 @@ describe('buying at a drop', () => {
     expect(
       screen.queryByRole('button', { name: /Thêm vào giỏ|Chọn size$/ }),
     ).not.toBeInTheDocument()
+  })
+
+  it('FR-DROP-03: keeps the error when the size sells out while the request is in flight', async () => {
+    let soldOut = false
+    fakeStore({
+      addresses: [sampleAddress(1, { isDefault: true })],
+      routes: { '/products/pace-run': PRODUCT },
+      override: ({ method, path }) => {
+        if (path === '/drops') {
+          const drops = list(at(-1))
+          if (soldOut) drops.data[0]!.sizes[0]!.available = false
+          return json(drops)
+        }
+        if (path === '/drops/d1/orders' && method === 'POST') {
+          soldOut = true
+          return problem(409, 'OUT_OF_STOCK')
+        }
+        return undefined
+      },
+    })
+    renderApp('/san-pham/pace-run?mau=ST-1')
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('radio', { name: '42' }))
+    await ui.click(screen.getByRole('button', { name: 'Mua ngay' }))
+
+    expect(await screen.findByText(/Tạm hết\./)).toBeInTheDocument()
+    expect(screen.getByText(/Size này vừa hết\./)).toBeInTheDocument()
+  })
+
+  it('FR-DROP-04: asks again when an upcoming drop opens', async () => {
+    let calls = 0
+    fakeStore({
+      override: ({ path }) => {
+        if (path !== '/drops') return undefined
+        calls++
+        return json(list(new Date(Date.now() + 500).toISOString()))
+      },
+    })
+
+    renderApp('/mo-ban')
+
+    await screen.findByRole('link', { name: /Pace Run/ })
+    await vi.waitFor(() => expect(calls).toBeGreaterThan(1), { timeout: 3000 })
   })
 })
