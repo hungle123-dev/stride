@@ -9,13 +9,19 @@ import { catalogCacheRequests } from '../infra/metrics.ts'
 export const cacheCatalog: RequestHandler = async (req, res, next) => {
   const entry = await catalogCache.open(req.originalUrl)
   catalogCacheRequests.inc({ result: entry.body === null ? 'miss' : 'hit' })
+  // Ai cũng thấy giống nhau, nhưng trình duyệt phải hỏi lại trước khi dùng (ETag, NFR-14)
+  const open = () => res.set('Cache-Control', 'public, no-cache')
   if (entry.body !== null) {
+    open()
     res.type('json').send(entry.body)
     return
   }
   const json = res.json.bind(res)
   res.json = (data) => {
-    if (res.statusCode === 200) void entry.save(JSON.stringify(data))
+    if (res.statusCode === 200) {
+      open()
+      void entry.save(JSON.stringify(data))
+    }
     return json(data)
   }
   next()

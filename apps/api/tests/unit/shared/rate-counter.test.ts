@@ -21,6 +21,18 @@ describe('rate counter without Redis', () => {
     expect((await counter.hit('a', 60_000, later(60_001))).hits).toBe(1)
     await counter.close()
   })
+
+  it('NFR-05: falls back at once, without waiting for a command timeout', async () => {
+    const counter = createRateCounter('redis://127.0.0.1:1')
+    await counter.hit('a', 60_000, NOW)
+
+    const started = performance.now()
+    for (let i = 0; i < 20; i += 1) await counter.hit('a', 60_000, NOW)
+
+    // Chờ hết hạn lệnh (200 ms) thì 20 lần mất 4 giây
+    expect(performance.now() - started).toBeLessThan(500)
+    await counter.close()
+  })
 })
 
 describe('clientKey', () => {

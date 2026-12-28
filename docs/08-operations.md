@@ -234,7 +234,7 @@ Test và CI không gọi VNPay: chữ ký được tính lại bằng khoá mẫ
 
 ## 6. Tắt êm (graceful shutdown)
 
-Khi nhận `SIGTERM`: ngừng nhận kết nối mới → đợi request đang chạy (tối đa 25 giây) → đóng Prisma → thoát mã 0. Nhờ vậy transaction đặt hàng không bị cắt ngang khi deploy.
+Khi nhận `SIGTERM`: ngừng nhận kết nối mới → đợi request đang chạy (tối đa 25 giây), mọi câu trả lời từ lúc này kèm `Connection: close` và kết nối rảnh được đóng mỗi 100 ms (Nginx giữ kết nối, không đóng thì không bao giờ xong) → đóng Prisma → thoát mã 0. Nhờ vậy transaction đặt hàng không bị cắt ngang khi deploy.
 
 Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (tối đa 25 giây) → đóng kết nối Redis → thoát mã 0. Job chưa lấy vẫn nằm trong Redis cho lần chạy sau.
 
