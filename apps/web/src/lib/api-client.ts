@@ -207,6 +207,8 @@ async function postRefresh(): Promise<SessionUser | null> {
     headers: { Accept: 'application/json' },
   })
   if (response.status === 401) {
+    // Đọc nốt: với `no-store`, Chromium giữ request mở tới khi body được đọc
+    await response.text()
     setSession(null)
     return null
   }
