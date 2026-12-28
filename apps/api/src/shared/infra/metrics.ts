@@ -46,6 +46,13 @@ export const problemResponses = new Counter({
   registers: [registry],
 })
 
+// Đếm từng lần bỏ: số job đang nằm ở tập lỗi không tăng khi job cũ hết hạn đúng lúc job mới lỗi
+export const emailsDeadLettered = new Counter({
+  name: 'emails_dead_lettered_total',
+  help: 'Số email hết lượt gửi, nằm lại ở hàng lỗi (FR-NTF-03)',
+  registers: [registry],
+})
+
 export interface WorkerMetricsSources {
   /** Số job của hàng đợi email theo trạng thái BullMQ (waiting, active, delayed, failed). */
   queueJobs: () => Promise<Record<string, number>>

@@ -145,7 +145,7 @@ groups:
           - refId: A
             relativeTimeRange: { from: 900, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'delta(queue_jobs{state="failed"}[15m])' }
+            model: { refId: A, instant: true, expr: 'increase(emails_dead_lettered_total[15m])' }
           - refId: C
             datasourceUid: __expr__
             model:

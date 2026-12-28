@@ -16,7 +16,11 @@ import { expireOverdueOrdersJob, reconcilePaymentsJob } from './modules/order/in
 import { newestBackupAgeSeconds } from './shared/infra/backup-age.ts'
 import { createOffsiteBackup } from './shared/infra/backup-offsite.ts'
 import { logger } from './shared/infra/logger.ts'
-import { registerWorkerMetrics, startMetricsServer } from './shared/infra/metrics.ts'
+import {
+  emailsDeadLettered,
+  registerWorkerMetrics,
+  startMetricsServer,
+} from './shared/infra/metrics.ts'
 import { prisma } from './shared/infra/prisma.ts'
 import { createRedisConnection } from './shared/infra/redis.ts'
 import { repeatEvery } from './shared/infra/repeat.ts'
@@ -44,7 +48,10 @@ const workers: Worker[] = [
       const context = { err: error, eventId: event.id, orderId: event.orderId, type: event.type }
       // FR-NTF-03: hết 5 lần thì email không tự gửi nữa, cần người xem hàng lỗi
       if (retrying) logger.warn(context, 'email failed, will retry')
-      else logger.error(context, 'email failed, moved to dead-letter')
+      else {
+        emailsDeadLettered.inc()
+        logger.error(context, 'email failed, moved to dead-letter')
+      }
     },
   }),
 ]
@@ -52,8 +59,7 @@ for (const worker of workers) {
   worker.on('error', (error) => logger.warn({ err: error }, 'queue worker error'))
 }
 
-await redis.ping()
-
+// Không chờ Redis ở đây: việc chỉ cần database (huỷ đơn quá hạn, đối soát) phải chạy được ngay
 const loops = [
   repeatEvery(RELAY_INTERVAL_MS, relayOutboxJob, (error) => {
     // Redis hỏng: sự kiện vẫn nằm trong outbox, lần sau chuyển tiếp (FR-NTF-04)
@@ -100,9 +106,12 @@ logger.info({ workers: workers.length, loops: loops.length }, 'worker ready')
 
 onShutdown(async () => {
   metricsServer.close()
-  // Đợi lần relay đang chạy và job đang chạy xong; job chưa lấy vẫn nằm trong Redis.
-  await Promise.all(loops.map((loop) => loop.stop()))
-  await Promise.all(workers.map((worker) => worker.close()))
+  // Ngừng nhận job ngay, rồi đợi job và các vòng đang chạy xong; chờ vòng lặp trước thì job mới
+  // vẫn được lấy và có thể bị giết giữa lúc gửi thư. Job chưa lấy vẫn nằm trong Redis.
+  await Promise.all([
+    ...workers.map((worker) => worker.close()),
+    ...loops.map((loop) => loop.stop()),
+  ])
   await closeNotificationQueue()
   closeMailer()
   await redis.quit()

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { jwtVerify, SignJWT } from 'jose'
 import { config } from '../../config.ts'
 import { durationToMs } from '../models/duration.ts'
@@ -88,6 +88,14 @@ export async function verifyAccessToken(
 /** Refresh token: 256 bit ngẫu nhiên (06-security mục 3). */
 export function newRefreshToken(): string {
   return randomBytes(32).toString('base64url')
+}
+
+/**
+ * Token của link trong email: suy ra từ id và khoá bí mật, nên gửi lại cùng yêu cầu vẫn ra đúng
+ * link đó; thư đã tới không chết link khi job bị thử lại. Chỉ có database thì không suy ra được.
+ */
+export function emailLinkToken(tokenId: string): string {
+  return createHmac('sha256', config.JWT_SECRET).update(`email-link:${tokenId}`).digest('base64url')
 }
 
 /** Database chỉ lưu SHA-256 của refresh token, để lộ bảng cũng không dùng được token. */
