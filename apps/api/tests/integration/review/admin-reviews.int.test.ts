@@ -108,6 +108,14 @@ describe('admin reviews', () => {
     expect(await ratingOf(product.id)).toEqual({ ratingCount: 0, ratingSum: 0 })
   })
 
+  it('FR-REV-05: filters by a slug as long as a product may have', async () => {
+    const res = await request(app)
+      .get(`/api/v1/admin/reviews?product=${'a'.repeat(120)}`)
+      .set(await bearer('ADMIN'))
+
+    expect(res.status).toBe(200)
+  })
+
   it('FR-REV-05: finds reviews by product name without accents', async () => {
     const jacket = await makeProduct({ name: 'Áo khoác gió' })
     const other = await shoe()

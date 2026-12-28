@@ -1113,7 +1113,7 @@
                     }
                   },
                   "isActive": {
-                    "default": true,
+                    "default": false,
                     "type": "boolean"
                   }
                 },
@@ -1694,7 +1694,8 @@
             "required": false,
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9-]{1,100}$"
+              "maxLength": 120,
+              "pattern": "^[a-z0-9-]+$"
             }
           },
           {

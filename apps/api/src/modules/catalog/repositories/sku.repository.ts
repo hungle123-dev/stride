@@ -3,6 +3,7 @@ import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
 import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
+import { sizeText } from '../models/size.ts'
 
 export interface SkuStockRow {
   id: string
@@ -39,7 +40,7 @@ export async function findSkuLabelById(id: string, db: Db = prisma): Promise<str
     where: { id },
     select: { size: true, colorway: { select: { styleCode: true } } },
   })
-  return `${colorway.styleCode} size ${size}`
+  return `${colorway.styleCode} ${sizeText(size)}`
 }
 
 export async function findProductIdBySkuId(id: string, db: Db = prisma): Promise<string> {

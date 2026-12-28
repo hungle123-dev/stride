@@ -1,13 +1,10 @@
 import { z } from 'zod'
-import { idParams } from '../../../shared/http/params.schema.ts'
+import { idParams, slug } from '../../../shared/http/params.schema.ts'
 import { adminSearch, pagingShape } from '../../../shared/http/query.schema.ts'
 
 export const adminReviewListQuerySchema = z.strictObject({
   /** Slug sản phẩm (FR-REV-05) */
-  product: z
-    .string()
-    .regex(/^[a-z0-9-]{1,100}$/, 'Slug không hợp lệ')
-    .optional(),
+  product: slug.optional(),
   status: z.enum(['VISIBLE', 'HIDDEN']).optional(),
   /** Một phần tên sản phẩm, không phân biệt dấu (FR-REV-05) */
   q: adminSearch,

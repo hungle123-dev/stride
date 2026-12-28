@@ -69,4 +69,18 @@ describe('admin categories and sports', () => {
     const logs = await prisma.auditLog.findMany({ where: { action: 'category.update' } })
     expect(logs).toMatchObject([{ before: { name: 'Giày', isActive: true } }])
   })
+
+  it('FR-ADM-15: renaming to a name already in use is refused', async () => {
+    const { post, patch } = await signIn()
+    await post('/categories', { name: 'Giày' })
+    const other = (await post('/categories', { name: 'Phụ kiện' })).body
+    await post('/sports', { name: 'Yoga' })
+    const sport = (await post('/sports', { name: 'Chạy bộ' })).body
+
+    const category = await patch(`/categories/${other.id}`, { name: 'giày' })
+    const renamed = await patch(`/sports/${sport.id}`, { name: 'Yoga' })
+
+    expect([category.body.code, renamed.body.code]).toEqual(['SLUG_TAKEN', 'SLUG_TAKEN'])
+    expect((await patch(`/sports/${sport.id}`, { name: 'CHẠY BỘ' })).status).toBe(200)
+  })
 })

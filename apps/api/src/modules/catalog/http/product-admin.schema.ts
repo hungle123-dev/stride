@@ -29,7 +29,7 @@ export const createProductSchema = z.strictObject({
   slug: slug.optional(),
   description: fields.description.optional(),
   sports: fields.sports.default([]),
-  isActive: fields.isActive.default(true),
+  isActive: fields.isActive.default(false),
 })
 
 export const updateProductSchema = nonEmptyPatch(z.strictObject(z.object(fields).partial().shape))

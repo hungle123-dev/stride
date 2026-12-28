@@ -152,7 +152,8 @@ function VisibilityCard({ initial }: { initial: AdminProduct | undefined }) {
   const [active, setActive] = useState(initial?.isActive ?? false)
   const canPublish =
     initial?.colorways.some(
-      (color) => color.isActive && color.images.length > 0 && color.skus.length > 0,
+      (color) =>
+        color.isActive && color.images.length > 0 && color.skus.some((sku) => sku.isActive),
     ) ?? false
   return (
     <Card className="space-y-3 text-sm">

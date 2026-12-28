@@ -57,3 +57,12 @@ export async function updateUserAccess(
 ): Promise<AdminUserRow> {
   return db.user.update({ where: { id }, data, select: SELECT })
 }
+
+/** Khoá tới hết transaction, để các lần bớt quản trị chạy lần lượt. */
+export async function lockAdminChanges(db: Db): Promise<void> {
+  await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admin-accounts'))`
+}
+
+export async function countOtherActiveAdmins(id: string, db: Db): Promise<number> {
+  return db.user.count({ where: { role: 'ADMIN', lockedAt: null, id: { not: id } } })
+}

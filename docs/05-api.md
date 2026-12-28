@@ -602,7 +602,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET | `/api/v1/admin/users` | 🛡️ | Query: `q` (một phần tên hoặc email), `role`, `page`, `limit` | ADM-15 |
 | PATCH | `/api/v1/admin/users/{id}` | 🛡️ | `{ role?, isLocked? }`, ít nhất một trường | ADM-15 |
 | GET, POST | `/api/v1/admin/categories` | 🛡️ | `{ name, parentId?, position? }` | ADM-13 |
-| PATCH | `/api/v1/admin/categories/{id}` | 🛡️ | `{ name?, parentId?, position?, isActive? }` | ADM-13 |
+| PATCH | `/api/v1/admin/categories/{id}` | 🛡️ | `{ name?, parentId?, position?, isActive? }`; đổi sang tên mục khác đã dùng → 409 `SLUG_TAKEN` (cả môn) | ADM-13 |
 | GET, POST | `/api/v1/admin/sports` | 🛡️ | `{ name, position? }` | ADM-13 |
 | PATCH | `/api/v1/admin/sports/{id}` | 🛡️ | `{ name?, position?, isActive? }` | ADM-13 |
 | GET | `/api/v1/admin/exports/orders.csv`, `/revenue.csv` | 🛡️ | Query: `from`, `to` (ngày giờ Việt Nam, tối đa một năm) | ADM-17 |
@@ -623,7 +623,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - mỗi dòng `{ id, name, slug, gender, isActive, updatedAt, category: { slug, name }, colorwayCount }`.
 - `POST /admin/products` nhận `{ name, slug, description?, gender, category, sports?, isActive? }`:
   - `category` và `sports` là slug, như ở API công khai;
-  - `isActive` mặc định `true`;
+  - `isActive` mặc định `false`, gửi `true` → 400: chưa có phối màu thì khách chỉ gặp 404, hiện nó bằng `PATCH` sau khi thêm phối màu có ảnh và size đang bán;
   - trả 201 với chi tiết.
 - `PATCH /admin/products/{id}` nhận một phần các trường đó:
   - gửi `sports` là thay cả danh sách;
@@ -723,7 +723,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.
 - `GET /admin/audit-logs` → phân trang, mới nhất trước: `{ id, action, targetId, targetLabel, before, after, createdAt, actor: { fullName, email } }`. Không có đường sửa hay xoá (FR-ADM-13). `actor` không phân biệt dấu; `%` và `_` là chữ thường.
-- `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; mã không có → 404. `q` không phân biệt dấu; `%` và `_` là chữ thường.
+- `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; bớt quản trị đang mở cuối cùng → 403; mã không có → 404. `q` không phân biệt dấu; `%` và `_` là chữ thường.
 - `GET /admin/categories`, `GET /admin/sports` → `{ data: [{ id, name, slug, position, isActive, productCount, parentId? }] }`, kể cả mục đang ẩn. Tên trùng → 409 `SLUG_TAKEN`; danh mục cha không phải cấp một khác → 400 ở `parentId`.
 - `GET /admin/exports/*.csv` trả file đính kèm `text/csv` (FR-ADM-16). Đơn lấy theo ngày đặt, doanh thu theo ngày giao (BR-25).
 - `GET /admin/uploads` → `{ enabled }`. `POST /admin/uploads` → 201 `{ uploadUrl, publicUrl }`: trình duyệt `PUT` file vào `uploadUrl` trong 5 phút, đúng `Content-Type` và dung lượng đã khai (FR-ADM-17). Chưa cấu hình R2 → 503 `UPLOAD_UNAVAILABLE`.
