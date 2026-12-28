@@ -174,12 +174,18 @@ describe('OrderDetailPage', () => {
   })
 
   it('BR-08: explains and reloads when the order was confirmed meanwhile', async () => {
+    let refused = false
     const { user, store } = setup(detailUrl, {
       orders: [pending],
-      override: ({ method }) =>
-        method === 'POST'
-          ? problem(409, 'INVALID_TRANSITION', [{ from: 'CONFIRMED', to: 'CANCELLED' }])
-          : undefined,
+      override: ({ method, path }) => {
+        if (method === 'POST') {
+          refused = true
+          return problem(409, 'INVALID_TRANSITION', [{ from: 'CONFIRMED', to: 'CANCELLED' }])
+        }
+        return refused && path === `/orders/${pending.code}`
+          ? json({ ...pending, status: 'CONFIRMED' })
+          : undefined
+      },
     })
     const detailLoads = () =>
       store.requests.filter((r) => r.method === 'GET' && r.path === `/orders/${pending.code}`)
@@ -187,8 +193,11 @@ describe('OrderDetailPage', () => {
     await user.click(await main().findByRole('button', { name: 'Huỷ đơn' }))
     await user.click(main().getByRole('button', { name: 'Xác nhận huỷ' }))
 
-    expect(await main().findByRole('alert')).toHaveTextContent(/không huỷ được nữa/)
     await vi.waitFor(() => expect(detailLoads()).toHaveLength(2))
+    expect(await main().findByRole('listitem', { current: 'step' })).toHaveTextContent(
+      'Đã xác nhận',
+    )
+    expect(main().getByRole('alert')).toHaveTextContent(/không huỷ được nữa/)
   })
 
   it("FR-ORD-09: shows not found for an order that is missing or someone else's", async () => {
@@ -225,6 +234,28 @@ describe('OrderDetailPage, back from VNPay', () => {
     setup(returnUrl(order.code), { orders: [order] })
     expect(await main().findByText(/đang chờ hoàn tiền/)).toBeInTheDocument()
     expect(main().queryByText(/đã nhận thanh toán/)).not.toBeInTheDocument()
+  })
+  it('WEB-22: keeps the order on screen when a background reload fails', async () => {
+    const order = online()
+    let reads = 0
+    setup(returnUrl(order.code), {
+      orders: [order],
+      override: (request) => {
+        if (request.method !== 'GET' || request.path !== `/orders/${order.code}`) return undefined
+        reads++
+        return reads === 1 ? json(order) : problem(500, 'INTERNAL_ERROR')
+      },
+    })
+
+    await vi.waitFor(() => expect(reads).toBeGreaterThan(2), { timeout: 10_000 })
+    expect(main().getByRole('heading', { name: `Đơn ${order.code}` })).toBeInTheDocument()
+  }, 15_000)
+  it('WEB-22: offers to pay again at once when the gateway reported the attempt failed', async () => {
+    const order = { ...online(), lastPaymentFailed: true }
+    setup(returnUrl(order.code), { orders: [order] })
+
+    expect(await main().findByRole('button', { name: 'Thanh toán lại' })).toBeEnabled()
+    expect(main().getByText(/chưa thành công/)).toBeInTheDocument()
   })
   it('BR-15: asks the server again until the order is paid, ignoring vnp_ResponseCode', async () => {
     const order = online()

@@ -27,15 +27,14 @@ export function AdminProductPage() {
   const { update } = useProductMutations()
 
   if (product.isPending) return <LoadingMessage what="sản phẩm" />
-  if (product.isError) {
-    if (isNotFound(product.error))
-      return (
-        <EmptyState icon="box" title="Không tìm thấy sản phẩm">
-          <ButtonLink to="/admin/san-pham">Về danh sách sản phẩm</ButtonLink>
-        </EmptyState>
-      )
-    return <ErrorMessage what="sản phẩm" error={product.error} />
-  }
+  // Tải lại nền lỗi thì giữ trang đang có; riêng mất hẳn (404) thì đổi
+  if (isNotFound(product.error))
+    return (
+      <EmptyState icon="box" title="Không tìm thấy sản phẩm">
+        <ButtonLink to="/admin/san-pham">Về danh sách sản phẩm</ButtonLink>
+      </EmptyState>
+    )
+  if (product.isLoadingError) return <ErrorMessage what="sản phẩm" error={product.error} />
   const colors = product.data.colorways
   const current =
     colors.find((c) => c.id === selectedId) ??

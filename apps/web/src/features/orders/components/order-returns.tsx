@@ -1,24 +1,27 @@
 import { useState } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { ErrorMessage } from '@/components/feedback/error-message.tsx'
+import { NoticeText } from '@/components/feedback/notice-text.tsx'
 import type { OrderDetail } from '@/features/orders/api/orders-api.ts'
 import type { ReturnRequest } from '@/features/orders/api/returns-api.ts'
-import { useReturns } from '@/features/orders/api/use-returns.ts'
+import { useRequestReturn, useReturns } from '@/features/orders/api/use-returns.ts'
 import { formatDateTime } from '@/utils/format-date.ts'
 import { formatVnd } from '@/utils/format-vnd.ts'
 import { sizeLabel } from '@/utils/size-label.ts'
-import { ReturnForm } from './return-form.tsx'
+import { returnErrorMessage, ReturnForm } from './return-form.tsx'
 import { ReturnStatusBadge } from './return-status-badge.tsx'
 
 /** Đổi trả của một đơn đã giao (FR-RET-01): yêu cầu đã gửi và lối gửi yêu cầu mới. */
 export function OrderReturns({ order }: { order: OrderDetail }) {
   const returns = useReturns(order.code)
+  // Giữ ở đây: bị từ chối thì form có thể biến mất, câu lý do phải ở lại
+  const send = useRequestReturn(order.code)
   const [asking, setAsking] = useState(false)
 
   if (returns.isPending) return null
-  if (returns.isError) return <ErrorMessage what="đổi trả" error={returns.error} />
+  if (returns.isLoadingError) return <ErrorMessage what="đổi trả" error={returns.error} />
   const { returnableUntil, returnable, requests } = returns.data
-  if (returnableUntil === null && requests.length === 0) return null
+  if (returnableUntil === null && requests.length === 0 && !send.isError) return null
 
   const names = new Map(
     order.items.map((item) => [
@@ -36,10 +39,13 @@ export function OrderReturns({ order }: { order: OrderDetail }) {
           ))}
         </ul>
       )}
+      {returnableUntil === null && send.isError && (
+        <NoticeText notice={{ tone: 'error', text: returnErrorMessage(send.error) }} />
+      )}
       {returnableUntil !== null &&
         (asking ? (
           <ReturnForm
-            code={order.code}
+            send={send}
             needsBank={order.paymentMethod === 'COD'}
             lines={returnable.map((line) => ({ ...line, name: names.get(line.skuId) ?? '' }))}
             onClose={() => setAsking(false)}

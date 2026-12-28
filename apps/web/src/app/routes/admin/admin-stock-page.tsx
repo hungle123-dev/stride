@@ -29,7 +29,7 @@ export function AdminStockPage() {
       <StockFilters q={filters.q} stock={stock} />
       {rows.isPending ? (
         <LoadingMessage />
-      ) : rows.isError ? (
+      ) : rows.isLoadingError ? (
         <ErrorMessage what="tồn kho" error={rows.error} />
       ) : rows.data.meta.total === 0 ? (
         <EmptyState icon="box" title="Không có size nào khớp" />

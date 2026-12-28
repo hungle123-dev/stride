@@ -27,7 +27,7 @@ export function AdminPromoPage() {
       </PageHeading>
       {codes.isPending ? (
         <LoadingMessage />
-      ) : codes.isError ? (
+      ) : codes.isLoadingError ? (
         <ErrorMessage what="mã giảm giá" error={codes.error} />
       ) : codes.data.meta.total === 0 ? (
         <EmptyState icon="tag" title="Chưa có mã nào" />

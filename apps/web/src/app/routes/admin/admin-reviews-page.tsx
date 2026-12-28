@@ -57,7 +57,7 @@ export function AdminReviewsPage() {
       <NoticeText notice={notice} />
       {reviews.isPending ? (
         <LoadingMessage />
-      ) : reviews.isError ? (
+      ) : reviews.isLoadingError ? (
         <ErrorMessage what="đánh giá" error={reviews.error} />
       ) : reviews.data.meta.total === 0 ? (
         <EmptyState

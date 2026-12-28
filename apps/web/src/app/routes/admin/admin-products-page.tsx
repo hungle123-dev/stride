@@ -44,7 +44,7 @@ export function AdminProductsPage() {
       />
       {products.isPending ? (
         <LoadingMessage />
-      ) : products.isError ? (
+      ) : products.isLoadingError ? (
         <ErrorMessage what="sản phẩm" error={products.error} />
       ) : products.data.meta.total === 0 ? (
         <EmptyState

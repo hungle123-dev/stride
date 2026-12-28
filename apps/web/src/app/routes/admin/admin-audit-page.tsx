@@ -39,7 +39,7 @@ export function AdminAuditPage() {
       </FilterBar>
       {logs.isPending ? (
         <LoadingMessage />
-      ) : logs.isError ? (
+      ) : logs.isLoadingError ? (
         <ErrorMessage what="nhật ký" error={logs.error} />
       ) : logs.data.meta.total === 0 ? (
         <EmptyState

@@ -31,7 +31,7 @@ export function AdminOrdersPage() {
       <OrderQuickFilters filters={filters} counts={counts} />
       {orders.isPending ? (
         <LoadingMessage />
-      ) : orders.isError ? (
+      ) : orders.isLoadingError ? (
         <ErrorMessage what="đơn hàng" error={orders.error} />
       ) : orders.data.meta.total === 0 ? (
         <EmptyState

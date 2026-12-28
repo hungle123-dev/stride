@@ -42,8 +42,8 @@ export function CheckoutPage() {
     return <GoToVnpay url={place.data.paymentUrl} code={place.data.code} />
   // Đặt xong thì sang trang thành công trước khi giỏ (giờ đã rỗng) tải lại
   if (place.data) return <Navigate to={`/dat-hang-thanh-cong/${place.data.code}`} replace />
-  if (cart.isError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
-  if (addresses.isError) return <ErrorMessage what="sổ địa chỉ" error={addresses.error} />
+  if (cart.isLoadingError) return <ErrorMessage what="giỏ hàng" error={cart.error} />
+  if (addresses.isLoadingError) return <ErrorMessage what="sổ địa chỉ" error={addresses.error} />
   if (cart.isPending || addresses.isPending) return <LoadingMessage />
   if (cart.data.items.length === 0) {
     if (unsure) return <UnknownResult />

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest, onSessionChange, setSession } from './api-client.ts'
+import { ApiError, apiRequest, onSessionChange, retryTransient, setSession } from './api-client.ts'
 
 const user = {
   id: 'u1',
@@ -51,6 +51,26 @@ describe('api client', () => {
 
     expect(calls.refresh).toBe(1)
     expect(calls.tokens).toEqual(['Bearer stale', 'Bearer fresh'])
+  })
+
+  it('WEB-06: does not resend a request as the account another tab switched to', async () => {
+    const calls = fakeServer()
+    setSession({ accessToken: 'stale', user: { ...user, id: 'someone-else' } })
+
+    await expect(apiRequest('/me/cart', { method: 'POST' })).rejects.toMatchObject({
+      code: 'SESSION_CHANGED',
+    })
+
+    expect(calls.tokens).toEqual(['Bearer stale'])
+  })
+
+  it('WEB-08: a lost connection reads in Vietnamese and is still worth retrying', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+
+    const error = await apiRequest('/products').catch((e: unknown) => e as Error)
+
+    expect(error).toMatchObject({ code: 'NETWORK_ERROR', message: /Không kết nối được/ })
+    expect(retryTransient(0, error as Error)).toBe(true)
   })
 
   it('WEB-06: concurrent 401s share one refresh', async () => {

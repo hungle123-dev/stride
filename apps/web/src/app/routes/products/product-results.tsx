@@ -23,7 +23,7 @@ export function ProductResults({ products, params, onClearFilters }: ProductResu
   // FR-CAT-06: API nhận từ 2 ký tự; nói ra thay vì để thành trang lỗi
   if (q?.length === 1) return <Empty text="Gõ ít nhất 2 ký tự để tìm." />
   if (products.isPending) return <LoadingMessage what="sản phẩm" />
-  if (products.isError) {
+  if (products.isLoadingError) {
     // Đường dẫn gõ tay hay cũ mang giá trị API không nhận
     if (!isInvalid(products.error)) {
       return <ErrorMessage what="sản phẩm" error={products.error} />

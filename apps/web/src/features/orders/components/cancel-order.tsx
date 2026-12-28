@@ -12,10 +12,23 @@ const REASON_MAX = 500
  * Huỷ đơn PENDING (FR-ORD-10). Bấm "Huỷ đơn" mới mở phần xác nhận kèm ô lý do, để một cú bấm
  * nhầm không huỷ mất đơn. `asking`: khách đã bấm "Huỷ đơn" ở danh sách, mở sẵn phần xác nhận.
  */
-export function CancelOrder({ code, asking = false }: { code: string; asking?: boolean }) {
+export function CancelOrder({
+  code,
+  asking = false,
+  allowed = true,
+}: {
+  code: string
+  asking?: boolean
+  /** Đơn còn huỷ được; component vẫn gắn khi không, để câu từ chối không biến mất */
+  allowed?: boolean
+}) {
   const [confirming, setConfirming] = useState(asking)
   const cancel = useCancelOrder(code)
 
+  const refusal = cancel.isError
+    ? { tone: 'error' as const, text: cancelErrorMessage(cancel.error) }
+    : null
+  if (!allowed) return <NoticeText notice={refusal} />
   if (!confirming) {
     return (
       <Button variant="secondary" onClick={() => setConfirming(true)}>
@@ -37,9 +50,7 @@ export function CancelOrder({ code, asking = false }: { code: string; asking?: b
         </p>
       </div>
       <Textarea label="Lý do (không bắt buộc)" name="reason" maxLength={REASON_MAX} rows={2} />
-      <NoticeText
-        notice={cancel.isError ? { tone: 'error', text: cancelErrorMessage(cancel.error) } : null}
-      />
+      <NoticeText notice={refusal} />
       <div className="flex gap-3">
         <Button type="submit" variant="danger" disabled={cancel.isPending}>
           {cancel.isPending ? 'Đang huỷ…' : 'Xác nhận huỷ'}

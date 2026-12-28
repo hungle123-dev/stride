@@ -44,7 +44,10 @@ export const ORDER_DETAIL_SELECT = {
       sku: { select: { colorway: { select: { product: { select: { slug: true } } } } } },
     },
   },
-  payments: { where: { status: 'SUCCEEDED' }, select: { id: true, refundedAt: true } },
+  payments: {
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, refundedAt: true, status: true },
+  },
   history: {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: { fromStatus: true, toStatus: true, reason: true, createdAt: true },

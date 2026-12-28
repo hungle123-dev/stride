@@ -35,7 +35,7 @@ function OrderList() {
   const orders = useOrders(page)
 
   if (orders.isPending) return <LoadingMessage what="đơn hàng" />
-  if (orders.isError) return <ErrorMessage what="đơn hàng" error={orders.error} />
+  if (orders.isLoadingError) return <ErrorMessage what="đơn hàng" error={orders.error} />
   if (orders.data.meta.total === 0) {
     return (
       <EmptyState icon="bag" title="Chưa có đơn mua">

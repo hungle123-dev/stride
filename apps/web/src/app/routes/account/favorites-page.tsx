@@ -32,7 +32,8 @@ interface ListProps {
 
 function FavoriteList({ favorites, params, page }: ListProps) {
   if (favorites.isPending) return <LoadingMessage what="danh sách yêu thích" />
-  if (favorites.isError) return <ErrorMessage what="danh sách yêu thích" error={favorites.error} />
+  if (favorites.isLoadingError)
+    return <ErrorMessage what="danh sách yêu thích" error={favorites.error} />
   if (favorites.data.meta.total === 0) {
     return (
       <EmptyState title="Chưa có sản phẩm yêu thích">

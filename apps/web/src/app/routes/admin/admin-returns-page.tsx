@@ -48,7 +48,7 @@ export function AdminReturnsPage() {
       <NoticeText notice={notice} />
       {returns.isPending ? (
         <LoadingMessage />
-      ) : returns.isError ? (
+      ) : returns.isLoadingError ? (
         <ErrorMessage what="đổi trả" error={returns.error} />
       ) : returns.data.meta.total === 0 ? (
         <EmptyState icon="return" title="Không có yêu cầu nào" />

@@ -55,7 +55,7 @@ export function AdminTaxonomyPage() {
       />
       {entries.isPending ? (
         <LoadingMessage />
-      ) : entries.isError ? (
+      ) : entries.isLoadingError ? (
         <ErrorMessage what={noun} error={entries.error} />
       ) : (
         <TaxonomyTable

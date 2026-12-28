@@ -40,10 +40,9 @@ export function ProductDetailPage() {
   const drops = useDrops()
 
   if (product.isPending || drops.isPending) return <DetailSkeleton />
-  if (product.isError) {
-    if (isNotFound(product.error)) return <NotFoundPage />
-    return <ErrorMessage what="sản phẩm" error={product.error} />
-  }
+  // Tải lại nền lỗi thì giữ trang đang có; riêng mất hẳn (404) thì đổi
+  if (isNotFound(product.error)) return <NotFoundPage />
+  if (product.isLoadingError) return <ErrorMessage what="sản phẩm" error={product.error} />
   // key: sang sản phẩm khác thì dựng lại, không giữ size hay chữ đánh giá của sản phẩm trước
   return (
     <ProductView

@@ -11,15 +11,30 @@ import { browser } from '@/lib/browser.ts'
  * Phần thanh toán online của chi tiết đơn (WEB-22). Kết quả chỉ lấy từ đơn mà server trả về,
  * không từ các tham số `vnp_*` VNPay gắn vào URL quay về: ai cũng sửa được URL (BR-15).
  */
-export function OnlinePayment({
-  order,
-  returning,
-  now,
-}: {
+export function OnlinePayment(props: PaymentProps) {
+  // Giữ ở đây, không ở nút: bị từ chối thì đơn đổi và nút biến mất, câu lý do phải ở lại
+  const retry = useRetryPayment(props.order.code)
+  return (
+    <>
+      <PaymentState {...props} retry={retry} />
+      <NoticeText
+        notice={
+          retry.isError ? { tone: 'error', text: retryPaymentErrorMessage(retry.error) } : null
+        }
+      />
+    </>
+  )
+}
+
+interface PaymentProps {
   now: number
   order: OrderDetail
   returning: ReturnState
-}) {
+}
+
+type Retry = ReturnType<typeof useRetryPayment>
+
+function PaymentState({ order, returning, now, retry }: PaymentProps & { retry: Retry }) {
   if (order.paymentMethod !== 'ONLINE') return null
   if (order.refundStatus)
     return (
@@ -36,7 +51,9 @@ export function OnlinePayment({
   }
   // Chỉ đơn còn chờ mới đợi kết quả: đơn đã huỷ thì không còn gì để chờ
   const pending = order.status === 'PENDING'
-  if (returning === 'waiting' && pending) {
+  // VNPay đã báo lần trả này không thành thì không còn gì để chờ
+  const failed = order.lastPaymentFailed === true && returning !== 'none'
+  if (returning === 'waiting' && pending && !failed) {
     return (
       <p role="status" className="text-sm">
         Đang chờ VNPay xác nhận thanh toán…
@@ -48,19 +65,19 @@ export function OnlinePayment({
   if (!pending || !dueAt || !(Date.parse(dueAt) > now)) return null
   return (
     <div className="space-y-3 rounded-xl border border-neutral-200 p-6">
-      {timedOut && (
+      {failed && <p className="text-sm">VNPay báo thanh toán chưa thành công.</p>}
+      {timedOut && !failed && (
         <p className="text-sm">
           Chưa nhận được kết quả từ VNPay. Nếu bạn đã trả tiền, đơn sẽ tự cập nhật trong vài phút;
           nếu chưa, hãy thanh toán lại.
         </p>
       )}
-      <PayAgain code={order.code} dueAt={dueAt} />
+      <PayAgain dueAt={dueAt} retry={retry} />
     </div>
   )
 }
 
-function PayAgain({ code, dueAt }: { code: string; dueAt: string }) {
-  const retry = useRetryPayment(code)
+function PayAgain({ dueAt, retry }: { dueAt: string; retry: Retry }) {
   const { reset } = retry
   // Back từ VNPay có thể hiện lại trang từ bộ nhớ, với nút còn kẹt ở "Đang chuyển…"
   useEffect(() => {
@@ -91,9 +108,7 @@ function PayAgain({ code, dueAt }: { code: string; dueAt: string }) {
                 tone: 'error',
                 text: 'Không nhận được liên kết VNPay. Vui lòng kiểm tra lại đơn hàng.',
               }
-            : retry.isError
-              ? { tone: 'error', text: retryPaymentErrorMessage(retry.error) }
-              : null
+            : null
         }
       />
     </>

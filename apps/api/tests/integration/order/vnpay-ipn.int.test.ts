@@ -5,6 +5,7 @@ import { createApp } from '../../../src/app.ts'
 import { hasSuspectPayment } from '../../../src/modules/order/repositories/payment.repository.ts'
 import { expireOverdueOrders } from '../../../src/modules/order/services/payment-expiry.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
+import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeOrder, makePayment } from '../../support/factories.ts'
 
@@ -129,6 +130,14 @@ describe('GET /api/v1/payments/vnpay/ipn', () => {
 
     expect(res.body.RspCode).toBe('00')
     expect(await stateOf(payment)).toEqual({ ...UNCHANGED, payment: 'FAILED' })
+    const { code, userId } = await prisma.order.findUniqueOrThrow({
+      where: { id: payment.orderId },
+    })
+    const token = await signAccessToken({ userId, role: 'CUSTOMER' }, new Date())
+    const order = await request(app)
+      .get(`/api/v1/orders/${code}`)
+      .set('Authorization', `Bearer ${token}`)
+    expect(order.body.lastPaymentFailed).toBe(true)
   })
 
   it.each([

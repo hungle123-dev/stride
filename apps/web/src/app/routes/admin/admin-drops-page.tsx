@@ -22,7 +22,7 @@ export function AdminDropsPage() {
       </PageHeading>
       {drops.isPending ? (
         <LoadingMessage />
-      ) : drops.isError ? (
+      ) : drops.isLoadingError ? (
         <ErrorMessage what="đợt mở bán" error={drops.error} />
       ) : drops.data.data.length === 0 ? (
         <EmptyState icon="clock" title="Chưa có đợt nào" />

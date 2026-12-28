@@ -19,6 +19,8 @@ export interface OrderItem {
 /** 05-api mục 4.5: phản hồi của đặt hàng, xem đơn và huỷ đơn. */
 export interface OrderDetail {
   refundStatus?: 'PENDING' | 'RECORDED' | null
+  /** Lần trả online mới nhất bị VNPay báo không thành */
+  lastPaymentFailed?: boolean
   code: string
   status: OrderStatus
   paymentMethod: 'COD' | 'ONLINE'
