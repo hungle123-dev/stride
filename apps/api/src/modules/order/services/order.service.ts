@@ -34,7 +34,7 @@ export interface OrderSummary {
 }
 
 /** Chi tiết đơn theo `id`, để đọc lại ngay sau khi ghi (đặt hàng, huỷ đơn) trong cùng transaction. */
-export async function getOrderDetail(id: string, db: Db): Promise<OrderDetail> {
+export async function getOrderDetail(id: string, db?: Db): Promise<OrderDetail> {
   const row = await findOrderDetailById(id, db)
   if (row === null) throw notFound('đơn hàng')
   return toOrderDetail(row, PAYMENT_TTL_MS)

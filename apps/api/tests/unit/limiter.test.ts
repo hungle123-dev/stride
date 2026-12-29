@@ -22,4 +22,20 @@ describe('createLimiter', () => {
     expect(started).toEqual([1, 2, 3, 4, 5])
     expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1)
   })
+
+  it('NFR-07: answers 503 once `maxWaiting` callers are already queued', async () => {
+    const limit = createLimiter(1, 1)
+    let release = () => {}
+    const held = limit(() => new Promise<void>((resolve) => (release = resolve)))
+    const queued = limit(async () => 'queued')
+
+    await expect(limit(async () => 'late')).rejects.toMatchObject({
+      code: 'SERVICE_UNAVAILABLE',
+      headers: { 'Retry-After': '5' },
+    })
+
+    release()
+    await held
+    await expect(queued).resolves.toBe('queued')
+  })
 })

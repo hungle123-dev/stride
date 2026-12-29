@@ -563,7 +563,7 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 | GET | `/api/v1/drops` | 🔓 | Đợt sắp mở và đang mở: `{ now, shippingOptions, data: [{ id, opensAt, endsAt, product, colorway, sizes: [{ skuId, size, available }] }] }`; không cache | DROP-05 |
 | POST | `/api/v1/drops/{id}/orders` | 🔑 | `{ skuId, addressId, shippingMethod?, expectedTotal }`, header `Idempotency-Key`; trả đơn và `paymentUrl` (201, gửi lại 200) | DROP-02 |
 
-Lỗi của `POST /drops/{id}/orders`: 404 đợt, size hay địa chỉ không có (hoặc của người khác); 409 `DROP_NOT_OPEN`, `DROP_LIMIT`, `OUT_OF_STOCK`, `PRICE_CHANGED`, `IDEMPOTENCY_KEY_REUSED`; 422 `ITEM_UNAVAILABLE`; 429 khi gọi quá dày.
+Lỗi của `POST /drops/{id}/orders`: 404 đợt, size hay địa chỉ không có (hoặc của người khác); 409 `DROP_NOT_OPEN`, `DROP_LIMIT`, `OUT_OF_STOCK`, `PRICE_CHANGED`, `IDEMPOTENCY_KEY_REUSED`; 422 `ITEM_UNAVAILABLE`; 429 khi gọi quá dày; 503 kèm `Retry-After` khi đã có 1.000 người đang xếp hàng mua.
 
 ### 4.6. Thanh toán
 

@@ -16,7 +16,7 @@ export interface OrderWithPaymentUrl {
 export async function withPaymentUrl(
   orderId: string,
   { clientIp, now }: { clientIp: string | null; now: Date },
-  tx: Db,
+  tx?: Db,
 ): Promise<OrderWithPaymentUrl> {
   const order = await getOrderDetail(orderId, tx)
   const payment = order.paymentMethod === 'ONLINE' ? await findPendingPayment(orderId, tx) : null

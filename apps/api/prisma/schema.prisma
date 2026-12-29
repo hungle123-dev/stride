@@ -482,7 +482,7 @@ model OrderItem {
   order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   sku          Sku     @relation(fields: [skuId], references: [id], onDelete: Restrict)
 
-  @@index([orderId])
+  @@unique([orderId, skuId])
   @@index([skuId])
   @@map("order_items")
 }
