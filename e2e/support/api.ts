@@ -37,6 +37,7 @@ export interface StockedSize {
   styleCode: string
   size: string
   skuId: string
+  colorwayId: string
 }
 
 interface AdminProduct {
@@ -44,28 +45,34 @@ interface AdminProduct {
   slug: string
   isActive: boolean
   colorways: {
+    id: string
     styleCode: string
     isActive: boolean
     skus: { id: string; size: string; stock: number; version: number }[]
   }[]
 }
 
-/** Nhân viên đặt tồn một size của sản phẩm đang bán về đúng `stock`; trả size đó. */
+/**
+ * Nhân viên đặt tồn một size của sản phẩm đang bán về đúng `stock`; trả size đó. `from` chọn sản
+ * phẩm thứ mấy trong danh sách quản trị (-1 là cuối), để hành trình không giành nhau một đôi.
+ */
 export async function stockOneSize(
   request: APIRequestContext,
   stock: number,
+  from = 0,
 ): Promise<StockedSize> {
   const admin = await session(request, ADMIN)
   const list = await admin.get<{ data: { id: string; isActive: boolean }[] }>(
     '/admin/products?limit=20',
   )
-  for (const { id } of list.data.filter((p) => p.isActive)) {
+  for (const { id } of list.data.filter((p) => p.isActive).slice(from)) {
     const product = await admin.get<AdminProduct>(`/admin/products/${id}`)
     const colorway = product.colorways.find((c) => c.isActive && c.skus.length > 0)
     const sku = colorway?.skus.at(-1)
     if (!colorway || !sku) continue
     await admin.send('PUT', `/admin/skus/${sku.id}/stock`, { stock, version: sku.version })
-    return { slug: product.slug, styleCode: colorway.styleCode, size: sku.size, skuId: sku.id }
+    const { id: colorwayId, styleCode } = colorway
+    return { slug: product.slug, styleCode, colorwayId, size: sku.size, skuId: sku.id }
   }
   throw new Error('Seed không có sản phẩm đang bán nào có size')
 }
@@ -104,4 +111,34 @@ export async function placeOrder(request: APIRequestContext, skuId: string): Pro
     { 'Idempotency-Key': randomUUID() },
   )
   return order.code
+}
+
+/** Nhân viên đưa một đơn mới tới "Đã giao". */
+export async function deliverOrder(request: APIRequestContext, code: string): Promise<void> {
+  const admin = await session(request, ADMIN)
+  const shipment = { carrier: 'GHN', trackingCode: 'GHN123456' }
+  for (const to of ['CONFIRMED', 'SHIPPING', 'DELIVERED']) {
+    const { version } = await admin.get<{ version: number }>(`/admin/orders/${code}`)
+    const extra = to === 'SHIPPING' ? shipment : {}
+    await admin.send('POST', `/admin/orders/${code}/transitions`, { to, version, ...extra })
+  }
+}
+
+/**
+ * Đợt mở bán của `colorwayId`, mở sau `opensInMs`. Trả hàm đóng đợt: còn đợt thì sản phẩm không
+ * bỏ giỏ được, hành trình sau sẽ vấp.
+ */
+export async function openDrop(
+  request: APIRequestContext,
+  colorwayId: string,
+  opensInMs: number,
+): Promise<() => Promise<void>> {
+  const admin = await session(request, ADMIN)
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString()
+  const { id } = await admin.send<{ id: string }>('POST', '/admin/drops', {
+    colorwayId,
+    opensAt: at(opensInMs),
+    endsAt: at(opensInMs + 10 * 60_000),
+  })
+  return () => admin.send('PATCH', `/admin/drops/${id}`, { endsAt: at(0) })
 }

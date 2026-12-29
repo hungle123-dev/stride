@@ -86,11 +86,15 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 3. **Huỷ đơn:** khách huỷ đơn `PENDING` → trang chi tiết sản phẩm hiện lại size đó còn hàng.
 4. **Thanh toán online (M5):** khách chọn VNPay ở trang thanh toán → đặt hàng → sang trang VNPay → VNPay gửi IPN → khách quay về chi tiết đơn, thấy "Đã thanh toán" → Mailpit có email đặt hàng và email thanh toán.
 
-File: `purchase.spec.ts` (E2E-1), `process-order.spec.ts` (E2E-2), `cancel-order.spec.ts` (E2E-3), `online-payment.spec.ts` (E2E-4) trong `e2e/tests/`. Hành trình 1 bấm cả phần đặt hàng; hành trình 2 và 3 dựng dữ liệu qua API (`e2e/support/api.ts`) rồi chỉ bấm phần mình kiểm tra:
+File: `purchase.spec.ts` (E2E-1), `process-order.spec.ts` (E2E-2), `cancel-order.spec.ts` (E2E-3), `online-payment.spec.ts` (E2E-4), `retry-payment.spec.ts` (E2E-5), `return-refund.spec.ts` (E2E-6), `drop-purchase.spec.ts` (E2E-7) trong `e2e/tests/`. Hành trình 1 bấm cả phần đặt hàng; hành trình 2 và 3 dựng dữ liệu qua API (`e2e/support/api.ts`) rồi chỉ bấm phần mình kiểm tra:
 
 - Hành trình 2: khách đặt một đơn.
 - Hành trình 3: nhân viên đặt tồn một size về 1, rồi khách đặt đúng đôi đó. Size vì thế hết hàng, và chỉ lần huỷ đơn (trả kho, BR-09) mới làm nó có hàng lại.
 - Hành trình 4: khách có sẵn giỏ và địa chỉ. Test đóng vai trang VNPay bằng `page.route`: kiểm chữ ký và số tiền của URL thanh toán, gửi IPN ký bằng khoá E2E (`e2e/support/vnpay.ts`, viết độc lập với code ký của API), rồi chuyển khách về `vnp_ReturnUrl`. Không gửi IPN thì trang không được hiện "Đã thanh toán": trạng thái lấy từ API, không lấy từ tham số trên URL (BR-15).
+
+- Hành trình 5: VNPay báo khách huỷ ở lần đầu, rồi báo thành công ở lần "Thanh toán lại".
+- Hành trình 6: đơn đã giao dựng qua API; khách xin trả, nhân viên chấp nhận, nhận hàng, ghi hoàn tiền.
+- Hành trình 7: đợt mở bán mở sau vài giây; khách chờ đếm ngược rồi "Mua ngay". Dùng sản phẩm riêng và đóng đợt khi xong.
 
 Mỗi hành trình tự dựng dữ liệu, nên chạy riêng được (`-g "E2E-3"`) và chạy lại được trên cùng database.
 
