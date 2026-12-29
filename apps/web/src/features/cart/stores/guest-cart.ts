@@ -10,8 +10,6 @@ export interface GuestLine {
 
 // Giỏ tạm của khách chưa đăng nhập, giữ qua lần tải lại (US-12). Đổi dạng dữ liệu thì đổi khoá.
 const STORAGE_KEY = 'stride.guest-cart.v1'
-/** Mã của lần gộp đang chờ; giỏ tạm đổi nội dung thì là lần gộp khác (`merge-guest-cart.ts`). */
-export const MERGE_ID_KEY = 'stride.guest-cart.merge-id'
 const listeners = new Set<() => void>()
 let cached: { raw: string | null; lines: GuestLine[] } = { raw: null, lines: [] }
 
@@ -80,7 +78,6 @@ function isLine(value: unknown): value is GuestLine {
 }
 
 function write(lines: GuestLine[]): void {
-  writeStored(MERGE_ID_KEY, null)
   writeStored(STORAGE_KEY, lines.length === 0 ? null : JSON.stringify(lines))
   for (const listener of listeners) listener()
 }

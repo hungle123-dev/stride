@@ -99,19 +99,15 @@ function cartOf(state: StoreState): Cart {
   return { items, ...totals(items) }
 }
 
-/** Như server (FR-CART-06): cộng dồn, tối đa 5 một dòng; dòng chạm 5 có trong `adjustments`. */
+/** Như server (FR-CART-06): lấy số lớn hơn; SKU không còn tồn tại có trong `skipped`. */
 function mergeInto(state: StoreState, body: unknown): Cart {
-  const adjustments = []
+  const skipped = []
   for (const { skuId, quantity } of (body as { items: { skuId: string; quantity: number }[] })
     .items) {
-    const had = state.quantities.get(skuId) ?? 0
-    const total = Math.min(5, had + quantity)
-    state.quantities.set(skuId, total)
-    const added = total - had
-    if (added < quantity)
-      adjustments.push({ skuId, requested: quantity, added, reason: 'QUANTITY_LIMIT' })
+    if (!state.skus.some((sku) => sku.skuId === skuId)) skipped.push(skuId)
+    else state.quantities.set(skuId, Math.max(state.quantities.get(skuId) ?? 0, quantity))
   }
-  return { ...cartOf(state), adjustments }
+  return { ...cartOf(state), skipped }
 }
 
 const READS = new Set(['/auth/refresh', '/checkout/quote', '/cart/preview'])

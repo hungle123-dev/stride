@@ -25,11 +25,11 @@ async function customer() {
   const token = await signAccessToken({ userId: user.id, role: 'CUSTOMER' }, new Date())
   return {
     user,
-    merge: (items: unknown, mergeId?: string) =>
+    merge: (items: unknown, extra: object = {}) =>
       request(app)
         .post('/api/v1/cart/merge')
         .set('Authorization', `Bearer ${token}`)
-        .send({ items, ...(mergeId !== undefined && { mergeId }) }),
+        .send({ items, ...extra }),
   }
 }
 
@@ -41,89 +41,95 @@ const lines = (userId: string) =>
   })
 
 describe('POST /api/v1/cart/merge', () => {
-  it('FR-CART-06: sums the same SKU, adds new lines and returns the whole cart', async () => {
+  it('FR-CART-06: keeps the larger quantity of the same SKU and adds new lines', async () => {
     const me = await customer()
-    const kept = await makeSku({ stock: 10 })
-    const fresh = await makeSku({ stock: 10, size: '43' })
-    await makeCartItem({ userId: me.user.id, skuId: kept.id, quantity: 2 })
+    const more = await makeSku({ stock: 10 })
+    const less = await makeSku({ stock: 10, size: '43' })
+    const fresh = await makeSku({ stock: 10, size: '44' })
+    await makeCartItem({ userId: me.user.id, skuId: more.id, quantity: 1 })
+    await makeCartItem({ userId: me.user.id, skuId: less.id, quantity: 4 })
 
     const res = await me.merge([
-      { skuId: kept.id, quantity: 1 },
+      { skuId: more.id, quantity: 3 },
+      { skuId: less.id, quantity: 2 },
       { skuId: fresh.id, quantity: 2 },
     ])
 
     expect(res.status).toBe(200)
-    expect(res.body).toMatchObject({ itemCount: 5, adjustments: [] })
+    expect(res.body).toMatchObject({ itemCount: 9, skipped: [] })
     expect(await lines(me.user.id)).toEqual(
       [
-        { skuId: kept.id, quantity: 3 },
+        { skuId: more.id, quantity: 3 },
+        { skuId: less.id, quantity: 4 },
         { skuId: fresh.id, quantity: 2 },
       ].toSorted((a, b) => a.skuId.localeCompare(b.skuId)),
     )
   })
 
-  it('FR-CART-06: a merge sent again with the same mergeId adds nothing', async () => {
+  it('FR-CART-06: the same merge sent again changes nothing', async () => {
     const me = await customer()
     const sku = await makeSku({ stock: 10 })
-    const mergeId = randomUUID()
     const items = [{ skuId: sku.id, quantity: 2 }]
+    // Bản web cũ còn mở vẫn gửi kèm mergeId
+    const extra = { mergeId: randomUUID() }
 
-    const [first, second] = await Promise.all([me.merge(items, mergeId), me.merge(items, mergeId)])
-    const third = await me.merge(items, mergeId)
+    const [first, second] = await Promise.all([me.merge(items, extra), me.merge(items)])
+    const third = await me.merge(items)
 
     expect([first.status, second.status, third.status]).toEqual([200, 200, 200])
-    expect(third.body).toMatchObject({ itemCount: 2, adjustments: [] })
-    await me.merge(items, randomUUID())
-    expect(await lines(me.user.id)).toEqual([{ skuId: sku.id, quantity: 4 }])
+    expect(await lines(me.user.id)).toEqual([{ skuId: sku.id, quantity: 2 }])
   })
 
-  it('FR-CART-06, BR-10, BR-13: says why a line went in only partly or not at all', async () => {
+  it('FR-CART-06, BR-10: keeps lines the cart can flag and caps a line at 5', async () => {
     const me = await customer()
-    const capped = await makeSku({ stock: 10 })
-    const short = await makeSku({ stock: 1, size: '43' })
-    const soldOut = await makeSku({ stock: 0, size: '44' })
+    const over = await makeSku({ stock: 10 })
+    const soldOut = await makeSku({ stock: 0, size: '43' })
     const product = await makeProduct({ isActive: false })
     const stopped = await makeSku({
       colorwayId: (await makeColorway({ productId: product.id })).id,
       stock: 5,
     })
+    const zero = await makeSku({ stock: 5 })
     const unknown = randomUUID()
-    await makeCartItem({ userId: me.user.id, skuId: capped.id, quantity: 4 })
 
     const res = await me.merge([
-      { skuId: capped.id, quantity: 3 },
-      { skuId: short.id, quantity: 2 },
+      { skuId: over.id, quantity: 6 },
       { skuId: soldOut.id, quantity: 1 },
       { skuId: stopped.id, quantity: 1 },
+      { skuId: zero.id, quantity: 0 },
       { skuId: unknown, quantity: 1 },
     ])
 
     expect(res.status).toBe(200)
-    expect(res.body.adjustments).toEqual([
-      { skuId: capped.id, requested: 3, added: 1, reason: 'QUANTITY_LIMIT' },
-      { skuId: short.id, requested: 2, added: 1, reason: 'INSUFFICIENT_STOCK' },
-      { skuId: soldOut.id, requested: 1, added: 0, reason: 'OUT_OF_STOCK' },
-      { skuId: stopped.id, requested: 1, added: 0, reason: 'UNAVAILABLE' },
-      { skuId: unknown, requested: 1, added: 0, reason: 'UNAVAILABLE' },
+    expect(res.body.skipped).toEqual([unknown])
+    const items = res.body.items as { skuId: string; quantity: number; issue: string | null }[]
+    expect(items.map((item) => [item.skuId, item.quantity, item.issue])).toEqual([
+      [over.id, 5, null],
+      [soldOut.id, 1, 'OUT_OF_STOCK'],
+      [stopped.id, 1, 'UNAVAILABLE'],
     ])
-    expect(res.body.itemCount).toBe(6)
   })
 
-  it('FR-CART-06: cuts a line over the limit to 5 instead of losing the whole cart', async () => {
+  it('FR-CART-06, BR-10: stops at 20 lines, keeping the guest order', async () => {
     const me = await customer()
-    const sku = await makeSku({ stock: 10 })
-    const other = await makeSku({ stock: 10 })
+    const colorway = await makeColorway()
+    const skus = []
+    for (let i = 0; i < 22; i += 1) {
+      skus.push(await makeSku({ colorwayId: colorway.id, size: `${20 + i}`, stock: 5 }))
+    }
+    for (const sku of skus.slice(0, 19)) {
+      await makeCartItem({ userId: me.user.id, skuId: sku.id, quantity: 1 })
+    }
 
     const res = await me.merge([
-      { skuId: sku.id, quantity: 6 },
-      { skuId: other.id, quantity: 1 },
+      { skuId: skus[0]!.id, quantity: 2 },
+      { skuId: skus[19]!.id, quantity: 1 },
+      { skuId: skus[20]!.id, quantity: 1 },
     ])
 
-    expect(res.status).toBe(200)
-    expect(res.body.itemCount).toBe(6)
-    expect(res.body.adjustments).toEqual([
-      { skuId: sku.id, requested: 6, added: 5, reason: 'QUANTITY_LIMIT' },
-    ])
+    expect(res.body.skipped).toEqual([skus[20]!.id])
+    expect(res.body.items).toHaveLength(20)
+    expect(res.body.itemCount).toBe(21)
   })
 
   it('FR-CART-06: rejects a bad guest cart as a whole and writes nothing', async () => {

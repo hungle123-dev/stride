@@ -10,6 +10,7 @@ import {
   type LoginInput,
 } from '@/features/auth/index.ts'
 import { readText } from '@/utils/form-data.ts'
+import { RegisterForm } from './register-form.tsx'
 
 function loginIntro(next: string) {
   if (next.startsWith('/admin')) return 'Đăng nhập bằng tài khoản quản trị để tiếp tục.'
@@ -24,8 +25,10 @@ export function LoginPage() {
   const form = useAuthForm(login, readLogin)
   const logoutFailed = useLogoutFailed()
   if (user !== null) return <Navigate to={form.next} state={form.intent} replace />
+  // Đang thanh toán: khách mới tạo tài khoản ngay ở đây, khỏi sang trang khác
+  const checkingOut = form.next.startsWith('/thanh-toan')
 
-  return (
+  const loginForm = (
     <AuthFormShell
       title="Đăng nhập"
       heading="Đăng nhập"
@@ -42,18 +45,7 @@ export function LoginPage() {
       onSubmit={form.onSubmit}
       submitLabel="Đăng nhập"
       isPending={form.isPending}
-      footer={
-        <>
-          Chưa có tài khoản?{' '}
-          <Link
-            state={form.intent}
-            to={registerPath(form.next)}
-            className="font-medium text-ink underline"
-          >
-            Tạo tài khoản
-          </Link>
-        </>
-      }
+      footer={checkingOut ? undefined : <SignUpLink next={form.next} intent={form.intent} />}
     >
       <TextField
         name="email"
@@ -73,6 +65,23 @@ export function LoginPage() {
         Quên mật khẩu?
       </Link>
     </AuthFormShell>
+  )
+  return (
+    <>
+      {loginForm}
+      {checkingOut && <RegisterForm asSection />}
+    </>
+  )
+}
+
+function SignUpLink({ next, intent }: { next: string; intent: unknown }) {
+  return (
+    <>
+      Chưa có tài khoản?{' '}
+      <Link state={intent} to={registerPath(next)} className="font-medium text-ink underline">
+        Tạo tài khoản
+      </Link>
+    </>
   )
 }
 

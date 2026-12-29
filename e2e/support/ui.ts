@@ -2,9 +2,11 @@ import { expect, type Page } from '@playwright/test'
 
 /** Điền form đăng nhập đang mở; trả URL trang được đưa về sau đó (`?tiep=`). */
 export async function logIn(page: Page, account: { email: string; password: string }) {
-  await page.getByLabel('Email').fill(account.email)
-  await page.getByLabel('Mật khẩu').fill(account.password)
-  await page.getByRole('button', { name: 'Đăng nhập' }).click()
+  // Trang đăng nhập lúc thanh toán còn form tạo tài khoản, nên chọn ô trong form đăng nhập
+  const form = page.getByRole('form', { name: 'Đăng nhập' })
+  await form.getByLabel('Email').fill(account.email)
+  await form.getByLabel('Mật khẩu').fill(account.password)
+  await form.getByRole('button', { name: 'Đăng nhập' }).click()
   await expect(page).not.toHaveURL(/\/dang-nhap/)
   return page.url()
 }

@@ -50,6 +50,15 @@ describe('login page', () => {
     )
   })
 
+  it('WEB-05: coming from checkout, offers the sign-up form on the same page', async () => {
+    fakeApi({ ...catalog, '/auth/refresh': signedOut })
+    renderApp('/dang-nhap?tiep=%2Fthanh-toan')
+
+    expect(await screen.findByRole('form', { name: 'Đăng nhập' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Khách mới? Tạo tài khoản' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Tạo tài khoản' })).not.toBeInTheDocument()
+  })
+
   it('WEB-05: shows INVALID_CREDENTIALS as one message and keeps the form', async () => {
     fakeApi({
       ...catalog,

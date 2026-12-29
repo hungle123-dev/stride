@@ -113,19 +113,6 @@ export async function findSkuForCart(
   return sku === null ? null : toSkuForCart(sku)
 }
 
-/** Tồn kho và trạng thái bán của nhiều SKU trong một truy vấn; SKU không tồn tại thì vắng mặt. */
-export async function findSkusForCart(
-  skuIds: string[],
-  now: Date,
-  db: Db = prisma,
-): Promise<Map<string, SkuForCart>> {
-  const skus = await db.sku.findMany({
-    where: { id: { in: skuIds } },
-    select: { id: true, ...addableSelect(now) },
-  })
-  return new Map(skus.map((sku) => [sku.id, toSkuForCart(sku)]))
-}
-
 /** Số lượng từng SKU đang có trong giỏ. */
 export async function findCartQuantities(
   cartId: string,
@@ -150,19 +137,37 @@ export async function upsertCart(userId: string, db: Db = prisma): Promise<strin
 }
 
 /**
- * Ghi nhận một lần gộp giỏ tạm; false nếu `mergeId` chính là lần gộp gần nhất. Gọi trong
- * transaction của lần gộp, nên gộp hỏng thì lần sau vẫn làm lại được.
+ * Gộp các dòng của giỏ tạm trong một câu (FR-CART-06): SKU đã có thì lấy số lớn hơn, nên gửi lại
+ * không đổi gì. Dòng mới vào theo thứ tự gửi lên tới khi giỏ đủ `maxLines`; SKU không tồn tại và
+ * số lượng dưới 1 bị bỏ qua.
  */
-export async function claimCartMerge(
+export async function upsertGuestLines(
   cartId: string,
-  mergeId: string,
+  items: readonly { skuId: string; quantity: number }[],
+  { maxLines, maxQuantity }: { maxLines: number; maxQuantity: number },
   db: Db = prisma,
-): Promise<boolean> {
-  const { count } = await db.cart.updateMany({
-    where: { id: cartId, OR: [{ lastMergeId: null }, { lastMergeId: { not: mergeId } }] },
-    data: { lastMergeId: mergeId },
-  })
-  return count === 1
+): Promise<void> {
+  await db.$executeRaw`
+    WITH guest AS (
+      SELECT g.sku_id, LEAST(g.quantity, ${maxQuantity}::int) AS quantity, g.position,
+        i.sku_id IS NOT NULL AS in_cart
+      FROM unnest(${items.map((item) => item.skuId)}::uuid[],
+        ${items.map((item) => item.quantity)}::int[]) WITH ORDINALITY
+        AS g(sku_id, quantity, position)
+      JOIN skus k ON k.id = g.sku_id
+      LEFT JOIN cart_items i ON i.cart_id = ${cartId}::uuid AND i.sku_id = g.sku_id
+      WHERE g.quantity >= 1
+    ), numbered AS (
+      SELECT *, row_number() OVER (PARTITION BY in_cart ORDER BY position) AS nth FROM guest
+    )
+    INSERT INTO cart_items (cart_id, sku_id, quantity, created_at, updated_at)
+    SELECT ${cartId}::uuid, sku_id, quantity, clock_timestamp(), clock_timestamp()
+    FROM numbered
+    WHERE in_cart
+      OR nth <= ${maxLines}::int - (SELECT count(*) FROM cart_items WHERE cart_id = ${cartId}::uuid)
+    ORDER BY position
+    ON CONFLICT (cart_id, sku_id) DO UPDATE
+      SET quantity = GREATEST(cart_items.quantity, EXCLUDED.quantity), updated_at = now()`
 }
 
 /** Số dòng của giỏ, và giỏ đã có dòng `skuId` chưa (đổi số lượng thì không tính là dòng mới). */

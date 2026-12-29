@@ -47,9 +47,10 @@ test('NFR-06: mua hàng từ trang chủ tới đặt hàng chỉ bằng bàn ph
   await page.keyboard.press('Enter')
 
   await expect(page).toHaveURL(/\/dang-nhap/)
-  await tabTo(page, page.getByLabel('Email'))
+  const loginForm = page.getByRole('form', { name: 'Đăng nhập' })
+  await tabTo(page, loginForm.getByLabel('Email'))
   await page.keyboard.type(CUSTOMER.email)
-  await tabTo(page, page.getByLabel('Mật khẩu'))
+  await tabTo(page, loginForm.getByLabel('Mật khẩu'))
   await page.keyboard.type(CUSTOMER.password)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/thanh-toan/)
