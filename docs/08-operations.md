@@ -197,7 +197,7 @@ Database, bản sao lưu, metrics, trace và image cùng nằm trên một ổ. 
 
 ### Đọc log Nginx
 
-Mỗi dòng: thời gian, method, đường dẫn, status, số byte, thời gian xử lý, mã request, status của API, thời gian API, và `HIT`, `MISS`, `EXPIRED` với đường dẫn danh mục (`HIT` là Nginx trả luôn, không tới API). Lấy mã request rồi tìm trong log API: `docker logs stride-api-1 | grep <mã>`. Nginx chờ API tối đa 30 giây rồi trả 504.
+Mỗi dòng: thời gian, method, đường dẫn, status, số byte, thời gian xử lý, mã request, status của API, thời gian API, và `HIT`, `MISS`, `EXPIRED` với đường dẫn danh mục (`HIT` là Nginx trả luôn, không tới API). Lấy mã request rồi tìm trong log API: `docker compose -f compose.prod.yaml logs api | grep <mã>` (tên container API đổi sau mỗi lần deploy). Nginx chờ API tối đa 30 giây rồi trả 504.
 
 ### Quyền trong database
 
@@ -384,7 +384,7 @@ Giới hạn RAM trong `compose.prod.yaml`: PostgreSQL 768 MB, API 512 MB, Prome
 Mỗi commit vào `main` có workflow `CI` xanh, workflow `deploy.yml` chạy job `gate` (bỏ qua commit chỉ sửa `docs/`, `*.md`, hay đã có commit code mới hơn), rồi job `publish` (build, Trivy quét, đẩy lên GHCR với tag SHA) rồi job `deploy`: SSH vào VPS bằng key deploy, VPS chạy `/opt/stride/deploy.sh <sha>`:
 
 1. Lấy `compose.prod.yaml` và `infra/observability/` đúng SHA (tarball của commit trên GitHub) vào `next/`, kéo image. Bước này lỗi thì bản đang chạy vẫn nguyên.
-2. Ghi tag mới vào `.env`, `docker compose up -d --wait`: migrate chạy trước, API, worker, Nginx phải healthy trong 3 phút.
+2. Ghi tag mới vào `.env`, chạy migration, bật API bản mới **bên cạnh** bản cũ; khi bản mới healthy và Nginx đã thấy IP của nó (15 giây) thì mới tắt bản cũ. Bản mới không healthy thì bỏ nó, bản cũ vẫn phục vụ. Sau đó `docker compose up -d --wait` đổi worker và Nginx. Nginx được tạo lại nên còn gián đoạn 1–2 giây ([11](11-nhat-ky-hieu-nang.md)).
 Toàn bộ output ghi vào `deploy.log`, và SSH đứt giữa chừng thì script vẫn chạy hết.
 3. Gọi `https://stride.huzgle.me/api/v1/categories` (qua Cloudflare) tới khi được 200, tối đa 1 phút.
 4. Bước 2 hay 3 hỏng thì quay về tag và các file của bản trước (giữ ở `prev/`), job đỏ. Migration đã chạy thì không đảo lại được, nên migration phải theo expand → migrate → contract ([04](04-database.md) mục 6) để bản trước vẫn chạy trên schema mới.
