@@ -99,6 +99,13 @@ WHERE r.product_id = p.id;
 
 -- Đủ hàng để các lượt đặt của k6 không dừng vì hết kho
 UPDATE skus SET stock = 100000 WHERE stock > 0;
+
+-- Đơn sinh thẳng bằng SQL không đi qua app, nên tự giữ hàng cho đơn chưa xuất kho (BR-31)
+UPDATE skus s SET reserved = held.quantity
+FROM (SELECT i.sku_id, sum(i.quantity)::int AS quantity FROM order_items i
+      JOIN orders o ON o.id = i.order_id WHERE o.status IN ('PENDING', 'CONFIRMED')
+      GROUP BY i.sku_id) held
+WHERE held.sku_id = s.id;
 \endif
 COMMIT;
 ANALYZE;

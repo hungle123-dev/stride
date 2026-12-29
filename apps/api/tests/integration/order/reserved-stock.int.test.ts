@@ -43,6 +43,16 @@ async function placedOrder() {
 }
 
 describe('reserved stock', () => {
+  it('BR-31: the database refuses a negative count', async () => {
+    const order = await placedOrder()
+    const { id } = await prisma.sku.findFirstOrThrow()
+
+    await expect(prisma.sku.update({ where: { id }, data: { reserved: -1 } })).rejects.toThrow(
+      'skus_reserved_non_negative',
+    )
+    expect(await order.numbers()).toEqual({ stock: 9, reserved: 1 })
+  })
+
   it('BR-31: holds the pair until it leaves the warehouse', async () => {
     const order = await placedOrder()
 
