@@ -388,3 +388,14 @@ Máy dev, 20 người ảo gọi `/drops` và gửi một request đăng nhập 
 | Sau: bật API mới rồi mới tắt API cũ | 5–40 | 0 | 40 s |
 
 Số còn lại là lúc container Nginx được tạo lại (không kết nối được, hoặc kết nối cũ treo). Muốn về 0 thì không được tạo lại Nginx ở mỗi lần deploy, hoặc cần hai Nginx sau một bộ chia tải; chưa làm.
+
+## PgBouncer chế độ transaction (2026-12-30)
+
+Cùng bộ tải với "Hai bản API" (không kèm bước đăng nhập), một bản API, PgBouncer 1.24 giữ 10 kết nối tới PostgreSQL. Mỗi mức đo hai lượt.
+
+| Người dùng ảo | Nối thẳng: request/giây, p95 | Qua PgBouncer: request/giây, p95 |
+|---|---|---|
+| 20 | 565–590, 83–84 ms | 590–593, 81–82 ms |
+| 100 | 602–685, 412–449 ms | 620–635, 430–446 ms |
+
+Không khác nhau ngoài dao động giữa hai lượt, mà PgBouncer tốn thêm khoảng 6–7% một nhân. Hệ thống dùng khoảng 30 kết nối trên trần 100 của PostgreSQL nên chưa có gì để gộp. **Không giữ.** Xét lại khi số tiến trình × `DATABASE_POOL_SIZE` tiến gần `max_connections`; khi đó phải chuyển các hạn chờ trong `prisma.ts` sang `ALTER ROLE stride_app`, vì PgBouncer bỏ qua chúng lúc mở kết nối.
