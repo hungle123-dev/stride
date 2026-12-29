@@ -115,7 +115,7 @@ export async function updateColorwayById(
 
 export async function insertSku(
   colorwayId: string,
-  sku: { size: string; sizeOrder: number; stock: number },
+  sku: { size: string; sizeOrder: number },
   db: Db = prisma,
 ): Promise<string> {
   const row = await rethrowUniqueViolation(

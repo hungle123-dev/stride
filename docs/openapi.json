@@ -393,12 +393,6 @@
                   "size": {
                     "type": "string",
                     "pattern": "^(?:ONE_SIZE|XS|S|M|L|XL|XXL|[1-5]\\d(?:\\.5)?)$"
-                  },
-                  "stock": {
-                    "default": 0,
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
                   }
                 },
                 "required": [

@@ -111,7 +111,6 @@ export const createSkuSchema = z.strictObject({
     .trim()
     .toUpperCase()
     .regex(SIZE_PATTERN, 'Size phải là số giày, XS → XXL hoặc ONE_SIZE'),
-  stock: z.number().int().min(0).max(100_000).default(0),
 })
 
 export const updateSkuSchema = z.strictObject({ isActive: z.boolean() })

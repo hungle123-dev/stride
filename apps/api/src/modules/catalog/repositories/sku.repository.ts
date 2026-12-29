@@ -15,23 +15,17 @@ export interface SkuStockRow {
 
 const STOCK_SELECT = { id: true, size: true, stock: true, version: true, isActive: true } as const
 
-/**
- * Đặt tồn kho nếu `version` vẫn đúng (khoá lạc quan, ADR-0005). Đơn trừ kho cũng tăng `version`,
- * nên nhân viên đang xem số cũ không ghi đè được số vừa bị trừ. Trả đúng dòng vừa ghi (RETURNING,
- * đọc lại bằng câu khác có thể thấy số của người ghi sau); null nếu `version` đã cũ.
- */
-export async function updateStockIfVersion(
+/** Người gọi đã khoá dòng và so `version`. Tăng `version` để ai đang xem số cũ phải tải lại. */
+export async function updateStock(
   id: string,
   stock: number,
-  version: number,
   db: Db = prisma,
-): Promise<SkuStockRow | null> {
-  const [row] = await db.sku.updateManyAndReturn({
-    where: { id, version },
+): Promise<SkuStockRow> {
+  return db.sku.update({
+    where: { id },
     data: { stock, version: { increment: 1 } },
     select: STOCK_SELECT,
   })
-  return row ?? null
 }
 
 /** Tên đọc được của một size cho nhật ký: "STD-001 size 42". */
@@ -92,6 +86,11 @@ async function skuWhere({ q, maxStock }: SkuFilter, db: Db): Promise<Prisma.SkuW
 
 const SKU_LIST_SELECT = {
   ...STOCK_SELECT,
+  // Đã trừ khỏi số bán được nhưng hàng chưa rời kho
+  orderItems: {
+    where: { order: { status: { in: ['PENDING', 'CONFIRMED'] } } },
+    select: { quantity: true },
+  },
   colorway: {
     select: {
       id: true,

@@ -187,11 +187,11 @@ describe('POST /api/v1/admin/colorways/:id/skus', () => {
     const colorway = await makeColorway()
     await makeSku({ colorwayId: colorway.id, size: '42', sizeOrder: 420 })
 
-    const res = await staff.post(`/admin/colorways/${colorway.id}/skus`, { size: '41.5', stock: 3 })
+    const res = await staff.post(`/admin/colorways/${colorway.id}/skus`, { size: '41.5' })
 
     expect(res.status).toBe(201)
     expect(res.body.colorways[0].skus.map((s: { size: string }) => s.size)).toEqual(['41.5', '42'])
-    expect(res.body.colorways[0].skus[0]).toMatchObject({ stock: 3, version: 0 })
+    expect(res.body.colorways[0].skus[0]).toMatchObject({ stock: 0, version: 0 })
   })
 
   it('FR-ADM-02: rejects a size the colorway already has → 409 SIZE_TAKEN', async () => {

@@ -16,9 +16,8 @@ export interface CancelOrderRequest {
 /**
  * Khách huỷ đơn của mình khi còn PENDING (BR-08, FR-ORD-10). Đổi trạng thái, trả kho và ghi
  * lịch sử nằm trong một transaction (BR-09), qua `applyTransition` dùng chung với nhân viên.
- * Khoá dòng đơn rồi mới đọc, cộng điều kiện `status` và `version` trong câu UPDATE: hai lần huỷ
- * cùng lúc (hay khách huỷ đúng lúc nhân viên xác nhận) thì chỉ một bên đổi được, nên kho chỉ
- * được trả một lần.
+ * Khoá dòng đơn rồi mới đọc: hai lần huỷ cùng lúc (hay khách huỷ đúng lúc nhân viên xác nhận)
+ * thì bên sau thấy đơn đã đổi và bị từ chối, nên kho chỉ được trả một lần.
  */
 export function cancelOrder(request: CancelOrderRequest): Promise<OrderDetail> {
   return runInTransaction(async (tx) => {
@@ -26,12 +25,7 @@ export function cancelOrder(request: CancelOrderRequest): Promise<OrderDetail> {
     if (order === null) throw notFound('đơn hàng')
     if (!canTransition(order.status, 'CANCELLED', 'CUSTOMER')) throw notCancellable(order)
     const { userId, reason, now } = request
-    const changed = await applyTransition(
-      { order, to: 'CANCELLED', actorId: userId, reason, now },
-      tx,
-    )
-    // Bị yêu cầu khác đổi trước: lúc này đơn không còn PENDING nữa.
-    if (!changed) throw notCancellable(order)
+    await applyTransition({ order, to: 'CANCELLED', actorId: userId, reason, now }, tx)
     return getOrderDetail(order.id, tx)
   })
 }

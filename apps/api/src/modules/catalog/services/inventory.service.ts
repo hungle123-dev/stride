@@ -9,7 +9,7 @@ import {
   findSkuLabelById,
   findSkus,
   lockSkuStockById,
-  updateStockIfVersion,
+  updateStock,
   type SkuListRow,
   type SkuStockRow,
 } from '../repositories/sku.repository.ts'
@@ -32,13 +32,13 @@ export function setStock(skuId: string, input: SetStockInput, actorId: string): 
   return runInTransaction(async (tx) => {
     const current = await lockSkuStockById(skuId, tx)
     if (current === null) throw notFound('SKU')
-    const written = await updateStockIfVersion(skuId, input.stock, input.version, tx)
-    if (written === null) {
+    if (current.version !== input.version) {
       throw new AppError('VERSION_CONFLICT', {
         detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,
         errors: [{ stock: current.stock, version: current.version }],
       })
     }
+    const written = await updateStock(skuId, input.stock, tx)
     const targetLabel = await findSkuLabelById(skuId, tx)
     const before = { stock: current.stock }
     const log = { actorId, targetId: skuId, targetLabel, before, after: { stock: input.stock } }
@@ -48,6 +48,8 @@ export function setStock(skuId: string, input: SetStockInput, actorId: string): 
 }
 
 export interface SkuListItem extends SkuStock {
+  /** Số nằm trong đơn chưa giao cho vận chuyển: còn trên kệ, không còn bán được */
+  awaiting: number
   /** false: size, phối màu hoặc sản phẩm đang ẩn */
   isActive: boolean
   colorway: {
@@ -59,10 +61,11 @@ export interface SkuListItem extends SkuStock {
   }
 }
 
-function toSkuListItem({ colorway, ...sku }: SkuListRow): SkuListItem {
+function toSkuListItem({ colorway, orderItems, ...sku }: SkuListRow): SkuListItem {
   const { images, isActive, product, ...rest } = colorway
   return {
     ...sku,
+    awaiting: orderItems.reduce((sum, item) => sum + item.quantity, 0),
     isActive: sku.isActive && isActive && product.isActive,
     colorway: {
       ...rest,

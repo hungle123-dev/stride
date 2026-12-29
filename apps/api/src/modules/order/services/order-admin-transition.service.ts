@@ -58,7 +58,7 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
       carrier: input.to === 'SHIPPING' ? input.carrier : undefined,
       now,
     }
-    if (!(await applyTransition(transition, tx))) throw versionConflict(order)
+    await applyTransition(transition, tx)
     if (input.to === 'CANCELLED' && !restock) {
       // Hàng ra khỏi sổ mà không bán: phải tra lại được ai quyết
       const log = { actorId, targetId: order.id, targetLabel: code, after: { restock } }

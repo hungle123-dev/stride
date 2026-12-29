@@ -659,9 +659,8 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
   - thứ tự ảnh là thứ tự trong mảng;
   - gửi lên là thay cả danh sách;
   - bản 1 nhập URL, chưa có upload.
-- `POST /admin/colorways/{id}/skus` nhận `{ size, stock? }`:
+- `POST /admin/colorways/{id}/skus` nhận `{ size }`; size mới có tồn 0, nhập số ở màn tồn kho:
   - `size` là số giày (`42`, `42.5`), `XS` → `XXL` hoặc `ONE_SIZE`;
-  - `stock` mặc định 0;
   - size xếp theo `sizeOrder` chung với seed.
 - `PATCH /admin/skus/{id}` nhận `{ isActive }`, ẩn hoặc hiện một size (BR-13). Trả chi tiết sản phẩm; mỗi size trong đó có thêm `isActive`.
 
@@ -676,7 +675,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `GET /admin/skus?q&stock&page&limit` (FR-ADM-10):
   - `stock`: `all` (mặc định, gồm cả hàng đang ẩn), `low` (tồn ≤ 3) hoặc `out` (tồn 0); `low` và `out` chỉ tính hàng đang bán, khớp số ở trang tổng quan;
   - `q` khớp một phần tên sản phẩm, tên phối màu hoặc mã style, không phân biệt dấu;
-  - ít nhất trước; mỗi dòng `{ id, size, stock, version, isActive, colorway: { id, styleCode, name, image: { url, alt } | null, product: { id, name } } }`.
+  - ít nhất trước; `awaiting` là số trong đơn `PENDING` hay `CONFIRMED` (đã trừ khỏi `stock` nhưng còn trên kệ); mỗi dòng `{ id, size, stock, awaiting, version, isActive, colorway: { id, styleCode, name, image: { url, alt } | null, product: { id, name } } }`.
 
 **Tổng quan.** `GET /admin/dashboard?days=7|14|30` (mặc định 7, FR-ADM-08) trả:
 
