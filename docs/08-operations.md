@@ -666,7 +666,7 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    main=<SHA mới nhất của main>             # file của bộ đo; commit cũ có thể chưa có
    curl -fsSL "https://codeload.github.com/hungle123-dev/stride/tar.gz/$main" |
      tar -xz --strip-components=1 "stride-$main/compose.perf.yaml" "stride-$main/infra/perf"
-   perf() { docker compose -f compose.perf.yaml -f infra/perf/drop.compose.yaml "$@"; }
+   perf() { docker compose -f compose.perf.yaml -f infra/perf/drop.compose.yaml -f infra/perf/full.compose.yaml "$@"; }
    docker compose stop                       # dừng bản demo, giữ nguyên volume
    export PERF_ADMIN_PASSWORD=$(openssl rand -hex 16)   # máy k6 cần cùng giá trị này
    export STRIDE_TAG=$sha
@@ -674,7 +674,7 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    ```
 
 3. Trong lúc đo, ghi CPU và RAM từng container: `while sleep 5; do date -u +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; done > stats.log`.
-   `drop.compose.yaml` thay khoá ký token và khoá VNPay bằng giá trị chỉ dùng để đo, và cho Nginx nhận tên `web`; khoá thật trong `.env` không rời VPS.
+   `drop.compose.yaml` thay khoá ký token và khoá VNPay bằng giá trị chỉ dùng để đo, và cho Nginx nhận tên `web`; khoá thật trong `.env` không rời VPS. `full.compose.yaml` thêm worker, log, trace, Prometheus, Tempo như bản thật; thư của bộ đo vào Mailpit.
 
    Đang đo thì không gộp gì vào `main`: deploy tự động sẽ bật lại bản demo giữa chừng.
 4. Trên máy k6 (Git Bash hay Linux), trong thư mục `apps/api/perf` của main, chạy lần lượt từng bài:
@@ -691,6 +691,13 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    ```
 
    `TARGET_IP` gửi request thẳng tới VPS mà vẫn mang tên Nginx chờ. `INSECURE_TLS=1` vì chứng chỉ của VPS không cấp cho tên `web`. Bộ đo đặt giới hạn tốc độ rất cao: k6 bắn từ một IP, giữ 300 request/phút thì chỉ đo được bộ giới hạn. `browse-k6.js` in bảng từng bậc; điểm gãy là bậc đầu tiên "KHÔNG ĐẠT" (p95 > 300 ms hoặc lỗi > 1%). Đổi bậc bằng `-e LEVELS=20,60,100 -e STEP_SECONDS=90`.
+   **Trước `browse-k6.js` và `login-k6.js`, nới trần đăng nhập theo IP** (100 lần mỗi 15 phút), nếu không k6 nhận 429 và số đo sai. Chỉ làm trên Redis của bộ đo, chạy lại trước mỗi bài vì hết hạn sau 15 phút:
+
+   ```sh
+   ssh stride-vps 'R="docker exec stride-perf-redis-1 redis-cli"; for k in $($R --scan --pattern "rl:*"); do $R del "$k" >/dev/null; done
+     ip=${SSH_CLIENT%% *}; $R hset "rl:login-ip:$ip" start $(date +%s%3N) hits -1000000000; $R pexpire "rl:login-ip:$ip" 900000'
+   ```
+
 5. Câu nào tốn nhất, xoá số đếm trước lần đo sau:
 
    ```sh

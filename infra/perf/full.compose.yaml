@@ -1,0 +1,58 @@
+# Đo khi bật đủ như bản thật: worker, log mức info, trace, Prometheus. Chồng lên compose.perf.yaml
+# và drop.compose.yaml (docs/08-operations.md, "Khung bảo trì để đo tải").
+# Thư đi vào Mailpit: .env của VPS có SMTP thật, không ghi đè thì bộ đo gửi thư ra ngoài
+x-full-env: &full-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+  LOG_LEVEL: info
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1
+    mem_limit: 128m
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    command: ['-config.file=/etc/tempo.yml']
+    volumes:
+      - ./infra/observability/tempo.yml:/etc/tempo.yml:ro
+      - perftempo:/var/tempo
+    mem_limit: 256m
+
+  prometheus:
+    image: prom/prometheus:v3
+    volumes:
+      - ./infra/observability/prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
+    mem_limit: 512m
+
+  api:
+    environment:
+      <<: *full-env
+      OTEL_SERVICE_NAME: stride-api
+
+  worker:
+    image: ghcr.io/hungle123-dev/stride-api:${STRIDE_TAG}
+    command: ['node', '--import', './dist/tracing.js', 'dist/worker.js']
+    env_file: .env
+    environment:
+      <<: *full-env
+      OTEL_SERVICE_NAME: stride-worker
+      DATABASE_URL: postgresql://stride:perf@postgres:5432/stride
+      REDIS_URL: redis://redis:6379
+      METRICS_HOST: 0.0.0.0
+      HEALTHCHECK_URL: http://127.0.0.1:9465/metrics
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: perf@stride.local
+      WEB_ORIGIN: https://web
+      JWT_SECRET: drop-perf-only-secret-not-used-anywhere-else-1234567890
+      VNPAY_TMN_CODE: PERFTEST
+      VNPAY_HASH_SECRET: perf-only-hash-secret-not-used-anywhere-else
+      VNPAY_API_URL: http://127.0.0.1:9/merchant_webapi/api/transaction
+      R2_BUCKET_BACKUPS: ''
+      R2_BACKUP_ACCESS_KEY_ID: ''
+      R2_BACKUP_SECRET_ACCESS_KEY: ''
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 384m
+
+volumes:
+  perftempo:

@@ -221,3 +221,51 @@ PostgreSQL trên máy dev, 20.000 khách, 200.000 đơn; câu SQL thật của P
 **Chỉ mục khác:** trên VPS, chỉ mục chưa được quét lần nào hầu hết là khoá chính, ràng buộc duy nhất hoặc bảng còn vài dòng; dữ liệu quá ít để kết luận, không bỏ gì.
 
 **`effective_cache_size`:** đặt 512 MB cho container 768 MB (trước là mặc định 4 GB).
+
+## Trên VPS 2026-12-29: bật đủ worker, log, trace
+
+**Môi trường.** Như lần 2026-12-27, commit `8bcc215`, thêm `infra/perf/full.compose.yaml`: worker, log mức `info`, trace, Prometheus, Tempo; thư vào Mailpit. Chưa ghi CPU credit nên không loại trừ được máy bị hãm. Giữa hai lần đo còn có toàn bộ code của đợt 1–6, nên chênh lệch dưới đây **không tách được** phần của trace, log với phần của code mới. **Đây là mốc so sánh cho đợt 7–10.**
+
+**NFR-01 đạt:** 20 người dùng: p95 76 ms, p99 101 ms, 335 request/s, 0 lỗi (lần trước 61 ms, 450 request/s).
+
+| Người dùng | request/s | p95 | p99 | Lỗi |
+|---|---|---|---|---|
+| 20 | 50 | 106 ms | 125 ms | 0,44% |
+| 40 | 94 | 127 ms | 737 ms | 0,34% |
+| 80 | 192 | 149 ms | 284 ms | 0,03% |
+| 120 | 258 | 339 ms | 592 ms | 0,01% (không đạt) |
+| 160 | 274 | 696 ms | 1173 ms | 0% (không đạt) |
+| 200 | 289 | 1141 ms | 1977 ms | 0,18% (không đạt) |
+| 250 | 295 | 1846 ms | 2866 ms | 0,05% (không đạt) |
+| 300 | 324 | 2251 ms | 3245 ms | 0,14% (không đạt) |
+
+Bậc cao nhất còn đạt giảm từ 160 xuống 80 người dùng, trần từ 464 xuống 324 request/s.
+
+| Đăng nhập mỗi giây | Đăng nhập p95 | Người xem p95 | Đăng nhập lỗi |
+|---|---|---|---|
+| 20 | 95 ms | 116 ms | 0% |
+| 40 | 228 ms | 241 ms | 0% |
+| 80 | 4,9 s | 5,8 s | 14% |
+| 120 | 4,8 s | 6,0 s | 52% |
+
+**Mở bán, 1.000 người tranh 100 đôi:** đúng 100 đơn ở cả hai lượt, không 5xx. Mua p95 7,3 s (chia 5 size) và 5,7 s (dồn một size), lần trước 3,6–3,8 s. Lượt chia size có 10 request đứt kết nối (`EOF`), gửi lại thì được; chưa tìm nguyên nhân.
+
+**CPU và RAM** (trung bình / cao nhất; 100% là một nhân):
+
+| Container | Tăng tải, 120–300 người | Đăng nhập 80–120/s | RAM cao nhất |
+|---|---|---|---|
+| api | 108 / 133% | 138 / 173% | 321 / 512 MB |
+| postgres | 40 / 73% | 13 / 17% | 329 / 768 MB |
+| web (Nginx) | 11 / 36% | 12 / 22% | 78 / 128 MB |
+| worker | 4 / 25% | dưới 1% | 250 / 384 MB |
+
+Chỗ nghẽn vẫn là API; lúc đăng nhập dồn là băm mật khẩu.
+
+**Giữ 100 người dùng 15 phút:** 231–235 request/s, p95 142–174 ms. RAM API đứng quanh 300–310 MB, không tăng dần. Tỉ lệ lỗi 0,7–3,7%, hai trong ba bậc quá 1%; **chưa xác định được lỗi gì** vì k6 không in mã trả về và log đã mất cùng container.
+
+**Câu SQL tốn nhất** (273 lượt mỗi câu, đều của trang tổng quan): doanh thu theo ngày 359 ms, hàng bán chạy 293 ms, `findDoubleChargedOrderIds` 279 ms (gom nhóm mọi khoản thu thành công ở mỗi lần mở trang).
+
+**Hai việc phát hiện thêm:**
+
+- **Tempo chết giữa buổi đo** (lúc 15:12 UTC, sau khi RAM chạm trần 256 MB nhiều lần; gần như chắc bị giết vì hết RAM, chưa xác nhận bằng log). Từ bài tăng tải hợp lệ trở đi, API vẫn tạo trace nhưng không gửi được. Bản thật dùng cùng trần này.
+- **Bộ đo đăng nhập hỏng từ đợt 4:** trần 100 lần đăng nhập mỗi 15 phút theo IP làm k6 bị 429. Lượt đầu bị bỏ; lượt trên đây đã nới trần trong Redis của bộ đo ([08](08-operations.md) mục 9).
