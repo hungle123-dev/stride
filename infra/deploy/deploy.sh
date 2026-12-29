@@ -51,7 +51,35 @@ ready() {
   docker compose exec -T api node -e \
     "fetch('http://127.0.0.1:3000/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 }
+healthy() {
+  for _ in $(seq 60); do
+    [ "$(docker inspect -f '{{.State.Health.Status}}' "$1")" = healthy ] && return 0
+    sleep 2
+  done
+  return 1
+}
+# Đổi API không gián đoạn: bật bản mới cạnh bản cũ, đợi nó healthy và đợi Nginx hỏi lại DNS
+# (`valid=10s`) rồi mới tắt bản cũ. Bản mới không lên thì bản cũ vẫn đang phục vụ
+roll_api() {
+  local old new id
+  old=$(docker compose ps -q api)
+  [ -n "$old" ] || return 0 # lần dựng đầu
+  # `run app-role` chạy migrate trước theo depends_on: schema mới có rồi mới bật API mới
+  docker compose run --rm -T app-role </dev/null || return 1
+  docker compose up -d --no-deps --no-recreate --scale api=$(($(wc -l <<<"$old") * 2)) api || return 1
+  new=$(docker compose ps -q api | grep -vxF "$old")
+  [ -n "$new" ] || return 1 # không có container mới thì không được tắt bản cũ
+  for id in $new; do
+    healthy "$id" && continue
+    docker logs --tail 30 "$id"
+    docker rm -f $new >/dev/null
+    return 1
+  done
+  sleep 15
+  docker stop $old >/dev/null && docker rm $old >/dev/null
+}
 start() {
+  roll_api || return 1
   docker compose up -d --remove-orphans --wait --wait-timeout 180 || return 1
   # infra/ vừa được thay, mà `up` không tạo lại ba service này: mount của chúng còn trỏ vào thư
   # mục đã xoá. Lỗi ở đây chỉ cảnh báo, không đáng để quay ngược bản đang bán hàng.

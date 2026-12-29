@@ -377,3 +377,14 @@ Máy dev ghim 2 nhân, mỗi lượt 45 giây: một request danh mục (Nginx g
 | 100 | 591–612, 430–445 ms | 683–696, 390–392 ms |
 
 Hai bản hơn khoảng 10–15%, không lỗi ở cả hai. Vẫn để mặc định 1: VPS còn chạy nhiều thứ khác trên 2 nhân, lần đo trên đó (PERF-09) hai bản chậm hơn (p95 639 ms so với 195 ms), và bản thứ hai tốn thêm khoảng 200 MB. Muốn thử lại thì đặt `API_INSTANCES=2` trong `.env`.
+
+## Deploy trong lúc có tải (2026-12-30)
+
+Máy dev, 20 người ảo gọi `/drops` và gửi một request đăng nhập rỗng, giữa chừng đổi sang tag mới. Mỗi cách đo hai lượt, khoảng 6.000 request mỗi endpoint.
+
+| | Request hỏng mỗi endpoint | 502 từ Nginx | Thời gian deploy |
+|---|---|---|---|
+| Trước: `docker compose up` thẳng | 74–491 | 34–431 | 20 s |
+| Sau: bật API mới rồi mới tắt API cũ | 5–40 | 0 | 40 s |
+
+Số còn lại là lúc container Nginx được tạo lại (không kết nối được, hoặc kết nối cũ treo). Muốn về 0 thì không được tạo lại Nginx ở mỗi lần deploy, hoặc cần hai Nginx sau một bộ chia tải; chưa làm.
