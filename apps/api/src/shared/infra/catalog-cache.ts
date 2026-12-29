@@ -8,6 +8,8 @@ const TTL_SECONDS = 30
 const VERSION_KEY = 'catalog:v'
 
 interface CacheEntry {
+  /** Khoá đã kèm số phiên bản; null: cache đang không dùng được. */
+  key: string | null
   /** null: chưa có, hoặc cache đang không dùng được. */
   body: string | null
   save(body: string): Promise<void>
@@ -20,7 +22,7 @@ export interface CatalogCache {
   close(): Promise<void>
 }
 
-const MISS: CacheEntry = { body: null, save: async () => {} }
+const MISS: CacheEntry = { key: null, body: null, save: async () => {} }
 
 /** Cache-aside cho danh mục công khai (ADR-0023). Không có URL hay Redis hỏng thì đọc database. */
 export function createCatalogCache(url: string | undefined): CatalogCache {
@@ -49,6 +51,7 @@ export function createCatalogCache(url: string | undefined): CatalogCache {
         const version = (await redis.get(VERSION_KEY)) ?? '0'
         const key = `catalog:${version}:${path}`
         return {
+          key,
           body: await redis.get(key),
           save: (body) =>
             attempt(async () => void (await redis.set(key, body, 'EX', TTL_SECONDS)), undefined),

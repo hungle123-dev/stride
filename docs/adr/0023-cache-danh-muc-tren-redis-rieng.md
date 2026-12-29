@@ -21,6 +21,12 @@ Chọn 4. Service `cache`: 64 MB, `allkeys-lru`, không ghi đĩa. API lưu ph�
 
 Không cache đánh giá, giỏ, đơn: khách phải thấy ngay việc mình vừa làm.
 
+Bổ sung (2026-12-29):
+
+- `/categories`, `/sports`, `/products/:slug` không nhận tham số nên khoá bỏ phần `?…`.
+- Các request cùng trượt một khoá dùng chung một lần đọc database (một `Map` lời hứa trong tiến trình).
+- `GET /drops` không lưu cả phản hồi, vì `now` phải đúng lúc trả. Mỗi tiến trình nhớ danh sách đợt 1 giây (`shareFor`), chỉ khi có `CACHE_URL`.
+
 ## Hệ quả
 
 - (+) Cache hỏng thì đọc database, không lỗi.

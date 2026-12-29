@@ -43,12 +43,23 @@
                 "user",
                 "category",
                 "sport",
-                "drop"
+                "drop",
+                "report"
               ]
             }
           },
           {
             "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "q",
             "in": "query",
             "required": false,
             "schema": {

@@ -48,7 +48,7 @@ describe('admin exports', () => {
     const file = await get(`/exports/revenue.csv${range}`)
 
     expect(dashboard.body.revenue.total).toBe(900_000)
-    expect(file.text).toBe(`\uFEFFNgày,Số đơn giao,Doanh thu\r\n${today},1,900000\r\n`)
+    expect(file.text).toBe(`\uFEFFNgày;Số đơn giao;Doanh thu\r\n${today};1;900000\r\n`)
   })
 
   it('FR-ADM-16: downloads orders as a file that cannot run formulas', async () => {
@@ -64,11 +64,11 @@ describe('admin exports', () => {
     expect(res.headers['content-type']).toContain('text/csv')
     expect(res.headers['content-disposition']).toContain(`don-hang-${today}-${today}.csv`)
     const [header, row] = res.text.split('\r\n')
-    expect(header).toContain('Mã đơn,Ngày đặt')
+    expect(header).toContain('Mã đơn;Ngày đặt')
     expect(row).toContain(order.code)
-    expect(row).toContain('Đã giao,Khi nhận hàng,')
+    expect(row).toContain('Đã giao;Khi nhận hàng;')
     expect(row).toContain(`"'=HYPERLINK(""x"")"`)
-    expect(row?.endsWith(',900000')).toBe(true)
+    expect(row?.endsWith(';900000')).toBe(true)
   })
 
   it('FR-RET-02: the order shows how much went back through returns', async () => {
@@ -80,6 +80,20 @@ describe('admin exports', () => {
     expect(res.body.returnRefunded).toBe(900_000)
     // Lịch sử ở trang quản trị nói ai đã thao tác
     expect(res.body.history[0]).toHaveProperty('actor')
+  })
+
+  it('FR-ADM-13: records who exported which days, so customer data has a trail', async () => {
+    const get = await signIn()
+
+    await get(`/exports/orders.csv${range}`)
+    await get(`/exports/revenue.csv${range}`)
+
+    const res = await get('/audit-logs?target=report')
+    const shown = today.split('-').toReversed().join('/')
+    expect(res.body.data.map((log: { targetLabel: string }) => log.targetLabel)).toEqual([
+      `Doanh thu từ ${shown} đến ${shown}`,
+      `Đơn hàng từ ${shown} đến ${shown}`,
+    ])
   })
 
   it('FR-ADM-16: refuses a backwards range or more than a year', async () => {

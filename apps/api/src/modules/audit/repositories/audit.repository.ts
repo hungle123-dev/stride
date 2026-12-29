@@ -1,13 +1,17 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { findUserFilter } from '../../../shared/repositories/text-search.repository.ts'
+import {
+  findSearchTerm,
+  findUserFilter,
+} from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { AuditEntry, AuditTarget } from '../models/audit.ts'
 
 export interface AuditFilters {
   target?: AuditTarget | undefined
   actor?: string | undefined
+  q?: string | undefined
 }
 
 const SELECT = {
@@ -37,10 +41,14 @@ export async function insertAuditLog(
   })
 }
 
-async function where({ target, actor }: AuditFilters, db: Db): Promise<Prisma.AuditLogWhereInput> {
+async function where(
+  { target, actor, q }: AuditFilters,
+  db: Db,
+): Promise<Prisma.AuditLogWhereInput> {
   return {
     ...(target !== undefined && { action: { startsWith: `${target}.` } }),
     ...(actor !== undefined && { actor: await findUserFilter(actor, db) }),
+    ...(q !== undefined && { searchText: { contains: await findSearchTerm(q, db) } }),
   }
 }
 

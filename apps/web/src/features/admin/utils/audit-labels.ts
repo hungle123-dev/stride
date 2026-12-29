@@ -16,6 +16,7 @@ export const AUDIT_TARGETS = [
   { value: 'user', label: 'Tài khoản' },
   { value: 'category', label: 'Danh mục' },
   { value: 'sport', label: 'Môn thể thao' },
+  { value: 'report', label: 'Xuất dữ liệu' },
 ]
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
@@ -42,6 +43,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'category.update': 'Sửa danh mục',
   'sport.create': 'Thêm môn',
   'sport.update': 'Sửa môn',
+  'report.export': 'Xuất file CSV',
 }
 
 const FIELD_LABELS: Record<string, string> = {

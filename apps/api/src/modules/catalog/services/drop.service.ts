@@ -1,4 +1,5 @@
-import { SHIPPING_FEES } from '../../../config.ts'
+import { config, SHIPPING_FEES } from '../../../config.ts'
+import { shareFor } from '../../../shared/models/share-for.ts'
 import { shippingOptions, type ShippingOption } from '../../../shared/models/shipping.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { findDropForPurchaseById, findUpcomingDrops } from '../repositories/drop.repository.ts'
@@ -33,11 +34,17 @@ export interface PublicDrop {
   sizes: { skuId: string; size: string; available: boolean }[]
 }
 
+// Giờ mở bán cả đám đông hỏi cùng lúc: một giây một lần đọc, size còn/hết trễ tối đa chừng đó (lúc
+// mua vẫn kiểm kho thật). Như cache danh mục, không có `CACHE_URL` thì tắt
+const upcomingDrops = shareFor(config.CACHE_URL === undefined ? 0 : 1000, (now) =>
+  findUpcomingDrops(now),
+)
+
 /** FR-DROP-04: `now` là giờ server để web đếm ngược, không tin giờ máy khách. */
 export async function listUpcomingDrops(
   now: Date,
 ): Promise<{ now: Date; shippingOptions: ShippingOption[]; data: PublicDrop[] }> {
-  const drops = await findUpcomingDrops(now)
+  const drops = await upcomingDrops(now)
   // Mua ngay không qua giỏ nên không có báo giá: phí giao đi cùng danh sách
   return { now, shippingOptions: shippingOptions(SHIPPING_FEES), data: drops.map(toPublicDrop) }
 }

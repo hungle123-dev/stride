@@ -6,7 +6,13 @@ import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { runInTransaction } from '../../../src/shared/repositories/transaction.repository.ts'
 import { resetDatabase } from '../../support/database.ts'
-import { makeColorway, makePromoCode, makeSku, makeUser } from '../../support/factories.ts'
+import {
+  makeColorway,
+  makeProduct,
+  makePromoCode,
+  makeSku,
+  makeUser,
+} from '../../support/factories.ts'
 
 const app = createApp()
 
@@ -89,5 +95,22 @@ describe('audit log', () => {
 
     await expect(prisma.auditLog.updateMany({ data: { targetLabel: 'y' } })).rejects.toThrow()
     await expect(prisma.auditLog.deleteMany()).rejects.toThrow()
+  })
+  it('FR-ADM-13: finds entries by the name or code of what changed, accents or not', async () => {
+    const { send, logs } = await signIn()
+    const shoe = await makeColorway({ price: 500_000, styleCode: 'STD-001' })
+    const product = await makeProduct({ name: 'Giày Đỏ' })
+    await send('patch', `/colorways/${shoe.id}`, { version: 0, price: 600_000 })
+    await send('patch', `/products/${product.id}`, { version: 0, name: 'Giày Xanh' })
+
+    const labels = async (q: string) =>
+      (await logs(`?q=${encodeURIComponent(q)}`)).map(
+        (log: { targetLabel: string }) => log.targetLabel,
+      )
+
+    expect(await labels('std-0')).toEqual(['STD-001'])
+    // Nhật ký giữ tên lúc bị đổi
+    expect(await labels('giay d')).toEqual(['Giày Đỏ'])
+    expect(await labels('khong co')).toEqual([])
   })
 })

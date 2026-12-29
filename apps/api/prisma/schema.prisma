@@ -556,6 +556,8 @@ model AuditLog {
   action      String
   targetId    String   @map("target_id") @db.Uuid
   targetLabel String   @map("target_label")
+  /// `target_label` đã bỏ dấu; trigger của database ghi, code không ghi
+  searchText  String   @default("") @map("search_text")
   before      Json?
   after       Json?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
