@@ -288,6 +288,22 @@ Thiết lập một lần trên Cloudflare: tạo bucket, **không** gắn tên 
 
 Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, xử lý. Dấu hiệu dựa vào dashboard "Stride" ([mục 3](#metrics-nfr-13)) và log. Câu SQL chạy bằng `docker exec -it stride-local-postgres-1 psql -U stride -d stride` ở máy dev, `docker compose exec postgres psql -U stride -d stride` trên VPS. Lệnh Redis chạy bằng `docker exec stride-local-redis-1 redis-cli` ở máy dev, `docker compose exec redis redis-cli` trên VPS. Xử lý xong thì ghi lại chuyện đã xảy ra để rút kinh nghiệm (mẫu postmortem ở M9).
 
+### Hỏng gì, khách thấy gì
+
+| Hỏng | Khách thấy | Tự xử lý | Việc bị dồn lại | Ai báo |
+|---|---|---|---|---|
+| PostgreSQL | Mọi thứ cần dữ liệu trả 503 kèm `Retry-After` (danh mục còn trong cache thì vẫn xem được 30 giây) | Nối lại khi database lên | Không có gì được ghi | 5xx quá 5% |
+| Redis (hàng đợi, đếm giới hạn) | Không thấy gì, đặt hàng được | Mỗi tiến trình đếm giới hạn trong bộ nhớ | Email chờ trong outbox | Email kẹt trong outbox |
+| Redis cache | Trang danh mục chậm hơn | Đọc thẳng database | Không | Không có |
+| Worker | Email tới trễ | Chạy lại là làm tiếp | Đơn quá hạn chưa huỷ (hàng vẫn bị giữ), chưa đối soát, chưa báo hàng về | Không trả `/metrics`, việc nền không chạy |
+| API | Trang mở được nhưng báo lỗi khi tải dữ liệu (Nginx trả 502, 504) | Docker khởi động lại | IPN của VNPay không nhận được: VNPay gọi lại, đối soát hỏi bù | Không trả `/metrics` |
+| VNPay | Không trả online được, COD vẫn đặt được | Ngắt mạch nghỉ 60 giây rồi thử lại; đơn quá hạn mà không hỏi được thì huỷ sau 30 phút | Tiền về muộn vào hàng chờ hoàn | Không có |
+| SMTP (Resend) | Không nhận được email xác minh, đặt lại mật khẩu, đơn hàng | Thử 11 lần trong khoảng 8,5 giờ | Job thất bại nằm ở hàng lỗi | Job email thất bại |
+| R2 | Ảnh tải lên từ trang quản trị không hiện, không tải ảnh mới được | Không | Bản sao lưu chưa lên được R2 | Không có cho ảnh |
+| Tempo, Prometheus | Không thấy gì | Không | Mất trace, mất số đo lúc đó | Không có |
+| Grafana | Không thấy gì | Không | **Không còn ai gửi cảnh báo** | Không có |
+| Cả VPS | Trang không vào được | Không | Mọi thứ | Không có: chưa dùng kiểm tra từ ngoài |
+
 ### Khôi phục từ backup
 
 **Dấu hiệu:** dữ liệu mất hoặc hỏng tới mức không sửa tay được; hoặc cảnh báo "quá một ngày chưa được sao lưu" (khi đó xem `docker compose logs backup`).
