@@ -282,3 +282,14 @@ Máy dev, PostgreSQL 17 trong Docker (`effective_cache_size` 512 MB), **1.000.00
 | Hàng bán chạy 30 ngày | 142 ms | 77 ms |
 
 Trước: nối `order_status_history` với `orders` để biết lúc giao. Sau: `Index Only Scan` trên `orders_delivered_at_idx`, không đọc bảng.
+
+### Bảng doanh số ngày
+
+Cùng bộ 1 triệu đơn, đo trong code (7 lượt, lấy trung vị). Cả hai cách ra cùng tổng doanh thu và số đơn.
+
+| Đọc doanh số | Tính trực tiếp | Từ `daily_sales` và hôm nay |
+|---|---|---|
+| 60 ngày | 46 ms | 9 ms |
+| 180 ngày | 116 ms | 8 ms |
+
+Chốt lần đầu 362 ngày mất 1,7 giây; sau đó mỗi ngày một dòng.

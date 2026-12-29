@@ -6,9 +6,9 @@ import { salesReport, type SalesReport } from '../models/sales-report.ts'
 import {
   findBestSellers,
   findDailyPlacements,
-  findDailySales,
   type BestSellerRow,
 } from '../repositories/sales.repository.ts'
+import { findSalesSince } from './daily-sales.service.ts'
 
 const BEST_SELLERS = 4
 
@@ -49,9 +49,9 @@ export async function getDashboard(days: number, now: Date): Promise<Dashboard> 
 }
 
 async function readSales(today: string, days: number) {
-  const since = startOf(addDays(today, 1 - 2 * days))
-  const sales = await findDailySales(since)
-  const placements = await findDailyPlacements(since)
+  const sinceDay = addDays(today, 1 - 2 * days)
+  const sales = await findSalesSince(sinceDay)
+  const placements = await findDailyPlacements(startOf(sinceDay))
   const bestSellers = await findBestSellers(startOf(addDays(today, 1 - days)), BEST_SELLERS)
   return { sales, placements, bestSellers }
 }

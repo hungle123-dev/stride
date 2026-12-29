@@ -2,6 +2,7 @@ import { statfs } from 'node:fs/promises'
 import type { Worker } from 'bullmq'
 import { BACKUP_STORAGE, config } from './config.ts'
 import { purgeAuthDataJob } from './modules/account/index.ts'
+import { closeSalesDaysJob } from './modules/dashboard/index.ts'
 import { purgeStockAlertsJob, queueStockAlertsJob } from './modules/favorite/index.ts'
 import {
   closeMailer,
@@ -65,6 +66,10 @@ const loops = [
   repeatEvery('outbox-relay', RELAY_INTERVAL_MS, relayOutboxJob, (error) => {
     // Redis hỏng: sự kiện vẫn nằm trong outbox, lần sau chuyển tiếp (FR-NTF-04)
     logger.warn({ err: error }, 'outbox relay failed')
+  }),
+  repeatEvery('sales-days', PURGE_INTERVAL_MS, closeSalesDaysJob, (error) => {
+    // Trang tổng quan vẫn đúng: ngày chưa chốt được tính trực tiếp
+    logger.error({ err: error }, 'closing sales days failed')
   }),
   repeatEvery('outbox-purge', PURGE_INTERVAL_MS, purgeOutboxJob, (error) => {
     logger.error({ err: error }, 'outbox purge failed')

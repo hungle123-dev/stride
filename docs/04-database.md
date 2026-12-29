@@ -215,6 +215,8 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 **`stock_movements`** (BR-30): sổ kho, chỉ ghi thêm. `sku_id`, `delta`, `stock_after`, `reason`, `order_id`, `actor_id`, `created_at`. Trigger `skus_stock_movement` ghi một dòng mỗi lần `skus.stock` đổi, nên seed, sửa tay bằng psql hay bản API cũ lúc deploy cũng không lọt. Trigger hoãn tới lúc commit vì đặt đơn trừ kho trước khi có mã đơn. App chỉ gắn nhãn (`set_config('stride.stock_change', …, true)`, hết hiệu lực khi transaction kết thúc); không gắn thì lý do là `UNKNOWN`. Vai `stride_app` không sửa, xoá được. Index `(sku_id)`.
 
+**`daily_sales`**: `day` (khoá chính, ngày Việt Nam), `revenue`, `orders`. Worker chốt mọi ngày đã qua, kể cả ngày không bán gì; trang tổng quan đọc bảng này cho ngày đã chốt và tính trực tiếp phần còn lại. Chốt một lần là đủ vì số của ngày cũ không đổi (BR-25). Xoá cả bảng thì worker dựng lại từ đơn.
+
 ### 3.3. Giỏ hàng
 
 **`carts`**: `user_id` UNIQUE, tạo khi khách thêm món đầu tiên. **`cart_items`**: khoá chính `(cart_id, sku_id)`, `quantity` có CHECK `cart_items_quantity_range` (1–5, BR-10), index `sku_id` (FK). Không lưu giá: giá luôn tính lại (FR-CART-04).
