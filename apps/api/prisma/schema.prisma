@@ -141,6 +141,8 @@ model Colorway {
   position     Int            @default(0)
   /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối
   version      Int            @default(0)
+  /// Tên mẫu, màu, mã, danh mục, giới tính đã bỏ dấu; trigger của database ghi, code không ghi
+  searchText   String         @default("") @map("search_text")
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   product      Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -151,6 +153,7 @@ model Colorway {
   @@index([productId])
   @@index([isActive, releasedAt(sort: Desc)])
   @@index([colors], type: Gin)
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("colorways")
 }
 

@@ -116,7 +116,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-CAT-03 | Hệ thống phải cho lọc theo: giới tính, danh mục, môn, size, màu, khoảng giá (theo giá bán, BR-02), chỉ hàng sale. Các bộ lọc khác loại kết hợp bằng **VÀ**; nhiều giá trị trong cùng một bộ lọc kết hợp bằng **HOẶC**. | US-02 |
 | FR-CAT-04 | Khi khách lọc theo size, hệ thống phải chỉ trả về Colorway có **ít nhất một SKU đúng size đó còn hàng**. | US-02 |
 | FR-CAT-05 | Hệ thống phải cho sắp xếp theo: nổi bật (mặc định), mới nhất, giá tăng, giá giảm, bán chạy (BR-26); phân trang mặc định 24, tối đa 48 mục mỗi trang, kèm tổng số kết quả. | US-02 |
-| FR-CAT-06 | Khi khách tìm với từ khoá dài 2–100 ký tự, hệ thống phải trả về Colorway có tên sản phẩm hoặc tên phối màu chứa từ khoá, không phân biệt hoa thường và dấu. | US-03 |
+| FR-CAT-06 | Khi khách tìm với từ khoá dài 2–100 ký tự, hệ thống phải trả về Colorway có **đủ mọi từ** khách gõ trong tên sản phẩm, tên phối màu, mã style, danh mục, danh mục cha hoặc giới tính, không phân biệt hoa thường và dấu; một từ khớp từ đầu một từ ("áo" không ra "cổ cao"). Danh mục cha có tên nhiều từ ("Quần áo") chỉ khớp khi từ khoá là đúng cụm đó. | US-03 |
 | FR-CAT-07 | Hệ thống phải trả về chi tiết sản phẩm gồm: mô tả, mọi phối màu đang bán (giá, ảnh theo thứ tự), mọi size của từng phối màu với trạng thái `IN_STOCK`, `LOW_STOCK` (1–3 cái) hoặc `OUT_OF_STOCK`. | US-04 |
 | FR-CAT-08 | Hệ thống **không** được trả số tồn kho chính xác cho khách, chỉ trả trạng thái như ở FR-CAT-07. | US-04 |
 | FR-CAT-09 | Mỗi thẻ sản phẩm phải có nhãn: *Mới* (phát hành ≤ 30 ngày), *Sale* (có giá sale, kèm % giảm làm tròn xuống), *Hết hàng* (mọi SKU hết hàng). | US-04 |
@@ -316,3 +316,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 1.8 | 2026-12-26 | Mua ngay ở đợt mở bán: FR-DROP-03 |
 | 1.9 | 2026-12-26 | Trang đợt mở bán: FR-DROP-04 |
 | 2.0 | 2026-12-28 | Chặn một khách giữ hàng và spam: BR-29, FR-ORD-15, giới hạn thanh toán lại ở FR-PAY-05 |
+| 2.1 | 2026-12-29 | Tìm kiếm theo từng từ, cả danh mục, giới tính và mã style: FR-CAT-06 |

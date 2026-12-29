@@ -148,6 +148,7 @@ Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_s
 | `featured_rank` | int | NULL | Sắp xếp "nổi bật"; NULL xếp cuối |
 | `is_active` | bool | default true | |
 | `position` | int | | Thứ tự phối màu trong trang chi tiết |
+| `search_text` | text | NOT NULL | Tên mẫu, màu, mã, danh mục, giới tính đã bỏ dấu; trigger `colorways_search_text` ghi, hai trigger trên `products` và `categories` tính lại khi đổi tên |
 
 **`product_images`**: `colorway_id` FK, `url`, `alt` NOT NULL (WCAG), `position`.
 
@@ -263,6 +264,7 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `colorways` | `(product_id)` | Trang chi tiết |
 | `colorways` | `(is_active, released_at DESC)` | Danh sách sắp theo mới nhất |
 | `colorways` | GIN `(colors)` | Lọc theo màu (`colors && $1`) |
+| `colorways` | GIN trigram `(search_text)` | Tìm kiếm của khách (FR-CAT-06) |
 | `products` | `(category_id, gender) WHERE is_active` | Lọc theo danh mục và giới tính |
 | `skus` | UNIQUE `(colorway_id, size)` | Trang chi tiết, tính "hết hàng". Cột đầu là `colorway_id` nên không cần index riêng |
 | `skus` | `(size, colorway_id) WHERE stock > 0` | FR-CAT-04: lọc size còn hàng |
@@ -282,9 +284,8 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `addresses` | UNIQUE `(user_id) WHERE is_default` | FR-AUTH-06: tối đa một địa chỉ mặc định |
 | `reviews` | UNIQUE `(product_id, user_id)` | BR-20; tìm đánh giá của một khách cho một sản phẩm |
 | `reviews` | `(product_id, created_at DESC, id) WHERE NOT is_hidden` | FR-REV-02: đánh giá đang hiện, mới nhất trước; đếm theo số sao |
-| *(M7)* `products`, `colorways` | GIN trigram trên `unaccent(lower(name))` (cần hàm bọc `unaccent` khai báo IMMUTABLE) | Tìm kiếm, nếu quét tuần tự không còn đạt NFR-01 (Q4) |
 
-Extension: `unaccent` (migration `search_unaccent`, CAT-05) cho tìm kiếm không dấu; `citext` (migration `accounts`, AUTH-01) cho email; `pg_stat_statements` (INF-45) để tìm câu chậm.
+Extension: `unaccent` (migration `search_unaccent`, CAT-05) cho tìm kiếm không dấu; `pg_trgm` (migration `colorway_search_text`, CAT-09) cho chỉ mục của `colorways.search_text`; `citext` (migration `accounts`, AUTH-01) cho email; `pg_stat_statements` (INF-45) để tìm câu chậm.
 
 Trước khi gộp PR thêm truy vấn mới vào luồng nóng, chạy `EXPLAIN ANALYZE` với dữ liệu seed lớn và dán kết quả vào PR.
 

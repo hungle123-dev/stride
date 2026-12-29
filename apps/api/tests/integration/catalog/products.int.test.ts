@@ -234,6 +234,61 @@ describe('GET /api/v1/products', () => {
     expect(await styleCodes('?q=do%20cam')).toEqual(['TEE'])
   })
 
+  it('FR-CAT-06: every word must match, in any order, across name, color and category', async () => {
+    const shoes = await makeCategory({ name: 'Giày' })
+    const running = await makeCategory({ name: 'Chạy bộ', parentId: shoes.id })
+    const tops = await makeCategory({ name: 'Áo' })
+    const runner = await makeProduct({ name: 'Stride Pace Runner', categoryId: running.id })
+    const tee = await makeProduct({ name: 'Stride Cổ Cao', categoryId: tops.id, gender: 'WOMEN' })
+    await makeColorway({ productId: runner.id, styleCode: 'RUN-BLK', name: 'Đen/Trắng' })
+    await makeColorway({ productId: tee.id, styleCode: 'TEE-RED', name: 'Đỏ' })
+
+    expect(await styleCodes('?q=giay%20chay%20bo')).toEqual(['RUN-BLK'])
+    expect(await styleCodes('?q=runner%20%C4%91en')).toEqual(['RUN-BLK'])
+    expect(await styleCodes('?q=trang%20giay')).toEqual(['RUN-BLK'])
+    expect(await styleCodes('?q=run-blk')).toEqual(['RUN-BLK'])
+    expect(await styleCodes('?q=ao%20n%E1%BB%AF')).toEqual(['TEE-RED'])
+    expect(await styleCodes('?q=runner%20do')).toEqual([])
+    expect(await styleCodes('?q=//')).toEqual([])
+  })
+
+  it('FR-CAT-06: a word matches from the start of a word, so "ao" skips "cao"', async () => {
+    const tops = await makeCategory({ name: 'Áo' })
+    const tee = await makeProduct({ name: 'Basic Tee', categoryId: tops.id })
+    const boot = await makeProduct({ name: 'Giày Cổ Cao' })
+    await makeColorway({ productId: tee.id, styleCode: 'TEE' })
+    await makeColorway({ productId: boot.id, styleCode: 'BOOT' })
+
+    expect(await styleCodes('?q=%C3%A1o')).toEqual(['TEE'])
+  })
+
+  it('FR-CAT-06: a group name of several words only matches when typed in full', async () => {
+    const clothes = await makeCategory({ name: 'Quần áo' })
+    const shorts = await makeCategory({ name: 'Quần short', parentId: clothes.id })
+    const tops = await makeCategory({ name: 'Áo', parentId: clothes.id })
+    const short = await makeProduct({ name: 'Run', categoryId: shorts.id })
+    const tee = await makeProduct({ name: 'Basic', categoryId: tops.id })
+    await makeColorway({ productId: short.id, styleCode: 'SHORT' })
+    await makeColorway({ productId: tee.id, styleCode: 'TEE' })
+
+    expect(await styleCodes('?q=%C3%A1o')).toEqual(['TEE'])
+    expect(await styleCodes('?q=qu%E1%BA%A7n')).toEqual(['SHORT'])
+    expect(await styleCodes('?q=qu%E1%BA%A7n%20%C3%A1o')).toEqual(['SHORT', 'TEE'])
+  })
+
+  it('FR-CAT-06: search follows renamed products and categories', async () => {
+    const parent = await makeCategory({ name: 'Giày' })
+    const child = await makeCategory({ name: 'Bóng rổ', parentId: parent.id })
+    const product = await makeProduct({ name: 'Court', categoryId: child.id })
+    await makeColorway({ productId: product.id, styleCode: 'C-1' })
+
+    await prisma.product.update({ where: { id: product.id }, data: { name: 'Sân Đấu' } })
+    await prisma.category.update({ where: { id: parent.id }, data: { name: 'Dép' } })
+
+    expect(await styleCodes('?q=san%20dau%20dep')).toEqual(['C-1'])
+    expect(await styleCodes('?q=giay')).toEqual([])
+  })
+
   it('FR-CAT-06: treats % and _ in the search term literally', async () => {
     await makeColorway({ styleCode: 'PCT', name: 'Giảm 50% đen' })
     await makeColorway({ styleCode: 'PLAIN', name: 'Giảm 500 đen' })
