@@ -22,6 +22,13 @@ const editable = {
     .int('Số lượt là số nguyên')
     .min(1, 'Ít nhất 1 lượt')
     .max(1_000_000, 'Tối đa 1.000.000 lượt'),
+  /** null là không giới hạn */
+  perUserLimit: z
+    .number('Số lượt là số nguyên')
+    .int('Số lượt là số nguyên')
+    .min(1, 'Ít nhất 1 lượt, hoặc để trống')
+    .max(1000, 'Tối đa 1.000 lượt')
+    .nullable(),
   /** ISO 8601 kèm múi giờ; mã hết hạn từ đúng thời điểm này */
   expiresAt: instant,
   isActive: z.boolean(),
@@ -30,6 +37,7 @@ const editable = {
 export const createPromoCodeSchema = z.strictObject({
   ...editable,
   code: promoCodeValue,
+  perUserLimit: editable.perUserLimit.default(null),
   // Chỉ chặn lúc tạo; khi sửa thì đặt hạn về quá khứ là một cách kết thúc mã
   expiresAt: editable.expiresAt.refine((at) => at.getTime() > Date.now(), 'Hạn phải ở tương lai'),
   isActive: editable.isActive.default(true),

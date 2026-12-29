@@ -11,14 +11,31 @@ export interface PromoCodeRow {
   percent: number
   maxUses: number
   usedCount: number
+  perUserLimit: number | null
   expiresAt: Date
   isActive: boolean
+}
+
+/** Số đơn chưa huỷ của khách đã dùng mã này. */
+export async function countUserPromoOrders(
+  userId: string,
+  code: string,
+  db: Db = prisma,
+): Promise<number> {
+  return db.order.count({ where: { userId, promoCode: code, status: { not: 'CANCELLED' } } })
 }
 
 export async function findPromoCode(code: string, db: Db = prisma): Promise<PromoCodeRow | null> {
   return db.promoCode.findUnique({
     where: { code },
-    select: { percent: true, maxUses: true, usedCount: true, expiresAt: true, isActive: true },
+    select: {
+      percent: true,
+      maxUses: true,
+      usedCount: true,
+      perUserLimit: true,
+      expiresAt: true,
+      isActive: true,
+    },
   })
 }
 
@@ -50,6 +67,7 @@ const ADMIN_SELECT = {
   percent: true,
   maxUses: true,
   usedCount: true,
+  perUserLimit: true,
   expiresAt: true,
   isActive: true,
   createdAt: true,
@@ -66,6 +84,7 @@ export interface NewPromoCode {
   code: string
   percent: number
   maxUses: number
+  perUserLimit: number | null
   expiresAt: Date
   isActive: boolean
 }

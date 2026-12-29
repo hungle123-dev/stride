@@ -43,6 +43,18 @@ describe('rate limits', () => {
     await second.close()
   })
 
+  it('NFR-05: gives a counted attempt back in Redis, keeping the window', async () => {
+    const counter = createRateCounter(config.REDIS_URL)
+    await counter.release('gone')
+    await counter.hit('back', 60_000, NOW)
+    await counter.release('back')
+    await counter.release('back')
+
+    expect(await counter.hit('back', 60_000, NOW)).toEqual({ hits: 1, windowStart: NOW })
+    expect((await counter.hit('gone', 60_000, NOW)).hits).toBe(1)
+    await counter.close()
+  })
+
   it('NFR-05: caps attempts on one email across addresses, until the password is reset', async () => {
     await makeUser({ email, passwordHash: await hashPassword(password) })
     const counter = createRateCounter(config.REDIS_URL)

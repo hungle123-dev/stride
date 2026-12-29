@@ -55,6 +55,15 @@ describe('/api/v1/admin/promo-codes', () => {
     expect((await admin.list()).body.data).toEqual([created.body])
   })
 
+  it('BR-24: sets and clears the limit per customer', async () => {
+    const admin = await asAdmin()
+
+    const created = await admin.create({ ...input, perUserLimit: 2 })
+    const cleared = await admin.update(created.body.id, { perUserLimit: null })
+
+    expect([created.body.perUserLimit, cleared.body.perUserLimit]).toEqual([2, null])
+  })
+
   it('FR-ADM-11: refuses an expiry in the past and says why in Vietnamese', async () => {
     const admin = await asAdmin()
 

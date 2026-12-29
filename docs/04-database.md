@@ -216,7 +216,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + shipping_fee`), `orders_discount_range`, `orders_amounts_nonnegative`, `orders_code_format` (`^STR-[0-9]{6}-[2-9A-HJ-NP-Z]{6}$`), `orders_note_length` (≤ 500), `orders_cancelled_at_matches_status` (có `cancelled_at` khi và chỉ khi `CANCELLED`). `user_id` là `ON DELETE RESTRICT`: không xoá được người dùng đã có đơn.
 
-**`promo_codes`** (BR-24): `code` (unique, chữ hoa và số, 3–20 ký tự), `percent` (CHECK 1–90), `max_uses` (≥ 1), `used_count`, `expires_at`, `is_active`, `version`, `created_at`, `updated_at`. Lượt được lấy bằng `UPDATE … WHERE used_count < max_uses` trong transaction đặt hàng; thứ tự khoá luôn là đơn → SKU → mã. Đơn chỉ chụp chuỗi `code`, không khoá ngoại.
+**`promo_codes`** (BR-24): `code` (unique, chữ hoa và số, 3–20 ký tự), `percent` (CHECK 1–90), `max_uses` (≥ 1), `used_count`, `per_user_limit` (NULL: không giới hạn; CHECK `promo_codes_per_user_limit_positive`; đếm từ `orders` chưa huỷ của khách, không cần bảng riêng), `expires_at`, `is_active`, `version`, `created_at`, `updated_at`. Lượt được lấy bằng `UPDATE … WHERE used_count < max_uses` trong transaction đặt hàng; thứ tự khoá luôn là đơn → SKU → mã. Đơn chỉ chụp chuỗi `code`, không khoá ngoại.
 
 **`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`. UNIQUE `(order_id, sku_id)`: một đơn không lặp size.
 

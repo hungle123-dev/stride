@@ -9,11 +9,16 @@ export interface PromoCode {
   percent: number
   maxUses: number
   usedCount: number
+  /** null: không giới hạn */
+  perUserLimit: number | null
   expiresAt: string
   isActive: boolean
 }
 
-export type PromoInput = Pick<PromoCode, 'code' | 'percent' | 'maxUses' | 'expiresAt'>
+export type PromoInput = Pick<
+  PromoCode,
+  'code' | 'percent' | 'maxUses' | 'perUserLimit' | 'expiresAt'
+>
 
 const keys = { all: ['me', 'admin', 'promo-codes'] as const }
 

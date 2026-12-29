@@ -65,6 +65,9 @@ function PromoRow({
       <td data-title="Giảm">{code.percent}%</td>
       <td data-title="Đã dùng">
         {code.usedCount}/{code.maxUses}
+        {code.perUserLimit !== null && (
+          <span className="block text-xs text-neutral-500">mỗi khách {code.perUserLimit}</span>
+        )}
       </td>
       <td data-title="Hết hạn">{formatDateTime(code.expiresAt)}</td>
       <td data-layout="full" data-title="Trạng thái">

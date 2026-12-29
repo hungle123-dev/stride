@@ -13,6 +13,8 @@ interface Window {
  */
 export interface RateCounter {
   hit(key: string, windowMs: number, now: Date): Promise<Window>
+  /** Trả lại một lượt đã đếm trong cửa sổ đang mở. */
+  release(key: string): Promise<void>
   clear(key: string): Promise<void>
   close(): Promise<void>
 }
@@ -27,6 +29,12 @@ if not start or now - start >= window then
   redis.call('PEXPIRE', KEYS[1], window)
 end
 return { redis.call('HINCRBY', KEYS[1], 'hits', 1), start }
+`
+// Cửa sổ đã hết hạn thì thôi: HINCRBY trên khoá không còn sẽ tạo khoá không có hạn
+const RELEASE = `
+if tonumber(redis.call('HGET', KEYS[1], 'hits') or 0) > 0 then
+  redis.call('HINCRBY', KEYS[1], 'hits', -1)
+end
 `
 const PREFIX = 'rl:'
 const MAX_MEMORY_KEYS = 10_000
@@ -54,6 +62,10 @@ function createMemoryCounter() {
       }
       window.hits += 1
       return { hits: window.hits, windowStart: new Date(window.start) }
+    },
+    release(key: string): void {
+      const window = windows.get(key)
+      if (window !== undefined && window.hits > 0) window.hits -= 1
     },
     clear: (key: string) => windows.delete(key),
   }
@@ -88,6 +100,11 @@ export function createRateCounter(url: string): RateCounter {
           return { hits, windowStart: new Date(start) }
         },
         () => memory.hit(key, windowMs, now),
+      ),
+    release: (key) =>
+      withFallback(
+        async () => void (await (await connection.get()).eval(RELEASE, 1, PREFIX + key)),
+        () => memory.release(key),
       ),
     clear: async (key) => {
       memory.clear(key)

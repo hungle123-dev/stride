@@ -63,6 +63,7 @@ const FIELD_LABELS: Record<string, string> = {
   code: 'Mã',
   percent: 'Phần trăm',
   maxUses: 'Số lượt',
+  perUserLimit: 'Lượt mỗi khách',
   expiresAt: 'Hạn dùng',
   isHidden: 'Đã ẩn',
   isLocked: 'Đã khoá',

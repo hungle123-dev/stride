@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
-import { makePromoCode } from '../../support/factories.ts'
+import { makeCartItem, makePromoCode } from '../../support/factories.ts'
 import { waitForBlockedQuery } from '../../support/locks.ts'
 import { makeShopper } from '../../support/shopper.ts'
 
@@ -69,6 +69,45 @@ describe('guessing promo codes', () => {
 
     expect((await me.quote({ promoCode: 'DOAN30' })).status).toBe(429)
     expect((await me.quote({})).status).toBe(200)
+  })
+
+  it('NFR-05: a code that works does not use up the lookups', async () => {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'SALE10' })
+
+    for (let i = 0; i < 35; i += 1) {
+      expect((await me.quote({ promoCode: 'SALE10' })).status).toBe(200)
+    }
+  })
+})
+
+describe('a code limited per customer', () => {
+  const body = { promoCode: 'ONCE', expectedTotal: 900_000 }
+
+  it('BR-24: is refused on the next order, and free again after a cancellation', async () => {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'ONCE', perUserLimit: 1 })
+    const first = await me.order(body)
+    await makeCartItem({ userId: me.user.id, skuId: me.sku.id, quantity: 1 })
+
+    const quote = await me.quote({ promoCode: 'ONCE' })
+    const second = await me.order(body)
+
+    expect([first.status, quote.status, second.status]).toEqual([201, 422, 422])
+    expect(second.body.errors).toEqual([{ path: 'promoCode', reason: 'USER_LIMIT' }])
+    expect(await usedCount('ONCE')).toBe(1)
+
+    await me.cancel(first.body.code)
+
+    expect((await me.order(body)).status).toBe(201)
+  })
+
+  it('BR-24: counts each customer separately', async () => {
+    await makePromoCode({ code: 'ONCE', perUserLimit: 1 })
+    const [one, two] = [await makeShopper(app), await makeShopper(app)]
+
+    expect((await one.order(body)).status).toBe(201)
+    expect((await two.order(body)).status).toBe(201)
   })
 })
 

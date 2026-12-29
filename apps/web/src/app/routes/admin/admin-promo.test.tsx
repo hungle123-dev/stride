@@ -17,6 +17,7 @@ const code = {
   percent: 10,
   maxUses: 5,
   usedCount: 5,
+  perUserLimit: null,
   expiresAt: '2030-01-01T00:00:00.000Z',
   isActive: true,
 }
@@ -79,7 +80,13 @@ describe('admin promo codes', () => {
 
     await vi.waitFor(() => expect(server.writes()).toHaveLength(2))
     expect(server.writes().map((w) => w.body)).toEqual([
-      { code: 'SALE10', percent: 10, maxUses: 5, expiresAt: '2030-01-01T23:59:59+07:00' },
+      {
+        code: 'SALE10',
+        percent: 10,
+        maxUses: 5,
+        perUserLimit: null,
+        expiresAt: '2030-01-01T23:59:59+07:00',
+      },
       { isActive: false },
     ])
   })

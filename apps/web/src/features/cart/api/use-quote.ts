@@ -18,6 +18,7 @@ const REJECTIONS: Record<string, string> = {
   NOT_FOUND: 'Mã không tồn tại hoặc đã ngừng áp dụng.',
   EXPIRED: 'Mã đã hết hạn.',
   USED_UP: 'Mã đã hết lượt dùng.',
+  USER_LIMIT: 'Bạn đã dùng hết lượt của mã này.',
 }
 
 type QuoteResult = Quote & { rejected: string | null }
