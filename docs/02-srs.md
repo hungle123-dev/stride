@@ -53,7 +53,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-22 | Danh sách yêu thích của một khách có tối đa 100 sản phẩm. Sản phẩm ngừng bán (BR-13) vẫn nằm trong danh sách nhưng không hiện với khách, và hiện lại khi bán tiếp. |
 | BR-23 | Có hai cách giao: tiêu chuẩn (`STANDARD`, 2–4 ngày, mặc định) và nhanh (`EXPRESS`, 1–2 ngày). Đơn lưu cách giao đã chọn. |
 | BR-24 | Mã giảm giá giảm **1–90% tiền hàng** (không giảm phí giao), làm tròn xuống đồng. Một đơn một mã. Mã có hạn dùng, giới hạn lượt và bật hoặc tắt được. Đơn huỷ thì trả lại lượt. |
-| BR-25 | Doanh thu là tiền hàng trừ giảm giá và trừ tiền đã hoàn do đổi trả (không gồm phí giao) của đơn **`DELIVERED`**, tính vào ngày giao theo giờ Việt Nam. Kỳ trước bằng 0 thì không tính phần trăm. |
+| BR-25 | Doanh thu là tiền hàng trừ giảm giá (không gồm phí giao) của đơn **`DELIVERED`**, tính vào ngày giao, trừ tiền đã hoàn do đổi trả, tính vào **ngày hoàn**; theo giờ Việt Nam. Kỳ trước bằng 0 hay âm thì không tính phần trăm. |
 | BR-26 | Bán chạy của một phối màu là số món trong các đơn **`DELIVERED`** được giao trong 30 ngày gần nhất. |
 | BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
 | BR-28 | Đổi trả trong **30 ngày** kể từ lúc giao; chọn món và số lượng kèm lý do; tổng số lượng ở các yêu cầu không bị từ chối không quá số đã mua. Tiền hoàn là giá các món trả trừ phần giảm giá chia theo tỷ lệ (làm tròn phần trừ lên), **không hoàn phí giao**. Đơn COD phải kèm ngân hàng, số và chủ tài khoản nhận tiền; chỉ người được ghi nhận hoàn tiền xem được. |

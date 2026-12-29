@@ -9,12 +9,14 @@ import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.sche
 import { bySkuId } from '../models/lock-order.ts'
 import { nextReturnStatuses, type BankAccount, type ReturnStatus } from '../models/return.ts'
 import { lockOrderById } from '../repositories/order.repository.ts'
+import { findCharges } from '../repositories/payment.repository.ts'
 import {
   countReturns,
   findReturnById,
   findReturns,
   updateReturnStatus,
 } from '../repositories/return.repository.ts'
+import { writeRefund } from './refund.service.ts'
 import type { ReturnSummary } from './return.service.ts'
 
 export interface AdminReturn extends Omit<ReturnSummary, 'items'> {
@@ -97,6 +99,7 @@ export async function transitionReturn(
         await incrementStock(line.skuId, line.quantity, tx)
       }
     }
+    if (to === 'REFUNDED') await refundReturn(current, actorId, tx)
     const payload = { status: to, refundAmount: current.refundAmount, note: note ?? null }
     await insertOutboxEvent({ type: 'RETURN_UPDATED', orderId: current.orderId, payload }, tx)
     const before = { status: current.status }
@@ -104,6 +107,15 @@ export async function transitionReturn(
     await recordAudit({ ...log, action: 'return.transition', after: payload }, tx)
     return toAdminReturn(await returnOrNotFound(id, tx), role)
   })
+}
+
+/** Đơn được giảm hết thì không có đồng nào để hoàn, nên không ghi dòng nào. */
+async function refundReturn(request: ReturnRow, createdById: string, tx: Db): Promise<void> {
+  const { id: returnId, orderId, refundAmount: amount } = request
+  if (amount === 0) return
+  const held = (await findCharges(orderId, tx)).find((charge) => charge.refundedAt === null)
+  const refund = { orderId, returnId, paymentId: held?.id ?? null, amount }
+  await writeRefund({ ...refund, createdById, createdAt: new Date() }, tx)
 }
 
 async function returnOrNotFound(id: string, tx: Db): Promise<ReturnRow> {

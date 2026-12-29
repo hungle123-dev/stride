@@ -82,7 +82,8 @@ function Plot({ points, short, index, onInspect }: PlotProps) {
   const top = ceiling(Math.max(0, ...points.flatMap((p) => [p.value, p.previous])))
   const step = (WIDTH - LEFT - 40) / Math.max(1, points.length - 1)
   const x = (i: number) => LEFT + i * step
-  const y = (value: number) => HEIGHT - (value / top) * (HEIGHT - 10)
+  // Ngày hoàn nhiều hơn bán thì doanh số âm: đường nằm ở đáy, số thật vẫn hiện ở chú thích
+  const y = (value: number) => HEIGHT - (Math.max(0, value) / top) * (HEIGHT - 10)
   const line = (pick: (p: Point) => number) =>
     points.map((p, i) => `${x(i)},${y(pick(p))}`).join(' ')
   // Không quá 6 nhãn ngày, để 30 ngày không chồng chữ
