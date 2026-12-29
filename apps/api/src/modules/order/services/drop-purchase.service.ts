@@ -1,37 +1,26 @@
-import { randomBytes } from 'node:crypto'
 import { config, SHIPPING_FEES } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { createLimiter } from '../../../shared/infra/limiter.ts'
-import { ordersPlaced } from '../../../shared/infra/metrics.ts'
 import { DROP_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
-import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
-import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { findOwnedAddress } from '../../account/index.ts'
 import { findLineSkus, orderTotals, toCartLineInput } from '../../cart/index.ts'
 import { findDropForPurchase, findStocks } from '../../catalog/index.ts'
 import type { DropOrderInput } from '../http/order.schema.ts'
 import { dropRequestHash } from '../models/checkout.ts'
-import { orderCode } from '../models/order-code.ts'
-import {
-  countDropOrders,
-  findOrderByIdempotencyKey,
-  insertOrder,
-} from '../repositories/order.repository.ts'
-import { insertPayment } from '../repositories/payment.repository.ts'
+import { countDropOrders, findOrderByIdempotencyKey } from '../repositories/order.repository.ts'
 import {
   assertExpectedTotal,
   shippingSnapshot,
   takeStock,
   toOrderLine,
 } from './order-lines.service.ts'
-import type { PlacedOrder } from './order-placement.service.ts'
-import { withPaymentUrl } from './payment-link.service.ts'
-import { retryOnDuplicate } from './retry-duplicate.service.ts'
+import { placeOnce, saveOrder, type PlacedOrder } from './place-once.service.ts'
 
-// Nửa pool: nửa còn lại cho người đang xem hàng (DROP-03, số đo ở docs/11)
-const inTurn = createLimiter(Math.max(1, Math.floor(config.DATABASE_POOL_SIZE / 2)))
+// Chạy cùng lúc nửa pool, nửa còn lại cho người đang xem hàng (DROP-03, số đo ở docs/11).
+// Đã có 1.000 người chờ thì trả 503: xếp thêm chỉ chờ lâu rồi hết giờ.
+const inTurn = createLimiter(Math.max(1, Math.floor(config.DATABASE_POOL_SIZE / 2)), 1000)
 
 export interface DropPurchase {
   userId: string
@@ -47,23 +36,16 @@ export interface DropPurchase {
  * trả thì job BR-14 huỷ đơn và trả kho (ADR-0026).
  */
 export async function placeDropOrder(purchase: DropPurchase): Promise<PlacedOrder> {
-  const { userId, idempotencyKey, now } = purchase
-  // Gửi lại đơn đã tạo không tính là lần bấm mới (FR-ORD-04)
-  if ((await findOrderByIdempotencyKey(userId, idempotencyKey)) === null)
-    await guardAttempt(`drop:${userId}`, now, DROP_RATE_LIMIT)
-  // Đọc tồn kho sau khi tới lượt: người xếp hàng lâu thấy ngay là đã hết
+  const { userId, idempotencyKey, dropId, input, now } = purchase
+  // Xếp hàng trước khi đọc database; người chờ lâu thấy ngay là đã hết
   return inTurn(async () => {
+    // Gửi lại đơn đã tạo không tính là lần bấm mới (FR-ORD-04)
+    if ((await findOrderByIdempotencyKey(userId, idempotencyKey)) === null)
+      await guardAttempt(`drop:${userId}`, now, DROP_RATE_LIMIT)
     await assertNotSoldOut(purchase)
-    return writeDropOrder(purchase)
+    const requestHash = dropRequestHash({ dropId, ...input })
+    return placeOnce(purchase, requestHash, (tx) => createDropOrder(tx, purchase, requestHash))
   })
-}
-
-async function writeDropOrder(purchase: DropPurchase): Promise<PlacedOrder> {
-  const placed = await retryOnDuplicate(() =>
-    withUserLock(purchase.userId, (tx) => placeIn(tx, purchase)),
-  )
-  if (!placed.replayed) ordersPlaced.inc({ payment_method: 'ONLINE' })
-  return placed
 }
 
 /**
@@ -80,22 +62,6 @@ async function assertNotSoldOut({ userId, idempotencyKey, input }: DropPurchase)
   })
 }
 
-async function placeIn(tx: Db, purchase: DropPurchase): Promise<PlacedOrder> {
-  const { userId, idempotencyKey, dropId, input } = purchase
-  const requestHash = dropRequestHash({ dropId, ...input })
-  const existing = await findOrderByIdempotencyKey(userId, idempotencyKey, tx)
-  if (existing === null) {
-    const id = await createDropOrder(tx, purchase, requestHash)
-    return { ...(await withPaymentUrl(id, purchase, tx)), replayed: false }
-  }
-  if (existing.requestHash !== requestHash) {
-    throw new AppError('IDEMPOTENCY_KEY_REUSED', {
-      detail: 'Idempotency-Key này đã dùng cho một yêu cầu đặt hàng khác.',
-    })
-  }
-  return { ...(await withPaymentUrl(existing.id, purchase, tx)), replayed: true }
-}
-
 async function createDropOrder(
   tx: Db,
   purchase: DropPurchase,
@@ -110,9 +76,8 @@ async function createDropOrder(
   if (address === null) throw notFound('địa chỉ')
 
   await takeStock([line], tx)
-  const { id } = await insertOrder(
+  return saveOrder(
     {
-      code: orderCode(now, randomBytes(6)),
       userId,
       dropId,
       paymentMethod: 'ONLINE',
@@ -126,11 +91,9 @@ async function createDropOrder(
       requestHash,
       lines: [line],
     },
+    now,
     tx,
   )
-  await insertOutboxEvent({ type: 'ORDER_PLACED', orderId: id, payload: {} }, tx)
-  await insertPayment({ orderId: id, amount: totals.total }, tx)
-  return id
 }
 
 /** Đợt đang mở, size thuộc đợt và khách chưa mua đợt này. Khoá khách nên đếm không bị chen. */

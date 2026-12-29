@@ -217,7 +217,7 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 **`promo_codes`** (BR-24): `code` (unique, chữ hoa và số, 3–20 ký tự), `percent` (CHECK 1–90), `max_uses` (≥ 1), `used_count`, `expires_at`, `is_active`, `version`, `created_at`, `updated_at`. Lượt được lấy bằng `UPDATE … WHERE used_count < max_uses` trong transaction đặt hàng; thứ tự khoá luôn là đơn → SKU → mã. Đơn chỉ chụp chuỗi `code`, không khoá ngoại.
 
-**`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`.
+**`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`. UNIQUE `(order_id, sku_id)`: một đơn không lặp size.
 
 **`order_status_history`**: `order_id`, `from_status` (NULL ở dòng đầu tiên), `to_status`, `changed_by_user_id` (NULL khi hệ thống đổi, ví dụ huỷ đơn quá hạn thanh toán, BR-14), `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá: trigger `order_status_history_no_update_delete` từ chối mọi `UPDATE` và `DELETE`, kể cả câu SQL chạy tay.
 

@@ -121,6 +121,8 @@ Mọi lượt: 100 đơn của 100 người, tồn về 0, không 5xx, không 50
 - **Không thử trừ kho muộn hơn trong transaction:** khoá dòng SKU chỉ kéo dài ở 100 lượt thành công, còn người hết hàng sẽ phải tạo đơn rồi mới rollback.
 - **Không thêm hàng đợi vào cửa bằng Redis:** ai cũng có câu trả lời trong khoảng 3 giây, không lỗi. Xem lại nếu số người bấm lớn hơn nhiều lần, hoặc chạy nhiều bản API (giới hạn 5 hiện tính riêng từng tiến trình).
 
+**Đo lại 2026-12-29** (gộp đường ghi đơn, xếp hàng trước mọi câu đọc, trần 1.000 người chờ, đọc chi tiết đơn sau commit), hai lượt mỗi kịch bản, trước → sau: mua p95 chia size 4,1 · 3,0 → 4,2 · 3,0 s, một size 3,1 · 3,0 → 3,6 · 3,4 s; mọi lượt 100 đơn, không 5xx, không 503. Không nhanh hơn: thay đổi này để gọn code và chặn hàng chờ, không phải để tăng tốc.
+
 ## Đăng nhập dồn dập 2026-12-27
 
 Cùng môi trường với [mở bán](#mở-bán-2026-12-26). `apps/api/perf/login-k6.js`: 20 người xem hàng liên tục, số lượt đăng nhập mỗi giây tăng theo bậc 10 giây, mỗi lượt một tài khoản khác nhau.
