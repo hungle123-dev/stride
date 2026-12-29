@@ -19,9 +19,14 @@ export function matchesText(q: string, ...columns: Prisma.Sql[]): Prisma.Sql {
  * theo cột `search_text` nên nằm trong cùng câu SQL với danh sách, khớp bao nhiêu người cũng được.
  */
 export async function findUserFilter(q: string, db: Db = prisma): Promise<Prisma.UserWhereInput> {
+  return { searchText: { contains: await findSearchTerm(q, db) } }
+}
+
+/** `q` viết theo đúng cách các cột `search_text` lưu: bỏ dấu, chữ thường, `%` `_` là chữ thường. */
+export async function findSearchTerm(q: string, db: Db = prisma): Promise<string> {
   const rows = await db.$queryRaw<{ term: string }[]>`
     SELECT unaccent(lower(${escapeLikePattern(q)})) AS term`
-  return { searchText: { contains: rows[0]!.term } }
+  return rows[0]!.term
 }
 
 /**

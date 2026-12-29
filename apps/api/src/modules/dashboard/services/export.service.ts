@@ -1,4 +1,6 @@
 import { vietnamDayRange, vietnamTime } from '../../../shared/models/vietnam-day.ts'
+import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
+import { recordAudit } from '../../audit/index.ts'
 import type { ExportRangeQuery } from '../http/export.schema.ts'
 import { CSV_BOM, csvLine } from '../models/csv.ts'
 import { findOrdersToExport, type ExportOrderRow } from '../repositories/export.repository.ts'
@@ -53,6 +55,25 @@ const orderLine = (order: ExportOrderRow) =>
     order.total,
     order.returns.reduce((sum, request) => sum + request.refundAmount, 0),
   ])
+
+const REPORT_NAMES = { orders: 'Đơn hàng', revenue: 'Doanh thu' }
+const shortDate = (day: string) => day.split('-').toReversed().join('/')
+
+/** File đơn mang tên và email khách: phải biết ai đã lấy (FR-ADM-13). */
+export async function recordExport(
+  report: keyof typeof REPORT_NAMES,
+  { from, to }: ExportRangeQuery,
+  actorId: string,
+): Promise<void> {
+  const entry = {
+    actorId,
+    action: 'report.export' as const,
+    // Xuất file không sửa dòng nào: đối tượng ghi là chính người xuất
+    targetId: actorId,
+    targetLabel: `${REPORT_NAMES[report]} từ ${shortDate(from)} đến ${shortDate(to)}`,
+  }
+  await runInTransaction((tx) => recordAudit(entry, tx))
+}
 
 /** FR-ADM-16: đơn đặt trong khoảng. Đọc theo lô, trả từng đoạn để không giữ cả năm trong bộ nhớ. */
 export async function* exportOrders({ from, to }: ExportRangeQuery): AsyncGenerator<string> {

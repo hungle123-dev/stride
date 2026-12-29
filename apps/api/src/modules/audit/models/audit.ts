@@ -25,6 +25,7 @@ const AUDIT_ACTIONS = [
   'drop.create',
   'drop.update',
   'drop.delete',
+  'report.export',
 ] as const
 
 type AuditAction = (typeof AUDIT_ACTIONS)[number]

@@ -17,6 +17,7 @@ export interface AuditLog {
 export interface AuditFilters {
   target: string
   actor: string
+  q: string
   page: number
 }
 

@@ -1,7 +1,9 @@
 import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../../src/app.ts'
+import * as productService from '../../../src/modules/catalog/services/product.service.ts'
 import { catalogCache, createCatalogCache } from '../../../src/shared/infra/catalog-cache.ts'
+import { catalogCacheRequests } from '../../../src/shared/infra/metrics.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
@@ -23,6 +25,9 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
+const cacheHits = async () =>
+  (await catalogCacheRequests.get()).values.find((v) => v.labels['result'] === 'hit')?.value ?? 0
+
 const total = async () => (await request(app).get('/api/v1/products')).body.meta.total
 
 describe('catalog cache', () => {
@@ -42,6 +47,33 @@ describe('catalog cache', () => {
       .send({ version: 0, name: 'Tên mới' })
       .expect(200)
     expect(await total()).toBe(2)
+  })
+
+  it('NFR-14: made-up query strings do not miss on routes that take none', async () => {
+    const product = await makeProduct()
+    await makeColorway({ productId: product.id })
+    for (const path of ['/categories', '/sports', `/products/${product.slug}`]) {
+      await request(app).get(`/api/v1${path}`).expect(200)
+    }
+    const hits = await cacheHits()
+
+    for (const path of ['/categories', '/sports', `/products/${product.slug}`]) {
+      await request(app).get(`/api/v1${path}?x=1`).expect(200)
+    }
+
+    expect((await cacheHits()) - hits).toBe(3)
+  })
+
+  it('NFR-14: requests that miss together read the database once', async () => {
+    await makeColorway()
+    const read = vi.spyOn(productService, 'listProducts')
+
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, () => request(app).get('/api/v1/products')),
+    )
+
+    expect(responses.map((res) => res.body.meta.total)).toEqual(Array(10).fill(1))
+    expect(read).toHaveBeenCalledTimes(1)
   })
 
   it('NFR-14: a cache that is down is a miss, never an error', async () => {
