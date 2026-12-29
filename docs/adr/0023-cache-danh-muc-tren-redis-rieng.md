@@ -27,6 +27,8 @@ Bổ sung (2026-12-29):
 - Các request cùng trượt một khoá dùng chung một lần đọc database (một `Map` lời hứa trong tiến trình).
 - `GET /drops` không lưu cả phản hồi, vì `now` phải đúng lúc trả. Mỗi tiến trình nhớ danh sách đợt 1 giây (`shareFor`), chỉ khi có `CACHE_URL`.
 
+Bổ sung (2026-12-30): Nginx giữ thêm 2 giây các đường dẫn trên, các request cùng URL chưa có bản lưu thì chờ một request đi lấy. API chọn câu nào được giữ bằng `X-Accel-Expires`. Lý do chọn 1 lúc đầu vẫn đúng, nên 2 giây là trần: sửa giá xong khách thấy sau tối đa 2 giây. Request trúng ở Nginx không tính vào giới hạn mỗi IP và không có trong log API.
+
 ## Hệ quả
 
 - (+) Cache hỏng thì đọc database, không lỗi.

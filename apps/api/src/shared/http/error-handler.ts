@@ -58,6 +58,11 @@ const RETRYABLE_STATES = new Set(['40P01', '55P03', '57014', '57P01', '57P03'])
 const RETRYABLE_CODES = new Set(['P2028', 'P2034', 'P1001', 'P1017'])
 const LOST_DATABASE = new Set(['DatabaseNotReachable', 'ConnectionClosed', 'SocketTimeout'])
 
+const CONNECT_TIMEOUTS = [
+  'timeout exceeded when trying to connect',
+  'Connection terminated due to connection timeout',
+]
+
 interface AdapterCause {
   kind?: string
   originalCode?: string
@@ -73,7 +78,8 @@ function adapterCause(error: object): AdapterCause {
 function isUnavailable(error: unknown): boolean {
   if (!(error instanceof Error)) return false
   if ('code' in error && RETRYABLE_CODES.has(String(error.code))) return true
-  if (error.message === 'timeout exceeded when trying to connect') return true
+  // Hai câu của `pg` khi chờ kết nối quá hạn: chờ trong pool, và đang nối thì hết giờ
+  if (CONNECT_TIMEOUTS.some((message) => error.message.startsWith(message))) return true
   const { kind = '', originalCode = '' } = adapterCause(error)
   return LOST_DATABASE.has(kind) || RETRYABLE_STATES.has(originalCode)
 }

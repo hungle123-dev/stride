@@ -24,6 +24,9 @@ const busy = () =>
 const login = () =>
   request(app).post('/api/v1/auth/login').send({ email: 'a@example.com', password: 'sai-mat-khau' })
 
+// Câu của `pg` khi đang nối thì hết giờ (gặp lúc đo tải)
+const CONNECT_TIMEOUT = 'Connection terminated due to connection timeout: Connection terminated'
+
 describe('overload', () => {
   it('NFR-14: a plain query that gets no connection in time answers 503, not 500', async () => {
     vi.spyOn(prisma.user, 'findUnique').mockRejectedValueOnce(busy())
@@ -65,6 +68,7 @@ describe('overload', () => {
   it.each([
     ['cannot be reached', () => unreachable()],
     ['aborts a deadlocked statement', () => deadlock()],
+    ['takes too long to connect', () => Promise.resolve(new Error(CONNECT_TIMEOUT))],
   ])('NFR-14: answers 503, not 500, when the database %s', async (_, fail) => {
     const error = await fail()
     vi.spyOn(prisma.user, 'findUnique').mockRejectedValueOnce(error)

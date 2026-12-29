@@ -85,6 +85,11 @@ expect "asset cache một năm" "$(c -D - -o /dev/null "$BASE$asset" | grep -i '
 expect "favicon cache một ngày" "$(c -D - -o /dev/null "$BASE/favicon.svg" | grep -i '^cache-control' | tr -d '\r' | cut -d' ' -f2-)" "public, max-age=86400"
 expect "asset không có thì 404" "$(c -o /dev/null -w '%{http_code}' "$BASE/assets/khong-co.js")" 404
 expect "/api/ tới API qua Nginx" "$(c -o /dev/null -w '%{http_code}' "$BASE/api/v1/categories")" 200
+h() { c -D - -o /dev/null "$BASE$1" | tr -d '\r' | grep -i "^$2:" | cut -d' ' -f2- || true; }
+first=$(h /api/v1/sports x-request-id); second=$(h /api/v1/sports x-request-id)
+expect "danh mục trả từ cache vẫn có mã request riêng" "$([ -n "$second" ] && [ "$first" != "$second" ] && echo khac)" khac
+expect "Nginx giữ bản danh mục" "$(compose logs web | grep -c 'GET /api/v1/sports .* HIT' | grep -c '^[1-9]')" 1
+expect "không lộ hạn của cache" "$(h /api/v1/sports x-accel-expires)" ""
 expect "seed có sản phẩm" "$(c "$BASE/api/v1/products" | grep -cE '"total":[1-9]')" 1
 expect "admin seed đăng nhập được" "$(c -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
   -d "{\"email\":\"ops@example.com\",\"password\":\"$password\"}" "$BASE/api/v1/auth/login")" 200

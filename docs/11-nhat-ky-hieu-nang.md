@@ -329,3 +329,16 @@ Keyset chỉ đáng kể khi lật rất sâu, đổi lại mất số trang tr�
 | Đếm trong một tháng | 7 ms | 15 ms |
 
 Trang nhật ký không lọc theo ngày, nên không truy vấn nào được lợi; lợi ích còn lại là xoá cả tháng cũ, mà hiện giữ tất cả. Không làm.
+
+## Nginx giữ danh mục 2 giây (2026-12-30)
+
+Đo trên máy dev: image của commit, mọi container ghim vào 2 nhân, k6 ở nhân khác, mỗi lượt 45 giây gọi `/categories`, `/sports`, 6 kiểu danh sách và chi tiết sản phẩm, không nghỉ. Danh mục là dữ liệu seed thật, ít sản phẩm và ít kiểu câu hỏi, nên tỉ lệ trúng cao hơn thực tế.
+
+| Người dùng ảo | | Request/giây | p95 | Lỗi |
+|---|---|---|---|---|
+| 20 | Trước | 1.032 | 27 ms | 0 |
+| 20 | Sau | 14.718 | 2,6 ms | 0 |
+| 100 | Trước | 430–530 | 115–175 ms | 500 và 503 vì hết giờ chờ kết nối database |
+| 100 | Sau | 7.673 | 21 ms | 0 |
+
+Trước, nghẽn là CPU của API (khoảng 115%). Sau, request trúng không tới API, phần tốn là CPU của Nginx. Ở 100 người, con số thấp hơn 20 người vì bản hết hạn thì các request đang tới cùng đi xuống API: không bật `proxy_cache_use_stale updating` để không trả bản cũ hơn 2 giây.

@@ -31,17 +31,33 @@ server {
     access_log /var/log/nginx/access.log path_only;
     root /usr/share/nginx/html;
 
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    # API treo thì trả 504 sau 30 giây, không giữ khách 60 giây mặc định
+    proxy_read_timeout 30s;
+    proxy_set_header Host $host;
+    # Ghi đè chứ không nối thêm: chỉ tin IP do Nginx xác định (TRUST_PROXY=1 ở API)
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Request-Id $request_id;
+
     location /api/ {
         proxy_pass http://stride_api;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        # API treo thì trả 504 sau 30 giây, không giữ khách 60 giây mặc định
-        proxy_read_timeout 30s;
-        proxy_set_header Host $host;
-        # Ghi đè chứ không nối thêm: chỉ tin IP do Nginx xác định (TRUST_PROXY=1 ở API)
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header X-Request-Id $request_id;
+    }
+
+    # Danh mục ai xem cũng giống nhau: một request đi lấy, các request cùng URL chờ nó. Chỉ lưu khi
+    # API cho phép bằng `X-Accel-Expires` (chỉ phản hồi 200 của route có cacheCatalog)
+    location ~ ^/api/v1/(categories|sports|products|products/(?!pairings$)[^/]+)$ {
+        proxy_pass http://stride_api;
+        proxy_cache catalog;
+        proxy_cache_key $request_uri;
+        proxy_cache_lock on;
+        proxy_ignore_headers Cache-Control;
+        # Mã request và hạn mức là của người đi lấy, không trả cho người khác
+        proxy_hide_header X-Request-Id;
+        proxy_hide_header RateLimit;
+        proxy_hide_header RateLimit-Policy;
+        add_header X-Request-Id $request_id always;
     }
 
     # Vite đặt hash vào tên file, nên file trong /assets/ không bao giờ đổi nội dung

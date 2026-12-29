@@ -22,6 +22,7 @@ describe('Cache-Control', () => {
       const response = await request(app).get('/api/v1/categories')
 
       expect(response.headers['cache-control']).toBe('public, no-cache')
+      expect(response.headers['x-accel-expires']).toBe('2')
     }
     const failed = await request(app).get('/api/v1/products/khong-co')
     expect(failed.headers['cache-control']).toBe('private, no-store')
