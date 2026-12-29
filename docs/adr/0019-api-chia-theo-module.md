@@ -22,12 +22,12 @@ Chọn **phương án 2**.
 
 - `src/modules/<module>/` gồm `index.ts` và chỉ những thư mục cần trong số `http/`, `services/`, `repositories/`, `models/`, `jobs/`, `queues/`, `infra/`. `src/shared/` dùng cùng tên thư mục.
 - Module: `account`, `audit` (nhật ký thao tác, từ ADM-12), `catalog`, `cart`, `order` (đơn và nghiệp vụ thanh toán, hoàn tiền; hai phần gọi lẫn nhau nên ở chung), `payment` (chỉ cổng VNPay: ký và gọi HTTP), `review`, `favorite`, `notification`, `dashboard` (tổng quan của trang quản trị), `health`.
-- Module khác chỉ được import qua `index.ts`. `index.ts` không import `repositories/`: hàm dữ liệu muốn chia ra ngoài thì một service công bố lại, nên chỉ service chạm repository.
+- Module khác chỉ được import qua `index.ts`. `index.ts` được công bố thẳng hàm của repository (đổi ngày 2026-12-29): một dòng công bố lại ở service không thêm luật nào, và ranh giới module đã do luật "chỉ qua `index.ts`" giữ.
 - `shared/` không import module nào. Không có import vòng; chiều phụ thuộc hiện tại là `notification → order → {cart, catalog, account, payment}`, `cart`, `favorite`, `review → catalog`, `dashboard → {order, catalog, review}`. Vì vậy sự kiện outbox (kiểu và lệnh ghi) thuộc `order`, còn module thông báo đọc chúng.
 - `routes.ts` lắp router của các module và chặn `/admin` (`authenticate`, `requireRole('ADMIN')`) **trước** mọi router, nên không route quản trị nào của module nào thiếu kiểm tra quyền.
 
 ## Hệ quả
 
 - (+) Đọc một tính năng chỉ cần một thư mục; ranh giới giữa các nhóm được `dependency-cruiser` kiểm tra.
-- (−) Đường dẫn import dài hơn; thêm `index.ts` phải giữ. Truy vấn của nhóm này cần dữ liệu của nhóm kia phải đi qua một dòng công bố ở service.
+- (−) Đường dẫn import dài hơn; thêm `index.ts` phải giữ. Truy vấn của nhóm này cần dữ liệu của nhóm kia phải đi qua một dòng công bố ở `index.ts`.
 - (−) Import qua `index.ts` nạp cả router của module vào tiến trình worker; không ảnh hưởng hành vi.

@@ -13,16 +13,6 @@ import { findActiveProductBySlug } from '../repositories/product-detail.reposito
 import { countFacets, countProducts, findProductCards } from '../repositories/product.repository.ts'
 import { findAllSports } from '../repositories/sport.repository.ts'
 
-// Yêu thích và đánh giá tra sản phẩm, dựng thẻ qua catalog
-export {
-  findProductIdBySlug,
-  findVisibleProductId,
-} from '../repositories/product-detail.repository.ts'
-export {
-  countVisibleFavorites,
-  findFavoriteCards,
-} from '../repositories/favorite-card.repository.ts'
-
 /** Danh sách thẻ sản phẩm, mặc định theo phối màu, group=product theo mẫu (FR-CAT-02 → 05, 09). */
 export async function listProducts(
   { page, limit, sort, ...filters }: ProductListQuery,

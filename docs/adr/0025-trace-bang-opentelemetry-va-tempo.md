@@ -16,7 +16,7 @@ Một đơn hàng đi qua hai tiến trình: API ghi đơn và sự kiện outbo
 
 ## Quyết định
 
-- App gửi trace bằng OpenTelemetry (OTLP/HTTP) tới Tempo một tiến trình, giữ 3 ngày, lấy mẫu 100% vì lượng request nhỏ.
+- App gửi trace bằng OpenTelemetry (OTLP/HTTP) tới Tempo một tiến trình, giữ 3 ngày, lấy mẫu 100% vì lượng request nhỏ. Tỉ lệ đổi bằng `OTEL_TRACES_SAMPLE_RATIO` (0–1).
 - `src/tracing.ts` nạp bằng `node --import` trước app. Không đặt `OTEL_EXPORTER_OTLP_ENDPOINT` thì không nạp gì.
 - Bọc sẵn: HTTP vào ra, `pg` (chỉ khi nằm trong một request hay job), `fetch` (VNPay). Tên span của request là route mẫu, như metrics.
 - **Qua hàng đợi:** `traceparent` (W3C) ghi vào `outbox_events.trace_parent` cùng transaction với thay đổi; worker nối tiếp từ đó. Thư viện bọc BullMQ không làm được việc này, vì lúc đẩy job thì request đã xong.
@@ -28,4 +28,4 @@ Một đơn hàng đi qua hai tiến trình: API ghi đơn và sự kiện outbo
 - (+) Tempo hỏng thì app vẫn chạy, chỉ mất trace.
 - (−) Thêm một container (trần 256 MB) và một cột trong outbox.
 - (−) Span chưa gửi (tối đa 5 giây) mất khi tiến trình khởi động lại.
-- **Xem lại khi:** RAM của Tempo hay API thành chỗ nghẽn, khi đó giảm tỉ lệ lấy mẫu (`OTEL_TRACES_SAMPLER`).
+- **Xem lại khi:** RAM của Tempo hay API thành chỗ nghẽn, khi đó giảm `OTEL_TRACES_SAMPLE_RATIO`. Biến chuẩn `OTEL_TRACES_SAMPLER` không có tác dụng: app dựng `TracerProvider` bằng code và mọi env đi qua `config`.

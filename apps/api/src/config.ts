@@ -44,6 +44,8 @@ const envSchema = z
     // ADR-0025: nơi nhận trace (OTLP/HTTP, ví dụ http://tempo:4318); để trống thì không trace
     OTEL_EXPORTER_OTLP_ENDPOINT: optional(z.url()),
     OTEL_SERVICE_NAME: z.string().min(1).default('stride-api'),
+    /** Phần request được ghi trace (ADR-0025). */
+    OTEL_TRACES_SAMPLE_RATIO: z.coerce.number().min(0).max(1).default(1),
     METRICS_HOST: z.string().min(1).default('127.0.0.1'),
     METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9464),
     WORKER_METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9465),

@@ -194,6 +194,7 @@ services:
       # ADR-0025. Tempo hỏng thì app vẫn chạy, chỉ mất trace nên không khai depends_on
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
       OTEL_SERVICE_NAME: stride-api
+      OTEL_TRACES_SAMPLE_RATIO: ${OTEL_TRACES_SAMPLE_RATIO:-1}
     depends_on:
       app-role: { condition: service_completed_successfully }
       redis: { condition: service_started }
@@ -220,6 +221,7 @@ services:
       BACKUP_DIR: /backups
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
       OTEL_SERVICE_NAME: stride-worker
+      OTEL_TRACES_SAMPLE_RATIO: ${OTEL_TRACES_SAMPLE_RATIO:-1}
     volumes:
       - backups:/backups:ro
     depends_on:

@@ -28,14 +28,6 @@ import {
   type CartLineRow,
 } from '../repositories/cart.repository.ts'
 
-// Đặt hàng đọc giỏ rồi xoá các dòng đã đặt, trong transaction của nó
-export {
-  deleteOrderedLines,
-  findCartLines,
-  findLineSkus,
-  type CartLineRow,
-} from '../repositories/cart.repository.ts'
-
 const DROP_ONLY_DETAIL = 'Sản phẩm này chỉ bán theo đợt mở bán, không bỏ giỏ được.'
 
 interface CartLine {

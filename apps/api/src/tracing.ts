@@ -8,5 +8,5 @@ if (endpoint !== undefined) {
   // App là ESM: thiếu hook này thì `import pg` không được bọc
   register('@opentelemetry/instrumentation/hook.mjs', import.meta.url)
   const { startTracing } = await import('./shared/infra/trace-setup.ts')
-  startTracing(endpoint, config.OTEL_SERVICE_NAME)
+  startTracing(endpoint, config.OTEL_SERVICE_NAME, config.OTEL_TRACES_SAMPLE_RATIO)
 }

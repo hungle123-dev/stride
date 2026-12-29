@@ -7,5 +7,6 @@ export { requireStaff } from './http/require-staff.ts'
 export { purgeAuthDataJob } from './jobs/purge.job.ts'
 export { prepareEmailLink } from './services/email-link.service.ts'
 export { findMailRecipient } from './services/user.service.ts'
-export { type AddressRow, findOwnedAddress } from './services/address.service.ts'
+// Module đơn hàng đọc địa chỉ nhận trong transaction đặt hàng
+export { type AddressRow, findOwnedAddress } from './repositories/address.repository.ts'
 export { accountDocs } from './http/account.docs.ts'
