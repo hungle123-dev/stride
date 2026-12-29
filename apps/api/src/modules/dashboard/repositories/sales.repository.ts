@@ -9,23 +9,26 @@ export interface DailySalesRow {
   orders: number
 }
 
-// BR-25: tiền đổi trả đã hoàn trừ vào ngày giao của đơn đó
-const REFUNDED = Prisma.sql`(SELECT coalesce(sum(r.refund_amount), 0) FROM order_returns r
-  WHERE r.order_id = o.id AND r.status = 'REFUNDED')`
-
 /**
- * Doanh thu (tiền hàng trừ giảm giá và tiền đã hoàn do đổi trả, không gồm phí giao) và số đơn
- * mỗi ngày giờ Việt Nam.
+ * BR-25: tiền hàng trừ giảm giá của đơn đã giao, tính vào ngày giao; tiền hoàn do đổi trả trừ vào
+ * ngày hoàn, nên số của ngày đã qua không đổi. Không gồm phí giao. Ngày tính theo giờ Việt Nam.
  */
 export async function findDailySales(
   since: Date,
   until?: Date,
   db: Db = prisma,
 ): Promise<DailySalesRow[]> {
+  const before = until === undefined ? Prisma.empty : Prisma.sql`AND r.created_at < ${until}`
   return db.$queryRaw<DailySalesRow[]>`
-    SELECT to_char(h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS date,
-      sum(o.subtotal - o.discount - ${REFUNDED})::float8 AS revenue, count(*)::int AS orders
-    ${deliveredBetween(since, until)}
+    SELECT to_char(at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS date,
+      sum(revenue)::float8 AS revenue, sum(orders)::int AS orders
+    FROM (
+      SELECT h.created_at AS at, o.subtotal - o.discount AS revenue, 1 AS orders
+      ${deliveredBetween(since, until)}
+      UNION ALL
+      SELECT r.created_at, -r.amount, 0 FROM refunds r
+      WHERE r.return_id IS NOT NULL AND r.created_at >= ${since} ${before}
+    ) AS entries
     GROUP BY 1
     ORDER BY 1`
 }

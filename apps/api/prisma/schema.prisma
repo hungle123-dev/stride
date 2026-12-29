@@ -110,7 +110,7 @@ model Product {
   ratingCount Int            @default(0) @map("rating_count")
   ratingSum   Int            @default(0) @map("rating_sum")
   /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối
-  version     Int      @default(0)
+  version     Int            @default(0)
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -140,7 +140,7 @@ model Colorway {
   isActive     Boolean        @default(true) @map("is_active")
   position     Int            @default(0)
   /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối
-  version     Int      @default(0)
+  version      Int            @default(0)
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   product      Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -171,25 +171,25 @@ model ProductImage {
 
 /// Một phối màu ở một size: đơn vị có tồn kho và đơn vị được mua.
 model Sku {
-  id         String       @id @default(uuid(7)) @db.Uuid
-  colorwayId String       @map("colorway_id") @db.Uuid
+  id          String            @id @default(uuid(7)) @db.Uuid
+  colorwayId  String            @map("colorway_id") @db.Uuid
   /// "42", "42.5", "M", "ONE_SIZE"
-  size       String
+  size        String
   /// Để sắp xếp: "S" < "M" < "L"; "40" < "40.5".
-  sizeOrder  Int          @map("size_order")
+  sizeOrder   Int               @map("size_order")
   /// CHECK stock >= 0: BR-03 được database bảo vệ, không chỉ code.
-  stock      Int          @default(0)
+  stock       Int               @default(0)
   /// Tăng mỗi lần stock đổi (ADR-0005).
-  version    Int          @default(0)
+  version     Int               @default(0)
   /// false: size đã ẩn, khách không thấy và không mua được (BR-13)
-  isActive   Boolean      @default(true) @map("is_active")
-  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  colorway   Colorway     @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  isActive    Boolean           @default(true) @map("is_active")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  colorway    Colorway          @relation(fields: [colorwayId], references: [id], onDelete: Restrict)
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
   returnItems OrderReturnItem[]
-  alerts     StockAlert[]
+  alerts      StockAlert[]
 
   // Unique (colorway_id, size) cũng phục vụ truy vấn theo colorway_id, nên không thêm index riêng.
   // Index (size, colorway_id) WHERE stock > 0: partial index, xem migration
@@ -225,6 +225,7 @@ model User {
   reviews         Review[]
   stockAlerts     StockAlert[]
   auditLogs       AuditLog[]
+  refundsRecorded Refund[]
 
   @@map("users")
 }
@@ -254,21 +255,21 @@ model EmailToken {
 
 /// ADR-0007. Mỗi lần refresh tạo dòng mới cùng familyId; token cũ bị thu hồi.
 model RefreshToken {
-  id           String    @id @default(uuid(7)) @db.Uuid
-  userId       String    @map("user_id") @db.Uuid
+  id              String    @id @default(uuid(7)) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
   /// SHA-256 (hex) của token; không lưu token gốc.
-  tokenHash    String    @unique @map("token_hash")
+  tokenHash       String    @unique @map("token_hash")
   /// Các token sinh ra từ cùng một lần đăng nhập (FR-AUTH-04).
-  familyId     String    @map("family_id") @db.Uuid
-  expiresAt    DateTime  @map("expires_at") @db.Timestamptz
-  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
+  familyId        String    @map("family_id") @db.Uuid
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz
   /// Lúc đăng nhập mở family này; phiên kết thúc 30 ngày sau đó (FR-AUTH-04)
-  familyCreatedAt DateTime @default(now()) @map("family_created_at") @db.Timestamptz
-  replacedById String?   @map("replaced_by_id") @db.Uuid
-  userAgent    String?   @map("user_agent")
-  ip           String?
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyCreatedAt DateTime  @default(now()) @map("family_created_at") @db.Timestamptz
+  replacedById    String?   @map("replaced_by_id") @db.Uuid
+  userAgent       String?   @map("user_agent")
+  ip              String?
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   // Index (user_id) WHERE revoked_at IS NULL: partial index, xem migration
@@ -399,7 +400,7 @@ model PromoCode {
   expiresAt DateTime @map("expires_at") @db.Timestamptz
   isActive  Boolean  @default(true) @map("is_active")
   /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối
-  version     Int      @default(0)
+  version   Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -452,6 +453,7 @@ model Order {
   outboxEvents      OutboxEvent[]
   payments          Payment[]
   returns           OrderReturn[]
+  refunds           Refund[]
 
   @@unique([userId, idempotencyKey])
   /// Mỗi tài khoản một đơn mỗi đợt mở bán; NULL (đơn thường) không tính trùng
@@ -512,6 +514,7 @@ model OrderReturn {
   updatedAt    DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   order        Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
   items        OrderReturnItem[]
+  refund       Refund?
 
   @@index([orderId])
   @@index([status, createdAt])
@@ -631,6 +634,7 @@ model Payment {
   createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   order                Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds              Refund[]
 
   @@index([orderId])
   @@map("payments")
@@ -662,4 +666,26 @@ model Drop {
 
   @@index([colorwayId, endsAt])
   @@map("drops")
+}
+
+/// Một lần hoàn tiền (BR-27, BR-25): khoản thu trùng hay đơn huỷ thì có `paymentId`, đổi trả thì
+/// có `returnId`. Ghi qua `writeRefund` để tổng hoàn không vượt số đã thu. CHECK amount > 0
+model Refund {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  orderId     String       @map("order_id") @db.Uuid
+  paymentId   String?      @map("payment_id") @db.Uuid
+  returnId    String?      @unique @map("return_id") @db.Uuid
+  amount      Int
+  /// NULL: đổi trả cũ không có trong nhật ký
+  createdById String?      @map("created_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment     Payment?     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  return      OrderReturn? @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([createdAt])
+  @@map("refunds")
 }

@@ -71,9 +71,9 @@ export async function* exportOrders({ from, to }: ExportRangeQuery): AsyncGenera
   }
 }
 
-/** FR-ADM-16: doanh thu (BR-25) theo ngày giao. */
+/** FR-ADM-16: doanh thu (BR-25) theo ngày. */
 export async function* exportRevenue({ from, to }: ExportRangeQuery): AsyncGenerator<string> {
-  yield CSV_BOM + csvLine(['Ngày giao', 'Số đơn', 'Doanh thu'])
+  yield CSV_BOM + csvLine(['Ngày', 'Số đơn giao', 'Doanh thu'])
   const { gte, lt } = vietnamDayRange(from, to)
   const days = await findDailySales(gte!, lt)
   yield days.map((day) => csvLine([day.date, day.orders, day.revenue])).join('')

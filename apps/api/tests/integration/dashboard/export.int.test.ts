@@ -32,7 +32,10 @@ async function deliveredWithReturn() {
     deliveredAt: new Date(),
   })
   const refunded = { orderId: order.id, reason: 'Chật', refundAmount: 900_000 }
-  await prisma.orderReturn.create({ data: { ...refunded, status: 'REFUNDED' } })
+  const created = await prisma.orderReturn.create({ data: { ...refunded, status: 'REFUNDED' } })
+  await prisma.refund.create({
+    data: { orderId: order.id, returnId: created.id, amount: 900_000 },
+  })
   return order
 }
 
@@ -45,7 +48,7 @@ describe('admin exports', () => {
     const file = await get(`/exports/revenue.csv${range}`)
 
     expect(dashboard.body.revenue.total).toBe(900_000)
-    expect(file.text).toBe(`\uFEFFNgày giao,Số đơn,Doanh thu\r\n${today},1,900000\r\n`)
+    expect(file.text).toBe(`\uFEFFNgày,Số đơn giao,Doanh thu\r\n${today},1,900000\r\n`)
   })
 
   it('FR-ADM-16: downloads orders as a file that cannot run formulas', async () => {

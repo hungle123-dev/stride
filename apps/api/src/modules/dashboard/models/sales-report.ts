@@ -9,7 +9,7 @@ export interface DailySales {
 interface Comparison {
   total: number
   previous: number
-  /** null khi kỳ trước bằng 0: không có gì để so (BR-25) */
+  /** null khi kỳ trước bằng 0 hay âm (hoàn nhiều hơn bán): không có gì để so (BR-25) */
   changePercent: number | null
 }
 
@@ -30,7 +30,7 @@ export interface SalesReport {
 }
 
 function compare(total: number, previous: number): Comparison {
-  const changePercent = previous === 0 ? null : Math.round((total / previous - 1) * 100)
+  const changePercent = previous <= 0 ? null : Math.round((total / previous - 1) * 100)
   return { total, previous, changePercent }
 }
 

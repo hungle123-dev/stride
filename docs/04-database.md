@@ -273,6 +273,9 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `outbox_events` | `(order_id)` | Sự kiện của một đơn; FK `ON DELETE RESTRICT` |
 | `payments` | `(order_id)` | Giao dịch của một đơn; FK `ON DELETE RESTRICT` |
 | `payments` | UNIQUE `(order_id) WHERE status = 'PENDING'` | Tối đa một giao dịch đang chờ mỗi đơn (SRS mục 3.2) |
+| `refunds` | `(order_id)`, `(payment_id)` | Tính số đã hoàn của đơn khi ghi một lần hoàn; FK |
+| `refunds` | UNIQUE `(return_id)` | Một yêu cầu đổi trả chỉ hoàn một lần |
+| `refunds` | `(created_at)` | Trừ tiền hoàn vào doanh thu ngày hoàn (BR-25) |
 | `refresh_tokens` | `(user_id) WHERE revoked_at IS NULL` | Thu hồi mọi phiên |
 | `refresh_tokens` | `(family_id)` | Thu hồi cả family khi token bị dùng lại (FR-AUTH-04) |
 | `addresses` | UNIQUE `(user_id) WHERE is_default` | FR-AUTH-06: tối đa một địa chỉ mặc định |

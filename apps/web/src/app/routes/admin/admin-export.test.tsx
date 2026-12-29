@@ -17,7 +17,7 @@ describe('admin exports', () => {
       override: ({ path }) => {
         if (!path.startsWith('/admin/exports/')) return undefined
         paths.push(path)
-        return new Response('Ngày giao,Số đơn,Doanh thu', {
+        return new Response('Ngày,Số đơn giao,Doanh thu', {
           headers: { 'Content-Type': 'text/csv' },
         })
       },
