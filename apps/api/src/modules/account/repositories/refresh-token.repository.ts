@@ -17,6 +17,8 @@ export interface StoredRefreshToken {
   familyId: string
   expiresAt: Date
   revokedAt: Date | null
+  /** null khi token bị thu hồi mà không có token thay: đăng xuất, khoá, đổi mật khẩu. */
+  replacedById: string | null
   familyCreatedAt: Date
   user: UserRow
 }
@@ -40,6 +42,7 @@ export async function findRefreshToken(
       familyId: true,
       expiresAt: true,
       revokedAt: true,
+      replacedById: true,
       familyCreatedAt: true,
       user: { select: USER_SELECT },
     },
@@ -82,6 +85,10 @@ export async function deleteRefreshTokensExpiredBefore(
   return count
 }
 
+export async function hasActiveToken(familyId: string, db: Db = prisma): Promise<boolean> {
+  return (await db.refreshToken.count({ where: { familyId, revokedAt: null } })) > 0
+}
+
 /** Thu hồi mọi token còn hiệu lực của một family (ADR-0007). */
 export async function revokeFamily(familyId: string, now: Date, db: Db = prisma): Promise<number> {
   const { count } = await db.refreshToken.updateMany({
@@ -113,7 +120,7 @@ export interface ActiveSession {
   createdAt: Date
 }
 
-/** Mỗi phiên còn sống có đúng một token chưa thu hồi: token mới nhất của family. */
+/** Mỗi phiên một dòng: hai tab làm mới cùng lúc để lại hai token còn sống trong cùng family. */
 export async function findActiveSessions(
   userId: string,
   now: Date,
@@ -123,6 +130,7 @@ export async function findActiveSessions(
     where: { userId, revokedAt: null, expiresAt: { gt: now } },
     select: { familyId: true, userAgent: true, ip: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
+    distinct: ['familyId'],
     take: 50,
   })
 }

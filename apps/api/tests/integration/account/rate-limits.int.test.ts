@@ -59,6 +59,32 @@ describe('rate limits', () => {
     expect(await attempt(password, 1)).toBe('OK')
   })
 
+  it('NFR-05: caps one address at 100 sign-ins in 15 minutes, successful ones included', async () => {
+    await makeUser({ email, passwordHash: await hashPassword(password) })
+    const counter = createRateCounter(config.REDIS_URL)
+    for (let i = 0; i < 99; i += 1) await counter.hit('login-ip:198.51.0.1', 900_000, NOW)
+    await counter.close()
+
+    expect(await attempt(password, 1)).toBe('OK')
+    expect(await attempt(password, 1)).toBe('TOO_MANY_REQUESTS')
+    expect(await attempt(password, 2)).toBe('OK')
+  })
+
+  it('NFR-05: resetting the password also unblocks the address that was locked out', async () => {
+    await makeUser({ email, passwordHash: await hashPassword(password) })
+    const signIn = (pw: string) =>
+      request(app).post('/api/v1/auth/login').send({ email, password: pw })
+    for (let i = 0; i < 5; i += 1) await signIn('sai-mat-khau-1')
+    expect((await signIn(password)).status).toBe(429)
+
+    await request(app).post('/api/v1/auth/forgot-password').send({ email })
+    const [mail] = await deliverMail()
+    const token = /#([\w-]{43})/.exec(mail?.text ?? '')?.[1]
+    await request(app).post('/api/v1/auth/reset-password').send({ token, newPassword: password })
+
+    expect((await signIn(password)).status).toBe(200)
+  })
+
   it('NFR-05: allows 20 registrations an hour from one address', async () => {
     const register = (i: number) =>
       request(app)

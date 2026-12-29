@@ -7,6 +7,9 @@ export interface RateLimitRule {
 /** NFR-05: quá 5 lần đăng nhập trong 15 phút từ cùng email và IP. */
 export const LOGIN_RATE_LIMIT: RateLimitRule = { max: 5, windowMs: 15 * 60_000 }
 
+/** Trần cho một IP với mọi email, đăng nhập đúng cũng tính. */
+export const LOGIN_IP_RATE_LIMIT: RateLimitRule = { max: 100, windowMs: 15 * 60_000 }
+
 /** Trần cho một email từ mọi IP, chặn dò mật khẩu bằng nhiều máy. */
 export const LOGIN_EMAIL_RATE_LIMIT: RateLimitRule = { max: 100, windowMs: 60 * 60_000 }
 export const REGISTER_RATE_LIMIT: RateLimitRule = { max: 20, windowMs: 60 * 60_000 }

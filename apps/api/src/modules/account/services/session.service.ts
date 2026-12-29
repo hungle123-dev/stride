@@ -9,11 +9,13 @@ import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { toPublicUser, type PublicUser } from '../models/user.ts'
 import {
   findRefreshToken,
+  hasActiveToken,
   insertRefreshToken,
   revokeFamily,
   revokeIfActive,
   revokeUserTokens,
   updateReplacedBy,
+  type StoredRefreshToken,
 } from '../repositories/refresh-token.repository.ts'
 import type { UserRow } from '../repositories/user.repository.ts'
 
@@ -32,6 +34,14 @@ export interface ClientInfo {
 
 /** Phiên kết thúc chừng này sau lúc đăng nhập, dù có làm mới đều (FR-AUTH-04). */
 const SESSION_MAX_MS = 30 * DAY_MS
+
+/** Token vừa được thay còn đổi được thêm một lần trong chừng này (hai tab cùng làm mới). */
+const ROTATION_GRACE_MS = 20_000
+
+const justReplaced = ({ revokedAt, replacedById }: StoredRefreshToken, now: Date) =>
+  replacedById !== null &&
+  revokedAt !== null &&
+  now.getTime() - revokedAt.getTime() <= ROTATION_GRACE_MS
 
 /** Cấp một refresh token trong `familyId` và một access token đi kèm. */
 async function issueSession(
@@ -117,7 +127,23 @@ async function rejectReuse(familyId: string, now: Date): Promise<never> {
   })
 }
 
-/** Xoay vòng (FR-AUTH-04): thu hồi token cũ, cấp token mới cùng family, trong một transaction. */
+/**
+ * Trong khoá user: thu hồi token đang gửi và cấp token mới cùng family. Token vừa được thay thì
+ * vẫn cấp, miễn family còn token sống: đã đăng xuất thì không còn. null là dùng lại.
+ */
+async function rotate(tokenHash: string, client: ClientInfo, now: Date, tx: Db) {
+  // Đọc lại dưới khoá: request khác có thể vừa xoay hay đăng xuất
+  const token = await findRefreshToken(tokenHash, tx)
+  if (token === null) return null
+  const active = await revokeIfActive({ id: token.id }, now, tx)
+  if (!active && !(justReplaced(token, now) && (await hasActiveToken(token.familyId, tx))))
+    return null
+  const next = await issueSession(token.user, token, client, now, tx)
+  if (active) await updateReplacedBy(token.id, next.refreshTokenId, tx)
+  return next
+}
+
+/** Xoay vòng (FR-AUTH-04), trong một transaction. */
 export async function refreshSession({
   rawToken,
   client,
@@ -127,19 +153,16 @@ export async function refreshSession({
   client: ClientInfo
   now: Date
 }): Promise<Session> {
-  const stored = rawToken === undefined ? null : await findRefreshToken(hashToken(rawToken))
+  if (rawToken === undefined) throw unauthenticated()
+  const tokenHash = hashToken(rawToken)
+  const stored = await findRefreshToken(tokenHash)
   if (stored === null) throw unauthenticated()
-  if (stored.revokedAt !== null) return rejectReuse(stored.familyId, now)
+  if (stored.revokedAt !== null && !justReplaced(stored, now))
+    return rejectReuse(stored.familyId, now)
   if (stored.expiresAt <= now) throw unauthenticated()
   if (stored.familyCreatedAt.getTime() + SESSION_MAX_MS <= now.getTime()) throw unauthenticated()
 
-  const rotated = await withUserLock(stored.user.id, async (tx) => {
-    // Request khác vừa xoay chính token này: coi như dùng lại
-    if (!(await revokeIfActive({ id: stored.id }, now, tx))) return null
-    const next = await issueSession(stored.user, stored, client, now, tx)
-    await updateReplacedBy(stored.id, next.refreshTokenId, tx)
-    return next
-  })
+  const rotated = await withUserLock(stored.user.id, (tx) => rotate(tokenHash, client, now, tx))
   if (rotated === null) return rejectReuse(stored.familyId, now)
   const { refreshTokenId: _id, ...session } = rotated
   return session

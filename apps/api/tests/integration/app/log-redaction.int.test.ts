@@ -44,6 +44,11 @@ describe('request logs', () => {
       .post('/api/v1/auth/refresh')
       .set('Origin', origin)
       .set('Cookie', cookieOf(loggedIn))
+    // Quá khoảng ân hạn thì dùng lại token cũ mới bị coi là lộ
+    await prisma.refreshToken.updateMany({
+      where: { revokedAt: { not: null } },
+      data: { revokedAt: new Date(Date.now() - 60_000) },
+    })
     const reused = await request(app)
       .post('/api/v1/auth/refresh')
       .set('Origin', origin)

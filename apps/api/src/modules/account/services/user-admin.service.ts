@@ -26,7 +26,12 @@ export interface AdminUser {
   createdAt: Date
 }
 
-const toAdminUser = ({ lockedAt, _count, ...user }: AdminUserRow): AdminUser => ({
+const toAdminUser = ({
+  lockedAt,
+  emailVerifiedAt: _verified,
+  _count,
+  ...user
+}: AdminUserRow): AdminUser => ({
   ...user,
   isLocked: lockedAt !== null,
   orderCount: _count.orders,
@@ -76,6 +81,10 @@ export function updateUser({ id, patch, actorId, now }: UserUpdate): Promise<Adm
     const losesAdmin = (role !== undefined && role !== 'ADMIN') || isLocked === true
     if (current.role === 'ADMIN' && !wasLocked && losesAdmin) await assertAnotherAdmin(id, tx)
     if (role !== undefined && role !== current.role) {
+      // Vai trò nhân viên chỉ trao cho người đã chứng minh mình giữ hộp thư đó
+      if (role !== 'CUSTOMER' && current.emailVerifiedAt === null) {
+        throw new AppError('FORBIDDEN', { detail: 'Tài khoản này chưa xác minh email.' })
+      }
       const change = { before: { role: current.role }, after: { role } }
       await recordAudit({ ...log, ...change, action: 'user.role' }, tx)
     }

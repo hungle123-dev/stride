@@ -291,7 +291,7 @@ Ví dụ một thẻ trong `GET /products`:
 
 kèm header `Set-Cookie: stride_rt=…; Path=/api/v1/auth; Expires=…; HttpOnly; Secure; SameSite=Strict`. Refresh token không bao giờ nằm trong body.
 
-`POST /auth/login` nhận `{ email, password }` và trả 200 cùng định dạng, cùng cookie. Sai email hay sai mật khẩu đều trả 401 `INVALID_CREDENTIALS` với cùng `detail`. Khi email không tồn tại, server vẫn kiểm một chuỗi băm giả để thời gian phản hồi không lộ email nào đã đăng ký. Mỗi lần đăng nhập mở một family refresh token mới. Lần thử thứ 6 trong 15 phút với cùng email và IP → 429 `TOO_MANY_REQUESTS` kèm `Retry-After` (giây), kể cả khi mật khẩu đúng (NFR-05).
+`POST /auth/login` nhận `{ email, password }` và trả 200 cùng định dạng, cùng cookie. Sai email hay sai mật khẩu đều trả 401 `INVALID_CREDENTIALS` với cùng `detail`. Khi email không tồn tại, server vẫn kiểm một chuỗi băm giả để thời gian phản hồi không lộ email nào đã đăng ký. Mỗi lần đăng nhập mở một family refresh token mới. Lần thử thứ 6 trong 15 phút với cùng email và IP → 429 `TOO_MANY_REQUESTS` kèm `Retry-After` (giây), kể cả khi mật khẩu đúng (NFR-05). Một IP đăng nhập quá 100 lần trong 15 phút cũng nhận 429, lần đúng cũng tính.
 
 Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_LIMIT_PER_MINUTE`, mặc định 300 request mỗi phút) → 429 kèm `Retry-After`.
 
@@ -300,7 +300,7 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 - Refresh thành công → 200 cùng định dạng đăng nhập và cookie mới; token cũ bị thu hồi.
 - Thiếu cookie, token không tồn tại hoặc hết hạn → 401 `UNAUTHENTICATED`.
 - Phiên kết thúc 30 ngày sau lúc đăng nhập, dù vẫn làm mới đều → 401 `UNAUTHENTICATED`. Request mang hai cookie `stride_rt` cũng vậy.
-- Token đã thu hồi bị dùng lại → 401 `TOKEN_REUSED`, mọi token cùng family bị thu hồi. Hai lần refresh đồng thời với cùng một token cũng rơi vào trường hợp này, nên client chỉ gọi refresh một lần mỗi lúc (WEB-06).
+- Token đã thu hồi bị dùng lại → 401 `TOKEN_REUSED`, mọi token cùng family bị thu hồi. Ngoại lệ: token vừa được thay trong 20 giây và phiên chưa đăng xuất → 200 với token mới, nên hai tab làm mới cùng lúc không bị đăng xuất.
 - Mọi 401 của refresh đều xoá cookie.
 - Logout → 204 và xoá cookie, kể cả khi không có cookie.
 
@@ -733,7 +733,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.
 - `GET /admin/audit-logs` → phân trang, mới nhất trước: `{ id, action, targetId, targetLabel, before, after, createdAt, actor: { fullName, email } }`. Không có đường sửa hay xoá (FR-ADM-13). `actor` không phân biệt dấu; `%` và `_` là chữ thường.
-- `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; bớt quản trị đang mở cuối cùng → 403; mã không có → 404. `q` không phân biệt dấu; `%` và `_` là chữ thường.
+- `GET /admin/users` → `{ id, email, fullName, role, isLocked, orderCount, createdAt }`, mới đăng ký trước. `PATCH /admin/users/{id}` trả dòng như trên; sửa chính mình → 403; trao vai trò nhân viên cho email chưa xác minh → 403; bớt quản trị đang mở cuối cùng → 403; mã không có → 404. `q` không phân biệt dấu; `%` và `_` là chữ thường.
 - `GET /admin/categories`, `GET /admin/sports` → `{ data: [{ id, name, slug, position, isActive, productCount, parentId? }] }`, kể cả mục đang ẩn. Tên trùng → 409 `SLUG_TAKEN`; danh mục cha không phải cấp một khác → 400 ở `parentId`.
 - `GET /admin/exports/*.csv` trả file đính kèm `text/csv` (FR-ADM-16). Đơn lấy theo ngày đặt; doanh thu theo ngày giao, tiền hoàn do đổi trả trừ vào ngày hoàn (BR-25).
 - `GET /admin/uploads` → `{ enabled }`. `POST /admin/uploads` → 201 `{ uploadUrl, publicUrl }`: trình duyệt `PUT` file vào `uploadUrl` trong 5 phút, đúng `Content-Type` và dung lượng đã khai (FR-ADM-17). Chưa cấu hình R2 → 503 `UPLOAD_UNAVAILABLE`.
