@@ -209,7 +209,6 @@ model User {
   fullName        String               @map("full_name")
   /// Tên và email đã bỏ dấu; trigger của database ghi, code không ghi
   searchText      String               @default("") @map("search_text")
-  phone           String?
   role            Role                 @default(CUSTOMER)
   /// NULL: chưa xác minh (FR-AUTH-12)
   emailVerifiedAt DateTime?            @map("email_verified_at") @db.Timestamptz
@@ -338,8 +337,6 @@ model Cart {
   userId      String     @unique @map("user_id") @db.Uuid
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  /// Lần gộp giỏ tạm gần nhất (FR-CART-06)
-  lastMergeId String?    @map("last_merge_id") @db.Uuid
   user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   items       CartItem[]
 

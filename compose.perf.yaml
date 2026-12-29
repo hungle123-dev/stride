@@ -29,6 +29,8 @@ services:
       - shared_preload_libraries=pg_stat_statements
       - -c
       - pg_stat_statements.track=top
+      - -c
+      - effective_cache_size=512MB
     environment:
       POSTGRES_USER: stride
       POSTGRES_PASSWORD: perf

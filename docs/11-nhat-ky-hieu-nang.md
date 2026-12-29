@@ -204,3 +204,20 @@ PostgreSQL trên máy dev, 20.000 khách, 200.000 đơn; câu SQL thật của P
 - Danh sách khách: `_count` của Prisma đếm đơn của mọi khách rồi mới cắt trang; giờ đếm riêng cho 20 người đang hiện.
 - Tìm đơn: tìm khách trước rồi lọc `user_id`, cùng index trigram trên `orders.code`. Từ khoá khớp hơn 500 khách thì nối bảng như cũ, để không mất kết quả.
 - Trang tổng quan chạy tối đa 3 câu cùng lúc (trước là 7 việc, hơn 10 câu trên pool 10).
+
+## Dọn database 2026-12-29
+
+**Chỉ mục `skus (size, colorway_id) WHERE stock > 0`:** vì `stock` nằm trong điều kiện của nó, mỗi lần trừ kho phải ghi lại mọi chỉ mục của bảng (không HOT được). Đo trên máy dev với 5.151 sản phẩm, 136.653 size, cache tắt, hai lượt; ghi bằng `pgbench` 8 kết nối, 40.000 lần cập nhật tồn.
+
+| | Có chỉ mục | Bỏ chỉ mục |
+|---|---|---|
+| `GET /products?size=42` | 24 ms | 31–35 ms |
+| `GET /products?size=XS&page=5` | 26–29 ms | 39–42 ms |
+| Cập nhật tồn mỗi giây | 7.400–8.100 | 8.300–9.100 |
+| Cập nhật HOT | 0% | 93% |
+
+**Kết luận: giữ.** Khách lọc theo size nhiều hơn hẳn số lần trừ kho (trên VPS mới hơn 2.700 lần cập nhật `skus`). Xem lại khi đợt mở bán đông làm ghi thành chỗ nghẽn.
+
+**Chỉ mục khác:** trên VPS, chỉ mục chưa được quét lần nào hầu hết là khoá chính, ràng buộc duy nhất hoặc bảng còn vài dòng; dữ liệu quá ít để kết luận, không bỏ gì.
+
+**`effective_cache_size`:** đặt 512 MB cho container 768 MB (trước là mặc định 4 GB).
