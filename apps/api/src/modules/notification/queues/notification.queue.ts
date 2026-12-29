@@ -15,6 +15,10 @@ export const MAX_ATTEMPTS = 11
 const RETRY_BASE_MS = 30_000
 const KEEP_FAILED_SECONDS = 30 * 24 * 60 * 60
 const BACKOFF_TYPE = 'notification'
+// Vài thư cùng lúc để một đợt hàng về không nghẽn hàng đợi; trần mỗi giây để dưới giới hạn gửi
+// của nhà cung cấp SMTP (số đo ở docs/11)
+const CONCURRENCY = 5
+const MAX_PER_SECOND = 8
 
 let producer: { queue: Queue; connection: Redis } | undefined
 
@@ -64,6 +68,24 @@ export async function closeNotificationQueue(): Promise<void> {
   await connection.quit()
 }
 
+/**
+ * Việc cùng khoá chạy nối nhau theo thứ tự nhận, khác khoá thì song song. Chỉ giữ trong một tiến
+ * trình: đủ cho một worker.
+ */
+function createSerializer() {
+  const tails = new Map<string, Promise<unknown>>()
+  return (key: string, work: () => Promise<void>): Promise<void> => {
+    const run = (tails.get(key) ?? Promise.resolve()).then(work)
+    const tail: Promise<unknown> = run
+      .catch(() => {})
+      .then(() => {
+        if (tails.get(key) === tail) tails.delete(key)
+      })
+    tails.set(key, tail)
+    return run
+  }
+}
+
 export interface NotificationWorkerOptions {
   connection: Redis
   /** Lần thử lại thứ n chờ `retryBaseMs × 2^(n-1)`. */
@@ -77,12 +99,18 @@ export function createNotificationWorker(
   handle: (event: NotificationEvent) => Promise<void>,
   { connection, retryBaseMs = RETRY_BASE_MS, onFailure }: NotificationWorkerOptions,
 ): Worker<NotificationEvent> {
-  const worker = new Worker<NotificationEvent>(NOTIFICATION_QUEUE, (job) => handle(job.data), {
+  const oneByOne = createSerializer()
+  const sendInOrder = ({ data }: { data: NotificationEvent }) =>
+    data.orderId === null ? handle(data) : oneByOne(data.orderId, () => handle(data))
+  const worker = new Worker<NotificationEvent>(NOTIFICATION_QUEUE, sendInOrder, {
     connection,
-    // Một shop nhỏ gửi vài chục email một giờ, chạy song song không cần thiết. Thứ tự chỉ giữ được
-    // khi không lỗi: job lỗi chờ thử lại thì job sau đi trước.
-    concurrency: 1,
-    settings: { backoffStrategy: (attemptsMade) => retryBaseMs * 2 ** (attemptsMade - 1) },
+    concurrency: CONCURRENCY,
+    limiter: { max: MAX_PER_SECOND, duration: 1000 },
+    // Lệch ngẫu nhiên ±25%: máy chủ thư sống lại thì các thư hỏng cùng lúc không dội về một lượt
+    settings: {
+      backoffStrategy: (attemptsMade) =>
+        retryBaseMs * 2 ** (attemptsMade - 1) * (0.75 + Math.random() / 2),
+    },
   })
   worker.on('failed', (job, error) => {
     // Không đếm attemptsMade: job treo quá số lần thì BullMQ đánh hỏng hẳn dù còn lượt. Chỉ job đã

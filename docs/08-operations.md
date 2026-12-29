@@ -82,7 +82,7 @@ Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, ch
 
 Email thông báo (FR-NTF-02, 03):
 
-- Mỗi sự kiện là một job trong hàng đợi `notifications`, xử lý lần lượt từng job để email của một đơn tới đúng thứ tự. Báo có hàng có ưu tiên thấp, đi sau mọi thư khác.
+- Mỗi sự kiện là một job trong hàng đợi `notifications`, gửi 5 thư cùng lúc, tối đa 8 thư mỗi giây, qua kết nối SMTP giữ sẵn. Thư của cùng một đơn gửi nối nhau để tới đúng thứ tự (chỉ đúng khi có một worker; job lỗi chờ thử lại thì thư sau đi trước). Lần thử lại lệch ngẫu nhiên ±25%. Báo có hàng có ưu tiên thấp, đi sau mọi thư khác.
 - Gửi lỗi thì thử lại sau 30 giây, rồi thời gian chờ gấp đôi mỗi lần (1, 2, 4 phút…); mỗi lần lỗi ghi log `warn` `email failed, will retry`.
 - Sau 11 lần (khoảng 8,5 giờ), job nằm ở hàng lỗi (tập `failed` của BullMQ, giữ 30 ngày) và log `error` `email failed, moved to dead-letter` kèm `eventId`, `type`, `orderId`. Email đó không tự gửi nữa.
 - Log không ghi địa chỉ email của khách; tra bằng `orderId`.
