@@ -119,6 +119,8 @@ describe('returns', () => {
 
     expect(clicks.map((r) => r.status).toSorted()).toEqual([200, 409])
     expect(await stockOf(skuId)).toBe(before + 2)
+    const entries = await prisma.stockMovement.findMany({ where: { reason: 'RETURN_RECEIVED' } })
+    expect(entries).toMatchObject([{ skuId, delta: 2, stockAfter: before + 2 }])
     expect((await admin.move(id, { to: 'REFUNDED' })).body.nextStatuses).toEqual([])
     expect((await admin.list('?status=REFUNDED')).body.data).toHaveLength(1)
   })

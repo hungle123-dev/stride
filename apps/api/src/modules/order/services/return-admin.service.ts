@@ -4,7 +4,7 @@ import { can, type Role } from '../../../shared/models/role.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { runInTransaction, type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { recordAudit } from '../../audit/index.ts'
-import { incrementStock, sizeText } from '../../catalog/index.ts'
+import { incrementStock, markStockChanges, sizeText } from '../../catalog/index.ts'
 import type { ReturnListQuery, ReturnTransitionInput } from '../http/return.schema.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import { nextReturnStatuses, type BankAccount, type ReturnStatus } from '../models/return.ts'
@@ -94,6 +94,7 @@ export async function transitionReturn(
       })
     }
     if (to === 'RECEIVED' && restock) {
+      await markStockChanges({ reason: 'RETURN_RECEIVED', orderId: current.orderId, actorId }, tx)
       // Theo `sku_id` tăng dần như lúc đặt và huỷ, để không deadlock
       for (const line of current.items.toSorted(bySkuId)) {
         await incrementStock(line.skuId, line.quantity, tx)

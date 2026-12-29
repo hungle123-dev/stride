@@ -193,6 +193,7 @@ model Sku {
   orderItems  OrderItem[]
   returnItems OrderReturnItem[]
   alerts      StockAlert[]
+  movements   StockMovement[]
 
   // Unique (colorway_id, size) cũng phục vụ truy vấn theo colorway_id, nên không thêm index riêng.
   // Index (size, colorway_id) WHERE stock > 0: partial index, xem migration
@@ -229,6 +230,7 @@ model User {
   auditLogs       AuditLog[]
   refundsRecorded Refund[]
 
+  stockMovements StockMovement[]
   @@map("users")
 }
 
@@ -458,6 +460,7 @@ model Order {
   returns           OrderReturn[]
   refunds           Refund[]
 
+  stockMovements StockMovement[]
   @@unique([userId, idempotencyKey])
   /// Mỗi tài khoản một đơn mỗi đợt mở bán; NULL (đơn thường) không tính trùng
   @@unique([dropId, userId])
@@ -704,4 +707,35 @@ model Refund {
   @@index([paymentId])
   @@index([createdAt])
   @@map("refunds")
+}
+
+enum StockReason {
+  OPENING
+  ORDER_PLACED
+  ORDER_CANCELLED
+  RETURN_RECEIVED
+  STAFF_SET
+  /// Sửa thẳng database, hoặc bản cũ còn chạy lúc deploy
+  UNKNOWN
+
+  @@map("stock_reason")
+}
+
+/// BR-30: chỉ ghi thêm, do trigger trên `skus` ghi (xem migration). Tổng `delta` của một size
+/// bằng `skus.stock`
+model StockMovement {
+  id         BigInt      @id @default(autoincrement())
+  skuId      String      @map("sku_id") @db.Uuid
+  delta      Int
+  stockAfter Int         @map("stock_after")
+  reason     StockReason
+  orderId    String?     @map("order_id") @db.Uuid
+  actorId    String?     @map("actor_id") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  sku        Sku         @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  order      Order?      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor      User?       @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([skuId])
+  @@map("stock_movements")
 }

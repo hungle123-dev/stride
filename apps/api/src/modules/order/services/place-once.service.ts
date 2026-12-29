@@ -7,6 +7,7 @@ import {
   type Db,
 } from '../../../shared/repositories/transaction.repository.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
+import { markStockChanges } from '../../catalog/index.ts'
 import { orderCode } from '../models/order-code.ts'
 import {
   findOrderByIdempotencyKey,
@@ -66,6 +67,8 @@ export async function placeOnce(
  */
 export async function saveOrder(order: Omit<NewOrder, 'code'>, now: Date, tx: Db): Promise<string> {
   const { id } = await insertOrder({ ...order, code: orderCode(now, randomBytes(6)) }, tx)
+  // BR-30: nơi gọi đã trừ kho trong cùng transaction
+  await markStockChanges({ reason: 'ORDER_PLACED', orderId: id }, tx)
   await insertOutboxEvent({ type: 'ORDER_PLACED', orderId: id, payload: {} }, tx)
   if (order.paymentMethod === 'ONLINE')
     await insertPayment({ orderId: id, amount: order.total }, tx)
