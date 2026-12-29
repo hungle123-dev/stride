@@ -139,6 +139,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-12 | Đăng ký xong, hệ thống phải gửi link xác minh tới email: dùng một lần, hết hạn sau 24 giờ, chỉ lưu bản băm; người đang đăng nhập gửi lại được (tối đa 5 lần trong 15 phút). Tài khoản chưa xác minh vẫn mua được, chỉ được nhắc. Đặt lại mật khẩu qua email cũng tính là đã xác minh. | US-05 |
 | FR-AUTH-13 | Người chưa xác minh email phải sửa được địa chỉ gõ nhầm, sau khi nhập đúng mật khẩu. Link đã gửi tới địa chỉ cũ hết tác dụng, link xác minh mới gửi tới địa chỉ mới. | US-05 |
 | FR-AUTH-14 | Mật khẩu vừa được đổi hay đặt lại thì hệ thống phải gửi email báo cho chủ tài khoản. | US-05 |
+| FR-AUTH-15 | Khách phải tự xoá được tài khoản sau khi nhập đúng mật khẩu: tài khoản bị ẩn danh, địa chỉ, giỏ, yêu thích, báo hàng, phiên và link email bị xoá; đơn được giữ. Từ chối khi còn đơn đang xử lý, yêu cầu trả hàng mở hay khoản chờ hoàn (`ACCOUNT_IN_USE`). Tài khoản nhân viên không tự xoá được. | US-05 |
 
 ### 4.3. Giỏ hàng (CART)
 

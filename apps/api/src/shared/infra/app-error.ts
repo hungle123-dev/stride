@@ -40,6 +40,7 @@ export type ErrorCode =
   | 'ITEM_UNAVAILABLE'
   | 'PROMO_CODE_INVALID'
   | 'TOO_MANY_REQUESTS'
+  | 'ACCOUNT_IN_USE'
   | 'SERVICE_UNAVAILABLE'
   | 'INTERNAL_ERROR'
 
@@ -85,6 +86,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   DROP_LIMIT: 409,
   DROP_STARTED: 409,
   TOO_MANY_REQUESTS: 429,
+  ACCOUNT_IN_USE: 409,
   SERVICE_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
 }
@@ -131,6 +133,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   DROP_LIMIT: 'Mỗi tài khoản một đôi mỗi đợt',
   DROP_STARTED: 'Đợt mở bán đã bắt đầu',
   TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh, hãy thử lại sau',
+  ACCOUNT_IN_USE: 'Chưa xoá được tài khoản',
   SERVICE_UNAVAILABLE: 'Hệ thống tạm thời chưa sẵn sàng',
   INTERNAL_ERROR: 'Đã có lỗi xảy ra',
 }
