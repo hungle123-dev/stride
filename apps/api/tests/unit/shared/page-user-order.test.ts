@@ -84,6 +84,7 @@ describe('toOrderDetail', () => {
     cancelledAt: null,
     cancelReason: null,
     trackingCode: null,
+    carrier: null,
     createdAt: new Date('2026-12-23T10:00:00Z'),
   }
 
