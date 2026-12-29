@@ -23,6 +23,11 @@ export function formErrorsFrom(error: unknown): FormErrors {
       const minutes = Math.ceil((error.retryAfter ?? 60) / 60)
       return { form: `Bạn đã thử quá nhiều lần. Hãy thử lại sau ${minutes} phút.`, fields: {} }
     }
+    case 'ACCOUNT_IN_USE':
+      return {
+        form: 'Chưa xoá được: còn đơn đang xử lý, yêu cầu trả hàng đang mở hoặc khoản chờ hoàn tiền.',
+        fields: {},
+      }
     case 'SLUG_TAKEN':
       return { fields: { slug: 'Slug này đã có sản phẩm khác dùng.' } }
     case 'STYLE_CODE_TAKEN':

@@ -8,6 +8,7 @@ import { TextField } from '@/components/forms/text-field.tsx'
 import { useAddresses } from '@/features/account/index.ts'
 import {
   ChangePasswordForm,
+  DeleteAccountForm,
   DeviceList,
   useSession,
   useUpdateName,
@@ -44,6 +45,13 @@ export function AccountPage() {
             <DeviceList />
           </Disclosure>
         </div>
+        {user.role === 'CUSTOMER' && (
+          <div className="pt-6">
+            <Disclosure title="Xoá tài khoản" open={false}>
+              <DeleteAccountForm />
+            </Disclosure>
+          </div>
+        )}
       </Card>
     </section>
   )

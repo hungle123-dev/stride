@@ -60,6 +60,11 @@ export const changeEmailSchema = z.strictObject({
 
 export type ChangeEmailInput = z.output<typeof changeEmailSchema>
 
+/** FR-AUTH-15. */
+export const deleteAccountSchema = z.strictObject({
+  currentPassword: loginSchema.shape.password,
+})
+
 export const forgotPasswordSchema = z.strictObject({ email })
 
 const emailToken = z.string().min(1).max(100)

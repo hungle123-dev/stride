@@ -72,6 +72,12 @@ export function changeEmail(input: ChangeEmailInput): Promise<SessionUser> {
   return apiRequest<SessionUser>('/me/email', { method: 'POST', body: input })
 }
 
+/** Xoá tài khoản (FR-AUTH-15): phiên trên máy này hết theo. */
+export async function deleteAccount(currentPassword: string): Promise<void> {
+  await apiRequest<void>('/me/deletion', { method: 'POST', body: { currentPassword } })
+  setSession(null)
+}
+
 /** Đổi họ tên (FR-AUTH-08). */
 export function updateName(fullName: string): Promise<SessionUser> {
   return apiRequest<SessionUser>('/me', { method: 'PATCH', body: { fullName } })

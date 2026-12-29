@@ -1,47 +1,47 @@
 # 05. API
 
-| Trạng thái | Cập nhật |
-|---|---|
-| Đã duyệt | 2026-12-26 |
+| Trạng thái | Cập nhật   |
+| ---------- | ---------- |
+| Đã duyệt   | 2026-12-26 |
 
 REST, JSON, tiền tố `/api/v1`. Hình dạng chính xác của đầu vào nằm ở Zod schema trong code. Tài liệu này giữ **quy ước** và **danh sách endpoint**, là thứ không nên đổi tuỳ tiện.
 
 ## 1. Quy ước
 
-| Chủ đề | Quy ước |
-|---|---|
-| URL | Danh từ số nhiều, `kebab-case`: `/products`, `/order-items`. Hành động không phải CRUD dùng danh từ con: `POST /orders/{code}/cancellation` |
-| Trường JSON | `camelCase` |
-| Định danh trong URL | Dùng định danh "người đọc được" khi có: `slug`, `styleCode`, mã đơn `code`. Trang quản trị dùng `id` |
-| Tiền | Số nguyên VND: `"price": 3290000` (BR-01). Không gửi chuỗi đã định dạng |
-| Thời gian | ISO 8601 UTC: `"2026-12-22T08:30:00.000Z"` |
-| Dạng phản hồi | Danh sách bọc trong `{ "data": [...] }`, có phân trang thì thêm `meta`. Một tài nguyên trả object trần, không bọc |
-| Phân trang | `?page=1&limit=24` (limit tối đa 48). Phản hồi: `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }` |
-| Lọc nhiều giá trị | Lặp tham số, giá trị cách nhau bằng dấu phẩy: `?color=BLACK,WHITE&size=42,42.5` |
-| Sắp xếp | `?sort=featured|newest|price_asc|price_desc|bestselling` |
-| Xác thực | `Authorization: Bearer <accessToken>`; refresh token chỉ nằm trong cookie `stride_rt` (path `/api/v1/auth`) |
-| Idempotency | `POST /orders` **bắt buộc** header `Idempotency-Key` (UUID do client sinh mỗi lần mở trang thanh toán) |
-| Truy vết | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id` |
-| Phiên bản | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ. Trước M6 (deploy) chỉ có web trong repo gọi API, nên thay đổi phá vỡ vẫn ở `/api/v1`, miễn sửa web cùng PR |
+| Chủ đề              | Quy ước                                                                                                                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| URL                 | Danh từ số nhiều, `kebab-case`: `/products`, `/order-items`. Hành động không phải CRUD dùng danh từ con: `POST /orders/{code}/cancellation`                                                                             |
+| Trường JSON         | `camelCase`                                                                                                                                                                                                             |
+| Định danh trong URL | Dùng định danh "người đọc được" khi có: `slug`, `styleCode`, mã đơn `code`. Trang quản trị dùng `id`                                                                                                                    |
+| Tiền                | Số nguyên VND: `"price": 3290000` (BR-01). Không gửi chuỗi đã định dạng                                                                                                                                                 |
+| Thời gian           | ISO 8601 UTC: `"2026-12-22T08:30:00.000Z"`                                                                                                                                                                              |
+| Dạng phản hồi       | Danh sách bọc trong `{ "data": [...] }`, có phân trang thì thêm `meta`. Một tài nguyên trả object trần, không bọc                                                                                                       |
+| Phân trang          | `?page=1&limit=24` (limit tối đa 48). Phản hồi: `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }`                                                                                                 |
+| Lọc nhiều giá trị   | Lặp tham số, giá trị cách nhau bằng dấu phẩy: `?color=BLACK,WHITE&size=42,42.5`                                                                                                                                         |
+| Sắp xếp             | `?sort=featured                                                                                                                                                                                                         | newest | price_asc | price_desc | bestselling` |
+| Xác thực            | `Authorization: Bearer <accessToken>`; refresh token chỉ nằm trong cookie `stride_rt` (path `/api/v1/auth`)                                                                                                             |
+| Idempotency         | `POST /orders` **bắt buộc** header `Idempotency-Key` (UUID do client sinh mỗi lần mở trang thanh toán)                                                                                                                  |
+| Truy vết            | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id`                                                                                                                                                        |
+| Phiên bản           | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ. Trước M6 (deploy) chỉ có web trong repo gọi API, nên thay đổi phá vỡ vẫn ở `/api/v1`, miễn sửa web cùng PR |
 
 [`openapi.json`](openapi.json) là bản máy đọc được, sinh từ router và schema Zod: mọi route cùng đầu vào của nó (phản hồi chưa có schema). Thêm route thì khai đầu vào trong `modules/<module>/http/<module>.docs.ts`, rồi chạy `pnpm --filter api exec vitest run openapi -u`; thiếu một trong hai thì test đỏ. Tài liệu này giải thích luật và lỗi.
 
 ## 2. Mã trạng thái HTTP
 
-| Mã | Khi nào |
-|---|---|
-| 200 | Đọc, cập nhật thành công; replay idempotency |
-| 201 | Tạo mới |
-| 204 | Xoá thành công, không có nội dung |
-| 400 | Dữ liệu sai định dạng (`VALIDATION_ERROR`) |
-| 401 | Chưa đăng nhập, token hết hạn hoặc không hợp lệ (`UNAUTHENTICATED`) |
-| 403 | Đã đăng nhập nhưng không đủ quyền (`FORBIDDEN`) |
-| 404 | Không có, hoặc không thuộc về bạn (FR-ORD-09) |
-| 409 | Xung đột với trạng thái hiện tại: hết hàng, đổi giá, sai trạng thái, sai version |
-| 422 | Đúng định dạng nhưng vi phạm luật nghiệp vụ (ví dụ `CART_FULL`, `INVALID_QUANTITY`) |
-| 413 | Body lớn hơn 100 KB (`PAYLOAD_TOO_LARGE`) |
-| 429 | Quá giới hạn tần suất |
-| 500 | Lỗi không lường trước. Không trả chi tiết; tra theo `requestId` |
+| Mã  | Khi nào                                                                                                                                                                                                                             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200 | Đọc, cập nhật thành công; replay idempotency                                                                                                                                                                                        |
+| 201 | Tạo mới                                                                                                                                                                                                                             |
+| 204 | Xoá thành công, không có nội dung                                                                                                                                                                                                   |
+| 400 | Dữ liệu sai định dạng (`VALIDATION_ERROR`)                                                                                                                                                                                          |
+| 401 | Chưa đăng nhập, token hết hạn hoặc không hợp lệ (`UNAUTHENTICATED`)                                                                                                                                                                 |
+| 403 | Đã đăng nhập nhưng không đủ quyền (`FORBIDDEN`)                                                                                                                                                                                     |
+| 404 | Không có, hoặc không thuộc về bạn (FR-ORD-09)                                                                                                                                                                                       |
+| 409 | Xung đột với trạng thái hiện tại: hết hàng, đổi giá, sai trạng thái, sai version                                                                                                                                                    |
+| 422 | Đúng định dạng nhưng vi phạm luật nghiệp vụ (ví dụ `CART_FULL`, `INVALID_QUANTITY`)                                                                                                                                                 |
+| 413 | Body lớn hơn 100 KB (`PAYLOAD_TOO_LARGE`)                                                                                                                                                                                           |
+| 429 | Quá giới hạn tần suất                                                                                                                                                                                                               |
+| 500 | Lỗi không lường trước. Không trả chi tiết; tra theo `requestId`                                                                                                                                                                     |
 | 503 | Chưa sẵn sàng: database không trả lời ở `/readyz`, hoặc database không dùng được lúc này: mất kết nối, deadlock, không kịp có kết nối, chờ khoá quá 10 giây hay một câu chạy quá 15 giây (`SERVICE_UNAVAILABLE`, kèm `Retry-After`) |
 
 `Cache-Control`: mọi phản hồi dưới `/api/v1` là `private, no-store`, trừ phản hồi 200 của các route danh mục có cache ([ADR-0023](adr/0023-cache-danh-muc-tren-redis-rieng.md)) là `public, no-cache`: được giữ nhưng phải hỏi lại bằng `ETag` trước khi dùng.
@@ -58,51 +58,50 @@ Theo **RFC 9457 Problem Details**, `Content-Type: application/problem+json`:
   "code": "OUT_OF_STOCK",
   "detail": "Size 42 của Stride Pace Runner 2 (Đen/Trắng) chỉ còn 1.",
   "requestId": "01JFX3…",
-  "errors": [
-    { "skuId": "…", "requested": 2, "available": 1 }
-  ]
+  "errors": [{ "skuId": "…", "requested": 2, "available": 1 }]
 }
 ```
 
 Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trường này để hiển thị, có thể đổi câu chữ).
 
-| `code` | HTTP | Nguồn |
-|---|---|---|
-| `VALIDATION_ERROR` | 400 | Zod; `errors[]` gồm `{ path, message }`. Cả body không phải JSON hợp lệ |
-| `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `TOKEN_REUSED` | 401 | FR-AUTH-03, 04 |
-| `ACCOUNT_LOCKED` | 403 | FR-ADM-14 |
-| `UPLOAD_UNAVAILABLE` | 503 | FR-ADM-17 |
-| `FORBIDDEN` | 403 | FR-ADM |
-| `NOT_FOUND` | 404 | |
-| `EMAIL_TAKEN` | 409 | FR-AUTH-01 |
-| `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN` | 409 | FR-ADM-02 |
-| `PROMO_CODE_TAKEN` | 409 | FR-ADM-11 |
-| `INSUFFICIENT_STOCK` | 409 | FR-CART-03 |
-| `OUT_OF_STOCK` | 409 | FR-ORD-02 |
-| `PRICE_CHANGED` | 409 | FR-ORD-03 |
-| `IDEMPOTENCY_KEY_REUSED` | 409 | FR-ORD-04 |
-| `ORDER_TOTAL_LIMIT` | 422 | Tổng đơn vượt số tiền cột database chứa được |
-| `ORDER_PENDING_LIMIT` | 409 | BR-29: đã có 5 đơn COD chờ xác nhận; đơn `ONLINE` không bị chặn |
-| `INVALID_TRANSITION` | 409 | Mục 3.1 SRS |
-| `REFUND_NOT_ALLOWED` | 409 | Giao dịch không chờ hoàn: đã ghi nhận, hoặc đơn còn sống và chỉ thu một lần (BR-27) |
-| `VERSION_CONFLICT` | 409 | FR-ADM-01, 03, 07, 11; đặt hàng khi giỏ đã đổi so với `expectedLines` |
-| `ORDER_NOT_PAID` | 409 | BR-18: xác nhận đơn `ONLINE` chưa trả |
-| `RETURN_NOT_ALLOWED` | 409 | BR-28: đơn chưa giao, quá 30 ngày hoặc không còn món để trả |
-| `PAYMENT_NOT_ALLOWED` | 409 | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
-| `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422 | FR-CART, FR-ORD-07 |
-| `PROMO_CODE_INVALID` | 422 | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24) |
-| `DROP_ONLY` | 409 | Phối màu đang có đợt mở bán, không mua qua giỏ (FR-DROP-02) |
-| `DROP_STARTED` | 409 | Xoá đợt mở bán đã mở (FR-DROP-01) |
-| `DROP_NOT_OPEN` | 409 | Đợt mở bán chưa mở hoặc đã đóng (FR-DROP-03) |
-| `DROP_LIMIT` | 409 | Tài khoản đã mua ở đợt này (FR-DROP-03) |
-| `ADDRESS_LIMIT_REACHED` | 422 | FR-AUTH-06 |
-| `FAVORITES_FULL` | 422 | FR-FAV-01, BR-22 |
-| `STOCK_ALERTS_FULL` | 422 | FR-NTF-05 |
-| `REVIEW_NOT_ALLOWED` | 403 | FR-REV-01, BR-19 |
-| `PAYLOAD_TOO_LARGE` | 413 | `express.json({ limit: '100kb' })` |
-| `TOO_MANY_REQUESTS` | 429 | NFR-05; kèm header `Retry-After` |
-| `INTERNAL_ERROR` | 500 | |
-| `SERVICE_UNAVAILABLE` | 503 | `/readyz`; database mất, bận hay huỷ câu lệnh (`Retry-After`) |
+| `code`                                                            | HTTP | Nguồn                                                                                          |
+| ----------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `VALIDATION_ERROR`                                                | 400  | Zod; `errors[]` gồm `{ path, message }`. Cả body không phải JSON hợp lệ                        |
+| `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `TOKEN_REUSED`          | 401  | FR-AUTH-03, 04                                                                                 |
+| `ACCOUNT_LOCKED`                                                  | 403  | FR-ADM-14                                                                                      |
+| `UPLOAD_UNAVAILABLE`                                              | 503  | FR-ADM-17                                                                                      |
+| `FORBIDDEN`                                                       | 403  | FR-ADM                                                                                         |
+| `NOT_FOUND`                                                       | 404  |                                                                                                |
+| `EMAIL_TAKEN`                                                     | 409  | FR-AUTH-01                                                                                     |
+| `SLUG_TAKEN`, `STYLE_CODE_TAKEN`, `SIZE_TAKEN`                    | 409  | FR-ADM-02                                                                                      |
+| `PROMO_CODE_TAKEN`                                                | 409  | FR-ADM-11                                                                                      |
+| `INSUFFICIENT_STOCK`                                              | 409  | FR-CART-03                                                                                     |
+| `OUT_OF_STOCK`                                                    | 409  | FR-ORD-02                                                                                      |
+| `PRICE_CHANGED`                                                   | 409  | FR-ORD-03                                                                                      |
+| `IDEMPOTENCY_KEY_REUSED`                                          | 409  | FR-ORD-04                                                                                      |
+| `ORDER_TOTAL_LIMIT`                                               | 422  | Tổng đơn vượt số tiền cột database chứa được                                                   |
+| `ORDER_PENDING_LIMIT`                                             | 409  | BR-29: đã có 5 đơn COD chờ xác nhận; đơn `ONLINE` không bị chặn                                |
+| `INVALID_TRANSITION`                                              | 409  | Mục 3.1 SRS                                                                                    |
+| `REFUND_NOT_ALLOWED`                                              | 409  | Giao dịch không chờ hoàn: đã ghi nhận, hoặc đơn còn sống và chỉ thu một lần (BR-27)            |
+| `VERSION_CONFLICT`                                                | 409  | FR-ADM-01, 03, 07, 11; đặt hàng khi giỏ đã đổi so với `expectedLines`                          |
+| `ORDER_NOT_PAID`                                                  | 409  | BR-18: xác nhận đơn `ONLINE` chưa trả                                                          |
+| `RETURN_NOT_ALLOWED`                                              | 409  | BR-28: đơn chưa giao, quá 30 ngày hoặc không còn món để trả                                    |
+| `PAYMENT_NOT_ALLOWED`                                             | 409  | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
+| `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422  | FR-CART, FR-ORD-07                                                                             |
+| `PROMO_CODE_INVALID`                                              | 422  | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24)                                |
+| `DROP_ONLY`                                                       | 409  | Phối màu đang có đợt mở bán, không mua qua giỏ (FR-DROP-02)                                    |
+| `DROP_STARTED`                                                    | 409  | Xoá đợt mở bán đã mở (FR-DROP-01)                                                              |
+| `DROP_NOT_OPEN`                                                   | 409  | Đợt mở bán chưa mở hoặc đã đóng (FR-DROP-03)                                                   |
+| `DROP_LIMIT`                                                      | 409  | Tài khoản đã mua ở đợt này (FR-DROP-03)                                                        |
+| `ADDRESS_LIMIT_REACHED`                                           | 422  | FR-AUTH-06                                                                                     |
+| `FAVORITES_FULL`                                                  | 422  | FR-FAV-01, BR-22                                                                               |
+| `STOCK_ALERTS_FULL`                                               | 422  | FR-NTF-05                                                                                      |
+| `REVIEW_NOT_ALLOWED`                                              | 403  | FR-REV-01, BR-19                                                                               |
+| `PAYLOAD_TOO_LARGE`                                               | 413  | `express.json({ limit: '100kb' })`                                                             |
+| `TOO_MANY_REQUESTS`                                               | 429  | NFR-05; kèm header `Retry-After`                                                               |
+| `INTERNAL_ERROR`                                                  | 500  |                                                                                                |
+| `ACCOUNT_IN_USE`                                                  | 409  | Xoá tài khoản khi còn đơn đang xử lý, yêu cầu trả hàng mở hay khoản chờ hoàn                   |
+| `SERVICE_UNAVAILABLE`                                             | 503  | `/readyz`; database mất, bận hay huỷ câu lệnh (`Retry-After`)                                  |
 
 ## 4. Danh sách endpoint
 
@@ -110,24 +109,24 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 
 ### 4.1. Hệ thống
 
-| Method | Path | | Mô tả |
-|---|---|---|---|
-| GET | `/healthz` | 🔓 | Tiến trình còn sống (không chạm database) |
-| GET | `/readyz` | 🔓 | Sẵn sàng nhận request (đã kết nối database) |
+| Method | Path       |     | Mô tả                                       |
+| ------ | ---------- | --- | ------------------------------------------- |
+| GET    | `/healthz` | 🔓  | Tiến trình còn sống (không chạm database)   |
+| GET    | `/readyz`  | 🔓  | Sẵn sàng nhận request (đã kết nối database) |
 
 Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển ra ngoài: chỉ gọi được trong mạng của Compose.
 
 ### 4.2. Danh mục
 
-| Method | Path | | Mô tả | FR |
-|---|---|---|---|---|
-| GET | `/api/v1/categories` | 🔓 | Cây danh mục | CAT-01 |
-| GET | `/api/v1/sports` | 🔓 | Danh sách môn | CAT-01 |
-| GET | `/api/v1/products` | 🔓 | Danh sách thẻ (mỗi thẻ là một Colorway; `group=product` thì mỗi Product một thẻ, `meta.total` và facets đếm theo Product). Query: `group, gender, category, sport, size, color, minPrice, maxPrice, onSale, q, sort, page, limit` | CAT-02 → 06, 09 |
-| GET | `/api/v1/products/{slug}` | 🔓 | Chi tiết sản phẩm, mọi phối màu, size và trạng thái kho | CAT-07, 08 |
-| GET | `/api/v1/products/{slug}/reviews` | 🔓 | Đánh giá đang hiện, điểm, số theo từng mức sao | REV-02 → 04 |
-| GET, PUT, DELETE | `/api/v1/products/{slug}/reviews/me` | 🔑 | Đánh giá của mình | REV-01 |
-| GET | `/api/v1/products/facets` | 🔓 | Số lượng theo từng giá trị bộ lọc cho bộ lọc hiện tại (để hiện "Đen (24)") | CAT-03 |
+| Method           | Path                                 |     | Mô tả                                                                                                                                                                                                                             | FR              |
+| ---------------- | ------------------------------------ | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| GET              | `/api/v1/categories`                 | 🔓  | Cây danh mục                                                                                                                                                                                                                      | CAT-01          |
+| GET              | `/api/v1/sports`                     | 🔓  | Danh sách môn                                                                                                                                                                                                                     | CAT-01          |
+| GET              | `/api/v1/products`                   | 🔓  | Danh sách thẻ (mỗi thẻ là một Colorway; `group=product` thì mỗi Product một thẻ, `meta.total` và facets đếm theo Product). Query: `group, gender, category, sport, size, color, minPrice, maxPrice, onSale, q, sort, page, limit` | CAT-02 → 06, 09 |
+| GET              | `/api/v1/products/{slug}`            | 🔓  | Chi tiết sản phẩm, mọi phối màu, size và trạng thái kho                                                                                                                                                                           | CAT-07, 08      |
+| GET              | `/api/v1/products/{slug}/reviews`    | 🔓  | Đánh giá đang hiện, điểm, số theo từng mức sao                                                                                                                                                                                    | REV-02 → 04     |
+| GET, PUT, DELETE | `/api/v1/products/{slug}/reviews/me` | 🔑  | Đánh giá của mình                                                                                                                                                                                                                 | REV-01          |
+| GET              | `/api/v1/products/facets`            | 🔓  | Số lượng theo từng giá trị bộ lọc cho bộ lọc hiện tại (để hiện "Đen (24)")                                                                                                                                                        | CAT-03          |
 
 `GET /categories`: cây lồng nhau gồm mọi danh mục, kể cả danh mục chưa có sản phẩm; mỗi tầng xếp theo `position`, trùng thì theo tên.
 
@@ -146,19 +145,19 @@ Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển 
 
 `GET /sports`: `{ "data": [{ "id", "name", "slug" }] }`, xếp theo `position`.
 
-`GET /products` *(CAT-03 → 05)*:
+`GET /products` _(CAT-03 → 05)_:
 
 - Phản hồi `{ "data": [thẻ], "meta": { "page", "limit", "total", "totalPages" } }`; mặc định `page=1`, `limit=24`, `limit` ngoài 1–48 thì 400.
 - `gender`, `color`: giá trị enum (`MEN`, `WOMEN`, `KIDS`, `UNISEX`; `BLACK`, `WHITE`…). `category`, `sport`: slug; `category` gồm cả danh mục con cháu. Slug không tồn tại cho kết quả rỗng, không phải lỗi.
 - `gender` lọc đúng giá trị: `gender=MEN` không gồm hàng `UNISEX` (PRD Q6).
-- `size` *(CAT-04)*: chỉ trả phối màu có ít nhất một SKU đúng size đó **còn hàng** (FR-CAT-04).
-- `sort` *(CAT-04)*: `featured` (mặc định: `featuredRank` tăng dần, chưa xếp hạng thì xuống cuối, rồi mới nhất), `newest`, `price_asc`, `price_desc` (theo giá bán), `bestselling` (BR-26: số món đã giao trong 30 ngày, hoà thì như `featured`). Hoà thì xếp theo `id` để phân trang không lặp hay sót.
-- `q` *(CAT-05)*: 2–100 ký tự sau khi bỏ khoảng trắng thừa; khớp tên sản phẩm hoặc tên phối màu, không phân biệt hoa thường và dấu (`giay chay` khớp `Giày chạy`). `%` và `_` được so nguyên văn.
+- `size` _(CAT-04)_: chỉ trả phối màu có ít nhất một SKU đúng size đó **còn hàng** (FR-CAT-04).
+- `sort` _(CAT-04)_: `featured` (mặc định: `featuredRank` tăng dần, chưa xếp hạng thì xuống cuối, rồi mới nhất), `newest`, `price_asc`, `price_desc` (theo giá bán), `bestselling` (BR-26: số món đã giao trong 30 ngày, hoà thì như `featured`). Hoà thì xếp theo `id` để phân trang không lặp hay sót.
+- `q` _(CAT-05)_: 2–100 ký tự sau khi bỏ khoảng trắng thừa; khớp tên sản phẩm hoặc tên phối màu, không phân biệt hoa thường và dấu (`giay chay` khớp `Giày chạy`). `%` và `_` được so nguyên văn.
 - `minPrice`, `maxPrice`: số nguyên VND, so với giá bán (`salePrice` nếu có, BR-02). `onSale=true|false`.
 - Tham số lạ hoặc sai kiểu: 400 `VALIDATION_ERROR`, `errors[].path` là tên tham số (`limit`, `gender.0`).
 - Chỉ trả hàng đang bán (BR-13). `image` là `null` nếu phối màu chưa có ảnh.
 
-`GET /products/{slug}` *(CAT-06)*: object chi tiết, không bọc. Sản phẩm đã ẩn hoặc không còn phối màu đang bán trả 404 `NOT_FOUND` (BR-13); slug sai định dạng trả 400. Không có trường số tồn nào (FR-CAT-08).
+`GET /products/{slug}` _(CAT-06)_: object chi tiết, không bọc. Sản phẩm đã ẩn hoặc không còn phối màu đang bán trả 404 `NOT_FOUND` (BR-13); slug sai định dạng trả 400. Không có trường số tồn nào (FR-CAT-08).
 
 ```json
 {
@@ -167,7 +166,10 @@ Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển 
   "description": "…",
   "gender": "MEN",
   "attributes": { "shoeHeight": "LOW" },
-  "categoryPath": [{ "name": "Giày", "slug": "giay" }, { "name": "Chạy bộ", "slug": "giay-chay-bo" }],
+  "categoryPath": [
+    { "name": "Giày", "slug": "giay" },
+    { "name": "Chạy bộ", "slug": "giay-chay-bo" }
+  ],
   "sports": [{ "name": "Chạy bộ", "slug": "chay-bo" }],
   "colorways": [
     {
@@ -188,36 +190,46 @@ Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển 
 
 Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`.
 
-
-**Đánh giá của sản phẩm** *(REV-01, M7)*: `GET /products/{slug}/reviews?page&limit` → cùng dạng phân trang, thêm `summary`:
+**Đánh giá của sản phẩm** _(REV-01, M7)_: `GET /products/{slug}/reviews?page&limit` → cùng dạng phân trang, thêm `summary`:
 
 ```json
 {
-  "data": [{ "id": "…", "author": "Nguyễn A.", "rating": 5, "comment": "Êm chân.", "createdAt": "…" }],
+  "data": [
+    { "id": "…", "author": "Nguyễn A.", "rating": 5, "comment": "Êm chân.", "createdAt": "…" }
+  ],
   "meta": { "page": 1, "limit": 24, "total": 12, "totalPages": 1 },
   "summary": {
     "rating": { "average": 4.3, "count": 12 },
-    "byStars": [{ "stars": 5, "count": 7 }, { "stars": 4, "count": 3 }, { "stars": 3, "count": 1 }, { "stars": 2, "count": 1 }, { "stars": 1, "count": 0 }]
+    "byStars": [
+      { "stars": 5, "count": 7 },
+      { "stars": 4, "count": 3 },
+      { "stars": 3, "count": 1 },
+      { "stars": 2, "count": 1 },
+      { "stars": 1, "count": 0 }
+    ]
   }
 }
 ```
 
 Chỉ đánh giá đang hiện, mới nhất trước (BR-21, FR-REV-02). `author` là họ và chữ cái đầu của tên (FR-REV-04); không có email hay id người viết. `summary.rating` cùng con số với thẻ sản phẩm, `null` khi chưa có đánh giá; `byStars` luôn đủ năm mức. Sản phẩm đã ẩn → 404.
 
-**Đánh giá của mình** *(REV-01, M7)*: 🔑, cùng `{slug}` với trang chi tiết.
+**Đánh giá của mình** _(REV-01, M7)_: 🔑, cùng `{slug}` với trang chi tiết.
 
 - `GET /products/{slug}/reviews/me` → `{ "canReview": true, "review": { "rating", "comment", "isHidden", "createdAt", "updatedAt" } | null }`. `canReview`: khách có ít nhất một đơn `DELIVERED` chứa SKU của sản phẩm (BR-19); web dựa vào đây để hiện form.
 - `PUT /products/{slug}/reviews/me` nhận `{ "rating": 1–5, "comment": "…" | null }` (trường lạ → 400). Chưa có thì tạo → 201, có rồi thì sửa → 200 (BR-20); trả đánh giá như trên. Nhận xét cắt khoảng trắng hai đầu, rỗng thì là `null`, tối đa 2.000 ký tự, lưu nguyên văn (không lọc HTML; client hiện dạng chữ). Chưa đủ điều kiện → 403 `REVIEW_NOT_ALLOWED`. Đánh giá nhân viên đã ẩn thì sửa xong vẫn ẩn.
 - `DELETE /products/{slug}/reviews/me` → 204, kể cả khi chưa có đánh giá hay sản phẩm đã ẩn. Đánh giá đang bị ẩn thì 403 `REVIEW_NOT_ALLOWED` (BR-21).
 - Sản phẩm đã ẩn hoặc không tồn tại → 404 cho `GET`, `PUT`. Điểm của sản phẩm (`rating_count`, `rating_sum`) đổi trong cùng transaction.
 
-`GET /products/facets` *(CAT-07)*: nhận cùng bộ lọc với `GET /products` (không có `sort`, `page`, `limit`). Mỗi nhóm bỏ qua bộ lọc của chính nó (disjunctive), nên `count` của một giá trị bằng `meta.total` của danh sách khi chọn thêm giá trị đó. Chỉ trả giá trị có `count > 0`. Phản hồi là một object, không bọc.
+`GET /products/facets` _(CAT-07)_: nhận cùng bộ lọc với `GET /products` (không có `sort`, `page`, `limit`). Mỗi nhóm bỏ qua bộ lọc của chính nó (disjunctive), nên `count` của một giá trị bằng `meta.total` của danh sách khi chọn thêm giá trị đó. Chỉ trả giá trị có `count > 0`. Phản hồi là một object, không bọc.
 
 ```json
 {
   "total": 42,
   "gender": [{ "value": "MEN", "count": 30 }],
-  "category": [{ "slug": "giay", "name": "Giày", "count": 35 }, { "slug": "giay-chay-bo", "name": "Chạy bộ", "count": 20 }],
+  "category": [
+    { "slug": "giay", "name": "Giày", "count": 35 },
+    { "slug": "giay-chay-bo", "name": "Chạy bộ", "count": 20 }
+  ],
   "sport": [{ "value": "chay-bo", "name": "Chạy bộ", "count": 18 }],
   "size": [{ "value": "42", "count": 25 }],
   "color": [{ "value": "BLACK", "count": 24 }],
@@ -255,38 +267,44 @@ Ví dụ một thẻ trong `GET /products`:
 
 `colorways`: mọi phối màu đang bán của sản phẩm theo `position`, mỗi phối màu kèm ảnh đầu (chưa có ảnh thì `null`), để hiện ảnh nhỏ các màu dưới thẻ.
 
-`rating` *(M7, FR-REV-03)*: điểm trung bình (một chữ số thập phân) và số đánh giá đang hiện, đọc từ số giữ sẵn trên sản phẩm; chưa có đánh giá thì `null`. Thẻ ở danh sách yêu thích cũng có trường này.
+`rating` _(M7, FR-REV-03)_: điểm trung bình (một chữ số thập phân) và số đánh giá đang hiện, đọc từ số giữ sẵn trên sản phẩm; chưa có đánh giá thì `null`. Thẻ ở danh sách yêu thích cũng có trường này.
 
 ### 4.3. Tài khoản
 
-| Method | Path | | Mô tả | FR |
-|---|---|---|---|---|
-| POST | `/api/v1/auth/register` | 🔓 | Đăng ký → 201, tự đăng nhập | AUTH-01 |
-| POST | `/api/v1/auth/login` | 🔓 | → `{ accessToken, user }` + cookie | AUTH-02, 03 |
-| POST | `/api/v1/auth/refresh` | 🔓 (cookie) | Xoay vòng token | AUTH-04 |
-| POST | `/api/v1/auth/logout` | 🔓 (cookie) | → 204 | AUTH-05 |
-| POST | `/api/v1/auth/forgot-password` | 🔓 | `{ email }` → 202, có tài khoản hay không | AUTH-11 |
-| POST | `/api/v1/auth/reset-password` | 🔓 | `{ token, newPassword }` → 204 | AUTH-11 |
-| POST | `/api/v1/auth/verify-email` | 🔓 | `{ token }` → 204 | AUTH-12 |
-| POST | `/api/v1/me/email-verification` | 👤 | gửi lại link xác minh → 202 | AUTH-12 |
-| GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
-| PATCH | `/api/v1/me` | 🔑 | `{ "fullName" }` → người dùng như `GET /me` | AUTH-09 |
-| POST | `/api/v1/me/password` | 🔑 | Đổi mật khẩu, thu hồi mọi phiên khác | AUTH-10 |
-| POST | `/api/v1/me/email` | 🔑 | `{ email, currentPassword }` → người dùng như `GET /me`. Chỉ khi chưa xác minh (403); 400 `currentPassword` sai; `EMAIL_TAKEN` | AUTH-13 |
-| GET | `/api/v1/me/sessions` | 🔑 | `{ data: [{ id, userAgent, ip, lastUsedAt, current }] }` | AUTH-13 |
-| DELETE | `/api/v1/me/sessions`, `/api/v1/me/sessions/{id}` | 🔑 | Đăng xuất mọi thiết bị khác, hoặc một thiết bị → 204 | AUTH-13 |
-| GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |
-| PATCH, DELETE | `/api/v1/me/addresses/{id}` | 🔑 | | AUTH-06 |
-| GET | `/api/v1/me/favorites` | 🔑 | Danh sách yêu thích, thẻ sản phẩm, phân trang | FAV-02 |
-| GET | `/api/v1/me/favorites/slugs` | 🔑 | Slug mọi sản phẩm yêu thích | FAV-03 |
-| PUT, DELETE | `/api/v1/me/favorites/{slug}` | 🔑 | Thêm, bỏ một sản phẩm → 204 | FAV-01 |
+| Method        | Path                                              |             | Mô tả                                                                                                                          | FR          |
+| ------------- | ------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| POST          | `/api/v1/auth/register`                           | 🔓          | Đăng ký → 201, tự đăng nhập                                                                                                    | AUTH-01     |
+| POST          | `/api/v1/auth/login`                              | 🔓          | → `{ accessToken, user }` + cookie                                                                                             | AUTH-02, 03 |
+| POST          | `/api/v1/auth/refresh`                            | 🔓 (cookie) | Xoay vòng token                                                                                                                | AUTH-04     |
+| POST          | `/api/v1/auth/logout`                             | 🔓 (cookie) | → 204                                                                                                                          | AUTH-05     |
+| POST          | `/api/v1/auth/forgot-password`                    | 🔓          | `{ email }` → 202, có tài khoản hay không                                                                                      | AUTH-11     |
+| POST          | `/api/v1/auth/reset-password`                     | 🔓          | `{ token, newPassword }` → 204                                                                                                 | AUTH-11     |
+| POST          | `/api/v1/auth/verify-email`                       | 🔓          | `{ token }` → 204                                                                                                              | AUTH-12     |
+| POST          | `/api/v1/me/email-verification`                   | 👤          | gửi lại link xác minh → 202                                                                                                    | AUTH-12     |
+| GET           | `/api/v1/me`                                      | 🔑          | Thông tin người dùng                                                                                                           |             |
+| PATCH         | `/api/v1/me`                                      | 🔑          | `{ "fullName" }` → người dùng như `GET /me`                                                                                    | AUTH-09     |
+| POST          | `/api/v1/me/password`                             | 🔑          | Đổi mật khẩu, thu hồi mọi phiên khác                                                                                           | AUTH-10     |
+| POST          | `/api/v1/me/deletion`                             | 🔑          | `{ currentPassword }` → 204, xoá cookie. 403 với nhân viên; 409 `ACCOUNT_IN_USE`                                               | AUTH-15     |
+| POST          | `/api/v1/me/email`                                | 🔑          | `{ email, currentPassword }` → người dùng như `GET /me`. Chỉ khi chưa xác minh (403); 400 `currentPassword` sai; `EMAIL_TAKEN` | AUTH-13     |
+| GET           | `/api/v1/me/sessions`                             | 🔑          | `{ data: [{ id, userAgent, ip, lastUsedAt, current }] }`                                                                       | AUTH-13     |
+| DELETE        | `/api/v1/me/sessions`, `/api/v1/me/sessions/{id}` | 🔑          | Đăng xuất mọi thiết bị khác, hoặc một thiết bị → 204                                                                           | AUTH-13     |
+| GET, POST     | `/api/v1/me/addresses`                            | 🔑          |                                                                                                                                | AUTH-06     |
+| PATCH, DELETE | `/api/v1/me/addresses/{id}`                       | 🔑          |                                                                                                                                | AUTH-06     |
+| GET           | `/api/v1/me/favorites`                            | 🔑          | Danh sách yêu thích, thẻ sản phẩm, phân trang                                                                                  | FAV-02      |
+| GET           | `/api/v1/me/favorites/slugs`                      | 🔑          | Slug mọi sản phẩm yêu thích                                                                                                    | FAV-03      |
+| PUT, DELETE   | `/api/v1/me/favorites/{slug}`                     | 🔑          | Thêm, bỏ một sản phẩm → 204                                                                                                    | FAV-01      |
 
 `POST /auth/register` nhận `{ email, password, fullName }`; trường lạ (kể cả `role`) → 400 `VALIDATION_ERROR`. Email được cắt khoảng trắng, so trùng không phân biệt hoa thường. Họ tên không chứa đường dẫn hay ký tự điều khiển (nó đi vào email). Mật khẩu 8–72 ký tự và không nằm trong danh sách 1000 mật khẩu phổ biến (`modules/account/models/common-passwords.ts`). Thành công → 201: Quá 20 lần đăng ký trong một giờ từ một IP → 429.
 
 ```json
 {
   "accessToken": "eyJhbGciOiJIUzI1NiJ9…",
-  "user": { "id": "0190f0e0-…", "email": "an@example.com", "fullName": "Nguyễn An", "role": "CUSTOMER" }
+  "user": {
+    "id": "0190f0e0-…",
+    "email": "an@example.com",
+    "fullName": "Nguyễn An",
+    "role": "CUSTOMER"
+  }
 }
 ```
 
@@ -349,14 +367,14 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 ### 4.4. Giỏ hàng
 
-| Method | Path | | Mô tả | FR |
-|---|---|---|---|---|
-| GET | `/api/v1/cart` | 🔑 | Giỏ, giá hiện tại, cảnh báo từng dòng, tạm tính, phí ship, tổng | CART-04 |
-| PUT | `/api/v1/cart/items/{skuId}` | 🔑 | `{ quantity }`: tạo hoặc thay số lượng (idempotent) | CART-02, 03 |
-| DELETE | `/api/v1/cart/items/{skuId}` | 🔑 | → 204 | CART-05 |
-| DELETE | `/api/v1/cart` | 🔑 | Xoá cả giỏ → 204 | CART-05 |
-| POST | `/api/v1/cart/merge` | 🔑 | *(P1)* Gộp giỏ tạm: `{ mergeId?, items: [{ skuId, quantity }] }`, trả giỏ và `adjustments` | CART-06 |
-| POST | `/api/v1/cart/preview` | | Giá giỏ tạm: `{ items: [{ skuId, quantity }] }`, không ghi gì | CART-07 |
+| Method | Path                         |     | Mô tả                                                                                      | FR          |
+| ------ | ---------------------------- | --- | ------------------------------------------------------------------------------------------ | ----------- |
+| GET    | `/api/v1/cart`               | 🔑  | Giỏ, giá hiện tại, cảnh báo từng dòng, tạm tính, phí ship, tổng                            | CART-04     |
+| PUT    | `/api/v1/cart/items/{skuId}` | 🔑  | `{ quantity }`: tạo hoặc thay số lượng (idempotent)                                        | CART-02, 03 |
+| DELETE | `/api/v1/cart/items/{skuId}` | 🔑  | → 204                                                                                      | CART-05     |
+| DELETE | `/api/v1/cart`               | 🔑  | Xoá cả giỏ → 204                                                                           | CART-05     |
+| POST   | `/api/v1/cart/merge`         | 🔑  | _(P1)_ Gộp giỏ tạm: `{ mergeId?, items: [{ skuId, quantity }] }`, trả giỏ và `adjustments` | CART-06     |
+| POST   | `/api/v1/cart/preview`       |     | Giá giỏ tạm: `{ items: [{ skuId, quantity }] }`, không ghi gì                              | CART-07     |
 
 `GET /cart` (chưa có giỏ thì trả giỏ rỗng):
 
@@ -426,14 +444,14 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 ### 4.5. Đơn hàng
 
-| Method | Path | | Mô tả | FR |
-|---|---|---|---|---|
-| POST | `/api/v1/checkout/quote` | 🔑 | Báo giá giỏ hiện tại: `{ shippingMethod?, promoCode? }` | ORD-12, 13 |
-| POST | `/api/v1/orders` | 🔑 | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, expectedLines?, paymentMethod?, shippingMethod?, promoCode? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
-| GET | `/api/v1/orders` | 🔑 | Đơn của tôi | ORD-08 |
-| GET | `/api/v1/orders/{code}` | 🔑 | Chi tiết và lịch sử trạng thái | ORD-08, 09 |
-| POST | `/api/v1/orders/{code}/cancellation` | 🔑 | `{ reason? }` | ORD-10 |
-| POST | `/api/v1/orders/{code}/payments` | 🔑 | Thanh toán lại đơn online, không có body → 201 | PAY-05 |
+| Method | Path                                 |     | Mô tả                                                                                                                                                           | FR                  |
+| ------ | ------------------------------------ | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| POST   | `/api/v1/checkout/quote`             | 🔑  | Báo giá giỏ hiện tại: `{ shippingMethod?, promoCode? }`                                                                                                         | ORD-12, 13          |
+| POST   | `/api/v1/orders`                     | 🔑  | Header `Idempotency-Key`. Body `{ addressId, note?, expectedTotal, expectedLines?, paymentMethod?, shippingMethod?, promoCode? }` → 201 (mới) hoặc 200 (replay) | ORD-01 → 07, PAY-01 |
+| GET    | `/api/v1/orders`                     | 🔑  | Đơn của tôi                                                                                                                                                     | ORD-08              |
+| GET    | `/api/v1/orders/{code}`              | 🔑  | Chi tiết và lịch sử trạng thái                                                                                                                                  | ORD-08, 09          |
+| POST   | `/api/v1/orders/{code}/cancellation` | 🔑  | `{ reason? }`                                                                                                                                                   | ORD-10              |
+| POST   | `/api/v1/orders/{code}/payments`     | 🔑  | Thanh toán lại đơn online, không có body → 201                                                                                                                  | PAY-05              |
 
 `POST /checkout/quote` tính tổng của đơn nếu đặt bây giờ, không ghi gì và không giữ hàng (FR-ORD-12). Body `{ shippingMethod?, promoCode? }` (`STANDARD` mặc định, hoặc `EXPRESS`; mã 3–20 chữ và số, không phân biệt hoa thường, chuỗi trống coi như không gửi); body trống cũng được. 200: Một khách tra mã quá 30 lần trong 15 phút (báo giá và đặt hàng có `promoCode`) → 429.
 
@@ -480,19 +498,35 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
   "shippingFee": 0,
   "total": 5264000,
   "shippingAddress": {
-    "recipientName": "Lê Hùng", "phone": "0901234567", "province": "Thành phố Hồ Chí Minh",
-    "district": "", "ward": "Phường Sài Gòn", "street": "12 Lê Lợi"
+    "recipientName": "Lê Hùng",
+    "phone": "0901234567",
+    "province": "Thành phố Hồ Chí Minh",
+    "district": "",
+    "ward": "Phường Sài Gòn",
+    "street": "12 Lê Lợi"
   },
   "note": "Giao giờ hành chính",
   "items": [
     {
-      "skuId": "0190f0e0-…", "productSlug": "pegasus-41", "productName": "Pegasus 41", "colorwayName": "Đen",
-      "styleCode": "PG-001", "size": "42", "imageUrl": "https://…",
-      "unitPrice": 2632000, "quantity": 2, "lineTotal": 5264000
+      "skuId": "0190f0e0-…",
+      "productSlug": "pegasus-41",
+      "productName": "Pegasus 41",
+      "colorwayName": "Đen",
+      "styleCode": "PG-001",
+      "size": "42",
+      "imageUrl": "https://…",
+      "unitPrice": 2632000,
+      "quantity": 2,
+      "lineTotal": 5264000
     }
   ],
   "history": [
-    { "fromStatus": null, "toStatus": "PENDING", "reason": null, "createdAt": "2026-12-22T08:00:00.000Z" }
+    {
+      "fromStatus": null,
+      "toStatus": "PENDING",
+      "reason": null,
+      "createdAt": "2026-12-22T08:00:00.000Z"
+    }
   ],
   "cancelledAt": null,
   "cancelReason": null,
@@ -559,29 +593,29 @@ Idempotency-Key: 7f9c1e2a-5b8d-4c3e-9a1f-2d6b8e0c4a71
 
 **Mở bán giới hạn** (FR-DROP-02, 03):
 
-| Method | Path | | Mô tả | Story |
-|---|---|---|---|---|
-| GET | `/api/v1/drops` | 🔓 | Đợt sắp mở và đang mở: `{ now, shippingOptions, data: [{ id, opensAt, endsAt, product, colorway, sizes: [{ skuId, size, available }] }] }`; không cache | DROP-05 |
-| POST | `/api/v1/drops/{id}/orders` | 🔑 | `{ skuId, addressId, shippingMethod?, expectedTotal }`, header `Idempotency-Key`; trả đơn và `paymentUrl` (201, gửi lại 200) | DROP-02 |
+| Method | Path                        |     | Mô tả                                                                                                                                                   | Story   |
+| ------ | --------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| GET    | `/api/v1/drops`             | 🔓  | Đợt sắp mở và đang mở: `{ now, shippingOptions, data: [{ id, opensAt, endsAt, product, colorway, sizes: [{ skuId, size, available }] }] }`; không cache | DROP-05 |
+| POST   | `/api/v1/drops/{id}/orders` | 🔑  | `{ skuId, addressId, shippingMethod?, expectedTotal }`, header `Idempotency-Key`; trả đơn và `paymentUrl` (201, gửi lại 200)                            | DROP-02 |
 
 Lỗi của `POST /drops/{id}/orders`: 404 đợt, size hay địa chỉ không có (hoặc của người khác); 409 `DROP_NOT_OPEN`, `DROP_LIMIT`, `OUT_OF_STOCK`, `PRICE_CHANGED`, `IDEMPOTENCY_KEY_REUSED`; 422 `ITEM_UNAVAILABLE`; 429 khi gọi quá dày; 503 kèm `Retry-After` khi đã có 1.000 người đang xếp hàng mua.
 
 ### 4.6. Thanh toán
 
-| Method | Path | | Mô tả |
-|---|---|---|---|
-| GET | `/api/v1/payments/vnpay/ipn` | 🔓 | VNPay báo kết quả một giao dịch (IPN); xác thực bằng chữ ký, không bằng phiên |
+| Method | Path                         |     | Mô tả                                                                         |
+| ------ | ---------------------------- | --- | ----------------------------------------------------------------------------- |
+| GET    | `/api/v1/payments/vnpay/ipn` | 🔓  | VNPay báo kết quả một giao dịch (IPN); xác thực bằng chữ ký, không bằng phiên |
 
 VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query ([ADR-0013](adr/0013-vnpay-sandbox.md)). Phản hồi **luôn là HTTP 200** với body `{ "RspCode", "Message" }` VNPay đọc được, không theo dạng lỗi ở mục 3:
 
-| `RspCode` | Khi nào | Thay đổi |
-|---|---|---|
-| `97` | `vnp_SecureHash` thiếu hoặc sai: HMAC-SHA512 khoá `VNPAY_HASH_SECRET` trên các tham số `vnp_*` khác, xếp và mã hoá như `paymentUrl` (BR-15) | Không |
-| `99` | Thiếu `vnp_ResponseCode` hoặc `vnp_TransactionStatus`: không phải IPN (link thanh toán cũng ký cùng khoá); log `warn` | Không |
-| `01` | `vnp_TxnRef` không phải id của giao dịch nào | Không |
-| `04` | `vnp_Amount` khác số tiền của giao dịch × 100 (BR-16); log `warn` | Không |
-| `02` | Giao dịch đã xử lý, hoặc kết quả đòi một chuyển ✗ ở SRS mục 3.2 (IPN trùng, tới trễ, sai thứ tự; FR-PAY-03) | Không |
-| `00` | Đã ghi nhận | Giao dịch `SUCCEEDED` (lưu `vnp_TransactionNo`) hoặc `FAILED` |
+| `RspCode` | Khi nào                                                                                                                                     | Thay đổi                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `97`      | `vnp_SecureHash` thiếu hoặc sai: HMAC-SHA512 khoá `VNPAY_HASH_SECRET` trên các tham số `vnp_*` khác, xếp và mã hoá như `paymentUrl` (BR-15) | Không                                                         |
+| `99`      | Thiếu `vnp_ResponseCode` hoặc `vnp_TransactionStatus`: không phải IPN (link thanh toán cũng ký cùng khoá); log `warn`                       | Không                                                         |
+| `01`      | `vnp_TxnRef` không phải id của giao dịch nào                                                                                                | Không                                                         |
+| `04`      | `vnp_Amount` khác số tiền của giao dịch × 100 (BR-16); log `warn`                                                                           | Không                                                         |
+| `02`      | Giao dịch đã xử lý, hoặc kết quả đòi một chuyển ✗ ở SRS mục 3.2 (IPN trùng, tới trễ, sai thứ tự; FR-PAY-03)                                 | Không                                                         |
+| `00`      | Đã ghi nhận                                                                                                                                 | Giao dịch `SUCCEEDED` (lưu `vnp_TransactionNo`) hoặc `FAILED` |
 
 - `vnp_ResponseCode = 07` (đã trừ tiền, nghi gian lận) trả `00` nhưng giao dịch giữ nguyên trạng thái, chỉ đánh dấu `suspectAt`: đơn không thanh toán lại được, không tự huỷ, và trang quản trị báo nhân viên kiểm ở cổng.
 - Thành công khi `vnp_ResponseCode` và `vnp_TransactionStatus` đều là `00`; mọi kết quả khác (khách huỷ là `24`) là thất bại, đơn vẫn `UNPAID` để khách thanh toán lại.
@@ -591,43 +625,44 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 
 ### 4.7. Quản trị
 
-| Method | Path | | Mô tả | FR |
-|---|---|---|---|---|
-| GET, POST | `/api/v1/admin/products` | 🛡️ | Danh sách (kể cả đã ẩn), tạo | ADM-01, 02 |
-| GET, PATCH | `/api/v1/admin/products/{id}` | 🛡️ | Xem, sửa, ẩn hoặc hiện (`isActive`) | ADM-01 |
-| POST | `/api/v1/admin/products/{id}/colorways` | 🛡️ | Thêm phối màu | ADM-01 |
-| PATCH | `/api/v1/admin/colorways/{id}` | 🛡️ | Sửa giá, tên, màu, ảnh | ADM-01, 02 |
-| POST | `/api/v1/admin/colorways/{id}/skus` | 🛡️ | Thêm size | ADM-01 |
-| PATCH | `/api/v1/admin/skus/{id}` | 🛡️ | `{ isActive }` | ADM-13 |
-| PUT | `/api/v1/admin/skus/{id}/stock` | 🛡️ | `{ stock, version }` | ADM-03 |
-| GET | `/api/v1/admin/skus` | 🛡️ | `?q, stock, page, limit` | ADM-10 |
-| GET | `/api/v1/admin/dashboard` | 🛡️ | `?days=7\|14\|30` | ADM-08 |
-| GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund, sort` | ADM-05, 09 |
-| POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
-| GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
-| POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, trackingCode?, carrier?, restock?, version }`; `trackingCode` bắt buộc khi `to` là `SHIPPING`; `carrier` là `GHN`, `GHTK`, `VIETTEL_POST` hay `JT`; `restock: false` chỉ có nghĩa khi huỷ đơn đang giao | ADM-06, 07 |
-| PATCH | `/api/v1/admin/orders/{code}/tracking` | 🛡️ | `{ trackingCode, carrier?, version }`; không gửi `carrier` thì giữ hãng cũ | ADM-18 |
-| GET, POST | `/api/v1/admin/promo-codes` | 🛡️ | `?page, limit` · `{ code, percent, maxUses, expiresAt, isActive? }` | ADM-11 |
-| PATCH | `/api/v1/admin/promo-codes/{id}` | 🛡️ | `{ percent?, maxUses?, expiresAt?, isActive? }` | ADM-11 |
-| GET | `/api/v1/admin/reviews` | 🛡️ | Query: `product` (slug), `q` (một phần tên sản phẩm, không phân biệt dấu), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit` | REV-05 |
-| PATCH | `/api/v1/admin/reviews/{id}` | 🛡️ | `{ isHidden }` | REV-05 |
-| GET | `/api/v1/admin/audit-logs` | 🛡️ | Query: `target` (`product`, `colorway`, `sku`, `promo`, `order`, `return`, `review`), `actor` (một phần tên hoặc email), `page`, `limit` | ADM-12 |
-| GET | `/api/v1/admin/users` | 🛡️ | Query: `q` (một phần tên hoặc email), `role`, `page`, `limit` | ADM-15 |
-| PATCH | `/api/v1/admin/users/{id}` | 🛡️ | `{ role?, isLocked? }`, ít nhất một trường | ADM-15 |
-| GET, POST | `/api/v1/admin/categories` | 🛡️ | `{ name, parentId?, position? }` | ADM-13 |
-| PATCH | `/api/v1/admin/categories/{id}` | 🛡️ | `{ name?, parentId?, position?, isActive? }`; đổi sang tên mục khác đã dùng → 409 `SLUG_TAKEN` (cả môn) | ADM-13 |
-| GET, POST | `/api/v1/admin/sports` | 🛡️ | `{ name, position? }` | ADM-13 |
-| PATCH | `/api/v1/admin/sports/{id}` | 🛡️ | `{ name?, position?, isActive? }` | ADM-13 |
-| GET | `/api/v1/admin/exports/orders.csv`, `/revenue.csv` | 🛡️ | Query: `from`, `to` (ngày giờ Việt Nam, tối đa một năm) | ADM-17 |
-| GET, POST | `/api/v1/admin/uploads` | 🛡️ | `{ contentType, size }` | ADM-14 |
-| GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
-| POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note?, restock? }`; `note` bắt buộc khi `REJECTED`; `restock: false` khi nhận hàng hỏng | RET-01 |
-| GET, POST | `/api/v1/admin/drops` | 🛡️ | `{ colorwayId, opensAt, endsAt }` (ISO 8601) | DROP-01 |
-| PATCH, DELETE | `/api/v1/admin/drops/{id}` | 🛡️ | `{ opensAt?, endsAt? }` | DROP-01 |
+| Method        | Path                                                      |     | Mô tả                                                                                                                                                                                                                   | FR         |
+| ------------- | --------------------------------------------------------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| GET, POST     | `/api/v1/admin/products`                                  | 🛡️  | Danh sách (kể cả đã ẩn), tạo                                                                                                                                                                                            | ADM-01, 02 |
+| GET, PATCH    | `/api/v1/admin/products/{id}`                             | 🛡️  | Xem, sửa, ẩn hoặc hiện (`isActive`)                                                                                                                                                                                     | ADM-01     |
+| POST          | `/api/v1/admin/products/{id}/colorways`                   | 🛡️  | Thêm phối màu                                                                                                                                                                                                           | ADM-01     |
+| PATCH         | `/api/v1/admin/colorways/{id}`                            | 🛡️  | Sửa giá, tên, màu, ảnh                                                                                                                                                                                                  | ADM-01, 02 |
+| POST          | `/api/v1/admin/colorways/{id}/skus`                       | 🛡️  | Thêm size                                                                                                                                                                                                               | ADM-01     |
+| PATCH         | `/api/v1/admin/skus/{id}`                                 | 🛡️  | `{ isActive }`                                                                                                                                                                                                          | ADM-13     |
+| PUT           | `/api/v1/admin/skus/{id}/stock`                           | 🛡️  | `{ stock, version }`                                                                                                                                                                                                    | ADM-03     |
+| GET           | `/api/v1/admin/skus`                                      | 🛡️  | `?q, stock, page, limit`                                                                                                                                                                                                | ADM-10     |
+| GET           | `/api/v1/admin/dashboard`                                 | 🛡️  | `?days=7\|14\|30`                                                                                                                                                                                                       | ADM-08     |
+| GET           | `/api/v1/admin/orders`                                    | 🛡️  | `?status, from, to, q, needsRefund, sort`                                                                                                                                                                               | ADM-05, 09 |
+| POST          | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️  |                                                                                                                                                                                                                         | PAY-09     |
+| GET           | `/api/v1/admin/orders/{code}`                             | 🛡️  |                                                                                                                                                                                                                         | ADM-05     |
+| POST          | `/api/v1/admin/orders/{code}/transitions`                 | 🛡️  | `{ to, reason?, trackingCode?, carrier?, restock?, version }`; `trackingCode` bắt buộc khi `to` là `SHIPPING`; `carrier` là `GHN`, `GHTK`, `VIETTEL_POST` hay `JT`; `restock: false` chỉ có nghĩa khi huỷ đơn đang giao | ADM-06, 07 |
+| PATCH         | `/api/v1/admin/orders/{code}/tracking`                    | 🛡️  | `{ trackingCode, carrier?, version }`; không gửi `carrier` thì giữ hãng cũ                                                                                                                                              | ADM-18     |
+| GET, POST     | `/api/v1/admin/promo-codes`                               | 🛡️  | `?page, limit` · `{ code, percent, maxUses, expiresAt, isActive? }`                                                                                                                                                     | ADM-11     |
+| PATCH         | `/api/v1/admin/promo-codes/{id}`                          | 🛡️  | `{ percent?, maxUses?, expiresAt?, isActive? }`                                                                                                                                                                         | ADM-11     |
+| GET           | `/api/v1/admin/reviews`                                   | 🛡️  | Query: `product` (slug), `q` (một phần tên sản phẩm, không phân biệt dấu), `status` (`VISIBLE`, `HIDDEN`), `page`, `limit`                                                                                              | REV-05     |
+| PATCH         | `/api/v1/admin/reviews/{id}`                              | 🛡️  | `{ isHidden }`                                                                                                                                                                                                          | REV-05     |
+| GET           | `/api/v1/admin/audit-logs`                                | 🛡️  | Query: `target` (`product`, `colorway`, `sku`, `promo`, `order`, `return`, `review`), `actor` (một phần tên hoặc email), `page`, `limit`                                                                                | ADM-12     |
+| GET           | `/api/v1/admin/users`                                     | 🛡️  | Query: `q` (một phần tên hoặc email), `role`, `page`, `limit`                                                                                                                                                           | ADM-15     |
+| PATCH         | `/api/v1/admin/users/{id}`                                | 🛡️  | `{ role?, isLocked? }`, ít nhất một trường                                                                                                                                                                              | ADM-15     |
+| GET, POST     | `/api/v1/admin/categories`                                | 🛡️  | `{ name, parentId?, position? }`                                                                                                                                                                                        | ADM-13     |
+| PATCH         | `/api/v1/admin/categories/{id}`                           | 🛡️  | `{ name?, parentId?, position?, isActive? }`; đổi sang tên mục khác đã dùng → 409 `SLUG_TAKEN` (cả môn)                                                                                                                 | ADM-13     |
+| GET, POST     | `/api/v1/admin/sports`                                    | 🛡️  | `{ name, position? }`                                                                                                                                                                                                   | ADM-13     |
+| PATCH         | `/api/v1/admin/sports/{id}`                               | 🛡️  | `{ name?, position?, isActive? }`                                                                                                                                                                                       | ADM-13     |
+| GET           | `/api/v1/admin/exports/orders.csv`, `/revenue.csv`        | 🛡️  | Query: `from`, `to` (ngày giờ Việt Nam, tối đa một năm)                                                                                                                                                                 | ADM-17     |
+| GET, POST     | `/api/v1/admin/uploads`                                   | 🛡️  | `{ contentType, size }`                                                                                                                                                                                                 | ADM-14     |
+| GET           | `/api/v1/admin/returns`                                   | 🛡️  | Query: `status`, `page`, `limit`; cũ nhất trước                                                                                                                                                                         | RET-01     |
+| POST          | `/api/v1/admin/returns/{id}/transitions`                  | 🛡️  | `{ to, note?, restock? }`; `note` bắt buộc khi `REJECTED`; `restock: false` khi nhận hàng hỏng                                                                                                                          | RET-01     |
+| GET, POST     | `/api/v1/admin/drops`                                     | 🛡️  | `{ colorwayId, opensAt, endsAt }` (ISO 8601)                                                                                                                                                                            | DROP-01    |
+| PATCH, DELETE | `/api/v1/admin/drops/{id}`                                | 🛡️  | `{ opensAt?, endsAt? }`                                                                                                                                                                                                 | DROP-01    |
 
 Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireStaff` (đọc vai trò từ database) trước khi tới route con; mỗi route kiểm thêm quyền của nó (`requirePermission`). Vì vậy path không tồn tại cũng trả 401 hoặc 403 chứ không 404, người ngoài không dò được route nào có thật.
 
 **Sản phẩm.**
+
 - `GET /admin/products?q&page&limit`:
   - có cả sản phẩm ẩn, mới tạo trước;
   - `q` khớp một phần tên hoặc slug, không phân biệt hoa thường;
@@ -647,6 +682,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - Không có endpoint xoá: ẩn bằng `isActive: false` (FR-ADM-01, BR-13).
 
 **Phối màu và size.** Cả ba endpoint trả chi tiết sản phẩm như trên, để trang quản trị vẽ lại từ một nguồn.
+
 - `POST /admin/products/{id}/colorways` nhận `{ styleCode, name, colors, price, salePrice?, releasedAt?, isActive?, images? }`:
   - `styleCode` đổi sang chữ hoa;
   - `colors` có 1–3 nhóm màu;
@@ -666,6 +702,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `PATCH /admin/skus/{id}` nhận `{ isActive }`, ẩn hoặc hiện một size (BR-13). Trả chi tiết sản phẩm; mỗi size trong đó có thêm `isActive`.
 
 **Tồn kho.**
+
 - `PUT /admin/skus/{id}/stock` nhận `{ stock, version }`:
   - `stock` là số nguyên 0–100.000;
   - `version` là giá trị nhân viên đang thấy;
@@ -687,11 +724,13 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `bestSellers`: tối đa 4 sản phẩm bán nhiều nhất trong kỳ, `{ productId, name, slug, category, image: { url, alt } | null, quantity }`.
 
 **Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
+
 - `GET /admin/promo-codes?page&limit`: mọi mã, mới tạo trước.
 - `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`. `expiresAt` phải ở tương lai lúc tạo (`PATCH` thì không ràng buộc, để kết thúc sớm một mã).
 - `PATCH /admin/promo-codes/{id}` nhận `version` đang thấy (mỗi dòng danh sách có sẵn) và sửa một phần; gửi `code` → 400. `maxUses` thấp hơn `usedCount` → 400 ở trường `maxUses`. Đơn đã đặt giữ số tiền giảm cũ.
 
 **Đơn hàng.**
+
 - `GET /admin/orders?status&from&to&q&needsRefund&sort&page&limit`:
   - có đơn của mọi khách; `sort`: `newest` (mặc định), `oldest`, `total_desc`, `total_asc`;
   - `from`, `to` là ngày `YYYY-MM-DD` theo giờ Việt Nam, có cả ngày `to`; `to` trước `from` → 400;
@@ -729,7 +768,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `POST` trả 201 cùng dạng. Giờ mở không ở tương lai hoặc chồng đợt khác của phối màu → 400 ở `opensAt`.
 - `PATCH` sau giờ mở chỉ đổi được `endsAt`. `DELETE` trả 204, kể cả khi không có; đợt đã mở → 409 `DROP_STARTED`.
 
-**Đánh giá** *(REV-02, M7)*:
+**Đánh giá** _(REV-02, M7)_:
 
 - `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.

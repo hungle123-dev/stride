@@ -7,6 +7,7 @@ import {
 import {
   changeEmailSchema,
   changePasswordSchema,
+  deleteAccountSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
@@ -37,6 +38,7 @@ export const accountDocs: RouteDocs = {
   'patch /me': { body: updateMeSchema },
   'post /me/password': { body: changePasswordSchema },
   'post /me/email': { body: changeEmailSchema },
+  'post /me/deletion': { body: deleteAccountSchema },
   'post /me/email-verification': {},
   'get /me/sessions': {},
   'delete /me/sessions': {},
