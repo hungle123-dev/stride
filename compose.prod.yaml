@@ -265,7 +265,8 @@ services:
     volumes:
       - ./infra/observability/tempo.yml:/etc/tempo.yml:ro
       - tempodata:/var/tempo
-    mem_limit: 256m
+    # Đo 2026-12-29: ở 256 MB Tempo bị giết khi tải cao
+    mem_limit: 512m
 
   # Chỉ nghe trên 127.0.0.1 của VPS: xem qua SSH tunnel (08-operations, Metrics trên VPS)
   grafana:

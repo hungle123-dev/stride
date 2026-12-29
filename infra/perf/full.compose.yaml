@@ -16,7 +16,7 @@ services:
     volumes:
       - ./infra/observability/tempo.yml:/etc/tempo.yml:ro
       - perftempo:/var/tempo
-    mem_limit: 256m
+    mem_limit: 512m
 
   prometheus:
     image: prom/prometheus:v3

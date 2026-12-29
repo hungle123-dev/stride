@@ -55,8 +55,10 @@ describe('stock movements', () => {
     await Promise.all(shoppers.map(placeOrder))
 
     const rows = await movements(first.sku.id)
-    const { stock } = await prisma.sku.findUniqueOrThrow({ where: { id: first.sku.id } })
+    const { stock, reserved } = await prisma.sku.findUniqueOrThrow({ where: { id: first.sku.id } })
     expect(stock).toBe(0)
+    // Ba người mua được, ba đôi còn nằm trên kệ chờ giao
+    expect(reserved).toBe(3)
     expect(rows.reduce((sum, row) => sum + row.delta, 0)).toBe(stock)
     expect(rows.filter((row) => row.reason === 'ORDER_PLACED')).toHaveLength(3)
     // Đổi ngoài app vẫn được ghi, chỉ là không rõ lý do

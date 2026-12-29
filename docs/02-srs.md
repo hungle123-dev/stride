@@ -59,6 +59,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-28 | Đổi trả trong **30 ngày** kể từ lúc giao; chọn món và số lượng kèm lý do; tổng số lượng ở các yêu cầu không bị từ chối không quá số đã mua. Tiền hoàn là giá các món trả trừ phần giảm giá chia theo tỷ lệ (làm tròn phần trừ lên), **không hoàn phí giao**. Đơn COD phải kèm ngân hàng, số và chủ tài khoản nhận tiền; chỉ người được ghi nhận hoàn tiền xem được. |
 | BR-29 | Đơn COD trừ kho ngay và không tự huỷ, nên mỗi khách có tối đa **5 đơn COD đang `PENDING`**. Đơn `ONLINE` không tính vì tự huỷ khi quá hạn (BR-14). |
 | BR-30 | Mỗi lần tồn kho đổi ghi một dòng vào sổ kho: đổi bao nhiêu, còn bao nhiêu, vì sao, đơn nào, ai. Tổng thay đổi của một size luôn bằng tồn hiện tại. |
+| BR-31 | Số đã giữ của một size là số món trong các đơn `PENDING` và `CONFIRMED`: đặt đơn thì giữ, xuất kho hoặc huỷ thì thôi giữ. Hàng trên kệ bằng số bán được cộng số đã giữ. |
 
 ### 3.1. Máy trạng thái đơn hàng
 
