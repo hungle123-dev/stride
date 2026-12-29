@@ -22,7 +22,7 @@ services:
   # Cùng giới hạn RAM với bản demo, để số đo nói về máy thật. pg_stat_statements: xem câu nào tốn nhất
   postgres:
     <<: *service
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     command:
       - postgres
       - -c
@@ -86,7 +86,7 @@ services:
   # Lịch sử bán hàng (đơn, khách, đánh giá); chạy lại không sinh thêm dòng
   history:
     <<: *service
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     command: ['psql', '-h', 'postgres', '-U', 'stride', '-d', 'stride', '-f', '/history.sql']
     environment:
       PGPASSWORD: perf

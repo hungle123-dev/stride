@@ -3,7 +3,7 @@ name: stride-local
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: stride
       POSTGRES_PASSWORD: stride

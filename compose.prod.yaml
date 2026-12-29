@@ -52,7 +52,7 @@ services:
   # Không có `ports`: chỉ các container trong mạng của Compose nói chuyện được với database
   postgres:
     <<: *service
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     # INF-45: tìm câu tốn thời gian (08-operations, "Tìm nguyên nhân sự cố"). Không ghi giá trị
     # tham số vào log: trong đó có email, số điện thoại của khách
     command:
@@ -109,7 +109,7 @@ services:
   # Khôi phục: 08-operations, "Khôi phục từ backup". Trễ quá 26 giờ thì Grafana báo.
   backup:
     <<: *service
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     init: true
     environment:
       PGHOST: postgres
@@ -155,7 +155,7 @@ services:
   # cần sửa .env rồi `up` lại. Đọc câu lệnh qua stdin vì `-c` không thay biến của psql
   app-role:
     <<: *service
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: 'no'
     environment:
       PGHOST: postgres
