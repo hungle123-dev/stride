@@ -342,3 +342,16 @@ Trang nhật ký không lọc theo ngày, nên không truy vấn nào được l
 | 100 | Sau | 7.673 | 21 ms | 0 |
 
 Trước, nghẽn là CPU của API (khoảng 115%). Sau, request trúng không tới API, phần tốn là CPU của Nginx. Ở 100 người, con số thấp hơn 20 người vì bản hết hạn thì các request đang tới cùng đi xuống API: không bật `proxy_cache_use_stale updating` để không trả bản cũ hơn 2 giây.
+
+## Giới hạn số lượt băm mật khẩu (2026-12-30)
+
+Cùng máy và cách ghim 2 nhân như trên: 20 người xem hàng liên tục, số lượt đăng nhập mỗi giây tăng theo bậc 20 giây. API băm tối đa (số nhân − 1) mật khẩu cùng lúc, chờ tối đa 32 lượt, quá thì 503.
+
+| 80 lượt đăng nhập mỗi giây | Trước (2 lượt đo) | Sau (5 lượt đo) |
+|---|---|---|
+| Người xem, p95 | 6,4–6,8 s | 0,1–1,0 s |
+| Đăng nhập xong mỗi giây | 52–53 | 24–47 |
+| Đăng nhập bị từ chối | 24–25% | 42–71% |
+| Đăng nhập được, p95 | 7,5–7,8 s | 1,0–2,3 s |
+
+Đổi lấy người xem không bị kéo theo bằng việc nhận ít lượt đăng nhập hơn: một nhân dành cho băm, nên trần khoảng 40–50 lượt mỗi giây, đúng mức VPS đã chịu êm. Máy đo lúc đó còn chạy bộ test của dự án khác, có lượt khựng vài giây ở cả hai bản, nên đây là khoảng giá trị chứ không phải một con số.
