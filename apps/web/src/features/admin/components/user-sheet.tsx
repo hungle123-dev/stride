@@ -8,6 +8,7 @@ import { Sheet } from '@/components/overlays/sheet.tsx'
 import type { AdminUser, AdminUserPatch } from '@/features/admin/api/admin-users-api.ts'
 import { useChangeUser } from '@/features/admin/api/use-admin-users.ts'
 import { ROLE_LABELS } from '@/features/admin/utils/role-labels.ts'
+import type { ApiError } from '@/lib/api-client.ts'
 import { readText } from '@/utils/form-data.ts'
 import { messageFor } from '@/utils/message-for.ts'
 
@@ -42,7 +43,9 @@ export function UserSheet({ user, onNotice, onClose }: UserSheetProps) {
       onNotice({ tone: 'success', text: `Đã cập nhật ${user.email}.` })
       onClose()
     } catch (failure) {
-      setError(messageFor(failure, {}, 'Không đổi được, hãy thử lại.'))
+      // Server nói rõ vì sao từ chối: chưa xác minh email, hay là quản trị cuối cùng
+      const messages = { FORBIDDEN: (refusal: ApiError) => refusal.detail ?? refusal.message }
+      setError(messageFor(failure, messages, 'Không đổi được, hãy thử lại.'))
     }
   }
 
