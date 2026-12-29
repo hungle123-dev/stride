@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { TextField } from '@/components/forms/text-field.tsx'
 import {
@@ -10,6 +11,7 @@ import {
   type LoginInput,
 } from '@/features/auth/index.ts'
 import { readText } from '@/utils/form-data.ts'
+import type { FormErrors } from '@/utils/form-errors.ts'
 import { RegisterForm } from './register-form.tsx'
 
 function loginIntro(next: string) {
@@ -20,12 +22,13 @@ function loginIntro(next: string) {
   return 'Sử dụng email đã đăng ký với Stride.'
 }
 
+/** Đang thanh toán thì khách mới tạo tài khoản ngay ở đây, khỏi sang trang khác. */
 export function LoginPage() {
   const { user } = useSession()
   const form = useAuthForm(login, readLogin)
   const logoutFailed = useLogoutFailed()
+  const askCode = useAskCode(form.errors.fields['code'])
   if (user !== null) return <Navigate to={form.next} state={form.intent} replace />
-  // Đang thanh toán: khách mới tạo tài khoản ngay ở đây, khỏi sang trang khác
   const checkingOut = form.next.startsWith('/thanh-toan')
 
   const loginForm = (
@@ -47,23 +50,7 @@ export function LoginPage() {
       isPending={form.isPending}
       footer={checkingOut ? undefined : <SignUpLink next={form.next} intent={form.intent} />}
     >
-      <TextField
-        name="email"
-        label="Email"
-        type="email"
-        autoComplete="email"
-        error={form.errors.fields['email']}
-      />
-      <TextField
-        name="password"
-        label="Mật khẩu"
-        type="password"
-        autoComplete="current-password"
-        error={form.errors.fields['password']}
-      />
-      <Link to="/quen-mat-khau" className="block text-sm underline">
-        Quên mật khẩu?
-      </Link>
+      <LoginFields errors={form.errors.fields} askCode={askCode} />
     </AuthFormShell>
   )
   return (
@@ -72,6 +59,45 @@ export function LoginPage() {
       {checkingOut && <RegisterForm asSection />}
     </>
   )
+}
+
+function LoginFields({ errors, askCode }: { errors: FormErrors['fields']; askCode: boolean }) {
+  return (
+    <>
+      <TextField
+        name="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        error={errors['email']}
+      />
+      <TextField
+        name="password"
+        label="Mật khẩu"
+        type="password"
+        autoComplete="current-password"
+        error={errors['password']}
+      />
+      {askCode && (
+        <TextField
+          name="code"
+          label="Mã xác thực"
+          autoComplete="one-time-code"
+          error={errors['code']}
+        />
+      )}
+      <Link to="/quen-mat-khau" className="block text-sm underline">
+        Quên mật khẩu?
+      </Link>
+    </>
+  )
+}
+
+/** Máy chủ đòi mã một lần thì giữ ô này lại, kể cả khi lần gửi sau lỗi chuyện khác. */
+function useAskCode(codeError: string | undefined): boolean {
+  const [asked, setAsked] = useState(false)
+  if (!asked && codeError !== undefined) setAsked(true)
+  return asked
 }
 
 function SignUpLink({ next, intent }: { next: string; intent: unknown }) {
@@ -90,6 +116,8 @@ function readLogin(data: FormData) {
     email: readText(data, 'email'),
     password: String(data.get('password') ?? ''),
   }
+  const code = readText(data, 'code').trim()
+  if (code !== '') input.code = code
   const errors: Record<string, string> = {}
   if (input.email === '') errors['email'] = 'Nhập email.'
   if (input.password === '') errors['password'] = 'Nhập mật khẩu.'

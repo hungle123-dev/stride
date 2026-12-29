@@ -74,6 +74,25 @@ describe('login page', () => {
     expect(alert).toHaveFocus()
   })
 
+  it('FR-AUTH-16: asks for the second code only after the server does', async () => {
+    const fetchMock = fakeApi({
+      ...catalog,
+      '/auth/refresh': signedOut,
+      '/auth/login': () => problem(401, { code: 'TWO_FACTOR_REQUIRED' }),
+    })
+    renderApp('/dang-nhap')
+    const ui = userEvent.setup()
+    await fillLogin('an@example.com', 'mat-khau-dung')
+    const code = await screen.findByLabelText('Mã xác thực')
+    expect(code).toHaveFocus()
+
+    await ui.type(code, '123456')
+    await ui.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    const [, options] = fetchMock.mock.calls.at(-1) ?? []
+    expect(String(options?.body)).toContain('"code":"123456"')
+  })
+
   it('WEB-05: says how long to wait after TOO_MANY_REQUESTS', async () => {
     fakeApi({
       ...catalog,
