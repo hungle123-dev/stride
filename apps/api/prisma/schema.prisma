@@ -760,3 +760,12 @@ model RecoveryCode {
   @@id([userId, codeHash])
   @@map("recovery_codes")
 }
+
+/// Doanh số của ngày đã qua (BR-25), worker chốt. Ngày là ngày Việt Nam
+model DailySales {
+  day     DateTime @id @db.Date
+  revenue BigInt
+  orders  Int
+
+  @@map("daily_sales")
+}

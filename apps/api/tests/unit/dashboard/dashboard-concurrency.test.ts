@@ -21,6 +21,10 @@ vi.mock('../../../src/modules/dashboard/repositories/sales.repository.ts', () =>
   findDailySales: query([]),
 }))
 
+vi.mock('../../../src/modules/dashboard/repositories/daily-sales.repository.ts', () => ({
+  findStoredSales: query([]),
+}))
+
 describe('getDashboard', () => {
   it('FR-ADM-08: reads at most three things at a time', async () => {
     await getDashboard(7, new Date('2026-12-29T03:00:00Z'))
