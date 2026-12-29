@@ -7,7 +7,7 @@ import type { CheckoutQuoteInput } from '../http/order.schema.ts'
 import { fitsAmountColumns } from '../models/checkout.ts'
 import { discountedTotals } from '../models/promo-code.ts'
 import { toOrderLine } from './order-lines.service.ts'
-import { getPromoPercent, guardPromoLookup } from './promo-code.service.ts'
+import { forgivePromoLookup, getPromoPercent, guardPromoLookup } from './promo-code.service.ts'
 
 interface Checkout {
   userId: string
@@ -22,7 +22,8 @@ export async function priceCheckout({ userId, input, now }: Checkout, db?: Db) {
   const lines = rows.map(toOrderLine)
   const totals = orderTotals(lines, { fees: SHIPPING_FEES, method: input.shippingMethod })
   const promoCode = input.promoCode ?? null
-  const percent = promoCode === null ? 0 : await getPromoPercent(promoCode, now, db)
+  const percent =
+    promoCode === null ? 0 : await getPromoPercent({ code: promoCode, userId, now }, db)
   const payable = discountedTotals(totals, percent)
   if (!fitsAmountColumns(payable)) throw new AppError('ORDER_TOTAL_LIMIT')
   return { lines, promoCode, percent, totals: payable }
@@ -38,6 +39,7 @@ export type CheckoutQuote = Awaited<ReturnType<typeof priceCheckout>>['totals'] 
 export async function quoteCheckout(checkout: Checkout): Promise<CheckoutQuote> {
   await guardPromoLookup(checkout.userId, checkout.input.promoCode ?? undefined, checkout.now)
   const { totals, promoCode } = await priceCheckout(checkout)
+  await forgivePromoLookup(checkout.userId, promoCode ?? undefined)
   return {
     ...totals,
     shippingMethod: checkout.input.shippingMethod,

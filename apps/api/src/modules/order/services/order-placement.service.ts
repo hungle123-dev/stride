@@ -11,7 +11,7 @@ import {
 import { priceCheckout } from './checkout.service.ts'
 import { assertExpectedTotal, shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { placeOnce, saveOrder, type PlacedOrder } from './place-once.service.ts'
-import { claimPromoCode, guardPromoLookup } from './promo-code.service.ts'
+import { claimPromoCode, forgivePromoLookup, guardPromoLookup } from './promo-code.service.ts'
 
 /** BR-29: đơn COD trừ kho ngay và không tự huỷ, nên số đơn chưa xác nhận phải có trần. */
 const MAX_PENDING_COD_ORDERS = 5
@@ -31,9 +31,14 @@ export interface PlaceOrderRequest {
  */
 export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrder> {
   // Gửi lại đơn đã tạo không phải lần tra mã mới (FR-ORD-04)
-  if ((await findOrderByIdempotencyKey(request.userId, request.idempotencyKey)) === null)
-    await guardPromoLookup(request.userId, request.input.promoCode ?? undefined, request.now)
-  return placeOnce(request, requestHash(request.input), (tx) => createOrder(tx, request))
+  const replay = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey)
+  const code = replay === null ? (request.input.promoCode ?? undefined) : undefined
+  await guardPromoLookup(request.userId, code, request.now)
+  const placed = await placeOnce(request, requestHash(request.input), (tx) =>
+    createOrder(tx, request),
+  )
+  await forgivePromoLookup(request.userId, code)
+  return placed
 }
 
 /** Khoá user làm các lần đặt chạy lần lượt, nên đếm không bị chen. */
@@ -60,7 +65,9 @@ async function createOrder(tx: Db, request: PlaceOrderRequest): Promise<string> 
 
   await takeStock(lines, tx)
   // Sau kho: thứ tự khoá luôn là đơn → SKU → mã
-  if (promoCode !== null) await claimPromoCode({ code: promoCode, percent, now: request.now }, tx)
+  if (promoCode !== null) {
+    await claimPromoCode({ code: promoCode, userId, percent, now: request.now }, tx)
+  }
   const id = await saveOrder(
     {
       userId,

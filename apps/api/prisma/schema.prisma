@@ -400,6 +400,8 @@ model PromoCode {
   percent   Int
   maxUses   Int      @map("max_uses")
   usedCount Int      @default(0) @map("used_count")
+  /// Số đơn chưa huỷ mỗi khách được dùng mã này; NULL là không giới hạn
+  perUserLimit Int?  @map("per_user_limit")
   expiresAt DateTime @map("expires_at") @db.Timestamptz
   isActive  Boolean  @default(true) @map("is_active")
   /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối

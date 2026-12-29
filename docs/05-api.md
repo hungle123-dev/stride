@@ -88,7 +88,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `RETURN_NOT_ALLOWED`                                              | 409  | BR-28: đơn chưa giao, quá 30 ngày hoặc không còn món để trả                                    |
 | `PAYMENT_NOT_ALLOWED`                                             | 409  | FR-PAY-05: thanh toán lại đơn đã trả, đã huỷ, đã quá hạn, không còn chờ xác nhận, hoặc đơn COD |
 | `INVALID_QUANTITY`, `CART_FULL`, `CART_EMPTY`, `ITEM_UNAVAILABLE` | 422  | FR-CART, FR-ORD-07                                                                             |
-| `PROMO_CODE_INVALID`                                              | 422  | Mã giảm giá không tồn tại, đã tắt, hết hạn hay hết lượt (BR-24)                                |
+| `PROMO_CODE_INVALID`                                              | 422  | Mã giảm giá không tồn tại, đã tắt, hết hạn, hết lượt hay khách đã dùng hết lượt của mình (BR-24)                                |
 | `DROP_ONLY`                                                       | 409  | Phối màu đang có đợt mở bán, không mua qua giỏ (FR-DROP-02)                                    |
 | `DROP_STARTED`                                                    | 409  | Xoá đợt mở bán đã mở (FR-DROP-01)                                                              |
 | `DROP_NOT_OPEN`                                                   | 409  | Đợt mở bán chưa mở hoặc đã đóng (FR-DROP-03)                                                   |
@@ -463,7 +463,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 }
 ```
 
-Lỗi: `CART_EMPTY`, `ITEM_UNAVAILABLE` như khi đặt hàng; mã không dùng được → 422 `PROMO_CODE_INVALID`, `errors: [{ path: "promoCode", reason }]` với `reason` là `NOT_FOUND` (không có hoặc đã tắt), `EXPIRED` hoặc `USED_UP`. Thiếu hàng chỉ báo lúc đặt (`OUT_OF_STOCK`).
+Lỗi: `CART_EMPTY`, `ITEM_UNAVAILABLE` như khi đặt hàng; mã không dùng được → 422 `PROMO_CODE_INVALID`, `errors: [{ path: "promoCode", reason }]` với `reason` là `NOT_FOUND` (không có hoặc đã tắt), `EXPIRED`, `USED_UP` hoặc `USER_LIMIT` (khách đã dùng hết lượt của mình). Thiếu hàng chỉ báo lúc đặt (`OUT_OF_STOCK`).
 
 `POST /orders` đặt **toàn bộ** giỏ thành một đơn, mặc định COD:
 
@@ -719,7 +719,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 **Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
 
 - `GET /admin/promo-codes?page&limit`: mọi mã, mới tạo trước.
-- `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`. `expiresAt` phải ở tương lai lúc tạo (`PATCH` thì không ràng buộc, để kết thúc sớm một mã).
+- `POST /admin/promo-codes` → 201. `code` 3–20 chữ và số (được viết hoa), `percent` 1–90, `maxUses` ≥ 1, `perUserLimit` 1–1.000 hoặc `null` (không giới hạn, mặc định), `expiresAt` ISO 8601 kèm múi giờ, `isActive` mặc định `true`. Mã đã có → 409 `PROMO_CODE_TAKEN`. `expiresAt` phải ở tương lai lúc tạo (`PATCH` thì không ràng buộc, để kết thúc sớm một mã).
 - `PATCH /admin/promo-codes/{id}` nhận `version` đang thấy (mỗi dòng danh sách có sẵn) và sửa một phần; gửi `code` → 400. `maxUses` thấp hơn `usedCount` → 400 ở trường `maxUses`. Đơn đã đặt giữ số tiền giảm cũ.
 
 **Đơn hàng.**

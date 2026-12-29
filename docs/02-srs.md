@@ -52,7 +52,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-21 | Điểm trung bình và số đánh giá của sản phẩm chỉ tính các đánh giá **đang hiện**. Nhân viên ẩn được đánh giá vi phạm; đánh giá bị ẩn không hiện với khách nào khác, kể cả trong điểm trung bình, và người viết không xoá được (nếu xoá được thì viết lại sẽ hiện trở lại). |
 | BR-22 | Danh sách yêu thích của một khách có tối đa 100 sản phẩm. Sản phẩm ngừng bán (BR-13) vẫn nằm trong danh sách nhưng không hiện với khách, và hiện lại khi bán tiếp. |
 | BR-23 | Có hai cách giao: tiêu chuẩn (`STANDARD`, 2–4 ngày, mặc định) và nhanh (`EXPRESS`, 1–2 ngày). Đơn lưu cách giao đã chọn. |
-| BR-24 | Mã giảm giá giảm **1–90% tiền hàng** (không giảm phí giao), làm tròn xuống đồng. Một đơn một mã. Mã có hạn dùng, giới hạn lượt và bật hoặc tắt được. Đơn huỷ thì trả lại lượt. |
+| BR-24 | Mã giảm giá giảm **1–90% tiền hàng** (không giảm phí giao), làm tròn xuống đồng. Một đơn một mã. Mã có hạn dùng, giới hạn tổng số lượt, giới hạn lượt mỗi khách (để trống là không giới hạn; tính các đơn chưa huỷ) và bật hoặc tắt được. Đơn huỷ thì trả lại lượt. |
 | BR-25 | Doanh thu là tiền hàng trừ giảm giá (không gồm phí giao) của đơn **`DELIVERED`**, tính vào ngày giao, trừ tiền đã hoàn do đổi trả, tính vào **ngày hoàn**; theo giờ Việt Nam. Kỳ trước bằng 0 hay âm thì không tính phần trăm. |
 | BR-26 | Bán chạy của một phối màu là số món trong các đơn **`DELIVERED`** được giao trong 30 ngày gần nhất. |
 | BR-27 | Đơn đã huỷ còn giữ tiền, hoặc đơn bị thu hai lần, là **cần hoàn tiền**. Nhân viên hoàn tay ở cổng rồi ghi nhận theo từng khoản thu (ai, lúc nào); một khoản không ghi hai lần. |
@@ -318,3 +318,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 2.0 | 2026-12-28 | Chặn một khách giữ hàng và spam: BR-29, FR-ORD-15, giới hạn thanh toán lại ở FR-PAY-05 |
 | 2.1 | 2026-12-29 | Tìm kiếm theo từng từ, cả danh mục, giới tính và mã style: FR-CAT-06 |
 | 2.2 | 2026-12-29 | Gộp giỏ lấy số lớn hơn: FR-CART-06 |
+| 2.3 | 2026-12-29 | Mã giảm giá có giới hạn lượt mỗi khách: BR-24 |

@@ -10,17 +10,22 @@ export const MAX_PROMO_PERCENT = 90
 export interface PromoCodeState {
   maxUses: number
   usedCount: number
+  perUserLimit: number | null
   expiresAt: Date
   isActive: boolean
 }
 
 /** Mã đã tắt cũng trả NOT_FOUND, để không dò được mã nào từng có. */
-export type PromoRejection = 'NOT_FOUND' | 'EXPIRED' | 'USED_UP'
+export type PromoRejection = 'NOT_FOUND' | 'EXPIRED' | 'USED_UP' | 'USER_LIMIT'
 
-export function promoRejection(promo: PromoCodeState | null, now: Date): PromoRejection | null {
+export function promoRejection(
+  promo: PromoCodeState | null,
+  { now, userUses }: { now: Date; userUses: number },
+): PromoRejection | null {
   if (promo === null || !promo.isActive) return 'NOT_FOUND'
   if (promo.expiresAt.getTime() <= now.getTime()) return 'EXPIRED'
   if (promo.usedCount >= promo.maxUses) return 'USED_UP'
+  if (promo.perUserLimit !== null && userUses >= promo.perUserLimit) return 'USER_LIMIT'
   return null
 }
 

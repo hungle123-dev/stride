@@ -26,6 +26,11 @@ export async function guardAttempt(key: string, now: Date, rule?: RateLimitRule)
   })
 }
 
+/** Trả lại một lượt, khi lần thử hoá ra không phải dò. */
+export function releaseAttempt(key: string): Promise<void> {
+  return rateCounter.release(key)
+}
+
 export function clearAttempts(key: string): Promise<void> {
   return rateCounter.clear(key)
 }

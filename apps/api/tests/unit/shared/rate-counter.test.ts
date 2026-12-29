@@ -22,6 +22,18 @@ describe('rate counter without Redis', () => {
     await counter.close()
   })
 
+  it('NFR-05: gives a counted attempt back, never below zero', async () => {
+    const counter = createRateCounter('redis://127.0.0.1:1')
+
+    await counter.release('a')
+    await counter.hit('a', 60_000, NOW)
+    await counter.hit('a', 60_000, NOW)
+    await counter.release('a')
+
+    expect((await counter.hit('a', 60_000, NOW)).hits).toBe(2)
+    await counter.close()
+  })
+
   it('NFR-05: falls back at once, without waiting for a command timeout', async () => {
     const counter = createRateCounter('redis://127.0.0.1:1')
     await counter.hit('a', 60_000, NOW)
