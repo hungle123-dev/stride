@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
-import { makeColorway, makeProduct, makeSku, makeUser } from '../../support/factories.ts'
+import { makeColorway, makeOrder, makeProduct, makeSku, makeUser } from '../../support/factories.ts'
 
 const app = createApp()
 
@@ -53,6 +53,16 @@ describe('GET /api/v1/admin/skus', () => {
 
     expect(ids(await listSkus('?stock=low'))).toEqual([out.id, low.id])
     expect(ids(await listSkus('?stock=out'))).toEqual([out.id])
+  })
+
+  it('FR-ADM-04: counts what is ordered but still on the shelf', async () => {
+    const sku = await makeStocked('Giày chạy', 5)
+    for (const status of ['PENDING', 'CONFIRMED', 'SHIPPING', 'CANCELLED'] as const) {
+      const cancelledAt = status === 'CANCELLED' ? new Date() : undefined
+      await makeOrder({ status, ...(cancelledAt && { cancelledAt }) }, { skuId: sku.id })
+    }
+
+    expect((await listSkus()).body.data[0]).toMatchObject({ stock: 5, awaiting: 2 })
   })
 
   it('FR-ADM-10: searches names without accents', async () => {

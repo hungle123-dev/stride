@@ -59,14 +59,22 @@ function AddSizeForm({ colorway, save }: SizeListProps) {
   const [error, setError] = useState<string | null>(null)
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    try {
-      await save.createSku.mutateAsync({ colorwayId: colorway.id, size: size.trim() })
-      setError(null)
-      setSize('')
-    } catch (caught) {
-      const errors = formErrorsFrom(caught)
-      setError(errors.fields['size'] ?? errors.form ?? 'Không thêm được size.')
+    const sizes = size.split(/[,\s]+/).filter(Boolean)
+    // Ô trống vẫn gửi, để API nói size thế nào là đúng
+    const queue = sizes.length === 0 ? [''] : sizes
+    for (const [index, value] of queue.entries()) {
+      try {
+        await save.createSku.mutateAsync({ colorwayId: colorway.id, size: value })
+      } catch (caught) {
+        const errors = formErrorsFrom(caught)
+        const reason = errors.fields['size'] ?? errors.form ?? 'Không thêm được size.'
+        // Giữ lại những size chưa thêm để sửa rồi bấm tiếp
+        setSize(queue.slice(index).join(', '))
+        return setError(queue.length > 1 ? `${value}: ${reason}` : reason)
+      }
     }
+    setError(null)
+    setSize('')
   }
   const inputId = `size-${colorway.id}`
   return (
@@ -81,7 +89,7 @@ function AddSizeForm({ colorway, save }: SizeListProps) {
           name="size"
           value={size}
           onChange={(event) => setSize(event.target.value)}
-          placeholder="42, 42.5, M, ONE_SIZE"
+          placeholder="40, 41, 42 hoặc S, M, L"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
           className="min-w-0 max-w-44 flex-1"

@@ -133,7 +133,6 @@ export interface StatusChange {
   orderId: string
   from: OrderStatus
   to: OrderStatus
-  version: number
   /** null: hệ thống đổi (BR-14) */
   changedByUserId: string | null
   reason: string | null
@@ -145,17 +144,10 @@ export interface StatusChange {
   carrier?: CarrierCode | undefined
 }
 
-/**
- * Đổi trạng thái nếu đơn vẫn đúng trạng thái và `version` đã đọc (khoá lạc quan, FR-ADM-07).
- * Hai yêu cầu cùng lúc: yêu cầu sau chờ khoá dòng, rồi PostgreSQL kiểm lại WHERE trên bản đã
- * commit, thấy không còn khớp nên không sửa gì. false khi đơn đã đổi trước đó.
- */
-export async function updateOrderStatusIfVersion(
-  change: StatusChange,
-  db: Db = prisma,
-): Promise<boolean> {
-  const { count } = await db.order.updateMany({
-    where: { id: change.orderId, status: change.from, version: change.version },
+/** Người gọi đã khoá đơn rồi mới đọc và kiểm, nên không cần điều kiện gì trong câu UPDATE. */
+export async function updateOrderStatus(change: StatusChange, db: Db = prisma): Promise<void> {
+  await db.order.update({
+    where: { id: change.orderId },
     data: {
       status: change.to,
       version: { increment: 1 },
@@ -166,7 +158,6 @@ export async function updateOrderStatusIfVersion(
       ...(change.carrier !== undefined && { carrier: change.carrier }),
     },
   })
-  return count === 1
 }
 
 /** Người gọi đã khoá đơn; tăng `version` để ai đang xem mã cũ phải tải lại. */

@@ -17,8 +17,10 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
         { label: 'Sản phẩm' },
         { label: 'Màu' },
         { label: 'Size' },
-        { label: 'Đang có' },
-        ...(canEdit ? [{ label: 'Tồn mới' }] : []),
+        { label: 'Bán được' },
+        { label: 'Chờ giao' },
+        { label: 'Trên kệ' },
+        ...(canEdit ? [{ label: 'Bán được mới' }] : []),
       ]}
     >
       {skus.map((sku) => (
@@ -45,11 +47,13 @@ export function StockTable({ skus }: { skus: SkuRow[] }) {
             {sku.colorway.styleCode} · {sku.colorway.name}
           </td>
           <td data-title="Size">{sizeLabel(sku.size)}</td>
-          <td data-title="Đang có" className="font-medium">
+          <td data-title="Bán được" className="font-medium">
             {sku.stock === 0 ? <Tag tone="danger">Hết hàng</Tag> : sku.stock}
           </td>
+          <td data-title="Chờ giao">{sku.awaiting}</td>
+          <td data-title="Trên kệ">{sku.stock + sku.awaiting}</td>
           {canEdit && (
-            <td data-layout="full" data-title="Tồn mới">
+            <td data-layout="full" data-title="Bán được mới">
               <StockEditor
                 sku={sku}
                 label={`Tồn ${sku.colorway.styleCode} ${sizeLabel(sku.size, 'size ')}`}

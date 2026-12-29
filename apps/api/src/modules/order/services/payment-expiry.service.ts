@@ -29,6 +29,6 @@ async function expireOrder(tx: Db, orderId: string, now: Date): Promise<boolean>
   if (order === null || !awaitsPayment(order)) return false
   if (!canTransition(order.status, 'CANCELLED', 'SYSTEM')) return false
   const transition = { order, to: 'CANCELLED' as const, actorId: null, reason: EXPIRY_REASON, now }
-  // false khi worker khác, khách, hay IPN đã đổi đơn sau lúc đọc: không huỷ trùng, không trả kho hai lần
-  return applyTransition(transition, tx)
+  await applyTransition(transition, tx)
+  return true
 }

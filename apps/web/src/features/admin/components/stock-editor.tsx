@@ -32,7 +32,12 @@ function StockForm({ sku, label, hideLabel = false }: StockEditorProps) {
     useStockForm(sku)
   const id = useId()
   return (
-    <form noValidate onSubmit={submit} className="flex flex-wrap items-center gap-x-2">
+    <form
+      noValidate
+      onSubmit={submit}
+      // Trong bảng, giữ ô nhập và nút Lưu trên một hàng
+      className={`flex flex-wrap items-center gap-x-2 ${hideLabel ? 'min-w-44' : ''}`}
+    >
       <label htmlFor={id} className={hideLabel ? 'sr-only' : 'w-28 text-sm'}>
         {label}
       </label>

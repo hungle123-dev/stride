@@ -51,7 +51,7 @@ describe('audit log', () => {
 
     await send('put', `/skus/${sku.id}/stock`, { stock: 5, version: 0 })
     await send('patch', `/promo-codes/${promo.id}`, { version: 0, percent: 20 })
-    await send('post', `/colorways/${colorway.id}/skus`, { size: '43', stock: 2 })
+    await send('post', `/colorways/${colorway.id}/skus`, { size: '43' })
 
     expect((await logs()).map((log: { action: string }) => log.action)).toEqual([
       'sku.create',

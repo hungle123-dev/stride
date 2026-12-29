@@ -4,6 +4,8 @@ import type { AdminSku } from './admin-products-api.ts'
 // Định dạng ở docs/05-api.md mục 4.6, phần "Tồn kho"
 export interface SkuRow extends AdminSku {
   isActive: boolean
+  /** Số đã đặt, chưa giao cho vận chuyển */
+  awaiting: number
   colorway: {
     id: string
     styleCode: string

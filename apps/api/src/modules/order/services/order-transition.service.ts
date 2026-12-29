@@ -6,7 +6,7 @@ import { bySkuId } from '../models/lock-order.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import {
   insertStatusHistory,
-  updateOrderStatusIfVersion,
+  updateOrderStatus,
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
 import { expirePendingPayments } from '../repositories/payment.repository.ts'
@@ -26,19 +26,18 @@ export interface Transition {
 }
 
 /**
- * Bước chuyển trạng thái dùng chung cho khách huỷ đơn và nhân viên xử lý đơn. Người gọi đã kiểm
- * tra quyền theo SRS mục 3.1 và chạy trong transaction. Đổi trạng thái theo `version` đã đọc,
+ * Bước chuyển trạng thái dùng chung cho khách huỷ đơn, nhân viên và việc nền. Người gọi chạy trong
+ * transaction, đã **khoá đơn** (`lockOrder`) rồi mới kiểm theo SRS mục 3.1, nên không ai chen vào.
+ * Đổi trạng thái,
  * huỷ thì trả kho (BR-09, trừ khi người gọi bảo không) và cho giao dịch đang chờ hết hạn, giao xong thì đánh dấu đã trả tiền (BR-12), ghi sự kiện cho email
  * (FR-NTF-01), tất cả cùng transaction.
- * false khi yêu cầu khác đã đổi đơn trước (FR-ADM-07): không sửa gì, kho không bị trả hai lần.
  */
-export async function applyTransition(transition: Transition, tx: Db): Promise<boolean> {
+export async function applyTransition(transition: Transition, tx: Db): Promise<void> {
   const { order, to } = transition
   const change = {
     orderId: order.id,
     from: order.status,
     to,
-    version: order.version,
     changedByUserId: transition.actorId,
     reason: transition.reason,
     cancelledAt: to === 'CANCELLED' ? transition.now : null,
@@ -46,8 +45,7 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
     trackingCode: transition.trackingCode,
     carrier: transition.carrier,
   }
-  const changed = await updateOrderStatusIfVersion(change, tx)
-  if (!changed) return false
+  await updateOrderStatus(change, tx)
   await insertStatusHistory(change, tx)
   if (to === 'CANCELLED') {
     if (transition.restock !== false) await returnStock(order, tx)
@@ -58,7 +56,6 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
   }
   const payload = { from: order.status, to, reason: transition.reason }
   await insertOutboxEvent({ type: 'ORDER_STATUS_CHANGED', orderId: order.id, payload }, tx)
-  return true
 }
 
 /** Theo `sku_id` tăng dần, cùng thứ tự với lúc trừ kho, để không deadlock với đơn đang đặt. */

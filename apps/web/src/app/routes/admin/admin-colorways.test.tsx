@@ -120,9 +120,12 @@ describe('admin colorways', () => {
     await ui.click(within(card).getByRole('button', { name: 'Thêm' }))
     expect(await within(sizes()).findByLabelText('Tồn size 43')).toHaveValue('0')
 
-    await ui.type(within(card).getByLabelText('Thêm size'), '42')
+    await ui.type(within(card).getByLabelText('Thêm size'), '44, 42, 45')
     await ui.click(within(card).getByRole('button', { name: 'Thêm' }))
-    expect(await within(card).findByText('Phối màu này đã có size đó.')).toBeInTheDocument()
+    expect(await within(card).findByText('42: Phối màu này đã có size đó.')).toBeInTheDocument()
+    // Size trước đó đã thêm; phần chưa thêm còn lại trong ô để sửa
+    expect(within(sizes()).getByLabelText('Tồn size 44')).toBeInTheDocument()
+    expect(within(card).getByLabelText('Thêm size')).toHaveValue('42, 45')
   })
 
   it('FR-ADM-01: saving keeps the colour order, and an image error sits on the row typed', async () => {
