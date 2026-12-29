@@ -4,6 +4,8 @@ export type ErrorCode =
   | 'UNAUTHENTICATED'
   | 'INVALID_CREDENTIALS'
   | 'TOKEN_REUSED'
+  | 'TWO_FACTOR_REQUIRED'
+  | 'TWO_FACTOR_INVALID'
   | 'FORBIDDEN'
   | 'ACCOUNT_LOCKED'
   | 'UPLOAD_UNAVAILABLE'
@@ -51,6 +53,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   UNAUTHENTICATED: 401,
   INVALID_CREDENTIALS: 401,
   TOKEN_REUSED: 401,
+  TWO_FACTOR_REQUIRED: 401,
+  TWO_FACTOR_INVALID: 401,
   FORBIDDEN: 403,
   ACCOUNT_LOCKED: 403,
   UPLOAD_UNAVAILABLE: 503,
@@ -99,6 +103,8 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   UNAUTHENTICATED: 'Bạn cần đăng nhập',
   INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng',
   TOKEN_REUSED: 'Phiên đăng nhập không còn hợp lệ',
+  TWO_FACTOR_REQUIRED: 'Cần mã xác thực',
+  TWO_FACTOR_INVALID: 'Mã xác thực không đúng',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này',
   ACCOUNT_LOCKED: 'Tài khoản đang bị khoá',
   UPLOAD_UNAVAILABLE: 'Chưa tải ảnh lên được',

@@ -49,6 +49,8 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 | Giới hạn chung     | `RATE_LIMIT_PER_MINUTE` request mỗi phút cho mỗi IP trên `/api/v1`, đếm trên Redis nên nhiều bản API dùng chung; Redis hỏng thì đếm trong bộ nhớ. IPv6 gộp theo /64. `/healthz`, `/readyz` và IPN của VNPay không bị giới hạn                                                                                                                               |
 | IP client          | Lấy từ `req.ip`. Đứng sau reverse proxy thì đặt `TRUST_PROXY` bằng số proxy, để Express đọc `X-Forwarded-For`; đặt sai thì mọi người dùng chung một IP (bị chặn chung) hoặc client tự khai IP                                                                                                                                                               |
 
+- Nhân viên bật được xác thực hai lớp (FR-AUTH-16). Khoá TOTP mã hoá bằng `TOTP_ENCRYPTION_KEY`, khoá này không nằm trong database nên lộ bản sao lưu không đủ sinh mã. Chưa bắt buộc.
+
 ## 4. Phân quyền
 
 - **RBAC**: khách `CUSTOMER`; nhân viên `WAREHOUSE`, `SALES`, `ADMIN`, bảng quyền duy nhất ở `shared/models/role.ts` (SRS mục 4.5).

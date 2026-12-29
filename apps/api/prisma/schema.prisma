@@ -217,6 +217,12 @@ model User {
   emailVerifiedAt DateTime?            @map("email_verified_at") @db.Timestamptz
   /// Khác NULL: đang bị khoá, không cấp phiên mới (FR-ADM-14)
   lockedAt        DateTime?            @map("locked_at") @db.Timestamptz
+  /// FR-AUTH-16: khoá TOTP đã mã hoá; có khoá mà `totpEnabledAt` NULL là đang cài dở
+  totpSecret      String?              @map("totp_secret")
+  totpEnabledAt   DateTime?            @map("totp_enabled_at") @db.Timestamptz
+  /// Bước thời gian của mã vừa dùng, để một mã không dùng được hai lần
+  totpLastStep    Int?                 @map("totp_last_step")
+  recoveryCodes   RecoveryCode[]
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   refreshTokens   RefreshToken[]
@@ -740,4 +746,15 @@ model StockMovement {
 
   @@index([skuId])
   @@map("stock_movements")
+}
+
+/// Mã dự phòng khi mất điện thoại, mỗi mã dùng một lần
+model RecoveryCode {
+  userId   String    @map("user_id") @db.Uuid
+  codeHash String    @map("code_hash")
+  usedAt   DateTime? @map("used_at") @db.Timestamptz
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, codeHash])
+  @@map("recovery_codes")
 }

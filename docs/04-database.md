@@ -192,7 +192,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 ### 3.2. Người dùng
 
-**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `role` default `CUSTOMER`, `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14), `search_text` (tên và email đã bỏ dấu, trigger `users_search_text` ghi; trang đơn hàng, khách hàng và nhật ký lọc theo cột này).
+**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `role` default `CUSTOMER`, `totp_secret` (đã mã hoá AES-256-GCM), `totp_enabled_at`, `totp_last_step` (mã đã dùng không dùng lại), bảng `recovery_codes` giữ bản băm của mã dự phòng (FR-AUTH-16), `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14), `search_text` (tên và email đã bỏ dấu, trigger `users_search_text` ghi; trang đơn hàng, khách hàng và nhật ký lọc theo cột này).
 
 **`refresh_tokens`**
 

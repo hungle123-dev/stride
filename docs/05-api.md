@@ -68,6 +68,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | ----------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
 | `VALIDATION_ERROR`                                                | 400  | Zod; `errors[]` gồm `{ path, message }`. Cả body không phải JSON hợp lệ                        |
 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `TOKEN_REUSED`          | 401  | FR-AUTH-03, 04                                                                                 |
+| `TWO_FACTOR_REQUIRED`, `TWO_FACTOR_INVALID`                       | 401  | FR-AUTH-16                                                                                     |
 | `ACCOUNT_LOCKED`                                                  | 403  | FR-ADM-14                                                                                      |
 | `UPLOAD_UNAVAILABLE`                                              | 503  | FR-ADM-17                                                                                      |
 | `FORBIDDEN`                                                       | 403  | FR-ADM                                                                                         |
@@ -286,6 +287,10 @@ Ví dụ một thẻ trong `GET /products`:
 | GET           | `/api/v1/me`                                      | 🔑          | Thông tin người dùng                                                                                                           |             |
 | PATCH         | `/api/v1/me`                                      | 🔑          | `{ "fullName" }` → người dùng như `GET /me`                                                                                    | AUTH-09     |
 | POST          | `/api/v1/me/password`                             | 🔑          | Đổi mật khẩu, thu hồi mọi phiên khác                                                                                           | AUTH-10     |
+| GET           | `/api/v1/me/two-factor`                           | 🔑          | Đang bật không, còn mấy mã dự phòng                                                                                             | INF-57      |
+| POST          | `/api/v1/me/two-factor`                           | 🔑 nhân viên | Nhận `{ currentPassword }`, trả `{ secret, otpauthUrl }`; chưa bật                                                              | INF-57      |
+| POST          | `/api/v1/me/two-factor/confirmation`              | 🔑 nhân viên | Nhận `{ code }`, bật, trả `{ recoveryCodes }` đúng một lần                                                                      | INF-57      |
+| POST          | `/api/v1/me/two-factor/removal`                   | 🔑          | Nhận `{ currentPassword, code }`, tắt → 204                                                                                     | INF-57      |
 | POST          | `/api/v1/me/deletion`                             | 🔑          | `{ currentPassword }` → 204, xoá cookie. 403 với nhân viên; 409 `ACCOUNT_IN_USE`                                               | AUTH-15     |
 | POST          | `/api/v1/me/email`                                | 🔑          | `{ email, currentPassword }` → người dùng như `GET /me`. Chỉ khi chưa xác minh (403); 400 `currentPassword` sai; `EMAIL_TAKEN` | AUTH-13     |
 | GET           | `/api/v1/me/sessions`                             | 🔑          | `{ data: [{ id, userAgent, ip, lastUsedAt, current }] }`                                                                       | AUTH-13     |
@@ -330,6 +335,8 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 Đăng ký xong worker gửi link xác minh. `user` trong mọi phản hồi có `emailVerified` và `permissions` (quyền ở trang quản trị, rỗng với khách). `POST /auth/verify-email` không cần đăng nhập; link sai, hết hạn hay đã dùng → 400 ở trường `token`; mở lại link đã dùng khi email đã xác minh → 204. Gửi lại quá 5 lần trong 15 phút → 429.
 
 `POST /me/password` nhận `{ currentPassword, newPassword }`. Thành công → 200 cùng định dạng đăng nhập và cookie mới; mọi refresh token cũ bị thu hồi (access token đã phát ở máy khác còn dùng được tới khi hết hạn, tối đa 15 phút). Sai mật khẩu hiện tại → 400 `VALIDATION_ERROR` ở ô `currentPassword`. Lần thử thứ 6 trong 15 phút → 429.
+
+`POST /auth/login` nhận thêm `code` (6 số hoặc mã dự phòng). Tài khoản đã bật xác thực hai lớp: thiếu mã → 401 `TWO_FACTOR_REQUIRED`, sai → 401 `TWO_FACTOR_INVALID`. Lần sai mã tính chung trần đăng nhập với sai mật khẩu.
 
 Đăng xuất một thiết bị thu hồi refresh token của nó; access token đã phát còn dùng được tới khi hết hạn, tối đa 15 phút. `id` không phải của mình thì không làm gì. Phiên đang dùng được nhận ra qua claim `sid` trong access token.
 

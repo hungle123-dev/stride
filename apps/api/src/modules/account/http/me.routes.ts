@@ -9,6 +9,13 @@ import {
   postEmailVerification,
   postPassword,
 } from './me.controller.ts'
+import { requireStaff } from './require-staff.ts'
+import {
+  getTwoFactor,
+  postTwoFactor,
+  postTwoFactorConfirmation,
+  postTwoFactorRemoval,
+} from './two-factor.controller.ts'
 
 export const meRouter: Router = Router()
 
@@ -21,3 +28,8 @@ meRouter.post('/me/email-verification', authenticate, postEmailVerification)
 meRouter.get('/me/sessions', authenticate, getSessions)
 meRouter.delete('/me/sessions', authenticate, deleteOtherSessions)
 meRouter.delete('/me/sessions/:id', authenticate, deleteSession)
+// FR-AUTH-16: chỉ nhân viên cài được. Tắt thì ai đang bật cũng tắt được, kể cả người vừa bị hạ quyền
+meRouter.get('/me/two-factor', authenticate, getTwoFactor)
+meRouter.post('/me/two-factor', authenticate, requireStaff, postTwoFactor)
+meRouter.post('/me/two-factor/confirmation', authenticate, requireStaff, postTwoFactorConfirmation)
+meRouter.post('/me/two-factor/removal', authenticate, postTwoFactorRemoval)
