@@ -15,6 +15,7 @@ import { hashPassword, verifyPassword } from '../infra/password.ts'
 import { findUserByEmail, findUserById, insertUser } from '../repositories/user.repository.ts'
 import { queueEmailVerification } from './email-verification.service.ts'
 import { startSession, type ClientInfo, type Session } from './session.service.ts'
+import { assertSecondFactor } from './two-factor.service.ts'
 
 /** Dữ liệu đã kiểm, máy khách gửi và thời điểm của một yêu cầu đăng ký hay đăng nhập. */
 export interface AuthRequest<I> {
@@ -93,6 +94,8 @@ export async function login({ input, client, now }: AuthRequest<LoginInput>): Pr
     input.password,
   )
   if (user === null || !passwordOk) throw invalidCredentials()
+  // Trước khi xoá bộ đếm: dò mã 6 số cũng phải chịu cùng trần với dò mật khẩu
+  await assertSecondFactor(user.id, input.code, now)
   await clearLoginAttempts(input.email, client.ip)
   // Đọc lại dưới khoá: mật khẩu vừa được đặt lại thì không mở phiên bằng mật khẩu cũ
   return withUserLock(user.id, async (db) => {

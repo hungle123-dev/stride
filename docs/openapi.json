@@ -2411,6 +2411,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 72
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 11
                   }
                 },
                 "required": [
@@ -3645,6 +3650,153 @@
                 },
                 "required": [
                   "skuId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/two-factor": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 72
+                  }
+                },
+                "required": [
+                  "currentPassword"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/two-factor/confirmation": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 11
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/me/two-factor/removal": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 72
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 11
+                  }
+                },
+                "required": [
+                  "currentPassword",
+                  "code"
                 ],
                 "additionalProperties": false
               }

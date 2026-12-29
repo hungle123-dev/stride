@@ -17,6 +17,11 @@ import {
   verifyEmailSchema,
 } from './auth.schema.ts'
 import {
+  confirmTwoFactorSchema,
+  removeTwoFactorSchema,
+  setupTwoFactorSchema,
+} from './two-factor.schema.ts'
+import {
   adminUserListQuerySchema,
   adminUserPatchSchema,
   userIdParamsSchema,
@@ -40,6 +45,10 @@ export const accountDocs: RouteDocs = {
   'post /me/email': { body: changeEmailSchema },
   'post /me/deletion': { body: deleteAccountSchema },
   'post /me/email-verification': {},
+  'get /me/two-factor': {},
+  'post /me/two-factor': { body: setupTwoFactorSchema },
+  'post /me/two-factor/confirmation': { body: confirmTwoFactorSchema },
+  'post /me/two-factor/removal': { body: removeTwoFactorSchema },
   'get /me/sessions': {},
   'delete /me/sessions': {},
   'delete /me/sessions/:id': { params: sessionIdParamsSchema },

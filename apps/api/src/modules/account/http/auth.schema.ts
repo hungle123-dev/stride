@@ -38,6 +38,8 @@ export type RegisterInput = z.output<typeof registerSchema>
 export const loginSchema = z.strictObject({
   email,
   password: z.string().min(1, 'Nhập mật khẩu').max(72, 'Mật khẩu tối đa 72 ký tự'),
+  // FR-AUTH-16: mã 6 số hoặc mã dự phòng, chỉ tài khoản đã bật mới cần
+  code: z.string().trim().min(6).max(11).optional(),
 })
 
 export type LoginInput = z.output<typeof loginSchema>

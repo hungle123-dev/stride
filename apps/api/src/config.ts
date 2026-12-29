@@ -28,6 +28,13 @@ const envSchema = z
     // Số kết nối tối đa tới PostgreSQL của một tiến trình API (08-operations)
     DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
     JWT_SECRET: secretSchema,
+    // FR-AUTH-16: 32 byte base64 để mã hoá khoá TOTP (`openssl rand -base64 32`). Thiếu thì không
+    // cài được xác thực hai lớp, và tài khoản đã bật không đăng nhập được
+    TOTP_ENCRYPTION_KEY: optional(
+      z.string().refine((value) => Buffer.from(value, 'base64').length === 32, {
+        error: 'phải là 32 byte base64',
+      }),
+    ),
     // Khoá cũ trong lúc xoay vòng (INF-21): token ký bằng nó vẫn dùng được tới khi hết hạn.
     // Để trống sau khi xoay xong thì như không đặt
     JWT_SECRET_PREVIOUS: optional(secretSchema),

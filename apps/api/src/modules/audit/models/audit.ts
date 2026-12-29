@@ -18,6 +18,7 @@ const AUDIT_ACTIONS = [
   'review.visibility',
   'user.role',
   'user.lock',
+  'user.two_factor',
   'category.create',
   'category.update',
   'sport.create',

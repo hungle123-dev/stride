@@ -39,6 +39,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'review.visibility': 'Ẩn hoặc hiện đánh giá',
   'user.role': 'Đổi vai trò',
   'user.lock': 'Khoá hoặc mở tài khoản',
+  'user.two_factor': 'Bật hoặc tắt xác thực hai lớp',
   'category.create': 'Thêm danh mục',
   'category.update': 'Sửa danh mục',
   'sport.create': 'Thêm môn',

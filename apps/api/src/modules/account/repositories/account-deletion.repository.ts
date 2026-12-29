@@ -31,6 +31,7 @@ export async function deleteAccountData(
   await db.cart.deleteMany({ where })
   await db.favorite.deleteMany({ where })
   await db.stockAlert.deleteMany({ where })
+  await db.recoveryCode.deleteMany({ where })
   await db.orderReturn.updateMany({
     where: { order: { userId } },
     data: { bankName: null, bankAccount: null, bankHolder: null },
@@ -43,6 +44,9 @@ export async function deleteAccountData(
       passwordHash,
       emailVerifiedAt: null,
       lockedAt: now,
+      totpSecret: null,
+      totpEnabledAt: null,
+      totpLastStep: null,
     },
   })
 }
