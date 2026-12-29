@@ -23,7 +23,7 @@ export async function findDailySales(
     SELECT to_char(at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS date,
       sum(revenue)::float8 AS revenue, sum(orders)::int AS orders
     FROM (
-      SELECT h.created_at AS at, o.subtotal - o.discount AS revenue, 1 AS orders
+      SELECT o.delivered_at AS at, o.subtotal - o.discount AS revenue, 1 AS orders
       ${deliveredBetween(since, until)}
       UNION ALL
       SELECT r.created_at, -r.amount, 0 FROM refunds r

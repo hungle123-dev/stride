@@ -269,3 +269,16 @@ Chỗ nghẽn vẫn là API; lúc đăng nhập dồn là băm mật khẩu.
 
 - **Tempo chết giữa buổi đo** (lúc 15:12 UTC, sau khi RAM chạm trần 256 MB nhiều lần; gần như chắc bị giết vì hết RAM, chưa xác nhận bằng log). Từ bài tăng tải hợp lệ trở đi, API vẫn tạo trace nhưng không gửi được. Bản thật dùng cùng trần này.
 - **Bộ đo đăng nhập hỏng từ đợt 4:** trần 100 lần đăng nhập mỗi 15 phút theo IP làm k6 bị 429. Lượt đầu bị bỏ; lượt trên đây đã nới trần trong Redis của bộ đo ([08](08-operations.md) mục 9).
+
+## Đọc nhanh khi dữ liệu lớn 2026-12-30
+
+Máy dev, PostgreSQL 17 trong Docker (`effective_cache_size` 512 MB), **1.000.000 đơn** sinh bằng `history.sql -v orders=1000000`. `EXPLAIN (ANALYZE, BUFFERS)`, lấy lượt thứ ba (cache đã ấm).
+
+### `orders.delivered_at`
+
+| Truy vấn | Trước | Sau |
+|---|---|---|
+| Doanh thu 60 ngày (trang tổng quan 30 ngày và kỳ trước) | 164 ms | 104 ms |
+| Hàng bán chạy 30 ngày | 142 ms | 77 ms |
+
+Trước: nối `order_status_history` với `orders` để biết lúc giao. Sau: `Index Only Scan` trên `orders_delivered_at_idx`, không đọc bảng.
