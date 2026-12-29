@@ -36,6 +36,8 @@ export interface Colorway {
   discountPercent: number | null
   badges: Badge[]
   isSoldOut: boolean
+  /** Có đợt mở bán chưa kết thúc (FR-DROP-02) */
+  hasDrop: boolean
   images: { url: string; alt: string }[]
   sizes: SizeOption[]
 }

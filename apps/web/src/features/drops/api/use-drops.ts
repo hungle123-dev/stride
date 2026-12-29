@@ -11,9 +11,10 @@ const OPEN_JITTER_MS = Math.random() * 1000
 /** `setTimeout` chỉ nhận tối đa khoảng 24 ngày */
 const MAX_WAIT_MS = 3_600_000
 
-export function useDrops() {
+export function useDrops(enabled = true) {
   return useQuery({
     queryKey: dropKeys.all,
+    enabled,
     queryFn: ({ signal }) => fetchDrops(signal),
     // Trang sản phẩm chờ câu trả lời này mới hiện phần mua: lỗi thì bán bình thường ngay
     retry: false,

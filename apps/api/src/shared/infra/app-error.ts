@@ -35,6 +35,7 @@ export type ErrorCode =
   | 'ADDRESS_LIMIT_REACHED'
   | 'FAVORITES_FULL'
   | 'STOCK_ALERTS_FULL'
+  | 'SIZE_IN_STOCK'
   | 'REVIEW_NOT_ALLOWED'
   | 'CART_EMPTY'
   | 'ITEM_UNAVAILABLE'
@@ -77,6 +78,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   ADDRESS_LIMIT_REACHED: 422,
   FAVORITES_FULL: 422,
   STOCK_ALERTS_FULL: 422,
+  SIZE_IN_STOCK: 409,
   REVIEW_NOT_ALLOWED: 403,
   CART_EMPTY: 422,
   ITEM_UNAVAILABLE: 422,
@@ -124,6 +126,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   ADDRESS_LIMIT_REACHED: 'Sổ địa chỉ đã đầy',
   FAVORITES_FULL: 'Danh sách yêu thích đã đầy',
   STOCK_ALERTS_FULL: 'Đã đăng ký báo hàng quá nhiều',
+  SIZE_IN_STOCK: 'Size này đang có hàng',
   REVIEW_NOT_ALLOWED: 'Chưa được đánh giá sản phẩm này',
   CART_EMPTY: 'Giỏ hàng trống',
   ITEM_UNAVAILABLE: 'Có sản phẩm đã ngừng bán',

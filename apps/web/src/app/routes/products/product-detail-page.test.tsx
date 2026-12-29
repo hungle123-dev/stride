@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProductDetail } from '@/features/catalog/api/products-api.ts'
 import { CATEGORY_TREE, fakeApi, SPORTS } from '@/testing/mocks/fake-api.ts'
+import { problem } from '@/testing/mocks/fake-http.ts'
 import { renderApp } from '@/testing/render.tsx'
 
 afterEach(() => {
@@ -29,6 +30,7 @@ const PRODUCT: ProductDetail = {
       discountPercent: null,
       badges: [],
       isSoldOut: false,
+      hasDrop: false,
       images: [{ url: 'https://x.test/den.png', alt: 'Stride Pace màu đen' }],
       sizes: [
         { skuId: 'k41', size: '41', stockStatus: 'OUT_OF_STOCK' },
@@ -45,6 +47,7 @@ const PRODUCT: ProductDetail = {
       discountPercent: 20,
       badges: ['SALE'],
       isSoldOut: false,
+      hasDrop: false,
       images: [{ url: 'https://x.test/do.png', alt: 'Stride Pace màu đỏ' }],
       sizes: [{ skuId: 'r42', size: '42', stockStatus: 'IN_STOCK' }],
     },
@@ -101,6 +104,33 @@ describe('ProductDetailPage', () => {
 
     expect(main().getByRole('radio', { name: '42' })).toBeChecked()
     expect(main().getByText('Size 42 sắp hết hàng')).toBeInTheDocument()
+  })
+
+  it('FR-NTF-05: a size that came back says so and reloads the product', async () => {
+    const fetch = fakeApi({
+      '/categories': { data: CATEGORY_TREE },
+      '/sports': { data: SPORTS },
+      '/products/stride-pace-men': PRODUCT,
+      '/auth/refresh': {
+        accessToken: 't',
+        user: {
+          id: 'u1',
+          email: 'a@b.vn',
+          fullName: 'Nguyễn An',
+          role: 'CUSTOMER',
+          permissions: [],
+        },
+      },
+      '/me/stock-alerts': () => problem(409, 'SIZE_IN_STOCK'),
+    })
+    renderApp('/san-pham/stride-pace-men')
+    const user = userEvent.setup()
+
+    await user.click(await main().findByRole('button', { name: /Báo khi có hàng/ }))
+    await user.click(main().getByRole('button', { name: 'Báo khi có hàng' }))
+
+    expect(await main().findByText(/^Size 41 vừa có hàng lại/)).toBeInTheDocument()
+    expect(productFetches(fetch)).toBe(2)
   })
 
   it('NFR-07: keeps the page layout while the product loads', () => {

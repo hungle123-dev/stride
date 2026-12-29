@@ -22,6 +22,7 @@ export interface ProductDetailRow {
     releasedAt: Date
     images: { url: string; alt: string }[]
     skus: { id: string; size: string; stock: number }[]
+    drops: { id: string }[]
   }[]
 }
 
@@ -42,6 +43,8 @@ export interface ProductDetail {
     discountPercent: number | null
     badges: Badge[]
     isSoldOut: boolean
+    /** Có đợt mở bán chưa kết thúc: mua ngay thay cho giỏ (FR-DROP-02) */
+    hasDrop: boolean
     images: { url: string; alt: string }[]
     sizes: { skuId: string; size: string; stockStatus: StockStatus }[]
   }[]
@@ -87,6 +90,7 @@ export function toProductDetail(
         discountPercent: discountPercent(colorway),
         badges: colorwayBadges({ ...colorway, soldOut: isSoldOut }, now),
         isSoldOut,
+        hasDrop: colorway.drops.length > 0,
         images: colorway.images,
         sizes: colorway.skus.map((sku) => ({
           skuId: sku.id,

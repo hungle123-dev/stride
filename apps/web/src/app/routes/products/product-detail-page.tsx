@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { lazy, useState, type ComponentProps } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { StickyBar } from '@/components/display/sticky-bar.tsx'
@@ -8,6 +9,7 @@ import {
   ColorwayPicker,
   IMAGE_BOX,
   ProductGallery,
+  productKeys,
   productListPath,
   ProductRail,
   SizeGrid,
@@ -36,10 +38,10 @@ const GALLERY = 'max-lg:order-first min-w-0 lg:col-start-1 lg:row-span-2 lg:row-
 export function ProductDetailPage() {
   const { slug = '' } = useParams()
   const product = useProduct(slug)
-  // Chờ cả hai ở khung tải, để nút giỏ không chớp rồi đổi thành mua ngay
-  const drops = useDrops()
+  // Chỉ hỏi đợt mở bán khi có; chờ ở khung tải để nút giỏ không chớp rồi đổi thành mua ngay
+  const drops = useDrops(product.data?.colorways.some((colorway) => colorway.hasDrop) ?? false)
 
-  if (product.isPending || drops.isPending) return <DetailSkeleton />
+  if (product.isPending || drops.isLoading) return <DetailSkeleton />
   // Tải lại nền lỗi thì giữ trang đang có; riêng mất hẳn (404) thì đổi
   if (isNotFound(product.error)) return <NotFoundPage />
   if (product.isLoadingError) return <ErrorMessage what="sản phẩm" error={product.error} />
@@ -143,10 +145,15 @@ function ProductView({ product, drops, receivedAt }: ProductViewProps) {
 
 /** Chọn size, và đăng ký báo cho những size đã hết. */
 function SizeSection({ sizes, selected, onSelect }: ComponentProps<typeof SizeGrid>) {
+  const queryClient = useQueryClient()
+  const reload = () => void queryClient.invalidateQueries({ queryKey: productKeys.all })
   return (
     <div className="space-y-4 border-t border-neutral-200 pt-5">
       <SizeGrid sizes={sizes} selected={selected} onSelect={onSelect} />
-      <StockAlert sizes={sizes.filter((size) => size.stockStatus === 'OUT_OF_STOCK')} />
+      <StockAlert
+        sizes={sizes.filter((size) => size.stockStatus === 'OUT_OF_STOCK')}
+        onRestocked={reload}
+      />
     </div>
   )
 }
