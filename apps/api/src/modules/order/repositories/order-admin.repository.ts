@@ -2,7 +2,7 @@ import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
 import { escapeLikePattern } from '../../../shared/models/search.ts'
-import { findUserFilter } from '../../../shared/repositories/text-search.repository.ts'
+import { findUserFilter, findUserIds } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { AdminOrderSort } from '../models/admin-order-sort.ts'
 import type { OrderStatus } from '../models/order-status.ts'
@@ -17,10 +17,18 @@ export interface AdminOrderFilter {
   refundQueue?: { doubleChargedOrderIds: string[] }
 }
 
-/** Một phần mã đơn, email hay tên khách; tên bỏ dấu, nên "nguyen" ra "Nguyễn" (FR-ADM-09). */
+/** Quá số này thì danh sách id không còn lợi: nối với `users` như thường, không cắt bớt kết quả. */
+const MAX_MATCHED_USERS = 500
+
+/**
+ * Một phần mã đơn, email hay tên khách; tên bỏ dấu, nên "nguyen" ra "Nguyễn" (FR-ADM-09). Tìm khách
+ * trước rồi lọc theo `user_id`: `OR` vắt qua hai bảng buộc database nối cả bảng đơn rồi mới lọc.
+ */
 async function searchOr(q: string, db: Db): Promise<Prisma.OrderWhereInput[]> {
-  const user = await findUserFilter(q, db)
-  return [{ code: { contains: escapeLikePattern(q.toUpperCase()) } }, { user }]
+  const ids = await findUserIds(q, MAX_MATCHED_USERS + 1, db)
+  const byUser: Prisma.OrderWhereInput =
+    ids.length > MAX_MATCHED_USERS ? { user: await findUserFilter(q, db) } : { userId: { in: ids } }
+  return [{ code: { contains: escapeLikePattern(q.toUpperCase()) } }, byUser]
 }
 
 async function filterWhere(

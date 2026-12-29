@@ -271,6 +271,7 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `orders` | `(user_id, created_at DESC)` | Lịch sử đơn của khách |
 | `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
 | `orders` | `(created_at DESC, id DESC)` | Danh sách đơn mới nhất, không lọc trạng thái |
+| `orders` | GIN trigram `(code)` | Tìm đơn theo một phần mã (FR-ADM-09) |
 | `order_status_history` | `(created_at) INCLUDE (order_id) WHERE to_status = 'DELIVERED'` | Doanh thu và bán chạy theo ngày giao (BR-25, BR-26) |
 | `outbox_events` | `(created_at) WHERE dispatched_at IS NULL` | Relay lấy sự kiện chưa chuyển, cũ nhất trước. Sự kiện đã chuyển chiếm gần hết bảng nên không nằm trong index |
 | `outbox_events` | `(order_id)` | Sự kiện của một đơn; FK `ON DELETE RESTRICT` |

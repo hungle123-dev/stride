@@ -119,12 +119,13 @@ function toAdminSummary(row: AdminOrderSummaryRow): AdminOrderSummary {
  * hàng chờ duyệt hay chờ hoàn tiền (đã duyệt thì đang chờ khách gửi hàng).
  */
 export async function countOrderQueue() {
+  // Lần lượt, không song song: nơi gọi (tổng quan) giới hạn số kết nối mình chiếm
   const doubleChargedOrderIds = await findDoubleChargedOrderIds()
-  const [pendingOrders, needsRefund, requested, received] = await Promise.all([
-    countAdminOrders({ status: 'PENDING', createdAt: {} }),
-    countAdminOrders({ refundQueue: { doubleChargedOrderIds }, createdAt: {} }),
-    countReturns('REQUESTED'),
-    countReturns('RECEIVED'),
-  ])
-  return { pendingOrders, needsRefund, openReturns: requested + received }
+  const pendingOrders = await countAdminOrders({ status: 'PENDING', createdAt: {} })
+  const needsRefund = await countAdminOrders({
+    refundQueue: { doubleChargedOrderIds },
+    createdAt: {},
+  })
+  const openReturns = (await countReturns('REQUESTED')) + (await countReturns('RECEIVED'))
+  return { pendingOrders, needsRefund, openReturns }
 }

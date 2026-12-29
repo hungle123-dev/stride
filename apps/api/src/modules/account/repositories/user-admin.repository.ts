@@ -18,10 +18,25 @@ const SELECT = {
   lockedAt: true,
   emailVerifiedAt: true,
   createdAt: true,
-  _count: { select: { orders: true } },
 } satisfies Prisma.UserSelect
 
-export type AdminUserRow = Prisma.UserGetPayload<{ select: typeof SELECT }>
+type UserRow = Prisma.UserGetPayload<{ select: typeof SELECT }>
+
+export type AdminUserRow = UserRow & { orderCount: number }
+
+/**
+ * Đếm đơn riêng cho đúng các khách đang hiện. `_count` của Prisma gom đơn của **mọi** khách rồi
+ * mới cắt trang.
+ */
+async function withOrderCounts(rows: UserRow[], db: Db): Promise<AdminUserRow[]> {
+  const counts = await db.order.groupBy({
+    by: ['userId'],
+    where: { userId: { in: rows.map((row) => row.id) } },
+    _count: true,
+  })
+  const byUser = new Map(counts.map(({ userId, _count }) => [userId, _count]))
+  return rows.map((row) => ({ ...row, orderCount: byUser.get(row.id) ?? 0 }))
+}
 
 async function where({ q, role }: UserFilters, db: Db): Promise<Prisma.UserWhereInput> {
   return {
@@ -39,16 +54,18 @@ export async function findUsers(
   page: PageWindow,
   db: Db = prisma,
 ): Promise<AdminUserRow[]> {
-  return db.user.findMany({
+  const rows = await db.user.findMany({
     where: await where(filters, db),
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     select: SELECT,
     ...page,
   })
+  return withOrderCounts(rows, db)
 }
 
 export async function findAdminUserById(id: string, db: Db): Promise<AdminUserRow | null> {
-  return db.user.findUnique({ where: { id }, select: SELECT })
+  const row = await db.user.findUnique({ where: { id }, select: SELECT })
+  return row === null ? null : (await withOrderCounts([row], db))[0]!
 }
 
 export async function updateUserAccess(
@@ -56,7 +73,8 @@ export async function updateUserAccess(
   data: { role?: Role; lockedAt?: Date | null },
   db: Db,
 ): Promise<AdminUserRow> {
-  return db.user.update({ where: { id }, data, select: SELECT })
+  const row = await db.user.update({ where: { id }, data, select: SELECT })
+  return (await withOrderCounts([row], db))[0]!
 }
 
 /** Khoá tới hết transaction, để các lần bớt quản trị chạy lần lượt. */

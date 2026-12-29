@@ -29,12 +29,10 @@ export interface AdminUser {
 const toAdminUser = ({
   lockedAt,
   emailVerifiedAt: _verified,
-  _count,
   ...user
 }: AdminUserRow): AdminUser => ({
   ...user,
   isLocked: lockedAt !== null,
-  orderCount: _count.orders,
 })
 
 /** FR-ADM-14: mọi tài khoản, mới đăng ký trước. */

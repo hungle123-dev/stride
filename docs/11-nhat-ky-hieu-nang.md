@@ -190,3 +190,17 @@ Chỗ nghẽn giống máy dev: ở trần, API dùng khoảng 100% một nhân.
 | Đơn bị thu hai lần | 93 ms | 39 ms |
 
 **Kết luận: chưa thêm.** 300.000 giao dịch là hàng năm đơn của shop, mà cả hai câu vẫn dưới 0,1 giây và không nằm trên đường khách chờ. Xem lại khi `pg_stat_statements` cho thấy chúng tốn đáng kể.
+
+## Truy vấn quản trị 2026-12-29
+
+PostgreSQL trên máy dev, 20.000 khách, 200.000 đơn; câu SQL thật của Prisma, đọc bằng `auto_explain`. Thời gian là cả câu đếm lẫn câu lấy trang, trung bình 5 lần.
+
+| Trang | Trước | Sau | Số trang đĩa đọc mỗi câu |
+|---|---|---|---|
+| Danh sách khách | 54 ms | 12 ms | ~4.900 → dưới 40 (đếm đơn: 6) |
+| Tìm đơn theo tên khách | 81 ms | 14 ms | ~5.900 → 26–33 |
+| Tìm đơn theo một phần mã | 56 ms | 30 ms | ~5.900 → 816 |
+
+- Danh sách khách: `_count` của Prisma đếm đơn của mọi khách rồi mới cắt trang; giờ đếm riêng cho 20 người đang hiện.
+- Tìm đơn: tìm khách trước rồi lọc `user_id`, cùng index trigram trên `orders.code`. Từ khoá khớp hơn 500 khách thì nối bảng như cũ, để không mất kết quả.
+- Trang tổng quan chạy tối đa 3 câu cùng lúc (trước là 7 việc, hơn 10 câu trên pool 10).

@@ -467,6 +467,7 @@ model Order {
   @@index([userId, createdAt(sort: Desc)])
   @@index([status, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([code(ops: raw("gin_trgm_ops"))], type: Gin, map: "orders_code_search_idx")
   @@map("orders")
 }
 
