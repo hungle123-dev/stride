@@ -355,3 +355,14 @@ Cùng máy và cách ghim 2 nhân như trên: 20 người xem hàng liên tục,
 | Đăng nhập được, p95 | 7,5–7,8 s | 1,0–2,3 s |
 
 Đổi lấy người xem không bị kéo theo bằng việc nhận ít lượt đăng nhập hơn: một nhân dành cho băm, nên trần khoảng 40–50 lượt mỗi giây, đúng mức VPS đã chịu êm. Máy đo lúc đó còn chạy bộ test của dự án khác, có lượt khựng vài giây ở cả hai bản, nên đây là khoảng giá trị chứ không phải một con số.
+
+## Gửi email song song (2026-12-30)
+
+200 thư vào Mailpit qua một đường mạng giả lập chậm 50 ms mỗi chiều, vì gửi trong cùng máy không cho thấy cái giá của bắt tay SMTP ở xa.
+
+| | Thời gian | Thư mỗi giây |
+|---|---|---|
+| Trước: từng thư, mỗi thư một kết nối | 138 s | 1,4 |
+| Sau: 5 thư cùng lúc, giữ kết nối, trần 8/s | 25 s | 7,9 |
+
+Sau thì trần 8 thư mỗi giây là chỗ chặn, cố ý. Thư của cùng một đơn vẫn gửi nối nhau.

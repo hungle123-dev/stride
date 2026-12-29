@@ -16,6 +16,8 @@ function createSmtp() {
   return createTransport(
     {
       url: config.SMTP_URL,
+      // Giữ kết nối giữa các thư: bắt tay TLS và đăng nhập tốn hơn chính việc gửi
+      pool: true,
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 30_000,
