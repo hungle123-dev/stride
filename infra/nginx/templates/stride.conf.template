@@ -7,6 +7,8 @@
 resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
 upstream stride_api {
     zone stride_api 64k;
+    # Nhiều bản API (API_INSTANCES): request mới sang bản đang bận ít hơn
+    least_conn;
     server ${API_UPSTREAM} resolve;
     keepalive 16;
 }

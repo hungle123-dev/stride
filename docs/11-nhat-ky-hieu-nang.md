@@ -366,3 +366,14 @@ Cùng máy và cách ghim 2 nhân như trên: 20 người xem hàng liên tục,
 | Sau: 5 thư cùng lúc, giữ kết nối, trần 8/s | 25 s | 7,9 |
 
 Sau thì trần 8 thư mỗi giây là chỗ chặn, cố ý. Thư của cùng một đơn vẫn gửi nối nhau.
+
+## Hai bản API (2026-12-30)
+
+Máy dev ghim 2 nhân, mỗi lượt 45 giây: một request danh mục (Nginx giữ) và bốn request không cache (`/drops`, giỏ, đơn, địa chỉ) của khách đã đăng nhập. Mỗi mức đo hai lượt.
+
+| Người dùng ảo | 1 bản: request/giây, p95 | 2 bản: request/giây, p95 |
+|---|---|---|
+| 20 | 564–595, 76–80 ms | 658–716, 59–69 ms |
+| 100 | 591–612, 430–445 ms | 683–696, 390–392 ms |
+
+Hai bản hơn khoảng 10–15%, không lỗi ở cả hai. Vẫn để mặc định 1: VPS còn chạy nhiều thứ khác trên 2 nhân, lần đo trên đó (PERF-09) hai bản chậm hơn (p95 639 ms so với 195 ms), và bản thứ hai tốn thêm khoảng 200 MB. Muốn thử lại thì đặt `API_INSTANCES=2` trong `.env`.
