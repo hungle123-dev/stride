@@ -1,6 +1,6 @@
 import { config, SHIPPING_FEES } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
-import { createLimiter } from '../../../shared/infra/limiter.ts'
+import { createSharedLimiter } from '../../../shared/infra/shared-limiter.ts'
 import { DROP_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
 import { type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
@@ -20,7 +20,11 @@ import { placeOnce, saveOrder, type PlacedOrder } from './place-once.service.ts'
 
 // Chạy cùng lúc nửa pool, nửa còn lại cho người đang xem hàng (DROP-03, số đo ở docs/11).
 // Đã có 1.000 người chờ thì trả 503: xếp thêm chỉ chờ lâu rồi hết giờ.
-const inTurn = createLimiter(Math.max(1, Math.floor(config.DATABASE_POOL_SIZE / 2)), 1000)
+const inTurn = createSharedLimiter(
+  'drop',
+  Math.max(1, Math.floor(config.DATABASE_POOL_SIZE / 2)),
+  1000,
+)
 
 export interface DropPurchase {
   userId: string

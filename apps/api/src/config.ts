@@ -67,6 +67,8 @@ const envSchema = z
     REDIS_URL: z
       .url({ protocol: /^rediss?$/, error: 'phải là URL redis:// hoặc rediss://' })
       .default('redis://localhost:56379'),
+    // Số bản API chạy cùng lúc: chia giới hạn đồng thời khi Redis hỏng
+    API_INSTANCES: z.coerce.number().int().min(1).max(8).default(1),
     // Redis thứ hai cho cache danh mục (ADR-0023); để trống thì đọc thẳng database
     CACHE_URL: optional(
       z.url({ protocol: /^rediss?$/, error: 'phải là URL redis:// hoặc rediss://' }),
