@@ -63,6 +63,9 @@ services:
       - log_min_duration_statement=500
       - -c
       - log_parameter_max_length=0
+      # Gợi ý cho bộ lập kế hoạch: container chỉ có 768 MB, mặc định (4 GB) là quá lạc quan
+      - -c
+      - effective_cache_size=512MB
     environment:
       POSTGRES_USER: stride
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

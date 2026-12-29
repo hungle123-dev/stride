@@ -40,7 +40,6 @@ export async function deleteAccountData(
     data: {
       email: `deleted-${userId}@deleted.invalid`,
       fullName: 'Tài khoản đã xoá',
-      phone: null,
       passwordHash,
       emailVerifiedAt: null,
       lockedAt: now,
