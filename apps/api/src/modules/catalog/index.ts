@@ -11,6 +11,7 @@ export {
   findStocks,
   incrementStock,
   markStockChanges,
+  releaseReservedStock,
 } from './repositories/sku.repository.ts'
 // Yêu thích và đánh giá tra sản phẩm, dựng thẻ qua catalog
 export {

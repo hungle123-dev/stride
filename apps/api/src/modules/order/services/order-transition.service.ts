@@ -1,7 +1,7 @@
 import type { CarrierCode } from '../../../shared/models/carrier.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
-import { incrementStock, markStockChanges } from '../../catalog/index.ts'
+import { incrementStock, markStockChanges, releaseReservedStock } from '../../catalog/index.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import {
@@ -47,6 +47,7 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<v
   }
   await updateOrderStatus(change, tx)
   await insertStatusHistory(change, tx)
+  await releaseHeldStock(transition, tx)
   if (to === 'CANCELLED') {
     if (transition.restock !== false) await returnStock(transition, tx)
     // BR-24: trả lượt mã, sau kho cho đúng thứ tự khoá đơn → SKU → mã
@@ -56,6 +57,15 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<v
   }
   const payload = { from: order.status, to, reason: transition.reason }
   await insertOutboxEvent({ type: 'ORDER_STATUS_CHANGED', orderId: order.id, payload }, tx)
+}
+
+/** BR-31: đơn rời PENDING, CONFIRMED bằng cách xuất kho hay huỷ thì không còn giữ hàng. */
+async function releaseHeldStock({ order, to }: Transition, tx: Db): Promise<void> {
+  const held = order.status === 'PENDING' || order.status === 'CONFIRMED'
+  if (!held || (to !== 'SHIPPING' && to !== 'CANCELLED')) return
+  for (const item of order.items.toSorted(bySkuId)) {
+    await releaseReservedStock(item.skuId, item.quantity, tx)
+  }
 }
 
 /** Theo `sku_id` tăng dần, cùng thứ tự với lúc trừ kho, để không deadlock với đơn đang đặt. */

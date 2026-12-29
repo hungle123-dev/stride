@@ -186,6 +186,7 @@ Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_s
 | `is_active` | bool | default true | BR-13: size đã ẩn không hiện, không mua được |
 | `stock` | int | `CHECK (stock >= 0)` | **BR-03 được database bảo vệ**, không chỉ code |
 | `version` | int | default 0 | Tăng mỗi lần `stock` đổi (ADR-0005) |
+| `reserved` | int | default 0 | Đã đặt nhưng chưa rời kho (BR-31); trên kệ = `stock + reserved` |
 
 Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ kiện `ONE_SIZE`. Bảng quy đổi size là nội dung tĩnh của web.
 

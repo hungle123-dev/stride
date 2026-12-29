@@ -137,7 +137,8 @@ export async function decrementStock(
 ): Promise<boolean> {
   const updated = await db.$executeRaw`
     UPDATE skus
-    SET stock = stock - ${quantity}, version = version + 1, updated_at = now()
+    SET stock = stock - ${quantity}, reserved = reserved + ${quantity},
+      version = version + 1, updated_at = now()
     WHERE id = ${skuId}::uuid AND stock >= ${quantity}
   `
   return updated === 1
@@ -149,6 +150,21 @@ export async function findStocks(skuIds: string[], db: Db = prisma): Promise<Map
     select: { id: true, stock: true },
   })
   return new Map(rows.map((row) => [row.id, row.stock]))
+}
+
+/**
+ * Thôi giữ: hàng đã rời kho, hoặc đơn huỷ trước khi xuất (BR-31). Không tăng `version` vì số bán
+ * được, thứ nhân viên đang sửa, không đổi.
+ */
+export async function releaseReservedStock(
+  skuId: string,
+  quantity: number,
+  db: Db = prisma,
+): Promise<void> {
+  await db.$executeRaw`
+    UPDATE skus SET reserved = reserved - ${quantity}, updated_at = now()
+    WHERE id = ${skuId}::uuid
+  `
 }
 
 /** Cộng trả kho khi huỷ đơn (BR-09). */
