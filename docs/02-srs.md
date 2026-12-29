@@ -287,7 +287,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | NFR-11 | Trong khi người dùng bật `prefers-reduced-motion`, trang không được có chuyển động trang trí (phóng ảnh khi rê chuột, cuộn mượt). Trang không được có nội dung tự chạy hoặc tự chuyển (banner xoay vòng, băng chuyền tự cuộn) | E2E test (`home.spec.ts`) | M4.5 |
 | NFR-12 | Cùng một IPN gửi 10 lần song song, và các IPN gửi theo thứ tự đảo: trạng thái cuối của giao dịch và của đơn đúng như mục 3.2, đúng một email "thanh toán thành công". Lặp 20 lần, không có lần nào sai | Integration test (`payment-webhook-concurrency.int.test.ts`) | M5 |
 | NFR-13 | API và worker xuất metrics dạng Prometheus: thời gian phản hồi theo route (histogram), số đơn tạo mới, số lỗi `OUT_OF_STOCK`, độ sâu hàng đợi, độ trễ của outbox. Cổng metrics không đi qua cổng công khai của API | Integration test | M5 |
-| NFR-14 | Nếu có cache: dữ liệu khách thấy cũ tối đa 30 giây; nhân viên sửa sản phẩm, giá, tồn kho thì cache liên quan bị xoá ngay. Cache hỏng (ví dụ Redis tắt) thì API vẫn trả đúng dữ liệu từ database, không lỗi 5xx | Integration test | M7 |
+| NFR-14 | Nếu có cache: dữ liệu khách thấy cũ tối đa 32 giây; nhân viên sửa sản phẩm, giá, tồn kho thì khách thấy bản mới sau tối đa 2 giây. Cache hỏng (ví dụ Redis tắt) thì API vẫn trả đúng dữ liệu từ database, không lỗi 5xx | Integration test | M7 |
 | NFR-15 | Chạy nhiều bản API sau bộ chia tải: giới hạn request chung theo IP vẫn đúng với cả hệ thống, không thành `max` × số bản | Integration test | M7 |
 
 ## 6. Ma trận truy vết

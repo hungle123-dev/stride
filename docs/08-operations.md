@@ -196,7 +196,7 @@ Database, bản sao lưu, metrics, trace và image cùng nằm trên một ổ. 
 
 ### Đọc log Nginx
 
-Mỗi dòng: thời gian, method, đường dẫn, status, số byte, thời gian xử lý, mã request, status của API, thời gian API. Lấy mã request rồi tìm trong log API: `docker logs stride-api-1 | grep <mã>`. Nginx chờ API tối đa 30 giây rồi trả 504.
+Mỗi dòng: thời gian, method, đường dẫn, status, số byte, thời gian xử lý, mã request, status của API, thời gian API, và `HIT`, `MISS`, `EXPIRED` với đường dẫn danh mục (`HIT` là Nginx trả luôn, không tới API). Lấy mã request rồi tìm trong log API: `docker logs stride-api-1 | grep <mã>`. Nginx chờ API tối đa 30 giây rồi trả 504.
 
 ### Quyền trong database
 

@@ -42,8 +42,9 @@ function cacheBy(pathOf: (req: Request) => string): RequestHandler {
     // Chỉ `await` khi có người đang đọc: từ lúc thấy chưa ai đọc tới lúc nhận việc không được hở
     if (shared === undefined && other !== undefined) shared = await other
     catalogCacheRequests.inc({ result: shared === undefined ? 'miss' : 'hit' })
-    // Ai cũng thấy giống nhau, nhưng trình duyệt phải hỏi lại trước khi dùng (ETag, NFR-14)
-    const open = () => res.set('Cache-Control', 'public, no-cache')
+    // Ai cũng thấy giống nhau, nhưng trình duyệt phải hỏi lại trước khi dùng (ETag, NFR-14).
+    // Nginx thì được giữ 2 giây: nó chỉ lưu câu trả lời có `X-Accel-Expires`, header này không tới khách
+    const open = () => res.set({ 'Cache-Control': 'public, no-cache', 'X-Accel-Expires': '2' })
     if (shared !== undefined) {
       open()
       res.type('json').send(shared)
