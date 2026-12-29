@@ -1,5 +1,6 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
+import type { CarrierCode } from '../../../shared/models/carrier.ts'
 import type { ShippingMethod } from '../../../shared/models/shipping.ts'
 import {
   rethrowUniqueViolation,
@@ -101,6 +102,7 @@ export interface OrderForTransition {
   version: number
   promoCode: string | null
   trackingCode: string | null
+  carrier: CarrierCode | null
   items: { skuId: string; quantity: number }[]
 }
 
@@ -112,6 +114,7 @@ const TRANSITION_SELECT = {
   version: true,
   promoCode: true,
   trackingCode: true,
+  carrier: true,
   items: { select: { skuId: true, quantity: true } },
 } as const satisfies Prisma.OrderSelect
 
@@ -139,6 +142,7 @@ export interface StatusChange {
   /** BR-12: đơn COD được trả tiền khi giao xong */
   paid: boolean
   trackingCode?: string | undefined
+  carrier?: CarrierCode | undefined
 }
 
 /**
@@ -159,20 +163,21 @@ export async function updateOrderStatusIfVersion(
       cancelReason: change.cancelledAt === null ? null : change.reason,
       ...(change.paid && { paymentStatus: 'PAID' }),
       ...(change.trackingCode !== undefined && { trackingCode: change.trackingCode }),
+      ...(change.carrier !== undefined && { carrier: change.carrier }),
     },
   })
   return count === 1
 }
 
 /** Người gọi đã khoá đơn; tăng `version` để ai đang xem mã cũ phải tải lại. */
-export async function updateTrackingCode(
+export async function updateTracking(
   orderId: string,
-  trackingCode: string,
+  shipment: { trackingCode: string; carrier: CarrierCode | null },
   db: Db = prisma,
 ): Promise<void> {
   await db.order.update({
     where: { id: orderId },
-    data: { trackingCode, version: { increment: 1 } },
+    data: { ...shipment, version: { increment: 1 } },
   })
 }
 

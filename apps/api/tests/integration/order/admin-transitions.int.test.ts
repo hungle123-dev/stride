@@ -224,6 +224,22 @@ describe('PATCH /api/v1/admin/orders/:code/tracking', () => {
     expect(logs[0]).toMatchObject({ action: 'order.tracking', after: { trackingCode: 'GHN999' } })
   })
 
+  it('FR-ORD-14: keeps the carrier until staff name another, with its lookup page', async () => {
+    const change = await trackingCaller()
+    const { code } = await makeOrder({ status: 'SHIPPING' })
+
+    await change(code, { trackingCode: 'A1', carrier: 'GHTK', version: 0 })
+    const kept = await change(code, { trackingCode: 'A2', version: 1 })
+    const moved = await change(code, { trackingCode: 'A2', carrier: 'GHN', version: 2 })
+
+    expect(kept.body.carrier).toEqual({
+      code: 'GHTK',
+      name: 'Giao Hàng Tiết Kiệm',
+      trackingUrl: 'https://i.ghtk.vn',
+    })
+    expect(moved.body).toMatchObject({ version: 3, carrier: { code: 'GHN' } })
+  })
+
   it('FR-ADM-18: refuses a stale version or an order that is not shipping', async () => {
     const change = await trackingCaller()
     const shipping = await makeOrder({ status: 'SHIPPING' })

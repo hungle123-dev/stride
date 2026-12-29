@@ -103,8 +103,8 @@ export function useTransitionOrder(order: AdminOrderDetail) {
 export function useUpdateTracking(order: AdminOrderDetail) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (trackingCode: string) =>
-      updateTrackingCode(order.code, { trackingCode, version: order.version }),
+    mutationFn: (shipment: { trackingCode: string; carrier?: string }) =>
+      updateTrackingCode(order.code, { ...shipment, version: order.version }),
     onSuccess: (next) => queryClient.setQueryData(adminOrderKeys.detail(next.code), next),
     onError: () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(order.code) }),
   })

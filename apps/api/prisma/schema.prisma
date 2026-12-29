@@ -443,6 +443,7 @@ model Order {
   cancelReason      String?              @map("cancel_reason")
   /// Nhân viên nhập khi giao cho vận chuyển (FR-ORD-14); đơn giao trước đó thì NULL
   trackingCode      String?              @map("tracking_code")
+  carrier           Carrier?
   dropId            String?              @map("drop_id") @db.Uuid
   drop              Drop?                @relation(fields: [dropId], references: [id], onDelete: Restrict)
   createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz
@@ -484,6 +485,15 @@ model OrderItem {
   @@index([orderId])
   @@index([skuId])
   @@map("order_items")
+}
+
+enum Carrier {
+  GHN
+  GHTK
+  VIETTEL_POST
+  JT
+
+  @@map("carrier")
 }
 
 enum ReturnStatus {

@@ -1,3 +1,4 @@
+import { carrierOf, type Carrier, type CarrierCode } from '../../../shared/models/carrier.ts'
 import { toMoney, type Money } from '../../../shared/models/money.ts'
 import type { ShippingMethod } from '../../../shared/models/shipping.ts'
 import type { OrderStatus } from './order-status.ts'
@@ -45,6 +46,7 @@ export interface OrderDetail {
   cancelledAt: Date | null
   cancelReason: string | null
   trackingCode: string | null
+  carrier: Carrier | null
   createdAt: Date
 }
 
@@ -92,6 +94,7 @@ export interface OrderDetailSource {
   cancelledAt: Date | null
   cancelReason: string | null
   trackingCode: string | null
+  carrier: CarrierCode | null
   createdAt: Date
 }
 
@@ -141,6 +144,7 @@ export function toOrderDetail(row: OrderDetailSource, paymentTtlMs: number): Ord
     cancelledAt: row.cancelledAt,
     cancelReason: row.cancelReason,
     trackingCode: row.trackingCode,
+    carrier: carrierOf(row.carrier),
     createdAt: row.createdAt,
   }
 }

@@ -28,6 +28,7 @@ export const ORDER_DETAIL_SELECT = {
   cancelledAt: true,
   cancelReason: true,
   trackingCode: true,
+  carrier: true,
   createdAt: true,
   items: {
     orderBy: { id: 'asc' },

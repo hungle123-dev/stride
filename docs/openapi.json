@@ -919,6 +919,15 @@
                     "minLength": 1,
                     "maxLength": 50
                   },
+                  "carrier": {
+                    "type": "string",
+                    "enum": [
+                      "GHN",
+                      "GHTK",
+                      "VIETTEL_POST",
+                      "JT"
+                    ]
+                  },
                   "version": {
                     "type": "integer",
                     "minimum": 0,
@@ -997,6 +1006,15 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 50
+                  },
+                  "carrier": {
+                    "type": "string",
+                    "enum": [
+                      "GHN",
+                      "GHTK",
+                      "VIETTEL_POST",
+                      "JT"
+                    ]
                   },
                   "restock": {
                     "type": "boolean"

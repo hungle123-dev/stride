@@ -27,6 +27,7 @@ test('E2E-2 (FR-ADM-05, FR-ADM-06, BR-12): nhân viên xác nhận, giao rồi h
   for (const [button, status] of steps) {
     await page.getByRole('button', { name: button }).click()
     if (status === 'Đang giao') {
+      await page.getByLabel('Hãng vận chuyển').selectOption('GHN')
       await page.getByLabel('Mã vận đơn').fill('GHN123456')
       await page.getByRole('button', { name: 'Xác nhận giao' }).click()
     }

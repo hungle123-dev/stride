@@ -1,5 +1,6 @@
 import type { ShippingMethod } from '@/features/cart/index.ts'
 import { apiRequest, type Paged } from '@/lib/api-client.ts'
+import type { CARRIER_LABELS } from '@/utils/labels.ts'
 
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED'
 
@@ -17,6 +18,8 @@ interface OrderItem {
 }
 
 /** 05-api mục 4.5: phản hồi của đặt hàng, xem đơn và huỷ đơn. */
+export type CarrierCode = keyof typeof CARRIER_LABELS
+
 export interface OrderDetail {
   refundStatus?: 'PENDING' | 'RECORDED' | null
   /** Lần trả online mới nhất bị VNPay báo không thành */
@@ -55,6 +58,7 @@ export interface OrderDetail {
   cancelledAt: string | null
   cancelReason: string | null
   trackingCode: string | null
+  carrier: { code: CarrierCode; name: string; trackingUrl: string } | null
   createdAt: string
 }
 

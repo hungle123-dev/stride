@@ -11,6 +11,7 @@ import type { OrderStatus } from '@/features/orders/index.ts'
 import { readText } from '@/utils/form-data.ts'
 import { formErrorsFrom } from '@/utils/form-errors.ts'
 import { labelOf, ORDER_STATUS_LABELS } from '@/utils/labels.ts'
+import { CarrierSelect } from './carrier-select.tsx'
 
 const ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
   CONFIRMED: 'Xác nhận đơn',
@@ -65,7 +66,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
       {shipping && order.allowedTransitions.includes('SHIPPING') && (
         <ShipForm
           pending={transition.isPending}
-          onSubmit={(trackingCode) => run('SHIPPING', { trackingCode })}
+          onSubmit={(shipment) => run('SHIPPING', shipment)}
         />
       )}
       {cancelling && (
@@ -197,17 +198,22 @@ function ShipForm({
   onSubmit,
 }: {
   pending: boolean
-  onSubmit: (trackingCode: string) => Promise<void>
+  onSubmit: (shipment: { trackingCode: string; carrier: string }) => Promise<void>
 }) {
   const [error, setError] = useState<string>()
+  const [carrierError, setCarrierError] = useState<string>()
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const trackingCode = readText(new FormData(event.currentTarget), 'trackingCode')
-    if (trackingCode === '') return setError('Nhập mã vận đơn.')
-    void onSubmit(trackingCode)
+    const data = new FormData(event.currentTarget)
+    const trackingCode = readText(data, 'trackingCode')
+    const carrier = readText(data, 'carrier')
+    setCarrierError(carrier === '' ? 'Chọn hãng vận chuyển.' : undefined)
+    setError(trackingCode === '' ? 'Nhập mã vận đơn.' : undefined)
+    if (carrier !== '' && trackingCode !== '') void onSubmit({ trackingCode, carrier })
   }
   return (
     <form noValidate onSubmit={submit} className="space-y-3">
+      <CarrierSelect error={carrierError} />
       <TextField name="trackingCode" label="Mã vận đơn" maxLength={50} error={error} />
       <Button type="submit" disabled={pending}>
         Xác nhận giao

@@ -5,6 +5,7 @@ import type { AdminOrderDetail } from '@/features/admin/api/admin-orders-api.ts'
 import { isStaleOrder, useUpdateTracking } from '@/features/admin/api/use-admin-orders.ts'
 import { readText } from '@/utils/form-data.ts'
 import { formErrorsFrom } from '@/utils/form-errors.ts'
+import { CarrierSelect } from './carrier-select.tsx'
 
 const STALE = 'Đơn vừa được cập nhật ở nơi khác. Đã tải lại, hãy kiểm tra rồi lưu lại.'
 
@@ -19,6 +20,7 @@ export function TrackingCode({ order }: { order: AdminOrderDetail }) {
     <p className="wrap-anywhere">
       <span className="text-neutral-500">Mã vận đơn: </span>
       <span>{order.trackingCode}</span>
+      {order.carrier && <span className="text-neutral-500"> · {order.carrier.name}</span>}
       {editable && (
         <Button variant="secondary" size="sm" className="ml-2" onClick={() => setEditing(true)}>
           Sửa mã
@@ -34,11 +36,13 @@ function TrackingForm({ order, onClose }: { order: AdminOrderDetail; onClose: ()
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const trackingCode = readText(new FormData(event.currentTarget), 'trackingCode')
+    const data = new FormData(event.currentTarget)
+    const trackingCode = readText(data, 'trackingCode')
+    const carrier = readText(data, 'carrier')
     if (trackingCode === '') return setError('Nhập mã vận đơn.')
     setError(undefined)
     try {
-      await update.mutateAsync(trackingCode)
+      await update.mutateAsync({ trackingCode, ...(carrier !== '' && { carrier }) })
       onClose()
     } catch (failure) {
       const { fields, form } = formErrorsFrom(failure)
@@ -48,6 +52,7 @@ function TrackingForm({ order, onClose }: { order: AdminOrderDetail; onClose: ()
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="my-2 space-y-2">
+      <CarrierSelect defaultValue={order.carrier?.code} />
       <TextField
         name="trackingCode"
         label="Mã vận đơn"

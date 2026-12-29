@@ -6,7 +6,7 @@ import { canTransition, requiresReason } from '../models/order-status.ts'
 import { awaitsPayment } from '../models/payment.ts'
 import {
   lockOrder,
-  updateTrackingCode,
+  updateTracking,
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
 import { getAdminOrder, type AdminOrderDetail } from './order-admin.service.ts'
@@ -55,6 +55,7 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
       reason: input.reason ?? null,
       // Mã gửi kèm bước khác thì bỏ qua
       trackingCode: input.to === 'SHIPPING' ? input.trackingCode : undefined,
+      carrier: input.to === 'SHIPPING' ? input.carrier : undefined,
       now,
     }
     if (!(await applyTransition(transition, tx))) throw versionConflict(order)
@@ -73,7 +74,7 @@ export interface TrackingRequest {
   actorId: string
 }
 
-/** FR-ADM-18: sửa mã gõ nhầm khi đơn còn đang giao. Ghi nhật ký vì trạng thái không đổi. */
+/** FR-ADM-18: sửa mã hay hãng gõ nhầm khi đơn còn đang giao. Ghi nhật ký vì trạng thái không đổi. */
 export async function changeTrackingCode(request: TrackingRequest): Promise<AdminOrderDetail> {
   const { code, input, actorId } = request
   return runInTransaction(async (tx) => {
@@ -83,13 +84,14 @@ export async function changeTrackingCode(request: TrackingRequest): Promise<Admi
         detail: 'Chỉ sửa được mã vận đơn khi đơn đang giao.',
       })
     }
-    const { trackingCode } = input
-    // Lưu lại đúng mã cũ thì không tăng `version`, để người khác không bị báo xung đột vô cớ
-    if (order.trackingCode !== trackingCode) {
-      await updateTrackingCode(order.id, trackingCode, tx)
+    const before = { trackingCode: order.trackingCode, carrier: order.carrier }
+    // Không gửi hãng thì giữ hãng đang có
+    const after = { trackingCode: input.trackingCode, carrier: input.carrier ?? order.carrier }
+    // Lưu lại đúng như cũ thì không tăng `version`, để người khác không bị báo xung đột vô cớ
+    if (before.trackingCode !== after.trackingCode || before.carrier !== after.carrier) {
+      await updateTracking(order.id, after, tx)
       const log = { actorId, targetId: order.id, targetLabel: code }
-      const before = { trackingCode: order.trackingCode }
-      await recordAudit({ ...log, action: 'order.tracking', before, after: { trackingCode } }, tx)
+      await recordAudit({ ...log, action: 'order.tracking', before, after }, tx)
     }
     return getAdminOrder(code, tx)
   })
