@@ -1,5 +1,7 @@
 import { fieldError } from '../../../shared/infra/app-error.ts'
 import { hashToken } from '../../../shared/infra/tokens.ts'
+import { passwordChanged } from '../../../shared/models/mail-event.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { countAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { hashPassword } from '../infra/password.ts'
@@ -45,6 +47,7 @@ export async function resetPassword(
     // FR-AUTH-12: mở được link trong hộp thư thì email đúng là của họ
     await markEmailVerified(userId, now, tx)
     await revokeUserTokens({ userId }, now, tx)
+    await insertOutboxEvent(passwordChanged(userId), tx)
     changedUserId = userId
   }
   if (!(await consumeEmailToken(usable, now, change))) throw invalid()

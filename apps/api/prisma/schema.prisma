@@ -588,6 +588,7 @@ enum OutboxEventType {
   EMAIL_LINK_REQUESTED
   STOCK_ALERT_DUE
   PAYMENT_REFUNDED
+  PASSWORD_CHANGED
 
   @@map("outbox_event_type")
 }

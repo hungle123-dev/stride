@@ -23,7 +23,7 @@ export interface AuthRequest<I> {
   now: Date
 }
 
-const EMAIL_TAKEN = {
+export const EMAIL_TAKEN = {
   code: 'EMAIL_TAKEN',
   detail: 'Email này đã được dùng để đăng ký',
 } as const

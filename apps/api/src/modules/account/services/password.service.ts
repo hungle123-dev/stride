@@ -1,4 +1,6 @@
 import { fieldError } from '../../../shared/infra/app-error.ts'
+import { passwordChanged } from '../../../shared/models/mail-event.ts'
+import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import { clearAttempts, guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import type { ChangePasswordInput } from '../http/auth.schema.ts'
@@ -33,6 +35,7 @@ export async function changePassword({
     if (current?.passwordHash !== user.passwordHash) throw wrongPassword()
     await updateUserPassword(userId, passwordHash, db)
     await revokeUserTokens({ userId }, now, db)
+    await insertOutboxEvent(passwordChanged(userId), db)
     // Link đặt lại đã gửi trước đó không được đè mật khẩu vừa đổi
     await consumeUserEmailTokens({ userId, purpose: 'RESET_PASSWORD' }, now, db)
     return startSession({ user: { ...current, passwordHash }, client, now, db })

@@ -62,6 +62,16 @@ export function resendVerification(): Promise<void> {
   return apiRequest<void>('/me/email-verification', { method: 'POST' })
 }
 
+export interface ChangeEmailInput {
+  email: string
+  currentPassword: string
+}
+
+/** Sửa email gõ nhầm khi chưa xác minh (FR-AUTH-13). */
+export function changeEmail(input: ChangeEmailInput): Promise<SessionUser> {
+  return apiRequest<SessionUser>('/me/email', { method: 'POST', body: input })
+}
+
 /** Đổi họ tên (FR-AUTH-08). */
 export function updateName(fullName: string): Promise<SessionUser> {
   return apiRequest<SessionUser>('/me', { method: 'PATCH', body: { fullName } })

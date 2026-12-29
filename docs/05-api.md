@@ -272,6 +272,7 @@ Ví dụ một thẻ trong `GET /products`:
 | GET | `/api/v1/me` | 🔑 | Thông tin người dùng | |
 | PATCH | `/api/v1/me` | 🔑 | `{ "fullName" }` → người dùng như `GET /me` | AUTH-09 |
 | POST | `/api/v1/me/password` | 🔑 | Đổi mật khẩu, thu hồi mọi phiên khác | AUTH-10 |
+| POST | `/api/v1/me/email` | 🔑 | `{ email, currentPassword }` → người dùng như `GET /me`. Chỉ khi chưa xác minh (403); 400 `currentPassword` sai; `EMAIL_TAKEN` | AUTH-13 |
 | GET | `/api/v1/me/sessions` | 🔑 | `{ data: [{ id, userAgent, ip, lastUsedAt, current }] }` | AUTH-13 |
 | DELETE | `/api/v1/me/sessions`, `/api/v1/me/sessions/{id}` | 🔑 | Đăng xuất mọi thiết bị khác, hoặc một thiết bị → 204 | AUTH-13 |
 | GET, POST | `/api/v1/me/addresses` | 🔑 | | AUTH-06 |

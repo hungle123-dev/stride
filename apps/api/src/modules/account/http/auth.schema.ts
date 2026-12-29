@@ -52,6 +52,14 @@ export const changePasswordSchema = z.strictObject({
 
 export type ChangePasswordInput = z.output<typeof changePasswordSchema>
 
+/** FR-AUTH-13: sửa địa chỉ gõ nhầm lúc đăng ký. */
+export const changeEmailSchema = z.strictObject({
+  email,
+  currentPassword: loginSchema.shape.password,
+})
+
+export type ChangeEmailInput = z.output<typeof changeEmailSchema>
+
 export const forgotPasswordSchema = z.strictObject({ email })
 
 const emailToken = z.string().min(1).max(100)

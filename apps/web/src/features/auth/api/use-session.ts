@@ -7,7 +7,7 @@ import {
   type Permission,
   type SessionUser,
 } from '@/lib/api-client.ts'
-import { logout, updateName } from './auth-api.ts'
+import { changeEmail, logout, updateName } from './auth-api.ts'
 
 export const sessionKeys = {
   all: ['session'] as const,
@@ -74,6 +74,14 @@ export function useUpdateName() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: updateName,
+    onSuccess: (user) => queryClient.setQueryData(sessionKeys.all, user),
+  })
+}
+
+export function useChangeEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: changeEmail,
     onSuccess: (user) => queryClient.setQueryData(sessionKeys.all, user),
   })
 }

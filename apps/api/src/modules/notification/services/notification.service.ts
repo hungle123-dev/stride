@@ -1,10 +1,10 @@
 import { config, PAYMENT_TTL_MS } from '../../../config.ts'
 import { notFound } from '../../../shared/infra/app-error.ts'
-import { prepareEmailLink } from '../../account/index.ts'
+import { findMailRecipient, prepareEmailLink } from '../../account/index.ts'
 import { getStockAlertMail } from '../../favorite/index.ts'
 import { findOrderEmailById, toOrderDetail, type StoredOrderEvent } from '../../order/index.ts'
 import { sendMail, type MailMessage } from '../infra/mailer.ts'
-import { accountEmail } from '../models/account-email.ts'
+import { accountEmail, passwordChangedEmail } from '../models/account-email.ts'
 import type { NotificationEvent } from '../models/notification-event.ts'
 import { orderEmail } from '../models/order-email.ts'
 import { stockEmail } from '../models/stock-email.ts'
@@ -34,6 +34,12 @@ async function emailFor(event: NotificationEvent): Promise<Omit<MailMessage, 'me
     case 'EMAIL_LINK_REQUESTED': {
       const link = await prepareEmailLink(event.payload.tokenId, new Date())
       return link && { to: link.to, ...renderEmail(accountEmail(link)) }
+    }
+    case 'PASSWORD_CHANGED': {
+      const user = await findMailRecipient(event.payload.userId)
+      if (user === null) return null
+      const resetUrl = new URL('/quen-mat-khau', config.WEB_ORIGIN).href
+      return { to: user.to, ...renderEmail(passwordChangedEmail(user.fullName, resetUrl)) }
     }
     case 'STOCK_ALERT_DUE': {
       const alert = await getStockAlertMail(event.payload)
