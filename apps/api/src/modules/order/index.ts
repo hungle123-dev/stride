@@ -6,6 +6,7 @@ export { expireOverdueOrdersJob, reconcilePaymentsJob } from './jobs/payment.job
 export { type OrderDetail, toOrderDetail } from './models/order-detail.ts'
 export type { OrderStatus } from './models/order-status.ts'
 export type { OrderEvent, StoredOrderEvent } from './models/outbox-event.ts'
-export { findOrderEmailById } from './services/order.service.ts'
+// Worker email đọc lại đơn lúc gửi (BR-11)
+export { findOrderEmailById } from './repositories/order-read.repository.ts'
 export { countOrderQueue } from './services/order-admin.service.ts'
 export { orderDocs } from './http/order.docs.ts'

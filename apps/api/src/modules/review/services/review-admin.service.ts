@@ -57,5 +57,3 @@ export function setReviewVisibility(
     return toAdminReview(after)
   })
 }
-
-export { countReviewsCreatedSince } from '../repositories/review-admin.repository.ts'

@@ -88,7 +88,7 @@ API chia theo **module nghiệp vụ**, trong mỗi module chia **tầng** ([ADR
 **Giữa các module:**
 
 - Module khác (và `app.ts`, `routes.ts`, `worker.ts`) chỉ được import qua `modules/<module>/index.ts`.
-- `index.ts` không import `repositories/`; hàm dữ liệu cần chia ra ngoài thì một service công bố lại (`export { … } from '../repositories/…'`).
+- `index.ts` được công bố thẳng hàm của repository (`export { … } from './repositories/…'`); trong module, chỉ service gọi repository (ADR-0019).
 - `shared/` không import module nào. Không có import vòng.
 
 ```
@@ -116,7 +116,7 @@ http (routes → controllers) → services → repositories → shared/infra/pri
 | `repositories/` | `shared/infra/prisma.ts`, `generated/`, models | services, `http/`, express | Chỉ đọc ghi dữ liệu: mỗi hàm một truy vấn có tên, không có luật nghiệp vụ |
 | `models/` | models cùng module, `shared/models`; của module khác chỉ lấy kiểu | mọi tầng khác | Hàm thuần, unit test không cần database |
 
-Ngoài bảng trên: Prisma Client sinh ra (`generated/`) chỉ được import từ `shared/infra/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/`; router chỉ được công bố ở `index.ts`, rồi lắp ở `routes.ts` và `app.ts`; ở web, các luật theo Bulletproof React ở cuối mục này (ADR-0016).
+Ngoài bảng trên: Prisma Client sinh ra (`generated/`) chỉ được import từ `shared/infra/prisma.ts` và `repositories/`; chỉ `services/` được import `repositories/` (`index.ts` chỉ công bố lại); router chỉ được công bố ở `index.ts`, rồi lắp ở `routes.ts` và `app.ts`; ở web, các luật theo Bulletproof React ở cuối mục này (ADR-0016).
 
 `routes.ts` chặn cả nhánh `/admin` (`authenticate`, `requireStaff`) trước khi gắn router của bất kỳ module nào; router quản trị của module (`*-admin.routes.ts`) khai thêm quyền cụ thể cho từng route bằng `requirePermission` (bảng quyền ở `shared/models/role.ts`).
 

@@ -15,9 +15,6 @@ import {
   type OrderSummaryRow,
 } from '../repositories/order-read.repository.ts'
 
-// Worker email đọc lại đơn lúc gửi (BR-11)
-export { findOrderEmailById } from '../repositories/order-read.repository.ts'
-
 /** Một dòng trong "Đơn của tôi" (FR-ORD-08). */
 export interface OrderSummary {
   code: string

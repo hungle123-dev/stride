@@ -14,9 +14,6 @@ import {
   type AddressRow,
 } from '../repositories/address.repository.ts'
 
-// Module đơn hàng đọc địa chỉ nhận trong transaction đặt hàng
-export { findOwnedAddress, type AddressRow } from '../repositories/address.repository.ts'
-
 /** FR-AUTH-06 */
 const MAX_ADDRESSES = 10
 

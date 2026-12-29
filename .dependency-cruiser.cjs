@@ -44,14 +44,6 @@ module.exports = {
       to: { path: `${API}modules/` },
     },
     {
-      name: 'index-no-repositories',
-      severity: 'error',
-      comment:
-        'Dữ liệu module chia cho bên ngoài phải do một service công bố, để chỉ service chạm repository.',
-      from: { path: INDEX },
-      to: { path: `${LAYER}repositories/` },
-    },
-    {
       name: 'routes-only-wire',
       severity: 'error',
       comment: 'routes chỉ nối URL với middleware và controller; không gọi service hay database.',
@@ -106,8 +98,9 @@ module.exports = {
     {
       name: 'only-services-use-repositories',
       severity: 'error',
-      comment: 'Chỉ service gọi repository; controller và route đi qua service.',
-      from: { path: API, pathNot: `${LAYER}(services|repositories)/` },
+      comment:
+        'Chỉ service gọi repository (index.ts chỉ công bố lại); controller và route đi qua service.',
+      from: { path: API, pathNot: [`${LAYER}(services|repositories)/`, INDEX] },
       to: { path: `${LAYER}repositories/` },
     },
     {

@@ -14,14 +14,6 @@ import {
   type SkuStockRow,
 } from '../repositories/sku.repository.ts'
 
-// Module đơn hàng trừ và trả kho trong transaction của nó
-export {
-  countLowStock,
-  decrementStock,
-  findStocks,
-  incrementStock,
-} from '../repositories/sku.repository.ts'
-
 export type SkuStock = SkuStockRow
 
 /**
