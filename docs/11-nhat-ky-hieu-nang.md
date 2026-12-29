@@ -293,3 +293,39 @@ Cùng bộ 1 triệu đơn, đo trong code (7 lượt, lấy trung vị). Cả h
 | 180 ngày | 116 ms | 8 ms |
 
 Chốt lần đầu 362 ngày mất 1,7 giây; sau đó mỗi ngày một dòng.
+
+### Tìm đơn bị thu hai lần
+
+`findDoubleChargedOrderIds` chạy mỗi lần mở trang tổng quan và gom nhóm mọi khoản thu đang giữ.
+
+| 333.334 khoản thu | Thời gian | Trang đọc |
+|---|---|---|
+| Trước | 132 ms | 334.977 |
+| Có index một phần, câu viết bằng SQL | 46 ms | 1.204 |
+
+Index tốn 9,7 MB. Cùng index đó nhưng câu do Prisma sinh thì vẫn 171 ms: trạng thái đi dưới dạng tham số ép sang enum, PostgreSQL không chứng minh được câu khớp điều kiện của index.
+
+### Hai việc đã đo và không giữ
+
+**Phân trang keyset** (danh sách đơn, 20 dòng mỗi trang, 1 triệu đơn):
+
+| | Thời gian |
+|---|---|
+| Trang 1 | 0,7 ms |
+| Trang 1.000, `OFFSET` | 8 ms |
+| Trang 1.000, keyset | 1,5 ms |
+| Trang 10.000, `OFFSET` | 101 ms |
+| Đếm tổng số đơn, chạy ở mọi trang | 64–110 ms |
+
+Keyset chỉ đáng kể khi lật rất sâu, đổi lại mất số trang trên giao diện. Phần tốn là câu đếm tổng, keyset không đụng tới. Giữ `OFFSET`; danh sách nào cần cuộn vô tận hay xuất dữ liệu theo lô thì xét lại.
+
+**Chia nhật ký theo tháng** (bản sao 2 triệu dòng, 26 mảnh):
+
+| Truy vấn | Một bảng | Chia tháng |
+|---|---|---|
+| Trang đầu | 0,18 ms | 0,19 ms (lập kế hoạch 7 ms, so với 1 ms) |
+| Đếm tổng | 39 ms | 48 ms |
+| Đếm một loại | 51 ms | 53 ms |
+| Đếm trong một tháng | 7 ms | 15 ms |
+
+Trang nhật ký không lọc theo ngày, nên không truy vấn nào được lợi; lợi ích còn lại là xoá cả tháng cũ, mà hiện giữ tất cả. Không làm.

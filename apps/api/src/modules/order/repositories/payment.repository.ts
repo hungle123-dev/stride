@@ -163,12 +163,15 @@ export async function markPaymentRefunded(
   await db.payment.update({ where: { id }, data: { refundedAt: at, refundedById: byUserId } })
 }
 
-/** Đơn đang giữ từ hai khoản thu trở lên: khách bị trừ tiền hai lần. */
+/**
+ * Đơn đang giữ từ hai khoản thu trở lên: khách bị trừ tiền hai lần. Viết SQL với trạng thái là
+ * hằng: Prisma gửi nó thành tham số ép sang enum, PostgreSQL không tính trước được nên bỏ qua index
+ * một phần `payments_held_idx`.
+ */
 export async function findDoubleChargedOrderIds(db: Db = prisma): Promise<string[]> {
-  const rows = await db.payment.groupBy({
-    by: ['orderId'],
-    where: { status: 'SUCCEEDED', refundedAt: null },
-    having: { orderId: { _count: { gt: 1 } } },
-  })
+  const rows = await db.$queryRaw<{ orderId: string }[]>`
+    SELECT order_id AS "orderId" FROM payments
+    WHERE status = 'SUCCEEDED' AND refunded_at IS NULL
+    GROUP BY order_id HAVING count(*) > 1`
   return rows.map((row) => row.orderId)
 }

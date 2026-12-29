@@ -308,6 +308,7 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `outbox_events` | `(order_id)` | Sự kiện của một đơn; FK `ON DELETE RESTRICT` |
 | `payments` | `(order_id)` | Giao dịch của một đơn; FK `ON DELETE RESTRICT` |
 | `payments` | UNIQUE `(order_id) WHERE status = 'PENDING'` | Tối đa một giao dịch đang chờ mỗi đơn (SRS mục 3.2) |
+| `payments` | `(order_id) WHERE status = 'SUCCEEDED' AND refunded_at IS NULL` | Tìm đơn bị thu hai lần ở mỗi lần mở trang tổng quan |
 | `refunds` | `(order_id)`, `(payment_id)` | Tính số đã hoàn của đơn khi ghi một lần hoàn; FK |
 | `refunds` | UNIQUE `(return_id)` | Một yêu cầu đổi trả chỉ hoàn một lần |
 | `refunds` | `(created_at)` | Trừ tiền hoàn vào doanh thu ngày hoàn (BR-25) |
