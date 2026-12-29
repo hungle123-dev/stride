@@ -54,7 +54,7 @@ export async function listPairings(
  * không tồn tại (BR-13), để khách không mở được trang không mua được gì.
  */
 export async function getProduct(slug: string, now: Date): Promise<ProductDetail> {
-  const product = await findActiveProductBySlug(slug)
+  const product = await findActiveProductBySlug(slug, now)
   if (product === null || product.colorways.length === 0) {
     throw notFound('sản phẩm')
   }

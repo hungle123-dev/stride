@@ -27,6 +27,7 @@ const row: ProductDetailRow = {
       price: 2_000_000,
       salePrice: 1_500_000,
       releasedAt: new Date('2026-01-01T00:00:00.000Z'),
+      drops: [],
       images: [{ url: 'https://x.test/1.png', alt: 'Ảnh' }],
       skus: [
         { id: 's1', size: '41', stock: 0 },
@@ -41,6 +42,7 @@ const row: ProductDetailRow = {
       price: 2_000_000,
       salePrice: null,
       releasedAt: new Date('2026-01-01T00:00:00.000Z'),
+      drops: [],
       images: [],
       skus: [{ id: 's4', size: '42', stock: 0 }],
     },

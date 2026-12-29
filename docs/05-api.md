@@ -96,6 +96,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `ADDRESS_LIMIT_REACHED`                                           | 422  | FR-AUTH-06                                                                                     |
 | `FAVORITES_FULL`                                                  | 422  | FR-FAV-01, BR-22                                                                               |
 | `STOCK_ALERTS_FULL`                                               | 422  | FR-NTF-05                                                                                      |
+| `SIZE_IN_STOCK`                                                   | 409  | Đăng ký báo hàng cho size đang có hàng (FR-NTF-05)                                             |
 | `REVIEW_NOT_ALLOWED`                                              | 403  | FR-REV-01, BR-19                                                                               |
 | `PAYLOAD_TOO_LARGE`                                               | 413  | `express.json({ limit: '100kb' })`                                                             |
 | `TOO_MANY_REQUESTS`                                               | 429  | NFR-05; kèm header `Retry-After`                                                               |
@@ -181,6 +182,7 @@ Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển 
       "discountPercent": null,
       "badges": ["NEW"],
       "isSoldOut": false,
+      "hasDrop": false,
       "images": [{ "url": "https://…", "alt": "…" }],
       "sizes": [{ "skuId": "…", "size": "42", "stockStatus": "LOW_STOCK" }]
     }
@@ -188,7 +190,7 @@ Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển 
 }
 ```
 
-Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`.
+Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`. `hasDrop` là `true` khi phối màu có đợt mở bán chưa kết thúc (FR-DROP-02): web chỉ gọi `GET /drops` khi có.
 
 **Đánh giá của sản phẩm** _(REV-01, M7)_: `GET /products/{slug}/reviews?page&limit` → cùng dạng phân trang, thêm `summary`:
 
@@ -363,7 +365,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - `GET /me/favorites?page&limit` → cùng dạng với `GET /products` (`data` là thẻ, `meta`), mới thêm trước. Thẻ là phối màu đang bán đầu tiên theo thứ tự của trang chi tiết. Sản phẩm đang ẩn không hiện, không tính vào `total`, và hiện lại khi bán tiếp.
 - `GET /me/favorites/slugs` → `{ "data": ["stride-pace-runner-2-men", …] }`, mới thêm trước, tối đa 100: web dùng để đánh dấu nút tim trên trang danh sách và chi tiết.
 
-**Báo khi có hàng** (FR-NTF-05): `POST /me/stock-alerts` 🔒 nhận `{ skuId }`, trả 204. Size còn hàng thì không ghi gì; đã có đăng ký thì đặt lại để báo lần nữa. SKU không tồn tại hay đã ẩn → 404.
+**Báo khi có hàng** (FR-NTF-05): `POST /me/stock-alerts` 🔒 nhận `{ skuId }`, trả 204. Size còn hàng thì trả 409 `SIZE_IN_STOCK` và không ghi gì (trang tải lại sản phẩm); đã có đăng ký thì đặt lại để báo lần nữa. SKU không tồn tại hay đã ẩn → 404.
 
 ### 4.4. Giỏ hàng
 

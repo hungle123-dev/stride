@@ -95,11 +95,12 @@ describe('stock alerts', () => {
     expect(await prisma.stockAlert.count()).toBe(1)
   })
 
-  it('FR-NTF-05: records nothing for a size that is in stock', async () => {
+  it('FR-NTF-05: says so when the size is already in stock, and records nothing', async () => {
     const sku = await makeSku({ stock: 2 })
 
-    expect((await subscribe(sku.id)).status).toBe(204)
+    const res = await subscribe(sku.id)
 
+    expect([res.status, res.body.code]).toEqual([409, 'SIZE_IN_STOCK'])
     expect(await prisma.stockAlert.count()).toBe(0)
   })
 })

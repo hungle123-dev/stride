@@ -20,11 +20,15 @@ const MAX_PENDING = 100
 /** Đã gửi thì giữ 30 ngày để tra khi khách hỏi, rồi xoá. */
 const KEEP_SENT_MS = 30 * DAY_MS
 
-/** Size còn hàng thì không ghi gì: nếu ghi, gọi lặp lại sẽ tự gửi thư cho mình liên tục. */
+/** Size còn hàng thì từ chối: nếu ghi, gọi lặp lại sẽ tự gửi thư cho mình liên tục. */
 export async function subscribeStockAlert(userId: string, skuId: string): Promise<void> {
   const sku = await findAlertSkuById(skuId)
   if (sku === null) throw notFound('size này')
-  if (sku.stock !== 0) return
+  if (sku.stock !== 0) {
+    throw new AppError('SIZE_IN_STOCK', {
+      detail: 'Size này vừa có hàng lại, bạn mua được ngay.',
+    })
+  }
   await withUserLock(userId, async (tx) => {
     if ((await countPendingStockAlerts({ userId, skuId }, tx)) >= MAX_PENDING) {
       throw new AppError('STOCK_ALERTS_FULL', {

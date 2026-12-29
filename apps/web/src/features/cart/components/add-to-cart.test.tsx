@@ -29,6 +29,7 @@ const PRODUCT: ProductDetail = {
       discountPercent: null,
       badges: [],
       isSoldOut: false,
+      hasDrop: false,
       images: [],
       sizes: [
         { skuId: 'k42', size: '42', stockStatus: 'IN_STOCK' },

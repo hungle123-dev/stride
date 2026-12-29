@@ -7,6 +7,7 @@ import type { ProductDetailRow } from '../models/product-detail.ts'
 /** Sản phẩm đang bán theo slug, kèm phối màu đang bán, ảnh và SKU theo thứ tự hiển thị. */
 export async function findActiveProductBySlug(
   slug: string,
+  now: Date,
   db: Db = prisma,
 ): Promise<ProductDetailRow | null> {
   const product = await db.product.findFirst({
@@ -33,6 +34,7 @@ export async function findActiveProductBySlug(
           price: true,
           salePrice: true,
           releasedAt: true,
+          drops: { where: { endsAt: { gt: now } }, take: 1, select: { id: true } },
           images: { orderBy: { position: 'asc' }, select: { url: true, alt: true } },
           skus: {
             where: { isActive: true },

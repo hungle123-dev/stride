@@ -231,7 +231,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-NTF-02 | Hệ thống phải gửi cho khách một email tiếng Việt cho mỗi sự kiện: đặt hàng thành công, đã xác nhận, đang giao, đã giao, đã huỷ (kèm lý do), thanh toán thành công, đã hoàn tiền (BR-27). | US-14 |
 | FR-NTF-03 | Mỗi sự kiện chỉ được gửi tối đa một email, kể cả khi worker chạy lại. Gửi lỗi thì thử lại với thời gian chờ tăng dần; sau 11 lần (khoảng 8,5 giờ) thì chuyển vào hàng lỗi (dead-letter) và ghi log `error`. | US-14 |
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
-| FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. Một khách có tối đa 100 đăng ký đang chờ (`STOCK_ALERTS_FULL`). | US-19 |
+| FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. Size đang có hàng thì từ chối (`SIZE_IN_STOCK`). Một khách có tối đa 100 đăng ký đang chờ (`STOCK_ALERTS_FULL`). | US-19 |
 
 ### 4.8. Yêu thích (FAV, từ M7)
 
@@ -319,3 +319,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 2.1 | 2026-12-29 | Tìm kiếm theo từng từ, cả danh mục, giới tính và mã style: FR-CAT-06 |
 | 2.2 | 2026-12-29 | Gộp giỏ lấy số lớn hơn: FR-CART-06 |
 | 2.3 | 2026-12-29 | Mã giảm giá có giới hạn lượt mỗi khách: BR-24 |
+| 2.4 | 2026-12-29 | Báo hàng cho size đang có hàng trả `SIZE_IN_STOCK`: FR-NTF-05 |

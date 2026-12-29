@@ -76,6 +76,23 @@ describe('GET /api/v1/products/{slug}', () => {
     expect(detail.colorways[1]).toMatchObject({ isSoldOut: true })
   })
 
+  it('FR-DROP-02: flags a colorway with a drop that has not ended', async () => {
+    const product = await makeShoe()
+    const hours = (n: number) => new Date(Date.now() + n * 3_600_000)
+    for (const [styleCode, endsAt] of [
+      ['SP-001', hours(2)],
+      ['SP-002', hours(-1)],
+    ] as const) {
+      const colorway = await makeColorway({ productId: product.id, styleCode })
+      await prisma.drop.create({ data: { colorwayId: colorway.id, opensAt: hours(-2), endsAt } })
+    }
+
+    const res = await request(app).get('/api/v1/products/stride-pace-men')
+
+    const flags = res.body.colorways.map((c: { hasDrop: boolean }) => c.hasDrop)
+    expect(flags).toEqual([true, false])
+  })
+
   it('FR-CAT-08: TC-CAT-05 the response has no stock field anywhere', async () => {
     const product = await makeShoe()
     const colorway = await makeColorway({ productId: product.id })

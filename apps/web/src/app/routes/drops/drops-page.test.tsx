@@ -51,6 +51,7 @@ const PRODUCT: ProductDetail = {
       discountPercent: null,
       badges: [],
       isSoldOut: false,
+      hasDrop: true,
       images: [{ url: 'https://x.test/den.png', alt: 'Pace Run màu đen' }],
       sizes: [{ skuId: 's1', size: '42', stockStatus: 'IN_STOCK' }],
     },
