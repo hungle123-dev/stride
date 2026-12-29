@@ -1,5 +1,6 @@
 import { logger } from '../src/shared/infra/logger.ts'
 import { prisma } from '../src/shared/infra/prisma.ts'
+import { closeSharedLimiters } from '../src/shared/infra/shared-limiter.ts'
 import { seedAccounts, seedUsers } from './seed/accounts.ts'
 import { seedCatalog, type SeedScale } from './seed/catalog.ts'
 import { mayWriteCatalog } from './seed/guard.ts'
@@ -27,4 +28,6 @@ try {
   )
 } finally {
   await prisma.$disconnect()
+  // Băm mật khẩu có mở kết nối Redis; không đóng thì seed không thoát
+  closeSharedLimiters()
 }

@@ -6,6 +6,7 @@ import { logger } from './shared/infra/logger.ts'
 import { startMetricsServer } from './shared/infra/metrics.ts'
 import { prisma } from './shared/infra/prisma.ts'
 import { rateCounter } from './shared/infra/rate-counter.ts'
+import { closeSharedLimiters } from './shared/infra/shared-limiter.ts'
 import { onShutdown } from './shared/infra/shutdown.ts'
 
 const server = listen(createApp(), config.PORT, () => {
@@ -22,6 +23,7 @@ onShutdown(async () => {
   } finally {
     await rateCounter.close()
     await catalogCache.close()
+    closeSharedLimiters()
     await prisma.$disconnect()
   }
 })

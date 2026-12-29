@@ -38,3 +38,7 @@ Người có dải IPv6 rộng hơn /64 đổi được khoá giới hạn, và 
 Một nguồn bị chặn ở 300 request mỗi phút tạo nhiều nhất khoảng 36.000 khoá sống trong một giờ, tức chừng 5 MB. Muốn làm đầy 128 MB phải giữ hơn 20 nguồn /64 chạy hết tốc độ suốt một giờ.
 
 **Giữ nguyên.** Xem lại (chuyển bộ đếm sang Redis cache, hoặc thêm trần theo /48) khi RAM của Redis hàng đợi tăng bất thường hoặc khi thấy request dồn từ nhiều dải IPv6.
+
+Bổ sung (2026-12-30): giới hạn số việc chạy cùng lúc (băm mật khẩu, mua ở đợt mở bán) cũng đếm ở Redis này, để nhiều bản API cùng tuân một con số (`shared/infra/shared-limiter.ts`). Mỗi chỗ là một phần tử của sorted set, tự hết hạn sau 30 giây nên tiến trình chết không giữ chỗ mãi. Hàng chờ vẫn của từng tiến trình. Redis hỏng thì mỗi bản tự giữ phần `giới hạn / API_INSTANCES`.
+
+Bộ ngắt mạch VNPay không đưa lên Redis: chỉ job đối soát của worker dùng, mà worker có một bản. Thêm worker thứ hai thì xét lại.
