@@ -1,8 +1,8 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
+import { escapeLikePattern } from '../../../shared/models/search.ts'
 import { deliveredBetween } from '../../../shared/repositories/delivered-orders.repository.ts'
-import { matchesText } from '../../../shared/repositories/text-search.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { ProductFilters, ProductSort } from '../models/catalog.ts'
 import type { ProductCardRow } from '../models/product-card.ts'
@@ -39,8 +39,22 @@ function sizeCondition(sizes: string[]): Sql {
   )`
 }
 
+/**
+ * FR-CAT-06: từ nào khách gõ cũng phải có, so từ đầu từ để "áo" không ra "cổ cao". Hoặc cả cụm là
+ * tên một nhóm nhiều từ ("quần áo"), trigger ghi nhóm đó thành "=quan|ao".
+ */
 function searchCondition(q: string): Sql {
-  return matchesText(q, Prisma.sql`p.name`, Prisma.sql`c.name`, Prisma.sql`c.style_code`)
+  // Cắt cùng bộ dấu mà trigger của `search_text` đổi thành khoảng trắng
+  const words = q.split(/[\s/(),|]+/).filter(Boolean)
+  const matches = words.map(
+    (word) =>
+      Prisma.sql`c.search_text LIKE '% ' || unaccent(lower(${escapeLikePattern(word)})) || '%'`,
+  )
+  if (matches.length === 0) return Prisma.sql`FALSE`
+  const all = Prisma.join(matches, ' AND ')
+  if (words.length === 1) return all
+  const group = escapeLikePattern(words.join('|'))
+  return Prisma.sql`((${all}) OR c.search_text LIKE '%=' || unaccent(lower(${group})) || '%')`
 }
 
 // Hoà thì xếp theo id để thứ tự ổn định: phân trang không lặp hay sót thẻ.

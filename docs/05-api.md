@@ -152,7 +152,7 @@ Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển 
 - `gender` lọc đúng giá trị: `gender=MEN` không gồm hàng `UNISEX` (PRD Q6).
 - `size` _(CAT-04)_: chỉ trả phối màu có ít nhất một SKU đúng size đó **còn hàng** (FR-CAT-04).
 - `sort` _(CAT-04)_: `featured` (mặc định: `featuredRank` tăng dần, chưa xếp hạng thì xuống cuối, rồi mới nhất), `newest`, `price_asc`, `price_desc` (theo giá bán), `bestselling` (BR-26: số món đã giao trong 30 ngày, hoà thì như `featured`). Hoà thì xếp theo `id` để phân trang không lặp hay sót.
-- `q` _(CAT-05)_: 2–100 ký tự sau khi bỏ khoảng trắng thừa; khớp tên sản phẩm hoặc tên phối màu, không phân biệt hoa thường và dấu (`giay chay` khớp `Giày chạy`). `%` và `_` được so nguyên văn.
+- `q` _(CAT-05, CAT-09)_: 2–100 ký tự sau khi bỏ khoảng trắng thừa. Mọi từ đều phải có, không cần liền nhau, trong tên sản phẩm, tên phối màu, mã style, danh mục, danh mục cha hoặc giới tính; không phân biệt hoa thường và dấu; mỗi từ so từ đầu một từ (`chay` khớp `Chạy`, `unner` không khớp `Runner`). Nhóm có tên nhiều từ chỉ khớp khi `q` là cả cụm (`quần áo`). `%` và `_` được so nguyên văn.
 - `minPrice`, `maxPrice`: số nguyên VND, so với giá bán (`salePrice` nếu có, BR-02). `onSale=true|false`.
 - Tham số lạ hoặc sai kiểu: 400 `VALIDATION_ERROR`, `errors[].path` là tên tham số (`limit`, `gender.0`).
 - Chỉ trả hàng đang bán (BR-13). `image` là `null` nếu phối màu chưa có ảnh.
