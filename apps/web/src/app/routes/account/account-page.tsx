@@ -10,6 +10,7 @@ import {
   ChangePasswordForm,
   DeleteAccountForm,
   DeviceList,
+  TwoFactorSettings,
   useSession,
   useUpdateName,
   VerifyEmailNotice,
@@ -45,6 +46,13 @@ export function AccountPage() {
             <DeviceList />
           </Disclosure>
         </div>
+        {user.role !== 'CUSTOMER' && (
+          <div className="pt-6">
+            <Disclosure title="Xác thực hai lớp" open={false}>
+              <TwoFactorSettings />
+            </Disclosure>
+          </div>
+        )}
         {user.role === 'CUSTOMER' && (
           <div className="pt-6">
             <Disclosure title="Xoá tài khoản" open={false}>

@@ -14,6 +14,35 @@ afterEach(() => {
 const main = () => within(screen.getByRole('main'))
 
 describe('AccountPage', () => {
+  it('FR-AUTH-16: staff turn on the second step and get recovery codes once', async () => {
+    const store = fakeStore({
+      user: { ...SIGNED_IN_USER, role: 'ADMIN' },
+      override: ({ method, path }) => {
+        if (path === '/me/two-factor' && method === 'GET')
+          return json({ enabled: false, recoveryCodesLeft: 0 })
+        if (path === '/me/two-factor')
+          return json({ secret: 'JBSWY3DP', otpauthUrl: 'otpauth://x' })
+        if (path === '/me/two-factor/confirmation') return json({ recoveryCodes: ['AAAAA-BBBBB'] })
+        return undefined
+      },
+    })
+    renderApp('/tai-khoan')
+    const user = userEvent.setup()
+
+    await user.click(await main().findByText('Xác thực hai lớp'))
+    await user.type(await main().findByLabelText('Mật khẩu'), 'mat-khau')
+    await user.click(main().getByRole('button', { name: 'Bật xác thực hai lớp' }))
+    expect(await main().findByText('JBSWY3DP')).toBeInTheDocument()
+    await user.type(main().getByLabelText('Mã 6 số trong ứng dụng'), '123456')
+    await user.click(main().getByRole('button', { name: 'Xác nhận' }))
+
+    expect(await main().findByText('AAAAA-BBBBB')).toBeInTheDocument()
+    expect(store.writes().map((write) => write.path)).toEqual([
+      '/me/two-factor',
+      '/me/two-factor/confirmation',
+    ])
+  })
+
   it('FR-AUTH-08: renames the shopper from the profile block', async () => {
     const store = fakeStore({
       addresses: [sampleAddress(1, { isDefault: true })],

@@ -9,6 +9,8 @@ import {
 export interface LoginInput {
   email: string
   password: string
+  /** FR-AUTH-16: chỉ tài khoản đã bật xác thực hai lớp mới cần */
+  code?: string
 }
 
 export interface RegisterInput extends LoginInput {

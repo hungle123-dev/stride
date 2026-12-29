@@ -6,6 +6,7 @@ export { ChangePasswordForm } from './components/change-password-form.tsx'
 export { DeleteAccountForm } from './components/delete-account-form.tsx'
 export { DeviceList } from './components/device-list.tsx'
 export { RequireLogin } from './components/require-login.tsx'
+export { TwoFactorSettings } from './components/two-factor-settings.tsx'
 export { SessionSync } from './components/session-sync.tsx'
 export { VerifyEmailNotice } from './components/verify-email-notice.tsx'
 export {
