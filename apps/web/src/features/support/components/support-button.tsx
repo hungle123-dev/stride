@@ -13,8 +13,8 @@ const SECTIONS = [
   ['Thanh toán', 'Khi nhận hàng hoặc qua VNPay. Đơn VNPay chưa trả sau 15 phút sẽ tự huỷ.'],
   ['Huỷ đơn', 'Tự huỷ được khi đơn còn chờ xác nhận. Đơn đã trả qua VNPay được hoàn tiền.'],
   [
-    'Đổi trả',
-    'Trong 30 ngày từ lúc nhận: mở đơn ở “Đơn hàng”, bấm “Yêu cầu đổi trả”. Phí giao không được hoàn.',
+    'Trả hàng',
+    'Trong 30 ngày từ lúc nhận: mở đơn ở “Đơn hàng”, bấm “Yêu cầu trả hàng”. Phí giao không được hoàn.',
   ],
   [
     'Thông tin của bạn',
@@ -39,7 +39,7 @@ export function SupportButton({ label, ...look }: SupportButtonProps) {
       </TextButton>
       {open && (
         <Sheet
-          title="Giao hàng và đổi trả"
+          title="Giao hàng và trả hàng"
           onClose={close}
           footer={
             <ButtonLink to="/tai-khoan/don-hang" size="block" onClick={close}>

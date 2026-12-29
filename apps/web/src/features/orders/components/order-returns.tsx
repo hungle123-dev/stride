@@ -20,7 +20,7 @@ export function OrderReturns({ order }: { order: OrderDetail }) {
   const [asking, setAsking] = useState(false)
 
   if (returns.isPending) return null
-  if (returns.isLoadingError) return <ErrorMessage what="đổi trả" error={returns.error} />
+  if (returns.isLoadingError) return <ErrorMessage what="yêu cầu trả hàng" error={returns.error} />
   const { returnableUntil, returnable, requests } = returns.data
   if (returnableUntil === null && requests.length === 0 && !send.isError) return null
 
@@ -32,9 +32,9 @@ export function OrderReturns({ order }: { order: OrderDetail }) {
   )
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">Đổi trả</h2>
+      <h2 className="text-xl font-semibold">Trả hàng, hoàn tiền</h2>
       {requests.length > 0 && (
-        <ul aria-label="Yêu cầu đổi trả" className="space-y-3">
+        <ul aria-label="Yêu cầu trả hàng" className="space-y-3">
           {requests.map((request) => (
             <RequestCard key={request.id} request={request} names={names} />
           ))}
@@ -57,7 +57,7 @@ export function OrderReturns({ order }: { order: OrderDetail }) {
               Gửi yêu cầu trước {formatDateTime(returnableUntil)}. Phí giao không được hoàn.
             </p>
             <Button variant="secondary" onClick={() => setAsking(true)}>
-              Yêu cầu đổi trả
+              Yêu cầu trả hàng
             </Button>
           </div>
         ))}

@@ -113,7 +113,7 @@ export const ERROR_TITLES: Record<ErrorCode, string> = {
   REFUND_NOT_ALLOWED: 'Giao dịch này không cần hoàn tiền',
   VERSION_CONFLICT: 'Dữ liệu vừa được người khác thay đổi',
   ORDER_NOT_PAID: 'Đơn chưa được thanh toán',
-  RETURN_NOT_ALLOWED: 'Đơn không còn đổi trả được',
+  RETURN_NOT_ALLOWED: 'Đơn không còn trả hàng được',
   PAYMENT_NOT_ALLOWED: 'Đơn không thanh toán được nữa',
   ORDER_PENDING_LIMIT: 'Đang có quá nhiều đơn chờ xác nhận',
   PAYLOAD_TOO_LARGE: 'Dữ liệu gửi lên quá lớn',

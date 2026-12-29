@@ -36,6 +36,7 @@ export const returnIdSchema = idParams('Mã yêu cầu không hợp lệ')
 export const returnTransitionSchema = z.strictObject({
   to: z.enum(RETURN_STATUSES),
   note: z.string().trim().min(1).max(500).optional(),
+  restock: z.boolean().optional(),
 })
 
 export type ReturnTransitionInput = z.output<typeof returnTransitionSchema>

@@ -6,16 +6,19 @@ type ReturnPayload = Extract<OrderEvent, { type: 'RETURN_UPDATED' }>['payload']
 
 const COPY: Record<ReturnPayload['status'], { heading: string; lead: string }> = {
   REQUESTED: {
-    heading: 'Đã nhận yêu cầu đổi trả',
+    heading: 'Đã nhận yêu cầu trả hàng',
     lead: 'Stride sẽ xem yêu cầu và trả lời bạn qua email.',
   },
   APPROVED: {
     heading: 'Yêu cầu được chấp nhận',
     lead: 'Hãy giữ hàng nguyên tem. Stride sẽ liên hệ để nhận lại hàng.',
   },
-  REJECTED: { heading: 'Yêu cầu bị từ chối', lead: 'Stride chưa thể nhận đổi trả yêu cầu này.' },
+  REJECTED: {
+    heading: 'Yêu cầu bị từ chối',
+    lead: 'Stride chưa thể nhận trả hàng cho yêu cầu này.',
+  },
   RECEIVED: { heading: 'Đã nhận hàng trả', lead: 'Stride đang xử lý hoàn tiền cho bạn.' },
-  REFUNDED: { heading: 'Đã hoàn tiền', lead: 'Stride đã hoàn tiền cho yêu cầu đổi trả của bạn.' },
+  REFUNDED: { heading: 'Đã hoàn tiền', lead: 'Stride đã hoàn tiền cho yêu cầu trả hàng của bạn.' },
 }
 
 export function returnEmail({

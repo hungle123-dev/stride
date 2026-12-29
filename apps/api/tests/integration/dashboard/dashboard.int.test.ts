@@ -64,6 +64,7 @@ describe('GET /api/v1/admin/dashboard', () => {
     expect(res.body.queue).toEqual({
       pendingOrders: 1,
       needsRefund: 0,
+      openReturns: 0,
       outOfStock: 1,
       lowStock: 2,
       newReviews: 0,

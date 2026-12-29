@@ -36,6 +36,7 @@ export const transitionSchema = z.strictObject({
   reason: z.string().trim().min(1, 'Nhập lý do').max(500).optional(),
   version: z.number().int().min(0),
   trackingCode: trackingCode.optional(),
+  restock: z.boolean().optional(),
 })
 
 export type TransitionInput = z.output<typeof transitionSchema>

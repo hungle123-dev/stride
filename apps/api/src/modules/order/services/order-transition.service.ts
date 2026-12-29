@@ -18,13 +18,15 @@ export interface Transition {
   actorId: string | null
   reason: string | null
   trackingCode?: string | undefined
+  /** Chỉ có nghĩa khi huỷ. false: hàng không về kho (giao thất bại mà mất hay hỏng) */
+  restock?: boolean | undefined
   now: Date
 }
 
 /**
  * Bước chuyển trạng thái dùng chung cho khách huỷ đơn và nhân viên xử lý đơn. Người gọi đã kiểm
  * tra quyền theo SRS mục 3.1 và chạy trong transaction. Đổi trạng thái theo `version` đã đọc,
- * huỷ thì trả kho (BR-09) và cho giao dịch đang chờ hết hạn, giao xong thì đánh dấu đã trả tiền (BR-12), ghi sự kiện cho email
+ * huỷ thì trả kho (BR-09, trừ khi người gọi bảo không) và cho giao dịch đang chờ hết hạn, giao xong thì đánh dấu đã trả tiền (BR-12), ghi sự kiện cho email
  * (FR-NTF-01), tất cả cùng transaction.
  * false khi yêu cầu khác đã đổi đơn trước (FR-ADM-07): không sửa gì, kho không bị trả hai lần.
  */
@@ -45,7 +47,7 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
   if (!changed) return false
   await insertStatusHistory(change, tx)
   if (to === 'CANCELLED') {
-    await returnStock(order, tx)
+    if (transition.restock !== false) await returnStock(order, tx)
     // BR-24: trả lượt mã, sau kho cho đúng thứ tự khoá đơn → SKU → mã
     if (order.promoCode !== null) await releasePromoCodeUse(order.promoCode, tx)
     // SRS mục 3.2: đơn huỷ thì giao dịch đang chờ hết hạn theo

@@ -17,6 +17,7 @@ import {
   type AdminOrderSummaryRow,
 } from '../repositories/order-admin.repository.ts'
 import { findDoubleChargedOrderIds, type ChargeRow } from '../repositories/payment.repository.ts'
+import { countReturns } from '../repositories/return.repository.ts'
 
 interface Customer {
   email: string
@@ -113,12 +114,17 @@ function toAdminSummary(row: AdminOrderSummaryRow): AdminOrderSummary {
   }
 }
 
-/** Số đơn đang chờ nhân viên: chờ xác nhận, và còn tiền phải hoàn (ADM-08). */
-export async function countOrderQueue(): Promise<{ pendingOrders: number; needsRefund: number }> {
+/**
+ * Việc đang chờ nhân viên (ADM-08): đơn chờ xác nhận, đơn còn tiền phải hoàn, và yêu cầu trả
+ * hàng chờ duyệt hay chờ hoàn tiền (đã duyệt thì đang chờ khách gửi hàng).
+ */
+export async function countOrderQueue() {
   const doubleChargedOrderIds = await findDoubleChargedOrderIds()
-  const [pendingOrders, needsRefund] = await Promise.all([
+  const [pendingOrders, needsRefund, requested, received] = await Promise.all([
     countAdminOrders({ status: 'PENDING', createdAt: {} }),
     countAdminOrders({ refundQueue: { doubleChargedOrderIds }, createdAt: {} }),
+    countReturns('REQUESTED'),
+    countReturns('RECEIVED'),
   ])
-  return { pendingOrders, needsRefund }
+  return { pendingOrders, needsRefund, openReturns: requested + received }
 }

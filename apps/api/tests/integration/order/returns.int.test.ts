@@ -135,6 +135,31 @@ describe('returns', () => {
     expect((await read()).body.returnable[0].quantity).toBe(2)
   })
 
+  it('FR-RET-02: a damaged parcel is received without restocking', async () => {
+    const { send, skuId } = await setup()
+    const admin = await staff()
+    const { id } = (await send(2)).body.requests[0]
+    await admin.move(id, { to: 'APPROVED' })
+    const before = await stockOf(skuId)
+
+    const received = await admin.move(id, { to: 'RECEIVED', restock: false })
+
+    expect(received.body.status).toBe('RECEIVED')
+    expect(await stockOf(skuId)).toBe(before)
+  })
+
+  it('FR-RET-02: an approved request can still be rejected, with a reason', async () => {
+    const { send, read } = await setup()
+    const admin = await staff()
+    const { id } = (await send(2)).body.requests[0]
+    const approved = await admin.move(id, { to: 'APPROVED' })
+
+    expect(approved.body.nextStatuses).toEqual(['RECEIVED', 'REJECTED'])
+    expect((await admin.move(id, { to: 'REJECTED' })).status).toBe(400)
+    await admin.move(id, { to: 'REJECTED', note: 'Hàng không đúng mô tả' })
+    expect((await read()).body.returnable[0].quantity).toBe(2)
+  })
+
   it('FR-ADM-12: warehouse staff handle the parcel but cannot record the refund', async () => {
     const { send } = await setup()
     const warehouse = await staff('WAREHOUSE')

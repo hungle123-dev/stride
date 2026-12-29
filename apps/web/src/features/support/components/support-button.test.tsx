@@ -12,10 +12,10 @@ describe('SupportButton', () => {
     renderApp('/gio-hang')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Giao hàng và đổi trả' }))
-    const panel = within(screen.getByRole('dialog', { name: 'Giao hàng và đổi trả' }))
+    await user.click(await screen.findByRole('button', { name: 'Giao hàng và trả hàng' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Giao hàng và trả hàng' }))
 
-    expect(panel.getByRole('heading', { name: 'Đổi trả' })).toBeInTheDocument()
+    expect(panel.getByRole('heading', { name: 'Trả hàng' })).toBeInTheDocument()
     expect(panel.getByRole('link', { name: 'hotro@stride.huzgle.me' })).toHaveAttribute(
       'href',
       'mailto:hotro@stride.huzgle.me',

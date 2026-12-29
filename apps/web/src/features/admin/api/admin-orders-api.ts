@@ -78,6 +78,8 @@ export interface TransitionInput {
   to: OrderStatus
   reason?: string
   trackingCode?: string
+  /** Giao thất bại: false khi hàng không về kho */
+  restock?: boolean
 }
 
 export function transitionOrder(

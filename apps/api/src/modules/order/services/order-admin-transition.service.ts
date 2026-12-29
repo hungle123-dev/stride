@@ -45,8 +45,11 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
     if (input.to === 'SHIPPING' && input.trackingCode === undefined) {
       throw fieldError('trackingCode', 'Nhập mã vận đơn')
     }
+    // BR-09: hàng còn trong kho thì luôn cộng lại; chỉ hàng đang đi đường mới có thể mất hay hỏng
+    const restock = order.status !== 'SHIPPING' || input.restock !== false
     const transition = {
       order,
+      restock,
       to: input.to,
       actorId,
       reason: input.reason ?? null,
@@ -55,6 +58,11 @@ export async function transitionOrder(request: AdminTransitionRequest): Promise<
       now,
     }
     if (!(await applyTransition(transition, tx))) throw versionConflict(order)
+    if (input.to === 'CANCELLED' && !restock) {
+      // Hàng ra khỏi sổ mà không bán: phải tra lại được ai quyết
+      const log = { actorId, targetId: order.id, targetLabel: code, after: { restock } }
+      await recordAudit({ ...log, action: 'order.write_off' }, tx)
+    }
     return getAdminOrder(code, tx)
   })
 }

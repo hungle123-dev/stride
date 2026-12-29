@@ -32,9 +32,9 @@ export function AdminReturnsPage() {
 
   return (
     <section className="space-y-6">
-      <title>Đổi trả | Quản trị Stride</title>
+      <title>Trả hàng, hoàn tiền | Quản trị Stride</title>
       <PageHeading
-        title="Đổi trả"
+        title="Trả hàng, hoàn tiền"
         subtitle="Hoàn tiền bằng tay (chuyển khoản hoặc cổng) rồi mới bấm “Đã hoàn tiền”."
       />
       <LinkTabs
@@ -49,7 +49,7 @@ export function AdminReturnsPage() {
       {returns.isPending ? (
         <LoadingMessage />
       ) : returns.isLoadingError ? (
-        <ErrorMessage what="đổi trả" error={returns.error} />
+        <ErrorMessage what="yêu cầu trả hàng" error={returns.error} />
       ) : returns.data.meta.total === 0 ? (
         <EmptyState icon="return" title="Không có yêu cầu nào" />
       ) : (
