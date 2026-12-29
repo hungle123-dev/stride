@@ -24,7 +24,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `NODE_ENV` | | `development` | `production` tắt lỗi chi tiết |
 | `PORT` | | `3000` | |
 | `DATABASE_URL` | ✅ | `postgresql://stride:stride@localhost:55432/stride` | Cổng 55432 để không đụng PostgreSQL cài sẵn trên máy |
-| `API_INSTANCES` | | `1` | Số bản API chạy cùng lúc. Chỉ dùng khi Redis hỏng: mỗi bản giữ `giới hạn / số bản` lượt băm mật khẩu và mua ở đợt mở bán |
+| `API_INSTANCES` | | `1` | Số container API, Nginx chia theo `least_conn` (số đo ở [11](11-nhat-ky-hieu-nang.md)). Redis hỏng thì mỗi bản giữ `giới hạn / số bản` lượt băm mật khẩu và mua ở đợt mở bán |
 | `DATABASE_POOL_SIZE` | | `10` | Số kết nối tối đa của một tiến trình API. Transaction chờ kết nối tối đa 10 giây, chạy tối đa 15 giây (`transaction.repository.ts`) |
 | `JWT_SECRET` | ✅ | (chuỗi ngẫu nhiên ≥ 32 byte) | Sinh bằng `openssl rand -base64 48` |
 | `JWT_SECRET_PREVIOUS` | | (trống) | Khoá cũ, chỉ đặt trong lúc đổi khoá ([runbook](#đổi-jwt_secret)); không được trùng `JWT_SECRET` |
