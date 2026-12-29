@@ -23,6 +23,21 @@ const codesOf = (res: { body: { data: { code: string }[] } }) =>
   res.body.data.map((order) => order.code)
 
 describe('GET /api/v1/admin/orders', () => {
+  it('FR-ADM-09: finds orders even when the word matches more customers than the id list holds', async () => {
+    const get = await admin()
+    await prisma.user.createMany({
+      data: Array.from({ length: 501 }, (_, i) => ({
+        email: `khach${i}@vidu.test`,
+        fullName: 'Trần Bình',
+        passwordHash: 'x',
+      })),
+    })
+    const last = await makeUser({ email: 'cuoi@vidu.test', fullName: 'Trần Bình' })
+    const order = await makeOrder({ userId: last.id })
+
+    expect(codesOf(await get('/admin/orders?q=tran%20binh'))).toEqual([order.code])
+  })
+
   it("FR-ADM-05: lists every customer's orders newest first, with the customer", async () => {
     const get = await admin()
     const an = await makeUser({ email: 'an@example.com', fullName: 'Nguyễn An' })

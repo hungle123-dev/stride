@@ -23,3 +23,13 @@ export async function findUserFilter(q: string, db: Db = prisma): Promise<Prisma
     SELECT unaccent(lower(${escapeLikePattern(q)})) AS term`
   return { searchText: { contains: rows[0]!.term } }
 }
+
+/**
+ * Id những người khớp `q`, tối đa `take`: để bảng khác lọc theo `user_id` bằng index, thay vì
+ * phải nối với `users` rồi mới lọc được.
+ */
+export async function findUserIds(q: string, take: number, db: Db = prisma): Promise<string[]> {
+  const where = await findUserFilter(q, db)
+  const rows = await db.user.findMany({ where, select: { id: true }, take })
+  return rows.map((row) => row.id)
+}
