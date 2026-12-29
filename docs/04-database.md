@@ -40,6 +40,8 @@ erDiagram
     orders ||--o{ order_returns : "xin trả"
     order_returns ||--|{ order_return_items : "gồm"
     skus ||--o{ order_return_items : ""
+    skus ||--o{ stock_movements : "đổi tồn"
+    orders ||--o{ stock_movements : ""
     order_returns ||--o| refunds : "trả hàng thì hoàn"
 
     colorways ||--o{ drops : "mở bán"
@@ -122,6 +124,7 @@ erDiagram
 | `payment_transaction_status` | `PENDING`, `SUCCEEDED`, `FAILED`, `EXPIRED` (SRS mục 3.2) |
 | `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED`, `PAYMENT_SUCCEEDED` (PAY-03), `RETURN_UPDATED` (RET-01), `EMAIL_LINK_REQUESTED`, `STOCK_ALERT_DUE` (INF-39) |
 | `return_status` | `REQUESTED`, `APPROVED`, `REJECTED`, `RECEIVED`, `REFUNDED` (SRS mục 3.3) |
+| `stock_reason` | `OPENING`, `ORDER_PLACED`, `ORDER_CANCELLED`, `RETURN_RECEIVED`, `STAFF_SET`, `UNKNOWN` (BR-30) |
 
 ## 3. Bảng
 
@@ -208,6 +211,8 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 **`favorites`** (M7): khoá chính `(user_id, product_id)`, `created_at`. Yêu thích theo sản phẩm, không theo phối màu. Khoá chính làm thêm lại thành không đổi gì (`ON CONFLICT DO NOTHING`, FR-FAV-01). Tối đa 100 dòng mỗi khách (BR-22), kiểm trong service dưới khoá dòng `users` như sổ địa chỉ; không có CHECK vì CHECK không đếm được nhiều dòng. Sản phẩm bị ẩn thì dòng vẫn giữ, chỉ không hiện. FK `ON DELETE CASCADE` cả hai phía. Không có index riêng: mỗi khách tối đa 100 dòng, đếm và sắp theo `created_at` trên phần đầu khoá chính là đủ.
 
 **`reviews`** (M7): `product_id`, `user_id`, UNIQUE `(product_id, user_id)` (một khách một đánh giá, BR-20), `rating` smallint CHECK `reviews_rating_range` 1–5, `comment` text NULL CHECK `reviews_comment_length` ≤ 2.000 ký tự, `is_hidden` (BR-21). Viết, sửa, xoá, ẩn khoá dòng đánh giá (`FOR UPDATE`) trước khi đổi điểm của sản phẩm, để khách xoá và nhân viên ẩn cùng lúc không trừ điểm hai lần. FK `ON DELETE CASCADE` cả hai phía.
+
+**`stock_movements`** (BR-30): sổ kho, chỉ ghi thêm. `sku_id`, `delta`, `stock_after`, `reason`, `order_id`, `actor_id`, `created_at`. Trigger `skus_stock_movement` ghi một dòng mỗi lần `skus.stock` đổi, nên seed, sửa tay bằng psql hay bản API cũ lúc deploy cũng không lọt. Trigger hoãn tới lúc commit vì đặt đơn trừ kho trước khi có mã đơn. App chỉ gắn nhãn (`set_config('stride.stock_change', …, true)`, hết hiệu lực khi transaction kết thúc); không gắn thì lý do là `UNKNOWN`. Vai `stride_app` không sửa, xoá được. Index `(sku_id)`.
 
 ### 3.3. Giỏ hàng
 

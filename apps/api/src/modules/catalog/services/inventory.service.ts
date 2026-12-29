@@ -9,6 +9,7 @@ import {
   findSkuLabelById,
   findSkus,
   lockSkuStockById,
+  markStockChanges,
   updateStock,
   type SkuListRow,
   type SkuStockRow,
@@ -30,6 +31,7 @@ export function setStock(skuId: string, input: SetStockInput, actorId: string): 
         errors: [{ stock: current.stock, version: current.version }],
       })
     }
+    await markStockChanges({ reason: 'STAFF_SET', actorId }, tx)
     const written = await updateStock(skuId, input.stock, tx)
     const targetLabel = await findSkuLabelById(skuId, tx)
     const before = { stock: current.stock }

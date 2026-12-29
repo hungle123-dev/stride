@@ -163,3 +163,18 @@ export async function incrementStock(
     WHERE id = ${skuId}::uuid
   `
 }
+
+/** Ai, vì đơn nào: trigger ghi vào `stock_movements` (BR-30). */
+export interface StockChange {
+  reason: 'ORDER_PLACED' | 'ORDER_CANCELLED' | 'RETURN_RECEIVED' | 'STAFF_SET'
+  orderId?: string
+  actorId?: string
+}
+
+/**
+ * Gắn nhãn cho mọi lần đổi tồn của transaction này. Trigger chạy lúc commit nên gọi trước hay
+ * sau câu trừ kho đều được, miễn trong cùng transaction.
+ */
+export async function markStockChanges(change: StockChange, db: Db): Promise<void> {
+  await db.$executeRaw`SELECT set_config('stride.stock_change', ${JSON.stringify(change)}, true)`
+}

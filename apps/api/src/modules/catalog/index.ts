@@ -10,6 +10,7 @@ export {
   decrementStock,
   findStocks,
   incrementStock,
+  markStockChanges,
 } from './repositories/sku.repository.ts'
 // Yêu thích và đánh giá tra sản phẩm, dựng thẻ qua catalog
 export {

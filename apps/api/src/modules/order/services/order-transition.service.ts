@@ -1,7 +1,7 @@
 import type { CarrierCode } from '../../../shared/models/carrier.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
-import { incrementStock } from '../../catalog/index.ts'
+import { incrementStock, markStockChanges } from '../../catalog/index.ts'
 import { bySkuId } from '../models/lock-order.ts'
 import type { OrderStatus } from '../models/order-status.ts'
 import {
@@ -48,7 +48,7 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<v
   await updateOrderStatus(change, tx)
   await insertStatusHistory(change, tx)
   if (to === 'CANCELLED') {
-    if (transition.restock !== false) await returnStock(order, tx)
+    if (transition.restock !== false) await returnStock(transition, tx)
     // BR-24: trả lượt mã, sau kho cho đúng thứ tự khoá đơn → SKU → mã
     if (order.promoCode !== null) await releasePromoCodeUse(order.promoCode, tx)
     // SRS mục 3.2: đơn huỷ thì giao dịch đang chờ hết hạn theo
@@ -59,7 +59,9 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<v
 }
 
 /** Theo `sku_id` tăng dần, cùng thứ tự với lúc trừ kho, để không deadlock với đơn đang đặt. */
-async function returnStock(order: OrderForTransition, tx: Db): Promise<void> {
+async function returnStock({ order, actorId }: Transition, tx: Db): Promise<void> {
+  const change = { reason: 'ORDER_CANCELLED', orderId: order.id } as const
+  await markStockChanges({ ...change, ...(actorId !== null && { actorId }) }, tx)
   const items = order.items.toSorted(bySkuId)
   for (const item of items) await incrementStock(item.skuId, item.quantity, tx)
 }
