@@ -78,6 +78,7 @@ export interface TransitionInput {
   to: OrderStatus
   reason?: string
   trackingCode?: string
+  carrier?: string
   /** Giao thất bại: false khi hàng không về kho */
   restock?: boolean
 }
@@ -94,7 +95,7 @@ export function transitionOrder(
 
 export function updateTrackingCode(
   code: string,
-  input: { trackingCode: string; version: number },
+  input: { trackingCode: string; carrier?: string; version: number },
 ): Promise<AdminOrderDetail> {
   return apiRequest(`/admin/orders/${encodeURIComponent(code)}/tracking`, {
     method: 'PATCH',

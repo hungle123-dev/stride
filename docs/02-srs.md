@@ -168,7 +168,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-ORD-11 | Mỗi lần đổi trạng thái, hệ thống phải ghi một dòng lịch sử: trạng thái cũ, trạng thái mới, ai đổi, lý do, thời điểm. | US-08, 10 |
 | FR-ORD-12 | Khách phải chọn được cách giao (BR-23) và xem tổng tiền của giỏ trước khi đặt (báo giá, không ghi gì). Tổng khi đặt do server tính lại theo cách giao đã chọn; lệch thì `PRICE_CHANGED`. Cách giao hiện trên đơn của khách, đơn ở quản trị và email. | US-07 |
 | FR-ORD-13 | Khách phải dùng được mã giảm giá khi báo giá và đặt hàng (BR-24); mã không dùng được → `PROMO_CODE_INVALID`. Đơn chụp lại mã và số tiền giảm; khi nhiều đơn giành lượt cuối, chỉ một đơn thành công. | US-07 |
-| FR-ORD-14 | Nhân viên phải nhập mã vận đơn khi giao đơn cho vận chuyển; mã hiện ở đơn của khách, đơn quản trị và email "đang giao". Đơn giao từ trước không có mã. | US-07 |
+| FR-ORD-14 | Nhân viên phải nhập mã vận đơn khi giao đơn cho vận chuyển; mã hiện ở đơn của khách, đơn quản trị và email "đang giao". Đơn giao từ trước không có mã. Đơn ghi cả hãng vận chuyển; khách thấy link tra cứu của hãng ở trang đơn và trong email. | US-07 |
 | FR-ORD-15 | Nếu khách đã có 5 đơn COD chờ xác nhận (BR-29), hệ thống phải từ chối đơn COD mới với `ORDER_PENDING_LIMIT`, không trừ kho. | US-07 |
 
 ### 4.5. Quản trị (ADM)
@@ -204,7 +204,7 @@ Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở b�
 | FR-ADM-15 | Nhân viên phải thêm, sửa tên và thứ tự, ẩn hoặc hiện danh mục và môn; không xoá, slug sinh từ tên lúc tạo và không đổi; danh mục tối đa hai cấp. Ẩn chỉ gỡ khỏi menu và bộ lọc, sản phẩm vẫn bán. | US-17 |
 | FR-ADM-16 | Quản trị phải tải được CSV đơn đặt và doanh thu theo ngày trong khoảng tối đa một năm: UTF-8 có BOM, ghi dần ra phản hồi, ô bắt đầu bằng `= + - @` được vô hiệu để không thành công thức. | US-17 |
 | FR-ADM-17 | Nhân viên phải tải được ảnh sản phẩm (webp, jpeg, png, tối đa 2 MB) lên nơi lưu ảnh bằng link ký sẵn ([ADR-0020](adr/0020-tai-anh-thang-len-r2.md)); chưa cấu hình nơi lưu thì không hiện nút, ô dán URL vẫn dùng được. | US-17 |
-| FR-ADM-18 | Nhân viên phải sửa được mã vận đơn gõ nhầm khi đơn đang `SHIPPING`, kèm `version` đang thấy. | US-10 |
+| FR-ADM-18 | Nhân viên phải sửa được mã vận đơn gõ nhầm khi đơn đang `SHIPPING`, kèm `version` đang thấy. Sửa được cả hãng vận chuyển. | US-10 |
 
 ### 4.6. Thanh toán online (PAY, từ M5)
 

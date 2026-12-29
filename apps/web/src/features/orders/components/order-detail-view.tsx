@@ -98,6 +98,19 @@ function OrderHeading({
           {order.trackingCode && (
             <p className="mt-1 text-sm">
               Mã vận đơn: <span className="font-medium">{order.trackingCode}</span>
+              {order.carrier && (
+                <>
+                  {' · '}
+                  <a
+                    href={order.carrier.trackingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    Tra trên {order.carrier.name}
+                  </a>
+                </>
+              )}
             </p>
           )}
         </div>

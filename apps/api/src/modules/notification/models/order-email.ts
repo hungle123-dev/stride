@@ -118,6 +118,12 @@ function emailKind(event: SummaryEvent): EmailKind {
   return to
 }
 
+function trackingLines({ trackingCode, carrier }: OrderDetail): string[] {
+  const code = `Mã vận đơn: ${trackingCode}`
+  if (carrier === null) return [code]
+  return [`${code} (${carrier.name}). Tra hành trình tại ${carrier.trackingUrl}`]
+}
+
 /** Câu nói thêm theo sự kiện và tình trạng tiền: nhắc trả, lý do huỷ, hoàn tiền. */
 function extraParagraphs(event: SummaryEvent, order: OrderDetail): string[] {
   const paid = order.paymentStatus === 'PAID'
@@ -130,7 +136,7 @@ function extraParagraphs(event: SummaryEvent, order: OrderDetail): string[] {
     return ['Đơn này đã bị huỷ trước khi tiền về, nên Stride sẽ hoàn lại toàn bộ số tiền cho bạn.']
   if (event.type !== 'ORDER_STATUS_CHANGED') return []
   const { to, reason } = event.payload
-  if (to === 'SHIPPING' && order.trackingCode !== null) return [`Mã vận đơn: ${order.trackingCode}`]
+  if (to === 'SHIPPING' && order.trackingCode !== null) return trackingLines(order)
   const refund = 'Bạn đã trả tiền cho đơn này, nên Stride sẽ hoàn lại toàn bộ số tiền cho bạn.'
   return [
     ...(reason !== null ? [`Lý do: ${reason}`] : []),

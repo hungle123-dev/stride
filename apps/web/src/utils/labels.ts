@@ -47,3 +47,10 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
   DELIVERED: 'Đã giao',
   CANCELLED: 'Đã huỷ',
 }
+
+export const CARRIER_LABELS = {
+  GHN: 'Giao Hàng Nhanh',
+  GHTK: 'Giao Hàng Tiết Kiệm',
+  VIETTEL_POST: 'Viettel Post',
+  JT: 'J&T Express',
+}

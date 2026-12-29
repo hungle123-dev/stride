@@ -1,3 +1,4 @@
+import type { CarrierCode } from '../../../shared/models/carrier.ts'
 import { insertOutboxEvent } from '../../../shared/repositories/outbox.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { incrementStock } from '../../catalog/index.ts'
@@ -18,6 +19,7 @@ export interface Transition {
   actorId: string | null
   reason: string | null
   trackingCode?: string | undefined
+  carrier?: CarrierCode | undefined
   /** Chỉ có nghĩa khi huỷ. false: hàng không về kho (giao thất bại mà mất hay hỏng) */
   restock?: boolean | undefined
   now: Date
@@ -42,6 +44,7 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<b
     cancelledAt: to === 'CANCELLED' ? transition.now : null,
     paid: to === 'DELIVERED',
     trackingCode: transition.trackingCode,
+    carrier: transition.carrier,
   }
   const changed = await updateOrderStatusIfVersion(change, tx)
   if (!changed) return false

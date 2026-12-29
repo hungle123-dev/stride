@@ -51,6 +51,7 @@ const ORDER: OrderDetail = {
   cancelledAt: null,
   cancelReason: null,
   trackingCode: null,
+  carrier: null,
   createdAt: new Date('2026-12-23T03:00:00Z'),
 }
 
@@ -180,6 +181,15 @@ describe('renderOrderEmail', () => {
 
     expect(render({ event: changed('SHIPPING'), order }).text).toContain('Mã vận đơn: GHN123456')
     expect(render({ event: changed('DELIVERED'), order }).text).not.toContain('Mã vận đơn')
+  })
+
+  it('FR-ORD-14: the shipping email says which carrier and where to look', () => {
+    const carrier = { code: 'GHN' as const, name: 'Giao Hàng Nhanh', trackingUrl: 'https://x.test' }
+    const order = { ...ORDER, trackingCode: 'GHN123456', carrier }
+
+    expect(render({ event: changed('SHIPPING'), order }).text).toContain(
+      'Mã vận đơn: GHN123456 (Giao Hàng Nhanh). Tra hành trình tại https://x.test',
+    )
   })
 
   it('NTF-05: shows progress and the product photo with a full address', () => {

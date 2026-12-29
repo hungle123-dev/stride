@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { day } from '../../../shared/http/date.schema.ts'
 import { adminSearch, pagingShape } from '../../../shared/http/query.schema.ts'
+import { CARRIER_CODES } from '../../../shared/models/carrier.ts'
 import { ADMIN_ORDER_SORTS } from '../models/admin-order-sort.ts'
 import { ORDER_STATUSES } from '../models/order-status.ts'
 import { orderCodeParamsSchema } from './order.schema.ts'
@@ -36,12 +37,17 @@ export const transitionSchema = z.strictObject({
   reason: z.string().trim().min(1, 'Nhập lý do').max(500).optional(),
   version: z.number().int().min(0),
   trackingCode: trackingCode.optional(),
+  carrier: z.enum(CARRIER_CODES).optional(),
   restock: z.boolean().optional(),
 })
 
 export type TransitionInput = z.output<typeof transitionSchema>
 
-export const trackingSchema = z.strictObject({ trackingCode, version: z.number().int().min(0) })
+export const trackingSchema = z.strictObject({
+  trackingCode,
+  carrier: z.enum(CARRIER_CODES).optional(),
+  version: z.number().int().min(0),
+})
 
 export type TrackingInput = z.output<typeof trackingSchema>
 
