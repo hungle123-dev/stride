@@ -449,6 +449,8 @@ model Order {
   idempotencyKey    String               @map("idempotency_key")
   /// SHA-256 của nội dung yêu cầu; cùng key khác nội dung → IDEMPOTENCY_KEY_REUSED
   requestHash       String               @map("request_hash")
+  /// Lúc giao (BR-25), trigger của `order_status_history` ghi. Index một phần, xem migration
+  deliveredAt       DateTime?            @map("delivered_at") @db.Timestamptz
   /// Chống hai người cùng chuyển trạng thái (FR-ADM-07)
   version           Int                  @default(0)
   cancelledAt       DateTime?            @map("cancelled_at") @db.Timestamptz

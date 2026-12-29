@@ -2,6 +2,8 @@
 -- chạy trên lượng dòng như một cửa hàng đã bán lâu. Sinh bằng phép chia, không dùng random(), nên
 -- lần nào cũng ra cùng dữ liệu. Chạy sau seed; đã có rồi thì không làm gì.
 \set ON_ERROR_STOP on
+-- Số đơn: `-v orders=1000000` để đo ở cỡ lớn hơn (đợt tối ưu đọc)
+\if :{?orders} \else \set orders 200000 \endif
 BEGIN;
 SELECT count(*) = 0 AS empty FROM users WHERE email LIKE 'perf-%@stride.local' AND role = 'CUSTOMER' \gset
 \if :empty
@@ -36,7 +38,7 @@ SELECT n, gen_random_uuid() AS id, now() - (n % 525600) * interval '1 minute' AS
             ELSE 'DELIVERED' END AS status,
        n % 3 = 0 AS online,
        1 + n % 3 AS quantity
-FROM generate_series(0, 199999) n;
+FROM generate_series(0, :orders - 1) n;
 
 INSERT INTO orders (id, code, user_id, status, payment_method, payment_status, subtotal, shipping_fee,
   total, ship_recipient_name, ship_phone, ship_province, ship_district, ship_ward, ship_street,
@@ -54,13 +56,13 @@ SELECT s.id,
   'perf-' || s.n, 'perf', CASE WHEN s.status = 'CANCELLED' THEN s.at END, s.at, s.at
 FROM sales s
 JOIN buyers b ON b.n = s.n % 20000
-JOIN goods g ON g.n = (s.n * 7919) % (SELECT count(*) FROM goods);
+JOIN goods g ON g.n = (s.n::bigint * 7919) % (SELECT count(*) FROM goods);
 
 INSERT INTO order_items (id, order_id, sku_id, product_name, colorway_name, style_code, size,
   unit_price, quantity, line_total)
 SELECT gen_random_uuid(), s.id, g.sku_id, g.product_name, g.colorway_name, g.style_code, g.size,
   g.price, s.quantity, g.price * s.quantity
-FROM sales s JOIN goods g ON g.n = (s.n * 7919) % (SELECT count(*) FROM goods);
+FROM sales s JOIN goods g ON g.n = (s.n::bigint * 7919) % (SELECT count(*) FROM goods);
 
 INSERT INTO order_status_history (id, order_id, from_status, to_status, created_at)
 SELECT gen_random_uuid(), s.id, step.from_status::order_status, step.to_status::order_status,

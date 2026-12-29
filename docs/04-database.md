@@ -247,6 +247,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 **`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`. UNIQUE `(order_id, sku_id)`: một đơn không lặp size.
 
+`orders.delivered_at`: lúc giao, do trigger `order_status_history_delivered_at` ghi khi lịch sử thêm dòng `DELIVERED`.
+
 **`order_status_history`**: `order_id`, `from_status` (NULL ở dòng đầu tiên), `to_status`, `changed_by_user_id` (NULL khi hệ thống đổi, ví dụ huỷ đơn quá hạn thanh toán, BR-14), `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá: trigger `order_status_history_no_update_delete` từ chối mọi `UPDATE` và `DELETE`, kể cả câu SQL chạy tay.
 
 **`order_returns`** (FR-RET-01): `order_id` (FK, cascade), `status`, `reason`, `note` (lý do từ chối), `refund_amount` (chốt lúc gửi, BR-28), `bank_name`, `bank_account`, `bank_holder` (đơn COD; cả ba cùng có hoặc cùng NULL, CHECK `order_returns_bank_check`), `created_at`, `updated_at`. **`order_return_items`**: khoá chính (`return_id`, `sku_id`), `sku_id` (FK, `ON DELETE RESTRICT`), `quantity` (CHECK > 0). Tạo yêu cầu khoá đơn trước nên không trả quá số đã mua; đổi trạng thái là `UPDATE … WHERE status = <cũ>` nên hàng chỉ nhập kho một lần.
@@ -299,7 +301,7 @@ Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng 
 | `orders` | `(status, created_at DESC)` | Danh sách đơn ở trang quản trị |
 | `orders` | `(created_at DESC, id DESC)` | Danh sách đơn mới nhất, không lọc trạng thái |
 | `orders` | GIN trigram `(code)` | Tìm đơn theo một phần mã (FR-ADM-09) |
-| `order_status_history` | `(created_at) INCLUDE (order_id) WHERE to_status = 'DELIVERED'` | Doanh thu và bán chạy theo ngày giao (BR-25, BR-26) |
+| `orders` | `(delivered_at) INCLUDE (id, subtotal, discount) WHERE delivered_at IS NOT NULL` | Doanh thu và bán chạy theo ngày giao (BR-25, BR-26), đọc thẳng từ index |
 | `outbox_events` | `(created_at) WHERE dispatched_at IS NULL` | Relay lấy sự kiện chưa chuyển, cũ nhất trước. Sự kiện đã chuyển chiếm gần hết bảng nên không nằm trong index |
 | `outbox_events` | `(order_id)` | Sự kiện của một đơn; FK `ON DELETE RESTRICT` |
 | `payments` | `(order_id)` | Giao dịch của một đơn; FK `ON DELETE RESTRICT` |

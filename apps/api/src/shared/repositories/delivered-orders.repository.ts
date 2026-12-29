@@ -1,11 +1,10 @@
 import { Prisma } from '../../generated/prisma/client.ts'
 
 /**
- * BR-25, BR-26: chỉ đơn đã giao, tính theo lúc giao (lịch sử trạng thái), không theo lúc đặt.
- * Dùng sau `SELECT`; bảng lịch sử là `h`, đơn là `o`.
+ * BR-25, BR-26: chỉ đơn đã giao, tính theo lúc giao, không theo lúc đặt. `delivered_at` do trigger
+ * ghi khi đơn thành `DELIVERED`. Dùng sau `SELECT`; bảng đơn là `o`.
  */
 export const deliveredBetween = (since: Date, until?: Date) => Prisma.sql`
-  FROM order_status_history h
-  JOIN orders o ON o.id = h.order_id AND o.status = 'DELIVERED'
-  WHERE h.to_status = 'DELIVERED' AND h.created_at >= ${since}
-    ${until === undefined ? Prisma.empty : Prisma.sql`AND h.created_at < ${until}`}`
+  FROM orders o
+  WHERE o.delivered_at >= ${since}
+    ${until === undefined ? Prisma.empty : Prisma.sql`AND o.delivered_at < ${until}`}`
