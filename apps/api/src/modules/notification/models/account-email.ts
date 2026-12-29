@@ -34,3 +34,15 @@ export function accountEmail({ purpose, fullName, link }: AccountEmail): EmailVi
     footnote: `Link dùng được một lần, trong ${validFor}. Nếu không phải bạn, hãy bỏ qua thư này.`,
   }
 }
+
+/** FR-AUTH-14: báo cho chủ tài khoản, để người bị đổi trộm còn biết mà lấy lại. */
+export function passwordChangedEmail(fullName: string, resetUrl: string): EmailView {
+  return {
+    subject: 'Mật khẩu Stride vừa được đổi',
+    heading: 'Mật khẩu vừa được đổi',
+    greeting: `Chào ${fullName},`,
+    paragraphs: ['Mật khẩu tài khoản Stride của bạn vừa được đổi.'],
+    button: { label: 'Không phải tôi, đặt lại', url: resetUrl },
+    footnote: 'Nếu chính bạn đổi thì không cần làm gì.',
+  }
+}

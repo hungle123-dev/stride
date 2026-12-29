@@ -77,3 +77,12 @@ export async function updateUserPassword(
 export async function markEmailVerified(id: string, at: Date, db: Db = prisma): Promise<void> {
   await db.user.updateMany({ where: { id, emailVerifiedAt: null }, data: { emailVerifiedAt: at } })
 }
+
+export async function updateUserEmail(
+  id: string,
+  email: string,
+  db: Db = prisma,
+): Promise<UserRow> {
+  const write = () => db.user.update({ where: { id }, data: { email }, select: USER_SELECT })
+  return rethrowUniqueViolation(write, { users_email_key: 'email' })
+}

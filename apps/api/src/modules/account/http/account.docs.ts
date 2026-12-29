@@ -5,6 +5,7 @@ import {
   updateAddressSchema,
 } from './address.schema.ts'
 import {
+  changeEmailSchema,
   changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
@@ -35,6 +36,7 @@ export const accountDocs: RouteDocs = {
   'get /me': {},
   'patch /me': { body: updateMeSchema },
   'post /me/password': { body: changePasswordSchema },
+  'post /me/email': { body: changeEmailSchema },
   'post /me/email-verification': {},
   'get /me/sessions': {},
   'delete /me/sessions': {},

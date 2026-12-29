@@ -1,8 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/actions/button.tsx'
 import { Card } from '@/components/display/card.tsx'
+import { Disclosure } from '@/components/display/disclosure.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
 import { resendVerification } from '../api/auth-api.ts'
+import { ChangeEmailForm } from './change-email-form.tsx'
 
 /** Lời nhắc cho tài khoản chưa xác minh email; vẫn mua hàng được (FR-AUTH-12). */
 export function VerifyEmailNotice({ email }: { email: string }) {
@@ -20,6 +22,11 @@ export function VerifyEmailNotice({ email }: { email: string }) {
         </Button>
       )}
       <NoticeText notice={notice} />
+      <div className="mt-4">
+        <Disclosure title="Gõ nhầm email?" open={false}>
+          <ChangeEmailForm />
+        </Disclosure>
+      </div>
     </Card>
   )
 }
