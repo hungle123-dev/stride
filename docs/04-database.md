@@ -167,7 +167,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 ### 3.2. Người dùng
 
-**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `phone` NULL, `role` default `CUSTOMER`, `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14), `search_text` (tên và email đã bỏ dấu, trigger `users_search_text` ghi; trang đơn hàng, khách hàng và nhật ký lọc theo cột này).
+**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `role` default `CUSTOMER`, `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14), `search_text` (tên và email đã bỏ dấu, trigger `users_search_text` ghi; trang đơn hàng, khách hàng và nhật ký lọc theo cột này).
 
 **`refresh_tokens`**
 
@@ -190,7 +190,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 ### 3.3. Giỏ hàng
 
-**`carts`**: `user_id` UNIQUE, tạo khi khách thêm món đầu tiên; `last_merge_id` không còn dùng (gộp giỏ lấy số lớn hơn nên không cần nhớ lần gộp), bỏ ở đợt dọn database. **`cart_items`**: khoá chính `(cart_id, sku_id)`, `quantity` có CHECK `cart_items_quantity_range` (1–5, BR-10), index `sku_id` (FK). Không lưu giá: giá luôn tính lại (FR-CART-04).
+**`carts`**: `user_id` UNIQUE, tạo khi khách thêm món đầu tiên. **`cart_items`**: khoá chính `(cart_id, sku_id)`, `quantity` có CHECK `cart_items_quantity_range` (1–5, BR-10), index `sku_id` (FK). Không lưu giá: giá luôn tính lại (FR-CART-04).
 
 ### 3.4. Đơn hàng
 
