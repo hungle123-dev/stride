@@ -45,7 +45,7 @@ describe('order returns', () => {
     renderApp(`/tai-khoan/don-hang/${order.code}`)
     const ui = userEvent.setup()
 
-    await ui.click(await screen.findByRole('button', { name: 'Yêu cầu đổi trả' }))
+    await ui.click(await screen.findByRole('button', { name: 'Yêu cầu trả hàng' }))
     await ui.type(screen.getByLabelText('Lý do'), 'Chật quá')
     // BR-28: đơn mẫu trả COD nên phải cho tài khoản
     await ui.type(screen.getByLabelText('Ngân hàng'), 'Vietcombank')
@@ -57,7 +57,7 @@ describe('order returns', () => {
     await ui.selectOptions(screen.getByLabelText(/^Số lượng trả/), '1')
     await ui.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
 
-    const list = await screen.findByRole('list', { name: 'Yêu cầu đổi trả' })
+    const list = await screen.findByRole('list', { name: 'Yêu cầu trả hàng' })
     expect(within(list).getByText('Chờ duyệt')).toBeInTheDocument()
     expect(store.writes().at(-1)?.body).toEqual({
       reason: 'Chật quá',

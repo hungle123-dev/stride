@@ -113,7 +113,7 @@ function Payment({ order }: { order: AdminOrderDetail }) {
       )}
       {order.returnRefunded > 0 && (
         <p>
-          <span className="text-neutral-500">Đã hoàn do đổi trả: </span>
+          <span className="text-neutral-500">Đã hoàn do trả hàng: </span>
           <span className="font-medium">{formatVnd(order.returnRefunded)}</span>
         </p>
       )}

@@ -23,7 +23,7 @@ const COLUMNS = [
   {
     title: 'Hỗ trợ',
     links: [{ to: '/tai-khoan/don-hang', label: 'Tra cứu đơn hàng' }],
-    extra: <SupportButton label="Giao hàng và đổi trả" tone="inverse" />,
+    extra: <SupportButton label="Giao hàng và trả hàng" tone="inverse" />,
   },
   {
     title: 'Tài khoản',

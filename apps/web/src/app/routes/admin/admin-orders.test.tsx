@@ -167,11 +167,13 @@ describe('admin order shipping', () => {
 
     await ui.click(await screen.findByRole('button', { name: 'Giao thất bại' }))
     await ui.type(screen.getByLabelText('Lý do huỷ (bắt buộc)'), 'Khách không nhận')
+    // Mặc định là hàng đã về kho; thất lạc thì bỏ tích để không cộng lại
+    await ui.click(screen.getByRole('checkbox', { name: /Hàng đã về kho/ }))
     await ui.click(screen.getByRole('button', { name: 'Xác nhận huỷ' }))
 
     expect(await screen.findByText('Đã chuyển sang "Đã huỷ".')).toBeInTheDocument()
     expect(server.writes().map((w) => w.body)).toEqual([
-      { to: 'CANCELLED', reason: 'Khách không nhận', version: 0 },
+      { to: 'CANCELLED', reason: 'Khách không nhận', restock: false, version: 0 },
     ])
   })
 

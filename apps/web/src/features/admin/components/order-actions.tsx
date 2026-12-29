@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { NoticeText, type Notice } from '@/components/feedback/notice-text.tsx'
+import { Checkbox } from '@/components/forms/checkbox.tsx'
 import { TextField } from '@/components/forms/text-field.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
@@ -75,7 +76,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
           pending={transition.isPending}
           error={reasonError}
           onError={setReasonError}
-          onSubmit={(reason) => run('CANCELLED', reason === undefined ? {} : { reason })}
+          onSubmit={(extra) => run('CANCELLED', extra)}
         />
       )}
       <NoticeText notice={notice} />
@@ -148,16 +149,20 @@ interface CancelFormProps {
   pending: boolean
   error: string | undefined
   onError: (message: string | undefined) => void
-  onSubmit: (reason: string | undefined) => Promise<void>
+  onSubmit: (extra: Pick<TransitionInput, 'reason' | 'restock'>) => Promise<void>
 }
 
 function CancelForm({ required, failed, pending, error, onError, onSubmit }: CancelFormProps) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const reason = readText(new FormData(event.currentTarget), 'reason')
+    const data = new FormData(event.currentTarget)
+    const reason = readText(data, 'reason')
     if (required && reason === '') return onError('Nhập lý do huỷ đơn.')
     onError(undefined)
-    void onSubmit(reason === '' ? undefined : reason)
+    void onSubmit({
+      ...(reason !== '' && { reason }),
+      ...(failed && { restock: data.has('restock') }),
+    })
   }
   return (
     <form
@@ -166,7 +171,12 @@ function CancelForm({ required, failed, pending, error, onError, onSubmit }: Can
       className="space-y-3 rounded-xl border border-danger/40 bg-white p-6"
     >
       {failed && (
-        <p className="text-sm">Hàng được cộng lại vào kho. Chỉ xác nhận khi hàng đã về tới kho.</p>
+        <>
+          <p className="text-sm">Chỉ xác nhận khi đã biết số phận của hàng.</p>
+          <Checkbox look="small" name="restock" defaultChecked>
+            Hàng đã về kho và còn bán được (cộng lại tồn kho)
+          </Checkbox>
+        </>
       )}
       <Textarea
         label={`Lý do huỷ${required ? ' (bắt buộc)' : ' (không bắt buộc)'}`}

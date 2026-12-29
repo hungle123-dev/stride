@@ -604,7 +604,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET | `/api/v1/admin/orders` | 🛡️ | `?status, from, to, q, needsRefund, sort` | ADM-05, 09 |
 | POST | `/api/v1/admin/orders/{code}/payments/{paymentId}/refund` | 🛡️ | | PAY-09 |
 | GET | `/api/v1/admin/orders/{code}` | 🛡️ | | ADM-05 |
-| POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, trackingCode?, version }`; `trackingCode` bắt buộc khi `to` là `SHIPPING` | ADM-06, 07 |
+| POST | `/api/v1/admin/orders/{code}/transitions` | 🛡️ | `{ to, reason?, trackingCode?, restock?, version }`; `trackingCode` bắt buộc khi `to` là `SHIPPING`; `restock: false` chỉ có nghĩa khi huỷ đơn đang giao | ADM-06, 07 |
 | PATCH | `/api/v1/admin/orders/{code}/tracking` | 🛡️ | `{ trackingCode, version }` | ADM-18 |
 | GET, POST | `/api/v1/admin/promo-codes` | 🛡️ | `?page, limit` · `{ code, percent, maxUses, expiresAt, isActive? }` | ADM-11 |
 | PATCH | `/api/v1/admin/promo-codes/{id}` | 🛡️ | `{ percent?, maxUses?, expiresAt?, isActive? }` | ADM-11 |
@@ -620,7 +620,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | GET | `/api/v1/admin/exports/orders.csv`, `/revenue.csv` | 🛡️ | Query: `from`, `to` (ngày giờ Việt Nam, tối đa một năm) | ADM-17 |
 | GET, POST | `/api/v1/admin/uploads` | 🛡️ | `{ contentType, size }` | ADM-14 |
 | GET | `/api/v1/admin/returns` | 🛡️ | Query: `status`, `page`, `limit`; cũ nhất trước | RET-01 |
-| POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note? }`; `note` bắt buộc khi `REJECTED` | RET-01 |
+| POST | `/api/v1/admin/returns/{id}/transitions` | 🛡️ | `{ to, note?, restock? }`; `note` bắt buộc khi `REJECTED`; `restock: false` khi nhận hàng hỏng | RET-01 |
 | GET, POST | `/api/v1/admin/drops` | 🛡️ | `{ colorwayId, opensAt, endsAt }` (ISO 8601) | DROP-01 |
 | PATCH, DELETE | `/api/v1/admin/drops/{id}` | 🛡️ | `{ opensAt?, endsAt? }` | DROP-01 |
 
@@ -683,7 +683,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `days`, `from`, `to`: kỳ đang xem, `to` là hôm nay theo giờ Việt Nam;
 - `revenue` và `deliveredOrders`: `{ total, previous, changePercent }`; `previous` là kỳ liền trước cùng độ dài, `changePercent` làm tròn số nguyên, `null` khi `previous` bằng 0 hay âm (BR-25);
 - `series`: mỗi ngày của kỳ, cũ trước, `{ date, revenue, orders, previousRevenue, previousOrders }`;
-- `queue`: `{ pendingOrders, needsRefund, outOfStock, lowStock, newReviews }`; `lowStock` là tồn ≤ 3, gồm cả size đã hết; `newReviews` là đánh giá viết hôm nay;
+- `queue`: `{ pendingOrders, needsRefund, openReturns, outOfStock, lowStock, newReviews }`; `openReturns` là yêu cầu trả hàng chờ duyệt hay chờ hoàn tiền; `lowStock` là tồn ≤ 3, gồm cả size đã hết; `newReviews` là đánh giá viết hôm nay;
 - `bestSellers`: tối đa 4 sản phẩm bán nhiều nhất trong kỳ, `{ productId, name, slug, category, image: { url, alt } | null, quantity }`.
 
 **Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
@@ -739,4 +739,4 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `GET /admin/exports/*.csv` trả file đính kèm `text/csv` (FR-ADM-16). Đơn lấy theo ngày đặt; doanh thu theo ngày giao, tiền hoàn do đổi trả trừ vào ngày hoàn (BR-25).
 - `GET /admin/uploads` → `{ enabled }`. `POST /admin/uploads` → 201 `{ uploadUrl, publicUrl }`: trình duyệt `PUT` file vào `uploadUrl` trong 5 phút, đúng `Content-Type` và dung lượng đã khai (FR-ADM-17). Chưa cấu hình R2 → 503 `UPLOAD_UNAVAILABLE`.
 - `GET /admin/returns` → phân trang; mỗi dòng như yêu cầu của khách, thêm `orderCode`, `customer: { email, fullName }`, `name` của từng món, `nextStatuses` và `bankAccount` (`null` nếu đơn không cần, hoặc người xem không có quyền `refund:record`).
-- `POST /admin/returns/{id}/transitions` trả dòng đã đổi. Sai thứ tự ở SRS mục 3.3 → 409 `INVALID_TRANSITION`; `RECEIVED` cộng trả kho trong cùng transaction.
+- `POST /admin/returns/{id}/transitions` trả dòng đã đổi. Sai thứ tự ở SRS mục 3.3 → 409 `INVALID_TRANSITION`; `RECEIVED` cộng trả kho trong cùng transaction, trừ khi gửi `restock: false`.

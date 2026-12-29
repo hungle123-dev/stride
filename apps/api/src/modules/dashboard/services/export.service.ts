@@ -35,7 +35,7 @@ const ORDER_HEADER = [
   'Giảm giá',
   'Phí giao',
   'Tổng',
-  'Hoàn do đổi trả',
+  'Hoàn do trả hàng',
 ]
 
 const orderLine = (order: ExportOrderRow) =>

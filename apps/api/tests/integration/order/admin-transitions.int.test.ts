@@ -117,6 +117,23 @@ describe('POST /api/v1/admin/orders/:code/transitions', () => {
     expect(await stockOfOrder(id)).toBe(stock + 1)
   })
 
+  it('BR-09: goods lost on the way are not restocked, and the decision is audited', async () => {
+    const transition = await admin()
+    const shipping = await makeOrder({ status: 'SHIPPING' })
+    const confirmed = await makeOrder({ status: 'CONFIRMED' })
+    const [lost, shelved] = [await stockOfOrder(shipping.id), await stockOfOrder(confirmed.id)]
+    const cancel = { to: 'CANCELLED', reason: 'Thất lạc', version: 0, restock: false }
+
+    await transition(shipping.code, cancel)
+    // Đơn chưa rời kho thì hàng vẫn ở đó, gửi gì cũng cộng lại
+    await transition(confirmed.code, cancel)
+
+    expect(await stockOfOrder(shipping.id)).toBe(lost)
+    expect(await stockOfOrder(confirmed.id)).toBe(shelved + 1)
+    const logs = await prisma.auditLog.findMany({ where: { action: 'order.write_off' } })
+    expect(logs.map((log) => log.targetLabel)).toEqual([shipping.code])
+  })
+
   it('BR-09: staff cancelling a pending order returns stock without a reason', async () => {
     const transition = await admin()
     const { code, id } = await makeOrder()

@@ -27,6 +27,6 @@ export function retryPaymentErrorMessage(error: unknown): string {
 export const returnErrorMessage = (error: unknown) =>
   messageFor(
     error,
-    { RETURN_NOT_ALLOWED: 'Đơn này không còn đổi trả được.' },
+    { RETURN_NOT_ALLOWED: 'Đơn này không còn trả hàng được.' },
     'Không gửi được, hãy thử lại.',
   )

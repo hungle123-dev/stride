@@ -16,7 +16,7 @@ export function ProductInfo({ product, colorway }: { product: ProductDetail; col
       </div>
       <div className="border-t border-neutral-200 pt-5">
         <SizeGuide sizes={colorway.sizes.map((size) => size.size)} />
-        <Disclosure title="Giao hàng và đổi trả" open={false}>
+        <Disclosure title="Giao hàng và trả hàng" open={false}>
           <p className="mb-2 text-neutral-700">
             Giao tiêu chuẩn miễn phí trong 2–4 ngày. Thanh toán khi nhận hàng hoặc qua VNPay.
           </p>

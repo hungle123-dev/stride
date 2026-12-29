@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import type { Notice } from '@/components/feedback/notice-text.tsx'
+import { Checkbox } from '@/components/forms/checkbox.tsx'
 import { Textarea } from '@/components/forms/textarea.tsx'
 import { ConfirmDialog } from '@/components/overlays/confirm-dialog.tsx'
 import { Sheet } from '@/components/overlays/sheet.tsx'
@@ -29,8 +30,7 @@ export function ReturnActions({
   onNotice: (notice: Notice) => void
 }) {
   const move = useMoveReturn()
-  /** Bước cần hỏi lại trước khi ghi: từ chối (kèm lý do), hoàn tiền. */
-  const [asking, setAsking] = useState<'REJECTED' | 'REFUNDED' | null>(null)
+  const [asking, setAsking] = useState<AskedStep | null>(null)
 
   const send = async (change: Omit<ReturnChange, 'id'>) => {
     onNotice(null)
@@ -54,29 +54,59 @@ export function ReturnActions({
           disabled={move.isPending}
           aria-label={`${ACTION_LABELS[to]}: đơn ${request.orderCode}`}
           onClick={() =>
-            to === 'REJECTED' || to === 'REFUNDED' ? setAsking(to) : void send({ to })
+            to === 'REJECTED' || to === 'RECEIVED' || to === 'REFUNDED'
+              ? setAsking(to)
+              : void send({ to })
           }
         >
           {ACTION_LABELS[to]}
         </Button>
       ))}
-      {asking === 'REFUNDED' && (
-        <ConfirmDialog
-          title="Đã hoàn tiền cho khách?"
-          description={`${formatVnd(request.refundAmount)} cho đơn ${request.orderCode}. Chỉ ghi nhận sau khi đã chuyển tiền; không hoàn tác được.`}
-          action="Đã hoàn tiền"
-          onClose={() => setAsking(null)}
-          onConfirm={() => void send({ to: 'REFUNDED' })}
-        />
-      )}
-      {asking === 'REJECTED' && (
-        <RejectSheet
-          code={request.orderCode}
-          onClose={() => setAsking(null)}
-          onSubmit={(note) => void send({ to: 'REJECTED', note })}
-        />
+      {asking !== null && (
+        <AskStep step={asking} request={request} onClose={() => setAsking(null)} onSend={send} />
       )}
     </div>
+  )
+}
+
+/** Bước cần hỏi lại trước khi ghi: từ chối (kèm lý do), nhận hàng (có nhập kho), hoàn tiền. */
+type AskedStep = 'REJECTED' | 'RECEIVED' | 'REFUNDED'
+
+interface AskStepProps {
+  step: AskedStep
+  request: AdminReturn
+  onClose: () => void
+  onSend: (change: Omit<ReturnChange, 'id'>) => Promise<void>
+}
+
+function AskStep({ step, request, onClose, onSend }: AskStepProps) {
+  const code = request.orderCode
+  if (step === 'RECEIVED') {
+    return (
+      <ReceiveSheet
+        code={code}
+        onClose={onClose}
+        onSubmit={(restock) => void onSend({ to: 'RECEIVED', restock })}
+      />
+    )
+  }
+  if (step === 'REJECTED') {
+    return (
+      <RejectSheet
+        code={code}
+        onClose={onClose}
+        onSubmit={(note) => void onSend({ to: 'REJECTED', note })}
+      />
+    )
+  }
+  return (
+    <ConfirmDialog
+      title="Đã hoàn tiền cho khách?"
+      description={`${formatVnd(request.refundAmount)} cho đơn ${code}. Chỉ ghi nhận sau khi đã chuyển tiền; không hoàn tác được.`}
+      action="Đã hoàn tiền"
+      onClose={onClose}
+      onConfirm={() => void onSend({ to: 'REFUNDED' })}
+    />
   )
 }
 
@@ -99,7 +129,7 @@ function RejectSheet({
   }
   return (
     <Sheet
-      title="Từ chối đổi trả"
+      title="Từ chối trả hàng"
       onClose={onClose}
       footer={
         <Button type="submit" form="reject-form" variant="danger" className="w-full">
@@ -110,6 +140,40 @@ function RejectSheet({
       <form id="reject-form" noValidate onSubmit={submit} className="space-y-4 py-5 text-left">
         <p className="text-sm text-neutral-500">Đơn {code}. Khách sẽ thấy lý do này.</p>
         <Textarea label="Lý do từ chối" name="note" maxLength={500} rows={3} error={error} />
+      </form>
+    </Sheet>
+  )
+}
+
+function ReceiveSheet({
+  code,
+  onClose,
+  onSubmit,
+}: {
+  code: string
+  onClose: () => void
+  onSubmit: (restock: boolean) => void
+}) {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onSubmit(new FormData(event.currentTarget).has('restock'))
+    onClose()
+  }
+  return (
+    <Sheet
+      title="Nhận hàng trả"
+      onClose={onClose}
+      footer={
+        <Button type="submit" form="receive-form" className="w-full">
+          Xác nhận đã nhận
+        </Button>
+      }
+    >
+      <form id="receive-form" noValidate onSubmit={submit} className="space-y-4 py-5 text-left">
+        <p className="text-sm text-neutral-500">Đơn {code}. Không hoàn tác được.</p>
+        <Checkbox look="small" name="restock" defaultChecked>
+          Hàng còn bán được (cộng lại tồn kho)
+        </Checkbox>
       </form>
     </Sheet>
   )

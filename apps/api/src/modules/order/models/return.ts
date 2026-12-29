@@ -13,7 +13,8 @@ export type ReturnStatus = (typeof RETURN_STATUSES)[number]
 // SRS mục 3.3: chỉ đi tới, không quay lại
 const NEXT: Record<ReturnStatus, readonly ReturnStatus[]> = {
   REQUESTED: ['APPROVED', 'REJECTED'],
-  APPROVED: ['RECEIVED'],
+  // Duyệt rồi vẫn từ chối được: hàng gửi về không đúng như khách nói
+  APPROVED: ['RECEIVED', 'REJECTED'],
   REJECTED: [],
   RECEIVED: ['REFUNDED'],
   REFUNDED: [],

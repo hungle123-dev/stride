@@ -997,6 +997,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 50
+                  },
+                  "restock": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1679,6 +1682,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 500
+                  },
+                  "restock": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

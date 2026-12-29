@@ -36,6 +36,8 @@ export interface ReturnChange {
   id: string
   to: ReturnStatus
   note?: string
+  /** Nhận hàng: false khi hàng hỏng, không nhập lại kho */
+  restock?: boolean
 }
 
 export function moveReturn({ id, ...body }: ReturnChange): Promise<AdminReturn> {

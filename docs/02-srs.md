@@ -37,7 +37,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-06 | Giá trong đơn là giá **tại thời điểm đặt**, do server tính. Nếu tổng server tính khác tổng khách đã thấy (`expectedTotal`) thì không tạo đơn. |
 | BR-07 | Phí giao hàng theo cách giao khách chọn: giao tiêu chuẩn **miễn phí**, giao nhanh **40.000₫**. Hai con số là cấu hình, không viết cứng trong code. Giỏ rỗng thì không có phí. |
 | BR-08 | Khách chỉ được huỷ đơn của chính mình, khi đơn ở trạng thái `PENDING`. |
-| BR-09 | Khi một đơn chuyển sang `CANCELLED`, toàn bộ số lượng trong đơn được cộng trả về đúng SKU, trong **cùng một transaction** với việc đổi trạng thái. |
+| BR-09 | Khi một đơn chuyển sang `CANCELLED`, toàn bộ số lượng trong đơn được cộng trả về đúng SKU, trong **cùng một transaction** với việc đổi trạng thái. Riêng giao thất bại (`SHIPPING → CANCELLED`), nhân viên có thể ghi hàng mất hay hỏng: không cộng lại, và ghi nhật ký. |
 | BR-10 | Mỗi dòng (SKU) trong giỏ và trong đơn có số lượng từ 1 tới 5. Mỗi giỏ có tối đa 20 dòng. |
 | BR-11 | Đơn lưu **bản chụp** (snapshot) của tên sản phẩm, phối màu, size, mã style, ảnh, đơn giá. Sửa sản phẩm sau đó không làm đổi đơn cũ. |
 | BR-12 | Với đơn COD, `paymentStatus` chuyển `UNPAID → PAID` khi đơn chuyển sang `DELIVERED`. |
@@ -100,7 +100,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | Từ | Tới | Ai |
 |---|---|---|
 | REQUESTED | APPROVED, REJECTED (kèm lý do) | Nhân viên |
-| APPROVED | RECEIVED (cộng trả kho) | Nhân viên |
+| APPROVED | RECEIVED (cộng trả kho nếu hàng còn bán được), REJECTED (kèm lý do) | Nhân viên |
 | RECEIVED | REFUNDED (nhân viên hoàn tiền tay rồi ghi nhận) | Nhân viên |
 
 `REJECTED` và `REFUNDED` là trạng thái cuối. Chuyển khác → `INVALID_TRANSITION`.
@@ -253,7 +253,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | ID | Yêu cầu | Story |
 |---|---|---|
 | FR-RET-01 | Khách phải gửi được yêu cầu đổi trả cho đơn đã giao của mình theo BR-28 và xem trạng thái của nó; không đủ điều kiện → `RETURN_NOT_ALLOWED`. | US-18 |
-| FR-RET-02 | Nhân viên phải duyệt, từ chối, nhận hàng (cộng trả kho đúng một lần) và ghi nhận hoàn tiền theo mục 3.3; khách được báo qua email ở mỗi bước. | US-18 |
+| FR-RET-02 | Nhân viên phải duyệt, từ chối, nhận hàng (cộng trả kho đúng một lần, trừ khi hàng không còn bán được) và ghi nhận hoàn tiền theo mục 3.3; khách được báo qua email ở mỗi bước. | US-18 |
 
 ### 4.11. Mở bán giới hạn (DROP, M8)
 

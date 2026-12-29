@@ -72,7 +72,7 @@ export async function listReturns(
  */
 export async function transitionReturn(
   id: string,
-  { to, note }: ReturnTransitionInput,
+  { to, note, restock = true }: ReturnTransitionInput,
   { actorId, role }: { actorId: string; role: Role },
 ): Promise<AdminReturn> {
   if (!mayMoveTo(to, role)) {
@@ -93,7 +93,7 @@ export async function transitionReturn(
         errors: [{ from: current.status, to }],
       })
     }
-    if (to === 'RECEIVED') {
+    if (to === 'RECEIVED' && restock) {
       // Theo `sku_id` tăng dần như lúc đặt và huỷ, để không deadlock
       for (const line of current.items.toSorted(bySkuId)) {
         await incrementStock(line.skuId, line.quantity, tx)
@@ -104,7 +104,8 @@ export async function transitionReturn(
     await insertOutboxEvent({ type: 'RETURN_UPDATED', orderId: current.orderId, payload }, tx)
     const before = { status: current.status }
     const log = { actorId, targetId: id, targetLabel: current.order.code, before }
-    await recordAudit({ ...log, action: 'return.transition', after: payload }, tx)
+    const after = { ...payload, ...(to === 'RECEIVED' && { restock }) }
+    await recordAudit({ ...log, action: 'return.transition', after }, tx)
     return toAdminReturn(await returnOrNotFound(id, tx), role)
   })
 }
