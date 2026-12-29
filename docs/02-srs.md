@@ -150,7 +150,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-CART-03 | Nếu số lượng yêu cầu lớn hơn tồn kho hiện tại, thì hệ thống phải từ chối với `INSUFFICIENT_STOCK` và trả số lượng tối đa còn thêm được. | US-06 |
 | FR-CART-04 | Khi trả về giỏ, hệ thống phải tính lại giá theo giá bán **hiện tại**, và đánh dấu dòng nào đã hết hàng, không đủ hàng hoặc ngừng bán. | US-06 |
 | FR-CART-05 | Hệ thống phải cho xoá một dòng và xoá cả giỏ. | US-06 |
-| FR-CART-06 | *(P1)* Khi khách đăng nhập, hệ thống phải gộp giỏ tạm (gửi từ trình duyệt) vào giỏ server. Cùng SKU thì cộng dồn, nhưng không vượt BR-10. | US-12 |
+| FR-CART-06 | *(P1)* Khi khách đăng nhập, hệ thống phải gộp giỏ tạm (gửi từ trình duyệt) vào giỏ server. Cùng SKU thì lấy số lớn hơn, nên gửi lại không đổi gì; không vượt BR-10. Dòng hết hàng hay ngừng bán vẫn vào giỏ để trang giỏ cảnh báo. | US-12 |
 | FR-CART-07 | Khách chưa đăng nhập phải xem được giỏ tạm với giá, tồn kho và tổng tiền hiện tại do server tính; hệ thống không lưu gì. | US-12 |
 | FR-CART-08 | *(P1)* Giỏ phải gợi ý sản phẩm phối cùng: còn hàng, khác danh mục, cùng môn thể thao với món trong giỏ, cùng giới tính với một món trong giỏ hoặc unisex (giỏ toàn unisex thì giới nào cũng được), mặc định 2 món. | US-12 |
 
@@ -317,3 +317,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 | 1.9 | 2026-12-26 | Trang đợt mở bán: FR-DROP-04 |
 | 2.0 | 2026-12-28 | Chặn một khách giữ hàng và spam: BR-29, FR-ORD-15, giới hạn thanh toán lại ở FR-PAY-05 |
 | 2.1 | 2026-12-29 | Tìm kiếm theo từng từ, cả danh mục, giới tính và mã style: FR-CAT-06 |
+| 2.2 | 2026-12-29 | Gộp giỏ lấy số lớn hơn: FR-CART-06 |

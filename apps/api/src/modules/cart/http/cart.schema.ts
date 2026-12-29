@@ -24,7 +24,7 @@ const guestItemsSchema = z
 export const previewCartSchema = z.strictObject({ items: guestItemsSchema })
 
 export const mergeCartSchema = z.strictObject({
-  /** Giống nhau giữa các lần gửi lại một lần gộp; không bắt buộc, cho bản web cũ còn mở */
+  /** Không dùng nữa; còn nhận để bản web cũ đang mở không bị 400 */
   mergeId: z.uuid('mergeId không hợp lệ').optional(),
   items: guestItemsSchema,
 })

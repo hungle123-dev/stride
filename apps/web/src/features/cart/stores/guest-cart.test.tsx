@@ -36,13 +36,14 @@ describe('Guest cart merge (WEB-12)', () => {
     const store = fakeStore({ skus: [sku('a'), sku('b')], cart: { a: 1 } })
     renderApp('/gio-hang')
 
-    expect(await screen.findByRole('link', { name: 'Giỏ hàng: 4 món' })).toBeInTheDocument()
+    // Giỏ tạm cũng đã hiện 3 món, nên chờ tới khi nó được gộp và xoá
+    await waitFor(() => expect(localStorage.getItem(KEY)).toBeNull())
+    expect(await screen.findByRole('link', { name: 'Giỏ hàng: 3 món' })).toBeInTheDocument()
     expect(merges(store)).toEqual([
       {
         method: 'POST',
         path: '/cart/merge',
         body: {
-          mergeId: expect.any(String),
           items: [
             { skuId: 'a', quantity: 2 },
             { skuId: 'b', quantity: 1 },
@@ -50,16 +51,15 @@ describe('Guest cart merge (WEB-12)', () => {
         },
       },
     ])
-    expect(localStorage.getItem(KEY)).toBeNull()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('FR-CART-06: tells the shopper when part of the guest cart did not fit', async () => {
-    guestCart([{ skuId: 'a', quantity: 3 }])
+    guestCart([{ skuId: 'gone', quantity: 1 }])
     fakeStore({ skus: [sku('a')], cart: { a: 4 } })
     renderApp('/gio-hang')
 
-    expect(await screen.findByRole('status')).toHaveTextContent('không thêm được đủ số lượng')
+    expect(await screen.findByRole('status')).toHaveTextContent('chưa vào được')
   })
 
   it('FR-CART-06: keeps the guest cart when the merge fails, to merge again later', async () => {
@@ -72,24 +72,6 @@ describe('Guest cart merge (WEB-12)', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(readGuestCart()).toEqual([{ skuId: 'a', quantity: 1 }])
-  })
-
-  it('FR-CART-06: sends the same mergeId when a failed merge is tried again', async () => {
-    guestCart([{ skuId: 'a', quantity: 1 }])
-    const store = fakeStore({
-      skus: [sku('a')],
-      override: ({ path }) => (path === '/cart/merge' ? problem(500, 'INTERNAL_ERROR') : undefined),
-    })
-    const first = renderApp('/gio-hang')
-    await screen.findByRole('alert')
-    first.unmount()
-    renderApp('/gio-hang')
-    await screen.findByRole('alert')
-
-    const ids = merges(store).map((request) => (request.body as { mergeId: string }).mergeId)
-    expect(ids.length).toBeGreaterThan(1)
-    expect(ids[0]).toEqual(expect.any(String))
-    expect(new Set(ids).size).toBe(1)
   })
 
   it('FR-CART-06: drops a guest cart the server rejects instead of failing forever', async () => {
@@ -107,10 +89,10 @@ describe('Guest cart merge (WEB-12)', () => {
   })
 
   it('FR-CART-06: keeps the merge message across pages until it is closed', async () => {
-    guestCart([{ skuId: 'a', quantity: 3 }])
+    guestCart([{ skuId: 'gone', quantity: 1 }])
     fakeStore({ skus: [sku('a')], cart: { a: 4 } })
     const { router } = renderApp('/gio-hang')
-    await screen.findByText(/không thêm được đủ số lượng/)
+    await screen.findByText(/chưa vào được/)
 
     await router.navigate('/thanh-toan')
     await screen.findByRole('heading', { name: 'Thanh toán' })
@@ -118,12 +100,10 @@ describe('Guest cart merge (WEB-12)', () => {
     // Trang thanh toán cũng có thông báo này: chờ sang hẳn giỏ, kẻo bấm nhầm nút của trang sắp đóng
     await screen.findByRole('heading', { name: /^Giỏ hàng \(/ })
 
-    expect(await screen.findByText(/không thêm được đủ số lượng/)).toBeInTheDocument()
+    expect(await screen.findByText(/chưa vào được/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Đóng thông báo' }))
     // TanStack Query báo thay đổi cho component ở nhịp sau, nên phải chờ
-    await waitFor(() =>
-      expect(screen.queryByText(/không thêm được đủ số lượng/)).not.toBeInTheDocument(),
-    )
+    await waitFor(() => expect(screen.queryByText(/chưa vào được/)).not.toBeInTheDocument())
   })
 
   it('BR-10: ignores guest lines with an impossible quantity', () => {

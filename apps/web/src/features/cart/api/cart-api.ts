@@ -33,8 +33,8 @@ export interface Cart {
   shippingFee: number
   total: number
   canCheckout: boolean
-  /** Chỉ có ngay sau khi gộp giỏ tạm: dòng không vào được hoặc chỉ vào một phần (05-api mục 4.4). */
-  adjustments?: { skuId: string; requested: number; added: number; reason: string }[]
+  /** Chỉ có ngay sau khi gộp giỏ tạm: SKU không vào được giỏ (05-api mục 4.4). */
+  skipped?: string[]
   /** Chỉ ở giỏ tạm xem trước: SKU không còn tồn tại, cần bỏ khỏi giỏ tạm. */
   missing?: string[]
 }
@@ -87,12 +87,9 @@ export function setCartItem(skuId: string, quantity: number): Promise<Cart> {
   })
 }
 
-/** Gộp giỏ tạm vào giỏ server (FR-CART-06); gửi lại cùng `mergeId` thì không cộng thêm. */
-export function mergeCart(
-  items: readonly { skuId: string; quantity: number }[],
-  mergeId: string,
-): Promise<Cart> {
-  return apiRequest<Cart>('/cart/merge', { method: 'POST', body: { items, mergeId } })
+/** Gộp giỏ tạm vào giỏ server (FR-CART-06): lấy số lớn hơn, nên gửi lại không đổi gì. */
+export function mergeCart(items: readonly { skuId: string; quantity: number }[]): Promise<Cart> {
+  return apiRequest<Cart>('/cart/merge', { method: 'POST', body: { items } })
 }
 
 export function deleteCartItem(skuId: string): Promise<void> {

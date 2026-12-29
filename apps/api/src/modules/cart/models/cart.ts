@@ -10,6 +10,12 @@ import {
 export const MAX_LINE_QUANTITY = 5
 export const MAX_CART_LINES = 20
 
+/** Một dòng của giỏ tạm trong trình duyệt khách. */
+export interface GuestLine {
+  skuId: string
+  quantity: number
+}
+
 export interface CartLineInput {
   quantity: number
   stock: number

@@ -10,8 +10,8 @@ export function MergeNotice() {
   return (
     <div className="rounded-lg bg-neutral-100 px-6 py-4 text-sm font-medium">
       <p role="status">
-        Đã gộp giỏ tạm vào giỏ của bạn. Một số sản phẩm không thêm được đủ số lượng vì hết hàng,
-        ngừng bán hoặc vượt giới hạn của giỏ.
+        Đã gộp giỏ tạm vào giỏ của bạn. Một số sản phẩm chưa vào được vì giỏ đã đủ 20 loại hoặc sản
+        phẩm không còn bán.
       </p>
       <Button variant="link" onClick={() => client.setQueryData(cartKeys.mergeNotice, false)}>
         Đóng thông báo

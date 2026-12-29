@@ -4,7 +4,6 @@ import { toMoney, type Money } from '../../../shared/models/money.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
 import { stockStatus, type StockStatus } from '../../catalog/index.ts'
-import { planCartMerge, type GuestLine, type MergeAdjustment } from '../models/cart-merge.ts'
 import {
   cartTotals,
   MAX_CART_LINES,
@@ -13,9 +12,9 @@ import {
   toCartLineInput,
   type CartLineIssue,
   type CartTotals,
+  type GuestLine,
 } from '../models/cart.ts'
 import {
-  claimCartMerge,
   deleteCartLine,
   deleteCartLines,
   findCartLines,
@@ -23,9 +22,9 @@ import {
   findCartQuantities,
   findLineSkus,
   findSkuForCart,
-  findSkusForCart,
   upsertCart,
   upsertCartLine,
+  upsertGuestLines,
   type CartLineRow,
 } from '../repositories/cart.repository.ts'
 
@@ -177,40 +176,34 @@ export async function setCartItem({
 }
 
 export interface MergedCart extends Cart {
-  /** Dòng của giỏ tạm không vào giỏ, hoặc chỉ vào một phần, kèm lý do. */
-  adjustments: MergeAdjustment[]
+  /** SKU của giỏ tạm không vào được giỏ: giỏ đã đủ 20 dòng, hoặc SKU không còn tồn tại. */
+  skipped: string[]
 }
 
 /**
- * FR-CART-06: gộp giỏ tạm của trình duyệt vào giỏ server lúc khách đăng nhập. Gửi lại cùng
- * `mergeId` (mất phản hồi) thì chỉ trả giỏ; không có `mergeId` thì lần nào cũng cộng.
- * Khoá dòng user như setCartItem, để gộp cùng lúc với thêm vào giỏ không vượt 20 dòng.
+ * FR-CART-06: gộp giỏ tạm của trình duyệt vào giỏ server lúc khách đăng nhập. Dòng hết hàng hay
+ * ngừng bán vẫn vào giỏ, để trang giỏ cảnh báo thay vì mất lặng lẽ. Khoá dòng user như
+ * setCartItem, để gộp cùng lúc với thêm vào giỏ không vượt 20 dòng.
  */
 export async function mergeCart({
   userId,
   items,
-  mergeId,
   now,
 }: {
   userId: string
   items: readonly GuestLine[]
-  mergeId?: string | undefined
   now: Date
 }): Promise<MergedCart> {
-  // Không kiểm 1–5 ở đây: planCartMerge cắt dòng quá giới hạn, một dòng sai không làm mất cả giỏ
+  // Không kiểm 1–5 ở đây: số lượng quá giới hạn bị cắt, một dòng sai không làm mất cả giỏ
   return withUserLock(userId, async (tx) => {
     const cartId = await upsertCart(userId, tx)
-    if (mergeId !== undefined && !(await claimCartMerge(cartId, mergeId, tx))) {
-      return { ...(await getCart(userId, now, tx)), adjustments: [] }
-    }
-    const skuIds = items.map((item) => item.skuId)
-    const [current, skus] = await Promise.all([
-      findCartQuantities(cartId, tx),
-      findSkusForCart(skuIds, now, tx),
-    ])
-    const plan = planCartMerge(items, current, skus)
-    for (const line of plan.writes) await upsertCartLine(cartId, line.skuId, line.quantity, tx)
-    return { ...(await getCart(userId, now, tx)), adjustments: plan.adjustments }
+    const limits = { maxLines: MAX_CART_LINES, maxQuantity: MAX_LINE_QUANTITY }
+    await upsertGuestLines(cartId, items, limits, tx)
+    const merged = await findCartQuantities(cartId, tx)
+    const skipped = items
+      .filter((item) => item.quantity >= 1 && !merged.has(item.skuId))
+      .map((item) => item.skuId)
+    return { ...(await getCart(userId, now, tx)), skipped }
   })
 }
 

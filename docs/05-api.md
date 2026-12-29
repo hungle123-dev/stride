@@ -373,7 +373,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 | PUT    | `/api/v1/cart/items/{skuId}` | 🔑  | `{ quantity }`: tạo hoặc thay số lượng (idempotent)                                        | CART-02, 03 |
 | DELETE | `/api/v1/cart/items/{skuId}` | 🔑  | → 204                                                                                      | CART-05     |
 | DELETE | `/api/v1/cart`               | 🔑  | Xoá cả giỏ → 204                                                                           | CART-05     |
-| POST   | `/api/v1/cart/merge`         | 🔑  | _(P1)_ Gộp giỏ tạm: `{ mergeId?, items: [{ skuId, quantity }] }`, trả giỏ và `adjustments` | CART-06     |
+| POST   | `/api/v1/cart/merge`         | 🔑  | _(P1)_ Gộp giỏ tạm: `{ items: [{ skuId, quantity }] }`, trả giỏ và `skipped` | CART-06     |
 | POST   | `/api/v1/cart/preview`       |     | Giá giỏ tạm: `{ items: [{ skuId, quantity }] }`, không ghi gì                              | CART-07     |
 
 `GET /cart` (chưa có giỏ thì trả giỏ rỗng):
@@ -420,23 +420,16 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 
 `DELETE /cart/items/{skuId}` và `DELETE /cart` trả 204, kể cả khi dòng hoặc giỏ đã rỗng.
 
-`POST /cart/merge` gộp giỏ tạm của trình duyệt vào giỏ của khách lúc đăng nhập (FR-CART-06). Body là `{ mergeId?, items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. `mergeId` là UUID do web sinh cho một lần gộp: gửi lại cùng `mergeId` (mất phản hồi) thì chỉ trả giỏ, không cộng, `adjustments` rỗng. Trả 200 với cả giỏ như `GET /cart`, cộng thêm `adjustments`:
+`POST /cart/merge` gộp giỏ tạm của trình duyệt vào giỏ của khách lúc đăng nhập (FR-CART-06). Body là `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng (`mergeId` của bản web cũ còn được nhận và bỏ qua). Trả 200 với cả giỏ như `GET /cart`, cộng thêm `skipped`:
 
 ```json
-{
-  "items": [],
-  "itemCount": 6,
-  "adjustments": [
-    { "skuId": "9b1c…", "requested": 3, "added": 1, "reason": "QUANTITY_LIMIT" },
-    { "skuId": "4e7a…", "requested": 1, "added": 0, "reason": "OUT_OF_STOCK" }
-  ]
-}
+{ "items": [], "itemCount": 6, "skipped": ["4e7a…"] }
 ```
 
-- Cùng SKU thì cộng dồn với dòng đang có, nhưng không vượt 5, không vượt tồn kho và không quá 20 dòng (BR-10). Dòng đang có mà đã quá tồn kho thì giữ nguyên, không bị bớt (BR-04).
-- `adjustments` chỉ có các dòng vào một phần (`added` < `requested`) hoặc không vào được (`added` = 0). `reason`: `QUANTITY_LIMIT` (chạm 5 một dòng), `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `UNAVAILABLE` (ngừng bán hoặc SKU không tồn tại), `CART_FULL` (giỏ đã đủ 20 dòng). Gộp trọn vẹn thì `adjustments` rỗng.
-- Server chỉ nhớ `mergeId` gần nhất: gửi lại một lần gộp cũ sau khi đã có lần gộp khác thì cộng lại (chấp nhận, rất hẹp).
-- Không có `mergeId` thì gửi lại cùng body sẽ cộng thêm lần nữa. Web xoá giỏ tạm sau khi gộp xong, hoặc khi server từ chối hẳn (400, 422). Dòng nào vượt 5 thì cắt về 5 và nằm trong `adjustments`; dòng dưới 1 không thêm gì. SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`.
+- Cùng SKU thì lấy số lớn hơn giữa giỏ server và giỏ tạm, nên gửi lại cùng body không đổi gì. Số lượng quá 5 bị cắt về 5; dưới 1 bị bỏ qua.
+- Dòng hết hàng, không đủ hàng, ngừng bán hay chỉ bán theo đợt mở bán vẫn vào giỏ, kèm `issue` như `GET /cart` (BR-04).
+- `skipped` là các `skuId` không vào được: giỏ đã đủ 20 dòng (dòng mới vào theo thứ tự gửi lên), hoặc SKU không còn tồn tại.
+- SKU trùng hoặc quá 20 dòng → 400 `VALIDATION_ERROR`. Web xoá giỏ tạm sau khi gộp xong, hoặc khi server từ chối hẳn (400, 422).
 
 `POST /cart/preview` (công khai) tính giỏ tạm của khách chưa đăng nhập (FR-CART-07). Body `{ items: [{ skuId, quantity }] }`, tối đa 20 dòng, mỗi SKU một dòng. 200 cùng dạng `GET /cart`, dòng theo thứ tự gửi lên, thêm `missing`: các `skuId` không còn tồn tại (web bỏ khỏi giỏ tạm). Sản phẩm ngừng bán vẫn trả về với `issue: "UNAVAILABLE"`. `quantity` ngoài 1–5 → 422 `INVALID_QUANTITY`.
 
