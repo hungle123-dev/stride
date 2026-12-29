@@ -35,6 +35,27 @@ erDiagram
     orders ||--|{ order_status_history : "ghi"
     orders ||--o{ outbox_events : "phát"
     orders ||--o{ payments : "thanh toán"
+    orders ||--o{ refunds : "hoàn tiền"
+    payments ||--o{ refunds : "hoàn vào giao dịch"
+    orders ||--o{ order_returns : "xin trả"
+    order_returns ||--|{ order_return_items : "gồm"
+    skus ||--o{ order_return_items : ""
+    order_returns ||--o| refunds : "trả hàng thì hoàn"
+
+    colorways ||--o{ drops : "mở bán"
+    drops ||--o{ orders : "mua ở đợt"
+    users ||--o{ stock_alerts : "chờ hàng"
+    skus ||--o{ stock_alerts : ""
+    users ||--o{ audit_logs : "nhân viên làm"
+
+    promo_codes {
+        uuid id PK
+        text code UK
+        int percent
+        int max_uses
+        int used_count
+        int per_user_limit
+    }
 
     products {
         uuid id PK
