@@ -36,6 +36,13 @@ const refresh = (token?: string, from: string | null = origin) => {
 
 const activeTokens = () => prisma.refreshToken.count({ where: { revokedAt: null } })
 
+/** Đẩy mọi lần xoay token về quá khoảng ân hạn. */
+const ageRotations = () =>
+  prisma.refreshToken.updateMany({
+    where: { revokedAt: { not: null } },
+    data: { revokedAt: new Date(Date.now() - 60_000) },
+  })
+
 describe('POST /api/v1/auth/refresh', () => {
   it('FR-AUTH-04: rotates the token within the same family', async () => {
     const first = await signUp()
@@ -65,6 +72,7 @@ describe('POST /api/v1/auth/refresh', () => {
     const first = await signUp()
     const otherDevice = await signUp('binh@example.com')
     const second = cookieValue(await refresh(first)) ?? ''
+    await ageRotations()
 
     const reuse = await refresh(first)
 
@@ -75,12 +83,24 @@ describe('POST /api/v1/auth/refresh', () => {
     expect((await refresh(otherDevice)).status).toBe(200)
   })
 
-  it('FR-AUTH-04: two concurrent refreshes with one token let only one through', async () => {
+  it('FR-AUTH-04: two tabs refreshing with one token at once both stay signed in', async () => {
     const first = await signUp()
 
     const results = await Promise.all([refresh(first), refresh(first)])
 
-    expect(results.map((r) => r.status).toSorted()).toEqual([200, 401])
+    expect(results.map((r) => r.status)).toEqual([200, 200])
+    for (const res of results) expect((await refresh(cookieValue(res))).status).toBe(200)
+  })
+
+  it('FR-AUTH-04: the grace period does not revive a signed-out session', async () => {
+    const first = await signUp()
+    const second = cookieValue(await refresh(first)) ?? ''
+    await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Origin', origin)
+      .set('Cookie', `stride_rt=${second}`)
+
+    expect((await refresh(first)).body.code).toBe('TOKEN_REUSED')
     expect(await activeTokens()).toBe(0)
   })
 

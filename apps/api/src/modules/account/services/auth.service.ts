@@ -3,6 +3,7 @@ import { AppError, fieldError } from '../../../shared/infra/app-error.ts'
 import {
   clientKey,
   LOGIN_EMAIL_RATE_LIMIT,
+  LOGIN_IP_RATE_LIMIT,
   REGISTER_RATE_LIMIT,
 } from '../../../shared/models/rate-limit.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
@@ -65,10 +66,16 @@ const invalidCredentials = () =>
   new AppError('INVALID_CREDENTIALS', { detail: 'Email hoặc mật khẩu không đúng.' })
 
 const emailAttemptKey = (email: string) => `login-email:${email.toLowerCase()}`
+const pairAttemptKey = (email: string, ip: string | null) =>
+  `login:${email.toLowerCase()}:${clientKey(ip)}`
 
-/** Đặt lại mật khẩu xong thì bỏ trần theo email, để người bị dội lần thử sai vẫn có lối vào. */
-export function clearLoginAttempts(email: string): Promise<void> {
-  return clearAttempts(emailAttemptKey(email))
+/**
+ * Đăng nhập đúng hay đặt lại mật khẩu xong thì bỏ trần theo email và theo cặp email + IP, để người
+ * bị khoá vẫn có lối vào. Trần theo IP giữ nguyên.
+ */
+export async function clearLoginAttempts(email: string, ip: string | null): Promise<void> {
+  await clearAttempts(emailAttemptKey(email))
+  await clearAttempts(pairAttemptKey(email, ip))
 }
 
 /**
@@ -76,8 +83,9 @@ export function clearLoginAttempts(email: string): Promise<void> {
  * gian không khoá được tài khoản của người khác từ máy mình; trần theo email đặt cao.
  */
 export async function login({ input, client, now }: AuthRequest<LoginInput>): Promise<Session> {
-  const attemptKey = `login:${input.email.toLowerCase()}:${clientKey(client.ip)}`
-  await guardAttempt(attemptKey, now)
+  // Một máy thử lần lượt nhiều email không chạm hai trần kia, nên có thêm trần theo IP
+  await guardAttempt(`login-ip:${clientKey(client.ip)}`, now, LOGIN_IP_RATE_LIMIT)
+  await guardAttempt(pairAttemptKey(input.email, client.ip), now)
   await guardAttempt(emailAttemptKey(input.email), now, LOGIN_EMAIL_RATE_LIMIT)
   const user = await findUserByEmail(input.email)
   const passwordOk = await verifyPassword(
@@ -85,8 +93,7 @@ export async function login({ input, client, now }: AuthRequest<LoginInput>): Pr
     input.password,
   )
   if (user === null || !passwordOk) throw invalidCredentials()
-  await clearAttempts(attemptKey)
-  await clearLoginAttempts(input.email)
+  await clearLoginAttempts(input.email, client.ip)
   // Đọc lại dưới khoá: mật khẩu vừa được đặt lại thì không mở phiên bằng mật khẩu cũ
   return withUserLock(user.id, async (db) => {
     const current = await findUserById(user.id, db)

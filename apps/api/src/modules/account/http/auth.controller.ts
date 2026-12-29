@@ -35,7 +35,8 @@ export const postForgotPassword: RequestHandler = async (req, res) => {
 }
 
 export const postResetPassword: RequestHandler = async (req, res) => {
-  await resetService.resetPassword(parseInput(resetPasswordSchema, req.body), new Date())
+  const input = parseInput(resetPasswordSchema, req.body)
+  await resetService.resetPassword(input, { ip: clientInfo(req).ip, now: new Date() })
   res.status(204).end()
 }
 

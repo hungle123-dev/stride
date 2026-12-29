@@ -128,7 +128,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-01 | Hệ thống phải cho đăng ký bằng email (duy nhất, không phân biệt hoa thường), mật khẩu (8–72 ký tự), họ tên. Email trùng → `EMAIL_TAKEN`. | US-05 |
 | FR-AUTH-02 | Khi đăng nhập đúng, hệ thống phải cấp access token (hạn 15 phút) và refresh token (hạn 7 ngày, trong cookie `httpOnly`, `Secure`, `SameSite=Strict`). | US-05 |
 | FR-AUTH-03 | Nếu đăng nhập sai, thì hệ thống phải trả cùng một thông báo `INVALID_CREDENTIALS`, dù sai email hay sai mật khẩu. | US-05 |
-| FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token cùng family với nó (sinh ra từ cùng một lần đăng nhập). Một phiên kéo dài tối đa 30 ngày từ lúc đăng nhập. | US-05 |
+| FR-AUTH-04 | Khi refresh token được dùng, hệ thống phải cấp cặp token mới và vô hiệu token cũ (rotation). Nếu một token đã vô hiệu bị dùng lại, thì hệ thống phải vô hiệu **mọi** refresh token cùng family với nó (sinh ra từ cùng một lần đăng nhập), trừ khi token đó vừa được thay trong 20 giây và phiên chưa đăng xuất (hai tab cùng làm mới): khi đó cấp thêm token mới. Một phiên kéo dài tối đa 30 ngày từ lúc đăng nhập. | US-05 |
 | FR-AUTH-05 | Khi đăng xuất, hệ thống phải vô hiệu refresh token hiện tại và xoá cookie. | US-05 |
 | FR-AUTH-06 | Hệ thống phải cho khách thêm, sửa, xoá tối đa 10 địa chỉ và đặt một địa chỉ mặc định. | US-11 |
 | FR-AUTH-07 | Hệ thống phải có vai trò khách `CUSTOMER` và các vai trò nhân viên `WAREHOUSE`, `SALES`, `ADMIN` (FR-ADM-12). Đăng ký công khai luôn tạo `CUSTOMER`. | US-09, 10 |
@@ -200,7 +200,7 @@ Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở b�
 | FR-ADM-11 | Nhân viên phải tạo được mã giảm giá và sửa % giảm, số lượt, hạn dùng, bật hay tắt (BR-24). Không đổi được chữ của mã và không xoá mã. | US-09 |
 | FR-ADM-12 | Hệ thống phải kiểm quyền theo bảng trên bằng vai trò hiện có trong database (hạ quyền có hiệu lực ngay); giao diện chỉ hiện việc người đó được làm. | US-17 |
 | FR-ADM-13 | Hệ thống phải ghi ai đổi gì ở trang quản trị (sản phẩm, phối màu, size, tồn kho, mã giảm giá, hoàn tiền, đổi trả, ẩn đánh giá, vai trò, khoá tài khoản, danh mục, môn, mã vận đơn, đợt mở bán) kèm giá trị trước và sau, trong cùng transaction với thay đổi; nhật ký không sửa, không xoá được. Chuyển trạng thái đơn đã có lịch sử riêng (FR-ORD-11). | US-17 |
-| FR-ADM-14 | Quản trị phải tìm được tài khoản theo tên, email, vai trò; đổi vai trò; khoá và mở khoá (khoá thì thu hồi mọi phiên, đăng nhập trả `ACCOUNT_LOCKED` chỉ sau khi đúng mật khẩu, access token đã cấp còn hạn tối đa 15 phút với API của khách). Không tự đổi vai trò hay khoá chính mình. | US-17 |
+| FR-ADM-14 | Quản trị phải tìm được tài khoản theo tên, email, vai trò; đổi vai trò; khoá và mở khoá (khoá thì thu hồi mọi phiên, đăng nhập trả `ACCOUNT_LOCKED` chỉ sau khi đúng mật khẩu, access token đã cấp còn hạn tối đa 15 phút với API của khách). Vai trò nhân viên chỉ trao cho email đã xác minh. Không tự đổi vai trò hay khoá chính mình. | US-17 |
 | FR-ADM-15 | Nhân viên phải thêm, sửa tên và thứ tự, ẩn hoặc hiện danh mục và môn; không xoá, slug sinh từ tên lúc tạo và không đổi; danh mục tối đa hai cấp. Ẩn chỉ gỡ khỏi menu và bộ lọc, sản phẩm vẫn bán. | US-17 |
 | FR-ADM-16 | Quản trị phải tải được CSV đơn đặt và doanh thu theo ngày trong khoảng tối đa một năm: UTF-8 có BOM, ghi dần ra phản hồi, ô bắt đầu bằng `= + - @` được vô hiệu để không thành công thức. | US-17 |
 | FR-ADM-17 | Nhân viên phải tải được ảnh sản phẩm (webp, jpeg, png, tối đa 2 MB) lên nơi lưu ảnh bằng link ký sẵn ([ADR-0020](adr/0020-tai-anh-thang-len-r2.md)); chưa cấu hình nơi lưu thì không hiện nút, ô dán URL vẫn dùng được. | US-17 |
@@ -272,7 +272,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | NFR-02 | 50 yêu cầu đặt hàng đồng thời cho một SKU còn 1 cái: đúng 1 đơn thành công, 49 nhận `OUT_OF_STOCK`, tồn kho cuối = 0. Lặp 20 lần, không có lần nào sai | Integration test (`order-concurrency.int.test.ts`) | M3 |
 | NFR-03 | Gửi 10 lần cùng một `Idempotency-Key` (tuần tự và đồng thời): đúng 1 đơn | Integration test | M3 |
 | NFR-04 | Mật khẩu băm bằng argon2id; không log mật khẩu, token, header `Authorization` | Review code; test log | M2 |
-| NFR-05 | Đăng nhập sai quá 5 lần trong 15 phút từ cùng email và IP thì bị chặn tạm thời (`429 TOO_MANY_REQUESTS`); một email bị thử quá 100 lần trong một giờ từ mọi IP cũng bị chặn | Integration test | M2 |
+| NFR-05 | Đăng nhập sai quá 5 lần trong 15 phút từ cùng email và IP thì bị chặn tạm thời (`429 TOO_MANY_REQUESTS`); một email bị thử quá 100 lần trong một giờ từ mọi IP, hay một IP đăng nhập quá 100 lần trong 15 phút (kể cả đúng), cũng bị chặn; đặt lại mật khẩu xong thì gỡ chặn theo email và theo cặp email + IP của người đặt lại | Integration test | M2 |
 | NFR-06 | Giao diện dùng được từ 360 px; các luồng chính dùng được bằng bàn phím, độ tương phản đạt WCAG 2.1 AA | Lighthouse Accessibility ≥ 90; thử thủ công | M4 |
 | NFR-07 | Trang chủ, trang danh sách và trang chi tiết: LCP ≤ 2,5 s, CLS ≤ 0,1 ở chế độ giả lập 4G | Lighthouse (job `perf` trên CI từ M4.5) | M4, M4.5, M7 |
 | NFR-08 | Coverage của `services/`, `repositories/` và `models/` ≥ 80% (dòng và nhánh) | Vitest coverage trên CI | M1 trở đi |

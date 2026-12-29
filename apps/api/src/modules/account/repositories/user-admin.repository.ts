@@ -16,6 +16,7 @@ const SELECT = {
   fullName: true,
   role: true,
   lockedAt: true,
+  emailVerifiedAt: true,
   createdAt: true,
   _count: { select: { orders: true } },
 } satisfies Prisma.UserSelect

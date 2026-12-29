@@ -26,6 +26,7 @@ Chọn **phương án 3**, chi tiết ở [06. Bảo mật, mục 3](../06-secur
 
 - (+) Request thường chỉ cần kiểm tra chữ ký JWT; hợp với scale ngang ở M7.
 - (+) Phát hiện được refresh token bị đánh cắp và dùng lại.
+- (−) Ân hạn 20 giây cho token vừa được thay (hai tab cùng làm mới, phản hồi bị mất): trong khoảng đó token cũ vẫn đổi được phiên. Phiên đã đăng xuất thì không.
 - (−) Đổi vai trò hoặc khoá tài khoản chỉ có hiệu lực sau tối đa 15 phút. Với `ADMIN` bị khoá: chấp nhận ở bản 1.
 - (−) Web phải xử lý tự refresh khi gặp 401, và chặn nhiều request refresh cùng lúc.
 - **Xem lại khi:** cần thu hồi ngay lập tức (thêm danh sách chặn trong Redis), hoặc thêm ứng dụng di động.

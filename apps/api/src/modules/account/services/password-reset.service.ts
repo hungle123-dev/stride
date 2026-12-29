@@ -32,7 +32,7 @@ export async function requestPasswordReset(email: string, now: Date): Promise<vo
 
 export async function resetPassword(
   { token, newPassword }: { token: string; newPassword: string },
-  now: Date,
+  { ip, now }: { ip: string | null; now: Date },
 ): Promise<void> {
   const usable = { tokenHash: hashToken(token), purpose } as const
   const invalid = () => fieldError('token', 'Link đã hết hạn hoặc đã được dùng')
@@ -49,5 +49,5 @@ export async function resetPassword(
   }
   if (!(await consumeEmailToken(usable, now, change))) throw invalid()
   const user = await findUserById(changedUserId)
-  if (user !== null) await clearLoginAttempts(user.email)
+  if (user !== null) await clearLoginAttempts(user.email, ip)
 }

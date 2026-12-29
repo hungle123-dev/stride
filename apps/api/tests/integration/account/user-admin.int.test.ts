@@ -34,6 +34,7 @@ async function register() {
     .post('/api/v1/auth/register')
     .send({ email, password, fullName: 'Nguyễn An' })
   const cookie = res.headers['set-cookie'] as unknown as string[]
+  await prisma.user.update({ where: { email }, data: { emailVerifiedAt: new Date() } })
   const login = (attempt = password) =>
     request(app).post('/api/v1/auth/login').send({ email, password: attempt })
   const refresh = () =>
@@ -90,6 +91,16 @@ describe('admin users', () => {
     expect((await customer.login()).status).toBe(200)
     const actions = await prisma.auditLog.findMany({ orderBy: { createdAt: 'asc' } })
     expect(actions.map((log) => log.action)).toEqual(['user.lock', 'user.lock'])
+  })
+
+  it('FR-ADM-14: refuses a staff role for an unverified email', async () => {
+    const { patch } = await signIn()
+    const user = await makeUser()
+
+    const res = await patch(user.id, { role: 'SALES' })
+
+    expect(res.status).toBe(403)
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).role).toBe('CUSTOMER')
   })
 
   it('FR-ADM-14: changes a role but never your own account', async () => {
