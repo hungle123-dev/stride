@@ -130,7 +130,7 @@ erDiagram
 
 Quy ước chung: khoá chính `id uuid` (sinh bằng UUIDv7 để sắp xếp được theo thời gian; PostgreSQL 17 chưa có hàm `uuidv7()`, nên Prisma Client sinh bằng `@default(uuid(7))`); mọi bảng có `created_at`, `updated_at` kiểu `timestamptz` (cả hai mặc định `now()`, để câu SQL thô cũng chèn được); riêng `outbox_events` chỉ có `created_at` vì chỉ được đánh dấu đã chuyển, không được sửa; tên bảng và cột dạng `snake_case` (Prisma map sang `camelCase` bằng `@map`).
 
-Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_stock_non_negative`, `skus_version_non_negative`, `colorways_price_positive`, `colorways_sale_price_valid`, `colorways_colors_not_empty`, `users_email_format`, `users_full_name_not_blank`.
+Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_stock_non_negative`, `skus_version_non_negative`, `skus_reserved_non_negative`, `colorways_price_positive`, `colorways_sale_price_valid`, `colorways_colors_not_empty`, `users_email_format`, `users_full_name_not_blank`.
 
 ### 3.1. Danh mục
 

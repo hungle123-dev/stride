@@ -55,11 +55,11 @@ export interface SkuListItem extends SkuStock {
   }
 }
 
-function toSkuListItem({ colorway, orderItems, ...sku }: SkuListRow): SkuListItem {
+function toSkuListItem({ colorway, reserved, ...sku }: SkuListRow): SkuListItem {
   const { images, isActive, product, ...rest } = colorway
   return {
     ...sku,
-    awaiting: orderItems.reduce((sum, item) => sum + item.quantity, 0),
+    awaiting: reserved,
     isActive: sku.isActive && isActive && product.isActive,
     colorway: {
       ...rest,

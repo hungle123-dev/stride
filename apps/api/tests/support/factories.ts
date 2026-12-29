@@ -130,6 +130,10 @@ export async function makeOrder(
   const n = next()
   const userId = data.userId ?? (await makeUser()).id
   const skuId = item.skuId ?? (await makeSku()).id
+  // Như đặt đơn thật: đơn chưa xuất kho thì đang giữ hàng (BR-31)
+  if (['PENDING', 'CONFIRMED'].includes(data.status ?? 'PENDING')) {
+    await prisma.sku.update({ where: { id: skuId }, data: { reserved: { increment: 1 } } })
+  }
   return prisma.order.create({
     data: {
       code: testOrderCode(n),

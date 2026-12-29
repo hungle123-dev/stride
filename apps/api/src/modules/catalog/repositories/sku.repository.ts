@@ -86,11 +86,7 @@ async function skuWhere({ q, maxStock }: SkuFilter, db: Db): Promise<Prisma.SkuW
 
 const SKU_LIST_SELECT = {
   ...STOCK_SELECT,
-  // Đã trừ khỏi số bán được nhưng hàng chưa rời kho
-  orderItems: {
-    where: { order: { status: { in: ['PENDING', 'CONFIRMED'] } } },
-    select: { quantity: true },
-  },
+  reserved: true,
   colorway: {
     select: {
       id: true,

@@ -182,7 +182,7 @@ model Sku {
   sizeOrder   Int               @map("size_order")
   /// CHECK stock >= 0: BR-03 được database bảo vệ, không chỉ code.
   stock       Int               @default(0)
-  /// BR-31: đã đặt nhưng hàng chưa rời kho; trên kệ = stock + reserved
+  /// BR-31: đã đặt nhưng hàng chưa rời kho; trên kệ = stock + reserved. CHECK reserved >= 0
   reserved    Int               @default(0)
   /// Tăng mỗi lần stock đổi (ADR-0005).
   version     Int               @default(0)
