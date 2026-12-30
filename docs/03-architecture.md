@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-23 | [ADR-0001](adr/0001-technology-stack.md), [ADR-0002](adr/0002-mvc-service.md), [ADR-0006](adr/0006-monorepo-pnpm.md), [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md), [ADR-0019](adr/0019-api-chia-theo-module.md) |
+| Đã duyệt | 2026-12-30 | [ADR-0001](adr/0001-technology-stack.md), [ADR-0002](adr/0002-mvc-service.md), [ADR-0006](adr/0006-monorepo-pnpm.md), [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md), [ADR-0019](adr/0019-api-chia-theo-module.md) |
 
 Tài liệu này mô tả hệ thống **gồm những phần nào và chúng nói chuyện với nhau thế nào**, theo mô hình C4 (bài G3.06). Lý do của từng lựa chọn nằm trong ADR.
 
@@ -13,16 +13,18 @@ flowchart LR
     customer["👤 Khách hàng<br/>Duyệt, mua hàng"]
     admin["👤 Nhân viên<br/>Quản lý hàng, xử lý đơn"]
     stride["🟦 Stride<br/>Website bán đồ thể thao"]
-    email["⬜ Dịch vụ email<br/>(M5)"]
-    pay["⬜ VNPay (sandbox)<br/>(M5)"]
+    email["⬜ Dịch vụ email"]
+    pay["⬜ VNPay (sandbox)"]
+    r2["⬜ Cloudflare R2<br/>ảnh, sao lưu"]
 
     customer -- HTTPS --> stride
     admin -- HTTPS --> stride
-    stride -. gửi email xác nhận .-> email
-    stride -. chuyển khách sang trả / nhận IPN, tra cứu .-> pay
+    stride -- gửi email --> email
+    stride -- "chuyển khách sang trả,<br/>nhận IPN, tra cứu" --> pay
+    stride -- lưu file --> r2
 ```
 
-Bản 1 không phụ thuộc hệ thống bên ngoài nào. Đường chấm là phần làm ở mốc sau.
+Hệ thống ngoài hỏng thì cửa hàng vẫn bán COD được; email nằm chờ, ảnh cũ vẫn hiện.
 
 ## 2. Mức 2: container
 
@@ -54,7 +56,7 @@ flowchart LR
 | Redis | Redis 8, `noeviction`, AOF | Giữ job của BullMQ | Lưu dữ liệu nghiệp vụ. API chỉ đếm giới hạn ở đây, Redis hỏng thì đếm trong bộ nhớ ([ADR-0021](adr/0021-dem-gioi-han-tren-redis.md)) |
 | Cache | Redis 8 thứ hai, `allkeys-lru`, không ghi đĩa | Lưu phản hồi danh mục công khai 30 giây, Nginx giữ thêm 2 giây ([ADR-0023](adr/0023-cache-danh-muc-tren-redis-rieng.md)) | Lưu thứ không tính lại được. Hỏng thì API đọc database (NFR-14) |
 
-**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai (M6):** Nginx đứng sau Cloudflare, trả file tĩnh của web và chuyển `/api/` sang API, nên vẫn chỉ có một origin ([08. Vận hành](08-operations.md), [ADR-0014](adr/0014-deploy-vps-docker-compose.md)).
+**Khi chạy trên máy:** Vite dev server (`:5173`) proxy `/api` sang API (`:3000`), nên trình duyệt chỉ thấy một origin và không cần cấu hình CORS. **Khi triển khai:** Nginx đứng sau Cloudflare, trả file tĩnh của web và chuyển `/api/` sang API, nên vẫn chỉ có một origin ([08. Vận hành](08-operations.md), [ADR-0014](adr/0014-deploy-vps-docker-compose.md)). Production chạy thêm Prometheus, Grafana, Tempo để theo dõi và một container sao lưu database.
 
 ## 3. Mức 3: thành phần bên trong API (MVC + Service + Repository)
 
@@ -62,7 +64,7 @@ flowchart LR
 flowchart TB
     req(["HTTP request"]) --> mw1
     subgraph express [Express app]
-        mw1["Middleware chung<br/>requestId · pino-http · helmet · json · cookie"]
+        mw1["Middleware chung<br/>requestId · metrics · pino-http · helmet · json"]
         routes["<b>routes/</b><br/>URL → middleware → controller"]
         mw2["Middleware theo route<br/>authenticate · requireStaff · requirePermission · ipRateLimit · requireSameOrigin"]
         ctrl["<b>controllers/</b><br/>parseInput (Zod) → gọi service → trả res"]
@@ -260,7 +262,7 @@ sequenceDiagram
             S-->>C: throw AppError(OUT_OF_STOCK)
             C-->>B: 409 problem+json
         else Đủ hàng
-            S->>DB: INSERT order, order_items, status_history<br/>DELETE cart_items
+            S->>DB: INSERT order, order_items, status_history,<br/>outbox_events (và payments nếu ONLINE)<br/>DELETE cart_items
             S->>DB: COMMIT
             S-->>C: order
             C-->>B: 201 Created
@@ -277,7 +279,7 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 
 | Vấn đề | Cách làm | Chi tiết |
 |---|---|---|
-| Kiểm tra đầu vào | Zod schema cho `body`, `query`, `params` trong middleware `validate`; controller nhận dữ liệu đã đúng kiểu | [05. API](05-api.md) |
+| Kiểm tra đầu vào | Controller gọi `parseInput(schema, …)` (Zod) cho `body`, `query`, `params`, `headers`; service nhận dữ liệu đã đúng kiểu | [05. API](05-api.md) |
 | Lỗi | Service `throw new AppError(code, status, { detail, errors })`; `errorHandler` chuyển thành `application/problem+json`. Lỗi không lường trước → 500, log đầy đủ, không lộ stack. Express 5 tự chuyển lỗi của handler `async` tới `errorHandler`, nên không cần `asyncHandler` | [05. API, mục 3](05-api.md#3-phản-hồi-lỗi) |
 | Xác thực | JWT access token ở header `Authorization: Bearer`; refresh token ở cookie `httpOnly` | [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md), [06. Bảo mật](06-security.md) |
 | Phân quyền | `requireStaff` cho nhánh `/admin`, `requirePermission` ở từng route; kiểm tra quyền sở hữu (đơn của ai) trong service | [06. Bảo mật](06-security.md) |
@@ -287,11 +289,11 @@ Các điểm then chốt, giải thích ở [ADR-0005](adr/0005-chong-ban-qua-to
 | Cấu hình | `config.ts` đọc `process.env` qua Zod; thiếu biến bắt buộc thì không khởi động | 12-Factor (bài G6.03) |
 | Thời gian | Lưu UTC (`timestamptz`); hiển thị theo `Asia/Ho_Chi_Minh` ở web | |
 
-## 6. Hướng phát triển đã tính trước
+## 6. Khi cần lớn hơn
 
 | Khi nào | Thay đổi | Phần không phải sửa |
 |---|---|---|
-| Một module phải chạy riêng (tải, đội khác nhau) | Tách thành package hoặc dịch vụ theo đúng ranh giới `index.ts` hiện có (ADR-0019) | Các module còn lại |
-| M5: email | Hàng đợi BullMQ trên Redis, worker riêng; service đặt hàng ghi sự kiện vào bảng outbox ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)) | Luồng đặt hàng |
-| M7: listing chậm | Thêm index trigram, cache Redis cho cây danh mục và trang danh sách | Controller, API contract |
-| M8: drop | Hàng đợi vào cửa, rate limit theo người dùng | Trừ kho có điều kiện |
+| Máy có thêm nhân CPU | Đặt `API_INSTANCES` lớn hơn 1; giới hạn đồng thời đã dùng chung qua Redis | Code |
+| Số tiến trình × pool gần `max_connections` | PgBouncer chế độ transaction (đã đo, chưa cần: [11](11-nhat-ky-hieu-nang.md)) | Truy vấn |
+| Một module phải chạy riêng | Tách thành package hoặc dịch vụ theo ranh giới `index.ts` (ADR-0019) | Các module còn lại |
+| Đổi cổng thanh toán | Thêm bản cài đặt của `PaymentGateway` (ADR-0024) | Luật đơn hàng |

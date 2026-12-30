@@ -2,18 +2,18 @@
 
 | Trạng thái | Cập nhật | Bài học |
 |---|---|---|
-| Đã duyệt | 2026-12-22 | G6.01 → G6.06, G7.01 → G7.05 |
+| Đã duyệt | 2026-12-30 | G6.01 → G6.06, G7.01 → G7.05 |
 
-Bản 1 chỉ chạy trên máy dev. Các mục có ghi mốc là kế hoạch, sẽ được viết chi tiết khi tới mốc đó.
+Cách chạy, theo dõi, sao lưu, triển khai và xử lý sự cố.
 
 ## 1. Môi trường
 
-| Môi trường | Ở đâu | Database | Dùng để | Từ mốc |
-|---|---|---|---|---|
-| `local` | Máy dev | PostgreSQL trong Docker Compose | Phát triển | M0 |
-| `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test (`pnpm --filter api test:int`) | M0 |
-| `e2e` | Máy dev và CI | Testcontainers, migrate và seed mỗi lần chạy; Redis và Mailpit cũng chạy bằng Testcontainers | E2E (`pnpm e2e`): API :3100, worker, web bản build :4173 | M4 |
-| `production` | VPS có sẵn, sau Cloudflare và Nginx (ADR-0014) | PostgreSQL trong Docker trên VPS | Bản demo công khai (VNPay sandbox, email thật), E2E chỉ đọc, đo tải ở M7, diễn tập sự cố | M6 |
+| Môi trường | Ở đâu | Database | Dùng để |
+|---|---|---|---|
+| `local` | Máy dev | PostgreSQL trong Docker Compose | Phát triển |
+| `test` | Máy dev và CI | Testcontainers (mỗi lần chạy một container) | Integration test (`pnpm --filter api test:int`) |
+| `e2e` | Máy dev và CI | Testcontainers, migrate và seed mỗi lần chạy; Redis và Mailpit cũng chạy bằng Testcontainers | E2E (`pnpm e2e`): API :3100, worker, web bản build :4173 |
+| `production` | VPS có sẵn, sau Cloudflare và Nginx (ADR-0014) | PostgreSQL trong Docker trên VPS | Bản demo công khai (VNPay sandbox, email thật), E2E chỉ đọc, đo tải, diễn tập sự cố |
 
 Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở biến môi trường** (12-Factor, bài G6.03).
 
@@ -234,7 +234,7 @@ docker run --rm -i -e API_URL=http://host.docker.internal:3000 grafana/k6 run - 
 |---|---|---|---|---|---|---|
 | 2026-12-22 | M1 (sơ bộ) | Máy dev Windows, `tsx watch`, PostgreSQL 17 trong Docker | 95 ms | 118 ms | 0% | 316 request/s |
 
-Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn trên VPS ở M7 (runbook "Khung bảo trì để đo tải" ở mục 9).
+Số đo trên máy dev chỉ để phát hiện sớm truy vấn chậm; NFR-01 được chốt bằng lần đo với seed lớn trên VPS (runbook "Khung bảo trì để đo tải" ở mục 9).
 
 ### Chạy thử VNPay sandbox
 
@@ -269,15 +269,9 @@ Worker làm tương tự: ngừng nhận job mới → đợi job đang chạy (
 
 `compose.prod.yaml` cho API, worker và Redis 30 giây (`stop_grace_period`) trước khi giết, cho PostgreSQL 60 giây, nên tiến trình luôn kịp tự thoát và ghi log.
 
-## 7. Kế hoạch theo mốc
+## 7. Triển khai
 
-| Mốc | Việc |
-|---|---|
-| M5 | ✅ Metrics (thời gian phản hồi theo route, số đơn tạo mới, số lỗi `OUT_OF_STOCK`, hàng đợi, outbox); Prometheus và Grafana trong Docker Compose ([mục 3](#metrics-nfr-13)) |
-| M5 | ✅ Runbook: "Database đầy kết nối", "Phát hiện tồn kho âm", "Hàng đợi email bị nghẽn" ([mục 9](#9-runbook)) |
-| M6 | Dockerfile nhiều tầng (multi-stage) cho API và worker; Nginx trả file tĩnh của web và làm reverse proxy; CI/CD: build → test → scan → push image lên GHCR → deploy lên VPS → chạy `prisma migrate deploy` → smoke test `/readyz` |
-| M6 | Runbook "Dựng VPS từ đầu", "Deploy lỗi, cần rollback", "Khôi phục từ backup"; SLO sơ bộ: 99% request `GET /products` < 500 ms trong 28 ngày |
-| M9 | Diễn tập sự cố và viết postmortem theo mẫu blameless (bài G7.05) |
+Gộp vào `main` → CI xanh → workflow `deploy` build và quét hai image (API, web), đẩy lên GHCR với tag là SHA, rồi gọi `deploy.sh` trên VPS: chụp database, chạy `prisma migrate deploy`, thay container, chờ `/readyz`; hỏng thì quay về bản trước. Commit chỉ đổi `docs/` hoặc file `.md` thì không deploy. Cài đặt, rollback và khôi phục: [mục 9](#9-runbook).
 
 ## 8. Sao lưu
 
@@ -288,7 +282,7 @@ Thiết lập một lần trên Cloudflare: tạo bucket, **không** gắn tên 
 
 ## 9. Runbook
 
-Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, xử lý. Dấu hiệu dựa vào dashboard "Stride" ([mục 3](#metrics-nfr-13)) và log. Câu SQL chạy bằng `docker exec -it stride-local-postgres-1 psql -U stride -d stride` ở máy dev, `docker compose exec postgres psql -U stride -d stride` trên VPS. Lệnh Redis chạy bằng `docker exec stride-local-redis-1 redis-cli` ở máy dev, `docker compose exec redis redis-cli` trên VPS. Xử lý xong thì ghi lại chuyện đã xảy ra để rút kinh nghiệm (mẫu postmortem ở M9).
+Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, xử lý. Dấu hiệu dựa vào dashboard "Stride" ([mục 3](#metrics-nfr-13)) và log. Câu SQL chạy bằng `docker exec -it stride-local-postgres-1 psql -U stride -d stride` ở máy dev, `docker compose exec postgres psql -U stride -d stride` trên VPS. Lệnh Redis chạy bằng `docker exec stride-local-redis-1 redis-cli` ở máy dev, `docker compose exec redis redis-cli` trên VPS. Xử lý xong thì ghi lại chuyện đã xảy ra để rút kinh nghiệm.
 
 ### Hỏng gì, khách thấy gì
 
@@ -438,7 +432,7 @@ FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0;
 
 1. Có phiên `idle in transaction` hay phiên chặn những phiên khác mà không phải của API (thường là `psql` quên `COMMIT`): kết thúc nó bằng `SELECT pg_terminate_backend(<pid>);`. Transaction của API tự bị huỷ sau 15 giây (`timeout`), nên một phiên của API giữ lâu hơn thế là chuyện bất thường, cần đọc log quanh `requestId` của nó.
 2. Đếm lại: (số tiến trình API + số worker) × `DATABASE_POOL_SIZE` phải nhỏ hơn `max_connections`, chừa khoảng 10 kết nối cho `psql` và `prisma migrate deploy`. Vượt thì giảm `DATABASE_POOL_SIZE` hoặc giảm số bản chạy, rồi khởi động lại.
-3. Một truy vấn chậm giữ kết nối lâu thì `EXPLAIN ANALYZE` câu đó; thêm index là việc của M7.
+3. Một truy vấn chậm giữ kết nối lâu thì `EXPLAIN ANALYZE` câu đó; nếu thiếu index thì thêm bằng migration.
 4. Hết nghẽn thì `/readyz` trả 200 lại và p95 quay về mức cũ; xem lại sau 15 phút.
 
 ### Phát hiện tồn kho âm
@@ -659,7 +653,7 @@ Khoá đã lộ thật thì không đặt `JWT_SECRET_PREVIOUS`: đổi thẳng 
 
 ### Khung bảo trì để đo tải
 
-Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo dừng khoảng một giờ; bộ đo (`compose.perf.yaml`) có database, Redis, API, Nginx riêng dùng đúng image của commit cần đo, nên dữ liệu thật không bị đụng.
+Dùng khi đo hiệu năng trên máy thật. Bản demo dừng khoảng một giờ; bộ đo (`compose.perf.yaml`) có database, Redis, API, Nginx riêng dùng đúng image của commit cần đo, nên dữ liệu thật không bị đụng.
 
 **Trước một ngày.** Ghi giờ đo (buổi tối) vào issue của story. k6 chạy bằng Docker trên máy của chủ dự án; IP của máy đó không ghi vào issue, PR hay chat.
 
@@ -715,9 +709,7 @@ Dùng cho các story PERF của M7 ([09](09-roadmap.md) mục 11). Bản demo d�
    perf exec postgres psql -U stride -c "SELECT pg_stat_statements_reset()"
    ```
 
-6. Mốc gốc của M7 đo API ở commit trước FAV-01 nhưng dữ liệu phải giống các lần sau: thêm `SEED_TAG=<SHA mới nhất>` khi `up`, để migrate và seed chạy bằng image mới còn API chạy bằng `STRIDE_TAG` cũ.
-7. Đo hai mức CPU: lần đầu khi còn credit; lần sau khi credit đã cạn, chỉ còn mức nền. Credit còn nhiều thì chạy `browse-k6.js` với `-e LEVELS=300 -e STEP_SECONDS=600` cho tới khi metric về gần 0, rồi đo lại. Ghi credit trước và sau mỗi lần.
-8. So trước và sau đợt tối ưu 2026-12-26: đo `sha=e63e78301b5a25331bce4e87275f2f120572a7f7` trước (không đặt `SEED_TAG`, để database chưa có index mới), rồi đo `sha` mới nhất của `main`. Số trên máy dev để đối chiếu nằm ở [11](11-nhat-ky-hieu-nang.md).
+6. Đo hai mức CPU: lần đầu khi còn credit; lần sau khi credit đã cạn, chỉ còn mức nền. Credit còn nhiều thì chạy `browse-k6.js` với `-e LEVELS=300 -e STEP_SECONDS=600` cho tới khi metric về gần 0, rồi đo lại. Ghi credit trước và sau mỗi lần.
 
 **Kết thúc.**
 

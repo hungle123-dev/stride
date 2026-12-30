@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-26 | [ADR-0002](adr/0002-mvc-service.md), [ADR-0008](adr/0008-tang-repository.md), [ADR-0016](adr/0016-frontend-theo-bulletproof-react.md), [ADR-0019](adr/0019-api-chia-theo-module.md) |
+| Đã duyệt | 2026-12-30 | [ADR-0002](adr/0002-mvc-service.md), [ADR-0008](adr/0008-tang-repository.md), [ADR-0016](adr/0016-frontend-theo-bulletproof-react.md), [ADR-0019](adr/0019-api-chia-theo-module.md) |
 
 Tài liệu này chốt **cách viết code**, để mọi file đọc như do một người viết. Những phần đã có chỗ riêng thì chỉ dẫn link, không chép lại:
 
@@ -304,11 +304,11 @@ Quy ước nào máy kiểm được thì giao cho máy; phần còn lại kiể
 | Tên file, hậu tố tầng | `ls-lint` | Có |
 | Phụ thuộc giữa tầng và tính năng | `dependency-cruiser` | Có |
 | Không `any`, `console`, `==`; SQL tham số hoá | oxlint | Có |
-| Lỗi hay gặp, code chậm | oxlint nhóm `suspicious`, `perf` (luật tắt ghi lý do trong `.oxlintrc.json`) | Thêm cùng tài liệu này |
+| Lỗi hay gặp, code chậm | oxlint nhóm `suspicious`, `perf` (luật tắt ghi lý do trong `.oxlintrc.json`) | Có |
 | Định dạng | Prettier | Có |
-| Thứ tự import | Prettier, plugin sắp import | Thêm cùng tài liệu này |
-| Import trùng | oxlint `import/no-duplicates` | Thêm cùng tài liệu này |
-| tsconfig chung, `exactOptionalPropertyTypes` | `tsc` | Thêm cùng tài liệu này |
-| Phiên bản dependency đồng bộ | `catalog:` của pnpm | Thêm cùng tài liệu này |
+| Thứ tự import | Prettier, plugin sắp import | Có |
+| Import trùng | oxlint `import/no-duplicates` | Có |
+| tsconfig chung, `exactOptionalPropertyTypes` | `tsc` | Có |
+| Phiên bản dependency đồng bộ | `catalog:` của pnpm | Có |
 | Test nào cũng có ID | `pnpm trace` chặn khi có test chưa có mã ở đầu tên, cả trên CI | Có (REF-09) |
 | Tên theo tầng, dạng lỗi, giao diện dùng chung, form | Review | Checklist trong PR template |

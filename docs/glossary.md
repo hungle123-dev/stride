@@ -26,6 +26,6 @@ Một khái niệm chỉ có **một tên**, dùng giống nhau trong tài liệ
 | Tổng | `total` | Tạm tính + phí giao hàng | |
 | Bán quá tồn kho | oversell | Tạo ra nhiều đơn hơn số hàng đang có. Không bao giờ được xảy ra | |
 | Khoá idempotency | `idempotencyKey` | Mã client gửi kèm yêu cầu đặt hàng, để gửi lại nhiều lần vẫn chỉ tạo một đơn | |
-| Nhân viên | `ADMIN` | Người dùng có quyền quản trị | Admin, quản lý |
+| Nhân viên | `WAREHOUSE`, `SALES`, `ADMIN` | Người dùng làm việc ở trang quản trị; quyền theo vai trò | Admin, quản lý |
 | Khách | `CUSTOMER` | Người mua hàng đã có tài khoản | User |
-| Đợt ra mắt | drop | Mở bán một mẫu số lượng giới hạn vào giờ định trước (M8) | Flash sale |
+| Đợt ra mắt | drop | Mở bán một mẫu số lượng giới hạn vào giờ định trước | Flash sale |

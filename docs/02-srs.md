@@ -45,7 +45,7 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-14 | Đơn thanh toán online (`ONLINE`) chưa trả sau **15 phút** kể từ lúc tạo thì bị hệ thống huỷ và trả kho (BR-09). Thời hạn là cấu hình. |
 | BR-15 | Chỉ thông báo có chữ ký hợp lệ từ cổng thanh toán (webhook), hoặc kết quả hệ thống tự tra cứu ở cổng (đối soát), mới được đổi trạng thái thanh toán. Trang cổng chuyển khách quay về chỉ để hiển thị, không bao giờ được tin là đã trả. |
 | BR-16 | Số tiền cổng báo đã thu phải bằng đúng `total` của đơn. Khác thì không ghi nhận, giao dịch giữ nguyên trạng thái và ghi log `warn`. |
-| BR-17 | Nếu tiền về sau khi đơn đã huỷ (khách tự huỷ, hoặc thông báo tới trễ hơn hạn ở BR-14), thì hệ thống vẫn ghi nhận đã trả (`paymentStatus = PAID`), đơn giữ `CANCELLED`, và nhân viên thấy đơn trong danh sách **cần hoàn tiền**. Hoàn tiền làm tay ở cổng; hoàn tiền tự động ở bản 2. |
+| BR-17 | Nếu tiền về sau khi đơn đã huỷ (khách tự huỷ, hoặc thông báo tới trễ hơn hạn ở BR-14), thì hệ thống vẫn ghi nhận đã trả (`paymentStatus = PAID`), đơn giữ `CANCELLED`, và nhân viên thấy đơn trong danh sách **cần hoàn tiền**. Hoàn tiền làm tay ở cổng rồi ghi nhận; chưa gọi API hoàn tiền. |
 | BR-18 | Đơn `ONLINE` chỉ được xác nhận (`PENDING → CONFIRMED`) khi đã trả (`paymentStatus = PAID`). Đơn COD giữ nguyên BR-12. |
 | BR-19 | Khách chỉ được đánh giá một sản phẩm khi có ít nhất một đơn **`DELIVERED`** của chính mình chứa một SKU của sản phẩm đó. |
 | BR-20 | Mỗi khách có tối đa **một** đánh giá cho một sản phẩm; gửi lại thì sửa đánh giá cũ. Số sao là số nguyên 1 → 5; nhận xét không bắt buộc, tối đa 2.000 ký tự, chỉ là văn bản (không HTML). |
@@ -85,7 +85,7 @@ stateDiagram-v2
 
 Mọi ô ✗ là **chuyển không hợp lệ** (`INVALID_TRANSITION`).
 
-### 3.2. Máy trạng thái giao dịch thanh toán (từ M5)
+### 3.2. Máy trạng thái giao dịch thanh toán
 
 Mỗi lần khách bấm thanh toán online là một giao dịch (`payments`). Một đơn có thể có nhiều giao dịch (thanh toán lại sau khi lỗi), nhưng tại một thời điểm chỉ có tối đa một giao dịch `PENDING`.
 
@@ -212,7 +212,7 @@ Mọi yêu cầu dưới đây chỉ dành cho nhân viên, theo quyền ở b�
 | FR-ADM-17 | Nhân viên phải tải được ảnh sản phẩm (webp, jpeg, png, tối đa 2 MB) lên nơi lưu ảnh bằng link ký sẵn ([ADR-0020](adr/0020-tai-anh-thang-len-r2.md)); chưa cấu hình nơi lưu thì không hiện nút, ô dán URL vẫn dùng được. | US-17 |
 | FR-ADM-18 | Nhân viên phải sửa được mã vận đơn gõ nhầm khi đơn đang `SHIPPING`, kèm `version` đang thấy. Sửa được cả hãng vận chuyển. | US-10 |
 
-### 4.6. Thanh toán online (PAY, từ M5)
+### 4.6. Thanh toán online (PAY)
 
 Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnpay-sandbox.md)): khách được chuyển sang trang VNPay bằng URL có chữ ký; VNPay báo kết quả cho hệ thống qua IPN và chuyển khách về trang của Stride; hệ thống tra cứu giao dịch bằng API `querydr`.
 
@@ -226,7 +226,9 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở VNPay (`querydr`) và áp dụng như một IPN, để IPN bị mất không làm treo đơn. Giao dịch `EXPIRED` vẫn được tra cứu trong 24 giờ từ lúc tạo, thưa dần (5, 15 rồi 60 phút một lần), để không sót tiền đã thu. | US-13 |
 | FR-PAY-07 | Hệ thống phải huỷ đơn quá hạn theo BR-14 (chạy mỗi phút), ghi lịch sử với lý do "Quá hạn thanh toán". | US-13 |
 
-### 4.7. Thông báo qua email (NTF, từ M5)
+> **Hạn chế đang có:** máy chủ production chưa kết nối được tới VNPay sandbox, nên FR-PAY-06 chỉ chạy được ở máy dev; trên production trạng thái chỉ đổi theo IPN ([09. Lộ trình](09-roadmap.md) mục 4).
+
+### 4.7. Thông báo qua email (NTF)
 
 | ID | Yêu cầu | Story |
 |---|---|---|
@@ -236,7 +238,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-NTF-04 | Đặt hàng và chuyển trạng thái không được chờ gửi email, và không được lỗi khi máy chủ email hoặc hàng đợi đang hỏng. | US-14 |
 | FR-NTF-05 | Khách đã đăng nhập phải đăng ký được "báo khi có hàng" cho một size đã hết; khi size có hàng lại, mỗi đăng ký nhận đúng một email. Size đang có hàng thì từ chối (`SIZE_IN_STOCK`). Một khách có tối đa 100 đăng ký đang chờ (`STOCK_ALERTS_FULL`). | US-19 |
 
-### 4.8. Yêu thích (FAV, từ M7)
+### 4.8. Yêu thích (FAV)
 
 | ID | Yêu cầu | Story |
 |---|---|---|
@@ -244,7 +246,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-FAV-02 | Khách phải xem được danh sách yêu thích của mình, mới thêm trước, phân trang, mỗi dòng như một thẻ sản phẩm của trang danh sách (FR-CAT-02). | US-15 |
 | FR-FAV-03 | Trang danh sách và trang chi tiết phải cho khách đã đăng nhập biết sản phẩm nào đã nằm trong danh sách yêu thích. | US-15 |
 
-### 4.9. Đánh giá (REV, từ M7)
+### 4.9. Đánh giá (REV)
 
 | ID | Yêu cầu | Story |
 |---|---|---|
@@ -261,7 +263,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-RET-01 | Khách phải gửi được yêu cầu đổi trả cho đơn đã giao của mình theo BR-28 và xem trạng thái của nó; không đủ điều kiện → `RETURN_NOT_ALLOWED`. | US-18 |
 | FR-RET-02 | Nhân viên phải duyệt, từ chối, nhận hàng (cộng trả kho đúng một lần, trừ khi hàng không còn bán được) và ghi nhận hoàn tiền theo mục 3.3; khách được báo qua email ở mỗi bước. | US-18 |
 
-### 4.11. Mở bán giới hạn (DROP, M8)
+### 4.11. Mở bán giới hạn (DROP)
 
 | ID | Yêu cầu | US |
 |---|---|---|
@@ -296,30 +298,4 @@ Bảng đầy đủ (yêu cầu → test) được duy trì ở [07. Test plan, 
 
 ## 7. Lịch sử thay đổi
 
-| Phiên bản | Ngày | Thay đổi |
-|---|---|---|
-| 0.1 | 2026-12-22 | Bản nháp đầu |
-| 0.1 | 2026-12-22 | Duyệt bản 0.1 |
-| 0.2 | 2026-12-23 | Backlog M4.5: NFR-07 thêm trang chi tiết và CLS; thêm NFR-11 (chuyển động và tiếp cận) |
-| 0.3 | 2026-12-23 | Backlog M5: BR-14 → 18, máy trạng thái thanh toán (mục 3.2), FR-PAY-01 → 07, FR-NTF-01 → 04, NFR-12, NFR-13; NFR-01, NFR-07 đổi mốc theo thứ tự mốc mới |
-| 0.4 | 2026-12-23 | Cổng thanh toán là VNPay sandbox thay cổng giả lập (ADR-0013): FR-PAY-02, 03, 06 và NFR-12 theo IPN của VNPay; bỏ kiểm thời điểm ký vì IPN không có |
-| 0.5 | 2026-12-23 | Backlog M6: BR-19 → 22, FR-FAV-01 → 03, FR-REV-01 → 05, NFR-14 (cache), NFR-15 (rate limit khi chạy nhiều bản) |
-| 0.6 | 2026-12-23 | Đổi thứ tự mốc: yêu thích, đánh giá, NFR-01, NFR-07, NFR-14, NFR-15 chuyển sang M7; M6 là deploy |
-| 0.7 | 2026-12-24 | Đợt Studio: BR-07 đổi sang phí theo cách giao, thêm BR-23, BR-24, FR-ORD-12, FR-ORD-13, FR-CART-07, FR-CART-08, FR-AUTH-08, BR-25, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-ADM-11 |
-| 0.8 | 2026-12-25 | Đổi trả: BR-28, mục 3.3, FR-RET-01, FR-RET-02; báo có hàng: FR-NTF-05 |
-| 0.9 | 2026-12-25 | Phân quyền nhân viên: FR-ADM-12; FR-AUTH-07 thêm `WAREHOUSE`, `SALES` |
-| 1.0 | 2026-12-25 | Nhật ký thao tác: FR-ADM-13 |
-| 1.1 | 2026-12-25 | Quản lý khách hàng: FR-ADM-14 |
-| 1.2 | 2026-12-25 | Danh mục và môn: FR-ADM-15 |
-| 1.3 | 2026-12-25 | Xuất CSV: FR-ADM-16; BR-25 trừ tiền hoàn do đổi trả |
-| 1.4 | 2026-12-25 | Tải ảnh lên: FR-ADM-17 |
-| 1.5 | 2026-12-26 | Giao thất bại: `SHIPPING → CANCELLED` (mục 3.1, FR-ADM-06); sửa mã vận đơn: FR-ADM-18 |
-| 1.6 | 2026-12-26 | Email hoàn tiền: FR-NTF-02; tài khoản nhận tiền của đơn COD: BR-28 |
-| 1.7 | 2026-12-26 | Đợt mở bán: FR-DROP-01, FR-DROP-02 |
-| 1.8 | 2026-12-26 | Mua ngay ở đợt mở bán: FR-DROP-03 |
-| 1.9 | 2026-12-26 | Trang đợt mở bán: FR-DROP-04 |
-| 2.0 | 2026-12-28 | Chặn một khách giữ hàng và spam: BR-29, FR-ORD-15, giới hạn thanh toán lại ở FR-PAY-05 |
-| 2.1 | 2026-12-29 | Tìm kiếm theo từng từ, cả danh mục, giới tính và mã style: FR-CAT-06 |
-| 2.2 | 2026-12-29 | Gộp giỏ lấy số lớn hơn: FR-CART-06 |
-| 2.3 | 2026-12-29 | Mã giảm giá có giới hạn lượt mỗi khách: BR-24 |
-| 2.4 | 2026-12-29 | Báo hàng cho size đang có hàng trả `SIZE_IN_STOCK`: FR-NTF-05 |
+Xem lịch sử git của file này.
