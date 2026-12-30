@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật   |
 | ---------- | ---------- |
-| Đã duyệt   | 2026-12-26 |
+| Đã duyệt   | 2026-12-30 |
 
 REST, JSON, tiền tố `/api/v1`. Hình dạng chính xác của đầu vào nằm ở Zod schema trong code. Tài liệu này giữ **quy ước** và **danh sách endpoint**, là thứ không nên đổi tuỳ tiện.
 
@@ -22,7 +22,7 @@ REST, JSON, tiền tố `/api/v1`. Hình dạng chính xác của đầu vào n�
 | Xác thực            | `Authorization: Bearer <accessToken>`; refresh token chỉ nằm trong cookie `stride_rt` (path `/api/v1/auth`)                                                                                                             |
 | Idempotency         | `POST /orders` **bắt buộc** header `Idempotency-Key` (UUID do client sinh mỗi lần mở trang thanh toán)                                                                                                                  |
 | Truy vết            | Client có thể gửi `X-Request-Id`; server luôn trả `X-Request-Id`                                                                                                                                                        |
-| Phiên bản           | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ. Trước M6 (deploy) chỉ có web trong repo gọi API, nên thay đổi phá vỡ vẫn ở `/api/v1`, miễn sửa web cùng PR |
+| Phiên bản           | Thay đổi phá vỡ tương thích → `/api/v2`. Thêm trường mới không tính là phá vỡ: client phải bỏ qua trường lạ. Hiện chỉ có web trong repo gọi API, nên thay đổi phá vỡ vẫn ở `/api/v1`, miễn sửa web cùng PR và bản cũ chịu được trong lúc deploy |
 
 [`openapi.json`](openapi.json) là bản máy đọc được, sinh từ router và schema Zod: mọi route cùng đầu vào của nó (phản hồi chưa có schema). Thêm route thì khai đầu vào trong `modules/<module>/http/<module>.docs.ts`, rồi chạy `pnpm --filter api exec vitest run openapi -u`; thiếu một trong hai thì test đỏ. Tài liệu này giải thích luật và lỗi.
 
@@ -193,7 +193,7 @@ Hai đường này không có tiền tố `/api/v1`, nên Nginx không chuyển 
 
 Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`. `hasDrop` là `true` khi phối màu có đợt mở bán chưa kết thúc (FR-DROP-02): web chỉ gọi `GET /drops` khi có.
 
-**Đánh giá của sản phẩm** _(REV-01, M7)_: `GET /products/{slug}/reviews?page&limit` → cùng dạng phân trang, thêm `summary`:
+**Đánh giá của sản phẩm** _(REV-01)_: `GET /products/{slug}/reviews?page&limit` → cùng dạng phân trang, thêm `summary`:
 
 ```json
 {
@@ -216,7 +216,7 @@ Phối màu xếp theo `position`, ảnh theo `position`, size theo `sizeOrder`.
 
 Chỉ đánh giá đang hiện, mới nhất trước (BR-21, FR-REV-02). `author` là họ và chữ cái đầu của tên (FR-REV-04); không có email hay id người viết. `summary.rating` cùng con số với thẻ sản phẩm, `null` khi chưa có đánh giá; `byStars` luôn đủ năm mức. Sản phẩm đã ẩn → 404.
 
-**Đánh giá của mình** _(REV-01, M7)_: 🔑, cùng `{slug}` với trang chi tiết.
+**Đánh giá của mình** _(REV-01)_: 🔑, cùng `{slug}` với trang chi tiết.
 
 - `GET /products/{slug}/reviews/me` → `{ "canReview": true, "review": { "rating", "comment", "isHidden", "createdAt", "updatedAt" } | null }`. `canReview`: khách có ít nhất một đơn `DELIVERED` chứa SKU của sản phẩm (BR-19); web dựa vào đây để hiện form.
 - `PUT /products/{slug}/reviews/me` nhận `{ "rating": 1–5, "comment": "…" | null }` (trường lạ → 400). Chưa có thì tạo → 201, có rồi thì sửa → 200 (BR-20); trả đánh giá như trên. Nhận xét cắt khoảng trắng hai đầu, rỗng thì là `null`, tối đa 2.000 ký tự, lưu nguyên văn (không lọc HTML; client hiện dạng chữ). Chưa đủ điều kiện → 403 `REVIEW_NOT_ALLOWED`. Đánh giá nhân viên đã ẩn thì sửa xong vẫn ẩn.
@@ -270,7 +270,7 @@ Ví dụ một thẻ trong `GET /products`:
 
 `colorways`: mọi phối màu đang bán của sản phẩm theo `position`, mỗi phối màu kèm ảnh đầu (chưa có ảnh thì `null`), để hiện ảnh nhỏ các màu dưới thẻ.
 
-`rating` _(M7, FR-REV-03)_: điểm trung bình (một chữ số thập phân) và số đánh giá đang hiện, đọc từ số giữ sẵn trên sản phẩm; chưa có đánh giá thì `null`. Thẻ ở danh sách yêu thích cũng có trường này.
+`rating` _(FR-REV-03)_: điểm trung bình (một chữ số thập phân) và số đánh giá đang hiện, đọc từ số giữ sẵn trên sản phẩm; chưa có đánh giá thì `null`. Thẻ ở danh sách yêu thích cũng có trường này.
 
 ### 4.3. Tài khoản
 
@@ -365,7 +365,7 @@ Route 🔑 và 🛡️ đọc access token từ header `Authorization: Bearer <t
 - Số điện thoại là di động Việt Nam, nhận dạng `+84…` và có khoảng trắng, dấu chấm hay gạch; lưu thành `0xxxxxxxxx`.
 - Địa chỉ của người khác hoặc mã không tồn tại → 404.
 
-**Yêu thích** (FR-FAV-01 → 03, M7). Theo sản phẩm, định danh bằng slug như trang chi tiết.
+**Yêu thích** (FR-FAV-01 → 03). Theo sản phẩm, định danh bằng slug như trang chi tiết.
 
 - `PUT /me/favorites/{slug}` → 204, không có body. Đã có thì vẫn 204 và không đổi thứ tự. Sản phẩm không tồn tại, đã ẩn hay không còn phối màu đang bán → 404. Đã có 100 sản phẩm mà sản phẩm này chưa có → 422 `FAVORITES_FULL`; 100 tính cả sản phẩm đang ẩn (BR-22).
 - `DELETE /me/favorites/{slug}` → 204, kể cả khi sản phẩm không có trong danh sách hay không tồn tại.
@@ -770,7 +770,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `POST` trả 201 cùng dạng. Giờ mở không ở tương lai hoặc chồng đợt khác của phối màu → 400 ở `opensAt`.
 - `PATCH` sau giờ mở chỉ đổi được `endsAt`. `DELETE` trả 204, kể cả khi không có; đợt đã mở → 409 `DROP_STARTED`.
 
-**Đánh giá** _(REV-02, M7)_:
+**Đánh giá** _(REV-02)_:
 
 - `GET /admin/reviews` → phân trang, mọi đánh giá kể cả đang ẩn, mới nhất trước. Mỗi dòng: `{ id, rating, comment, isHidden, createdAt, updatedAt, product: { slug, name }, author: { fullName, email } }`. Email người viết chỉ có ở đây, để nhân viên xử lý vi phạm.
 - `PATCH /admin/reviews/{id}` nhận đúng `{ "isHidden": true | false }` (trường khác → 400; nhân viên không sửa nội dung của khách), trả dòng như trên. Điểm của sản phẩm đổi trong cùng transaction (BR-21); đặt lại trạng thái đang có thì không đổi gì. Mã không tồn tại → 404.

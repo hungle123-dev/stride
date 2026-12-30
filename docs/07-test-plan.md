@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Bài học |
 |---|---|---|
-| Đã duyệt | 2026-12-22 | G5.01 → G5.06 |
+| Đã duyệt | 2026-12-30 | G5.01 → G5.06 |
 
 ## 1. Mục tiêu
 
@@ -14,9 +14,9 @@ Chứng minh bằng test tự động rằng các **rào chắn** trong PRD luô
 |---|---|---|---|---|---|
 | **Unit** | `models/` (Money, pricing, máy trạng thái, mã đơn), service có logic rẽ nhánh | Vitest | Không | Mỗi lần lưu file, mỗi PR | ~70% |
 | **Integration** | Route → controller → service → PostgreSQL thật: transaction, ràng buộc, đồng thời, phân quyền | Vitest + Supertest + Testcontainers (PostgreSQL 17) | Container riêng cho mỗi lần chạy | Mỗi PR (CI) | ~25% |
-| **E2E** | 4 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL, Redis, Mailpit mới (Testcontainers), API, worker và web bản build; từ M6 chạy thêm các hành trình chỉ đọc trên VPS | Mỗi PR từ M4 (job `e2e`); sau mỗi lần deploy từ M6 | ~5% |
-| **Hiệu năng trang** | NFR-07: LCP, CLS ở trang chủ, danh sách, chi tiết | Lighthouse (`pnpm perf`) | Như E2E | Mỗi PR từ M4.5 (workflow `perf`, không chặn merge hay deploy) | |
-| **Load** | NFR-01, đợt drop (M8) | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
+| **E2E** | 4 hành trình chính trên trình duyệt thật | Playwright | `e2e/run.ts` dựng PostgreSQL, Redis, Mailpit mới (Testcontainers), API, worker và web bản build; thêm các hành trình chỉ đọc trên VPS (mục 4.6) | Mỗi PR (job `e2e`); sau mỗi lần deploy | ~5% |
+| **Hiệu năng trang** | NFR-07: LCP, CLS ở trang chủ, danh sách, chi tiết | Lighthouse (`pnpm perf`) | Như E2E | Mỗi PR (workflow `perf`, không chặn merge hay deploy) | |
+| **Load** | NFR-01, đợt mở bán | k6 | Seed lớn | Thủ công, trước mỗi mốc liên quan | |
 
 Component React có logic (bộ lọc, chọn size) được test bằng Vitest + Testing Library. Không viết snapshot test cho giao diện.
 
@@ -84,7 +84,7 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 1. **Mua hàng:** trang chủ → lọc giày chạy nam size 42 → chọn phối màu → thêm vào giỏ tạm khi chưa đăng nhập (WEB-12) → xem giỏ → đăng nhập → giỏ tạm được gộp vào giỏ (FR-CART-06) → đặt hàng → thấy mã đơn → đơn có trong "Đơn của tôi".
 2. **Xử lý đơn:** nhân viên đăng nhập → thấy đơn mới → xác nhận → đang giao → đã giao.
 3. **Huỷ đơn:** khách huỷ đơn `PENDING` → trang chi tiết sản phẩm hiện lại size đó còn hàng.
-4. **Thanh toán online (M5):** khách chọn VNPay ở trang thanh toán → đặt hàng → sang trang VNPay → VNPay gửi IPN → khách quay về chi tiết đơn, thấy "Đã thanh toán" → Mailpit có email đặt hàng và email thanh toán.
+4. **Thanh toán online:** khách chọn VNPay ở trang thanh toán → đặt hàng → sang trang VNPay → VNPay gửi IPN → khách quay về chi tiết đơn, thấy "Đã thanh toán" → Mailpit có email đặt hàng và email thanh toán.
 
 File: `purchase.spec.ts` (E2E-1), `process-order.spec.ts` (E2E-2), `cancel-order.spec.ts` (E2E-3), `online-payment.spec.ts` (E2E-4), `retry-payment.spec.ts` (E2E-5), `return-refund.spec.ts` (E2E-6), `drop-purchase.spec.ts` (E2E-7) trong `e2e/tests/`. Hành trình 1 bấm cả phần đặt hàng; hành trình 2 và 3 dựng dữ liệu qua API (`e2e/support/api.ts`) rồi chỉ bấm phần mình kiểm tra:
 
@@ -100,14 +100,14 @@ Mỗi hành trình tự dựng dữ liệu, nên chạy riêng được (`-g "E2
 
 `accessibility.spec.ts` (NFR-06) đi theo hành trình 1 nhưng chỉ dùng Tab, Enter, Space: hàm `tabTo` bấm Tab tới khi đúng phần tử nhận focus, không gọi `focus()` hay `click()`. Spec này cũng mở năm trang khách ở 360 px và kiểm tra trang không rộng hơn màn hình.
 
-`home.spec.ts` (NFR-11, M4.5) kiểm trang chủ:
+`home.spec.ts` (NFR-11) kiểm trang chủ:
 
 - Bật `reducedMotion: 'reduce'` thì không phần tử nào có `transition`, `animation` hay cuộn mượt, kể cả khi rê chuột lên ô ảnh.
 - Chờ 6 giây thì vị trí cuộn của trang và của các băng chuyền không đổi, và không có animation nào đang chạy (WCAG 2.2.2).
 - Nút xem tiếp, xem trước của băng chuyền dùng được bằng bàn phím.
 - Mọi link của trang chủ tới trang danh sách đều có ít nhất một sản phẩm.
 
-### 4.6. E2E trên bản đã deploy (M6)
+### 4.6. E2E trên bản đã deploy
 
 Sau mỗi lần deploy, job `deploy` chạy `pnpm --filter e2e smoke` (`e2e/smoke.config.ts`) vào https://stride.huzgle.me; hỏng thì job đỏ. Dữ liệu là dữ liệu thật, nên chỉ có hành trình chỉ đọc:
 
@@ -129,45 +129,13 @@ Tài khoản smoke là khách thường `smoke@stride.huzgle.me`, không có đ�
 | Quy tắc phụ thuộc giữa các tầng (`dependency-cruiser`), tên và vị trí file (`ls-lint`) | 0 vi phạm |
 | Tiêu đề PR theo Conventional Commits | Đạt |
 | `pnpm audit --audit-level high` | 0 lỗ hổng |
-| *(Từ M5)* Mutation testing (Stryker) trên các thư mục `models/` | Điểm ≥ 80% (≥ 70% tới INF-23), chạy hằng tuần, không chặn PR (workflow `mutation`) |
+| Mutation testing (Stryker) trên các thư mục `models/` | Điểm ≥ 80% (≥ 70% tới INF-23), chạy hằng tuần, không chặn PR (workflow `mutation`) |
 
 Mutation testing: `pnpm --filter api test:mutation` (Stryker, `apps/api/stryker.config.mjs`) đột biến từng chỗ trong các thư mục `models/` rồi chạy lại unit test (`vitest-unit.config.ts`, không có integration test để khỏi cần Docker). Đột biến còn sống nghĩa là có thay đổi sai mà không test nào thấy. Dưới 80% thì lệnh thoát lỗi. Báo cáo HTML nằm ở `apps/api/reports/mutation/`; trên CI là artifact `mutation-report`. Lần đo đầu (INF-20): **76,84%**. Thấp nhất là `payment.ts` (54%: phần ký `querydr` và đối soát chủ yếu do integration test phủ), `product-card.ts` (65%), `duration.ts` (73%), `order-email.ts` (79%); `order-detail.ts`, `page.ts`, `user.ts` chưa có unit test. INF-23 (M7) thêm unit test cho phần `querydr`, thanh toán lại, câu trả lời IPN của `payment.ts` (54% → 94%) và cho các file còn lại: điểm chung **89,93%**.
 
 ## 6. Ma trận truy vết
 
-Ma trận được cập nhật ở cuối mỗi mốc. Yêu cầu **P0** không có test thì mốc đó chưa xong.
-
-| Yêu cầu | Test | Trạng thái |
-|---|---|---|
-| FR-CAT-02 | TC-CAT-06 | Đã viết (`products.int.test.ts`) |
-| FR-CAT-03 | TC-CAT-02, 03 | Đã viết (`products.int.test.ts`) |
-| FR-CAT-04 | TC-CAT-01 | Đã viết (`products.int.test.ts`) |
-| FR-CAT-06 | TC-CAT-04 | Đã viết (`products.int.test.ts`) |
-| FR-CAT-08 | TC-CAT-05 | Đã viết (`product-detail.int.test.ts`) |
-| FR-AUTH-04 | TC-SEC-04 | Đã viết (`auth-refresh.int.test.ts`) |
-| FR-AUTH-07 | TC-SEC-02, 03 | Đã viết (`admin-access.int.test.ts`, `auth-register.int.test.ts`) |
-| FR-ORD-02 | TC-ORD-01, 02 | Đã viết |
-| FR-ORD-03 | TC-ORD-03 | Đã viết |
-| FR-ORD-04 | TC-ORD-06, 07, 08 | Đã viết |
-| FR-ORD-09 | TC-SEC-01 | Đã viết |
-| FR-ORD-10 | TC-ST-02 | Đã viết |
-| FR-ADM-01, 02 | | Đã viết (`admin-products.int.test.ts`, `admin-colorways.int.test.ts`, `models/size.test.ts`; web: `admin-products.test.tsx`, `admin-colorways.test.tsx`) |
-| FR-ADM-03, 04 | | Đã viết (`admin-inventory.int.test.ts`; web: `admin-inventory.test.tsx`) |
-| FR-ADM-05 | | Đã viết (`admin-orders.int.test.ts`, `models/vietnam-day.test.ts`; web: `admin-orders.test.tsx`) |
-| FR-ADM-06 | TC-ST-05 | Đã viết (`admin-transitions.int.test.ts`; web: `admin-orders.test.tsx`) |
-| FR-ADM-07 | TC-ST-04 | Đã viết (`admin-transitions.int.test.ts`; web: `admin-orders.test.tsx`) |
-| FR-ADM-18 | | Đã viết (`admin-transitions.int.test.ts`; web: `admin-orders.test.tsx`) |
-| BR-12 | TC-ST-06 | Đã viết (`admin-transitions.int.test.ts`) |
-| BR-05 | TC-ORD-02 | Đã viết |
-| BR-07 | TC-ORD-09 | Đã viết (`cart/cart.test.ts`, `cart.int.test.ts`, `checkout-quote.int.test.ts`) |
-| BR-08, BR-09 | TC-ST-02, 03 | Đã viết |
-| NFR-02 | TC-ORD-04, 05 | Đã viết |
-| NFR-03 | TC-ORD-06 | Đã viết |
-| NFR-04 | TC-SEC-06 | Đã viết (`log-redaction.int.test.ts`) |
-| NFR-05 | TC-SEC-05 | Đã viết (`auth-rate-limit.int.test.ts`) |
-| NFR-06 | | Đã viết (`e2e/tests/accessibility.spec.ts`: mua hàng chỉ bằng bàn phím, không cuộn ngang ở 360 px; `product-list-page.test.tsx`). Lighthouse Accessibility: đo tay ở WEB-17; từ M4.5 job `perf` đo ở trang chủ, danh sách, chi tiết, lỗi khi dưới 90 |
-| NFR-07 | | Job `perf` (`e2e/perf.ts`, INF-13): Lighthouse mobile, 4G giả lập, trung vị 3 lần ở trang chủ, danh sách, chi tiết; ngân sách JS tải ngay: `pnpm size` trong job `check` (`scripts/size/size.test.ts`). Ảnh chính tải trước, khung giữ chỗ: `product-detail-page.test.tsx`, `home-page.test.tsx` (băng chuyền). Trước M4.5 đo tay, ghi trong PR của WEB-17 |
-| NFR-11 | | Đã viết (`e2e/tests/home.spec.ts`; web: `home-page.test.tsx`) |
+Ma trận không chép tay: mỗi tên test mở đầu bằng ID yêu cầu, nên tìm ID trong `apps/*/tests`, `apps/web/src` và `e2e/tests` là ra test của nó.
 
 Script `pnpm trace` (story INF-07) liệt kê ID trong [02. SRS](02-srs.md) chưa xuất hiện trong **tên** test nào (tham số đầu của `it`, `test`, `describe`; comment không tính). Có hai chế độ:
 - **`pnpm trace`** (trên máy): mã thoát 1 khi mốc hiện tại hoặc mốc trước còn yêu cầu P0 chưa có test. Phải thoát mã 0 thì mới **đóng mốc** và đổi "Mốc hiện tại".

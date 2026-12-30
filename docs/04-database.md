@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Quyết định liên quan |
 |---|---|---|
-| Đã duyệt | 2026-12-23 | [ADR-0003](adr/0003-product-colorway-sku.md), [ADR-0004](adr/0004-tien-la-so-nguyen-vnd.md), [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md), [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md) |
+| Đã duyệt | 2026-12-30 | [ADR-0003](adr/0003-product-colorway-sku.md), [ADR-0004](adr/0004-tien-la-so-nguyen-vnd.md), [ADR-0005](adr/0005-chong-ban-qua-ton-kho.md), [ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md) |
 
 PostgreSQL 17. Schema được định nghĩa trong `apps/api/prisma/schema.prisma`; tài liệu này là bản mô tả cho người đọc. **Khi hai bên lệch nhau thì `schema.prisma` đúng**, và phải sửa tài liệu trong cùng PR.
 
@@ -25,6 +25,7 @@ erDiagram
     products ||--o{ favorites : ""
     users ||--o{ refresh_tokens : "có"
     users ||--o{ password_resets : "xin"
+    users ||--o{ recovery_codes : "giữ"
     users ||--o| carts : "có"
     carts ||--o{ cart_items : "chứa"
     skus ||--o{ cart_items : ""
@@ -86,6 +87,7 @@ erDiagram
         text size
         int size_order
         int stock
+        int reserved
         int version
     }
     orders {
@@ -120,9 +122,11 @@ erDiagram
 | `color_family` | `BLACK`, `WHITE`, `GREY`, `RED`, `BLUE`, `GREEN`, `YELLOW`, `ORANGE`, `PINK`, `PURPLE`, `BROWN`, `MULTI` |
 | `order_status` | `PENDING`, `CONFIRMED`, `SHIPPING`, `DELIVERED`, `CANCELLED` |
 | `payment_method` | `COD`, `ONLINE` (PAY-01) |
-| `payment_status` | `UNPAID`, `PAID` (thêm `REFUNDED` ở bản 2) |
+| `payment_status` | `UNPAID`, `PAID` |
+| `shipping_method` | `STANDARD`, `EXPRESS` (BR-23) |
+| `carrier` | `GHN`, `GHTK`, `VIETTEL_POST`, `JT` |
 | `payment_transaction_status` | `PENDING`, `SUCCEEDED`, `FAILED`, `EXPIRED` (SRS mục 3.2) |
-| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED`, `PAYMENT_SUCCEEDED` (PAY-03), `RETURN_UPDATED` (RET-01), `EMAIL_LINK_REQUESTED`, `STOCK_ALERT_DUE` (INF-39) |
+| `outbox_event_type` | `ORDER_PLACED`, `ORDER_STATUS_CHANGED`, `PAYMENT_SUCCEEDED` (PAY-03), `PAYMENT_REFUNDED`, `PASSWORD_CHANGED`, `RETURN_UPDATED` (RET-01), `EMAIL_LINK_REQUESTED`, `STOCK_ALERT_DUE` (INF-39) |
 | `return_status` | `REQUESTED`, `APPROVED`, `REJECTED`, `RECEIVED`, `REFUNDED` (SRS mục 3.3) |
 | `stock_reason` | `OPENING`, `ORDER_PLACED`, `ORDER_CANCELLED`, `RETURN_RECEIVED`, `STAFF_SET`, `UNKNOWN` (BR-30) |
 
@@ -156,7 +160,7 @@ Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_s
 | `gender` | gender | NOT NULL | |
 | `attributes` | jsonb | default `{}` | Thuộc tính theo loại, ví dụ `{"shoeHeight":"LOW"}`. Chỉ dùng cho hiển thị và lọc phụ |
 | `is_active` | bool | default true | BR-13 |
-| `rating_count`, `rating_sum` | int | default 0; CHECK `products_rating_range`: count ≥ 0, count ≤ sum ≤ 5 × count | *(M7)* Số và tổng điểm các đánh giá **đang hiện** (BR-21), cộng trong cùng transaction với đánh giá bằng `SET x = x + Δ` (FR-REV-03). Trang danh sách đọc thẳng, không `AVG` |
+| `rating_count`, `rating_sum` | int | default 0; CHECK `products_rating_range`: count ≥ 0, count ≤ sum ≤ 5 × count | Số và tổng điểm các đánh giá **đang hiện** (BR-21), cộng trong cùng transaction với đánh giá bằng `SET x = x + Δ` (FR-REV-03). Trang danh sách đọc thẳng, không `AVG` |
 
 **`colorways`**: một phối màu, đơn vị hiển thị trên trang danh sách.
 
@@ -192,7 +196,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 
 ### 3.2. Người dùng
 
-**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `role` default `CUSTOMER`, `totp_secret` (đã mã hoá AES-256-GCM), `totp_enabled_at`, `totp_last_step` (mã đã dùng không dùng lại), bảng `recovery_codes` giữ bản băm của mã dự phòng (FR-AUTH-16), `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14), `search_text` (tên và email đã bỏ dấu, trigger `users_search_text` ghi; trang đơn hàng, khách hàng và nhật ký lọc theo cột này).
+**`users`**: `email` (citext, UNIQUE), `password_hash`, `full_name`, `role` default `CUSTOMER`, `totp_secret` (đã mã hoá AES-256-GCM), `totp_enabled_at`, `totp_last_step` (mã đã dùng không dùng lại), bảng `recovery_codes` (`user_id`, `code_hash`, `used_at`) giữ bản băm của mã dự phòng (FR-AUTH-16), `locked_at` NULL (khác NULL: đang bị khoá, FR-ADM-14), `search_text` (tên và email đã bỏ dấu, trigger `users_search_text` ghi; trang đơn hàng, khách hàng và nhật ký lọc theo cột này).
 
 **`refresh_tokens`**
 
@@ -203,15 +207,15 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `family_id` | uuid. Các token sinh ra từ cùng một lần đăng nhập; phát hiện dùng lại thì thu hồi cả family (FR-AUTH-04) |
 | `expires_at`, `revoked_at`, `replaced_by_id` | |
 | `family_created_at` | timestamptz. Lúc đăng nhập; phiên kết thúc 30 ngày sau đó (FR-AUTH-04) |
-| `user_agent`, `ip` | Để người dùng xem phiên đăng nhập (sau) |
+| `user_agent`, `ip` | Để khách xem các thiết bị đang đăng nhập |
 
 **`password_resets`**: link một lần gửi qua email. `user_id`, `purpose` (`RESET_PASSWORD`, `VERIFY_EMAIL`), `token_hash` UNIQUE NULL, `expires_at`, `sent_at`, `used_at`. Vừa là yêu cầu vừa là hàng đợi: API ghi dòng chưa có token, worker sinh token lúc gửi email và chỉ lưu SHA-256. Job dọn xoá dòng đã hết hạn. `users.email_verified_at` NULL nghĩa là chưa xác minh.
 
 **`addresses`**: `user_id`, `recipient_name`, `phone`, `province`, `district`, `ward`, `street`, `is_default`. Mỗi user có tối đa một `is_default = true`, đảm bảo bằng partial unique index. `district` để trống với địa chỉ mới (bỏ cấp quận, huyện từ 1/7/2025); đơn chụp địa chỉ cũng vậy. Danh sách tỉnh và phường là file tĩnh của web (`public/dia-gioi/`, từ kho `thanglequoc/vietnamese-provinces-database`, MIT); API không đối chiếu.
 
-**`favorites`** (M7): khoá chính `(user_id, product_id)`, `created_at`. Yêu thích theo sản phẩm, không theo phối màu. Khoá chính làm thêm lại thành không đổi gì (`ON CONFLICT DO NOTHING`, FR-FAV-01). Tối đa 100 dòng mỗi khách (BR-22), kiểm trong service dưới khoá dòng `users` như sổ địa chỉ; không có CHECK vì CHECK không đếm được nhiều dòng. Sản phẩm bị ẩn thì dòng vẫn giữ, chỉ không hiện. FK `ON DELETE CASCADE` cả hai phía. Không có index riêng: mỗi khách tối đa 100 dòng, đếm và sắp theo `created_at` trên phần đầu khoá chính là đủ.
+**`favorites`**: khoá chính `(user_id, product_id)`, `created_at`. Yêu thích theo sản phẩm, không theo phối màu. Khoá chính làm thêm lại thành không đổi gì (`ON CONFLICT DO NOTHING`, FR-FAV-01). Tối đa 100 dòng mỗi khách (BR-22), kiểm trong service dưới khoá dòng `users` như sổ địa chỉ; không có CHECK vì CHECK không đếm được nhiều dòng. Sản phẩm bị ẩn thì dòng vẫn giữ, chỉ không hiện. FK `ON DELETE CASCADE` cả hai phía. Không có index riêng: mỗi khách tối đa 100 dòng, đếm và sắp theo `created_at` trên phần đầu khoá chính là đủ.
 
-**`reviews`** (M7): `product_id`, `user_id`, UNIQUE `(product_id, user_id)` (một khách một đánh giá, BR-20), `rating` smallint CHECK `reviews_rating_range` 1–5, `comment` text NULL CHECK `reviews_comment_length` ≤ 2.000 ký tự, `is_hidden` (BR-21). Viết, sửa, xoá, ẩn khoá dòng đánh giá (`FOR UPDATE`) trước khi đổi điểm của sản phẩm, để khách xoá và nhân viên ẩn cùng lúc không trừ điểm hai lần. FK `ON DELETE CASCADE` cả hai phía.
+**`reviews`**: `product_id`, `user_id`, UNIQUE `(product_id, user_id)` (một khách một đánh giá, BR-20), `rating` smallint CHECK `reviews_rating_range` 1–5, `comment` text NULL CHECK `reviews_comment_length` ≤ 2.000 ký tự, `is_hidden` (BR-21). Viết, sửa, xoá, ẩn khoá dòng đánh giá (`FOR UPDATE`) trước khi đổi điểm của sản phẩm, để khách xoá và nhân viên ẩn cùng lúc không trừ điểm hai lần. FK `ON DELETE CASCADE` cả hai phía.
 
 **`stock_movements`** (BR-30): sổ kho, chỉ ghi thêm. `sku_id`, `delta`, `stock_after`, `reason`, `order_id`, `actor_id`, `created_at`. Trigger `skus_stock_movement` ghi một dòng mỗi lần `skus.stock` đổi, nên seed, sửa tay bằng psql hay bản API cũ lúc deploy cũng không lọt. Trigger hoãn tới lúc commit vì đặt đơn trừ kho trước khi có mã đơn. App chỉ gắn nhãn (`set_config('stride.stock_change', …, true)`, hết hiệu lực khi transaction kết thúc); không gắn thì lý do là `UNKNOWN`. Vai `stride_app` không sửa, xoá được. Index `(sku_id)`.
 
@@ -241,7 +245,7 @@ Hệ size: giày EU 36–47 (có nửa size), quần áo `XS`–`XXL`, phụ ki�
 | `version` | int | Chống hai nhân viên cùng chuyển trạng thái (FR-ADM-07) |
 | `cancelled_at`, `cancel_reason` | | |
 | `tracking_code` | TEXT NULL | Mã vận đơn, nhân viên nhập khi giao (FR-ORD-14) |
-| `carrier` | `carrier` | NULL | `GHN`, `GHTK`, `VIETTEL_POST`, `JT`; đơn cũ để trống |
+| `carrier` | `carrier` NULL | Hãng vận chuyển, để dựng link tra cứu; đơn cũ để trống |
 
 Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + shipping_fee`), `orders_discount_range`, `orders_amounts_nonnegative`, `orders_code_format` (`^STR-[0-9]{6}-[2-9A-HJ-NP-Z]{6}$`), `orders_note_length` (≤ 500), `orders_cancelled_at_matches_status` (có `cancelled_at` khi và chỉ khi `CANCELLED`). `user_id` là `ON DELETE RESTRICT`: không xoá được người dùng đã có đơn.
 
@@ -250,6 +254,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 **`order_items`**: `order_id`, `sku_id` (FK, `ON DELETE RESTRICT`), bản chụp `product_name`, `colorway_name`, `style_code`, `size`, `image_url`, `unit_price`, `quantity`, `line_total`. CHECK `order_items_line_total` (`line_total = unit_price * quantity`), `order_items_quantity_range` (1–5), `order_items_unit_price_positive`. UNIQUE `(order_id, sku_id)`: một đơn không lặp size.
 
 `orders.delivered_at`: lúc giao, do trigger `order_status_history_delivered_at` ghi khi lịch sử thêm dòng `DELIVERED`.
+
+**`refunds`** (BR-27): mỗi dòng là một lần hoàn tiền. `order_id`, `payment_id` (NULL với đơn COD), `return_id` (NULL nếu không do trả hàng; UNIQUE), `amount` > 0, `created_by`, `created_at` (ngày trừ doanh thu, BR-25). Ghi khi đang giữ khoá đơn, tổng hoàn không vượt số đã thu.
 
 **`order_status_history`**: `order_id`, `from_status` (NULL ở dòng đầu tiên), `to_status`, `changed_by_user_id` (NULL khi hệ thống đổi, ví dụ huỷ đơn quá hạn thanh toán, BR-14), `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá: trigger `order_status_history_no_update_delete` từ chối mọi `UPDATE` và `DELETE`, kể cả câu SQL chạy tay.
 
@@ -328,37 +334,25 @@ Trước khi gộp PR thêm truy vấn mới vào luồng nóng, chạy `EXPLAIN
 
 ```sql
 UPDATE skus
-SET    stock = stock - $qty, version = version + 1, updated_at = now()
+SET    stock = stock - $qty, reserved = reserved + $qty, version = version + 1, updated_at = now()
 WHERE  id = $skuId AND stock >= $qty;
 -- 0 dòng bị ảnh hưởng ⇒ không đủ hàng ⇒ ROLLBACK cả đơn
 ```
 
-**Nhân viên chỉnh tồn kho** (FR-ADM-03), khoá lạc quan (optimistic locking):
+**Nhân viên đặt tồn kho** (FR-ADM-03): khoá dòng, so `version` nhân viên đang thấy, rồi mới ghi.
 
 ```sql
-UPDATE skus
-SET    stock = $newStock, version = version + 1, updated_at = now()
-WHERE  id = $skuId AND version = $expectedVersion;
--- 0 dòng ⇒ VERSION_CONFLICT
+SELECT stock, version FROM skus WHERE id = $skuId FOR NO KEY UPDATE;
+-- version khác số gửi lên ⇒ VERSION_CONFLICT kèm số hiện tại
+UPDATE skus SET stock = $newStock, version = version + 1, updated_at = now() WHERE id = $skuId;
 ```
 
-**Chuyển trạng thái đơn** (FR-ORD-10, FR-ADM-06, 07):
+**Chuyển trạng thái đơn** (FR-ORD-10, FR-ADM-06, 07): khách, nhân viên và job nền đi chung một đường. Khoá dòng đơn (`FOR NO KEY UPDATE`), kiểm theo máy trạng thái (và `version` với nhân viên), rồi mới ghi. Cùng transaction:
 
-```sql
-UPDATE orders
-SET    status = $to, version = version + 1, updated_at = now()
-WHERE  id = $id AND status = $from AND version = $expectedVersion;
--- 0 dòng ⇒ đơn đã bị yêu cầu khác đổi trước:
---   khách huỷ ⇒ INVALID_TRANSITION; nhân viên (gửi version đang thấy) ⇒ VERSION_CONFLICT
-```
-
-Mọi lần chuyển đều thêm một dòng `order_status_history` trong cùng transaction. Khi `$to = 'DELIVERED'`, câu UPDATE đặt thêm `payment_status = 'PAID'` (BR-12). Khi `$to = 'CANCELLED'`, cùng transaction đó cộng trả kho từng dòng theo `sku_id` tăng dần (BR-09):
-
-```sql
-UPDATE skus SET stock = stock + $qty, version = version + 1, updated_at = now() WHERE id = $skuId;
-```
-
-Prisma: dùng `updateMany` với điều kiện trong `where` rồi kiểm tra `count`, hoặc `$executeRaw` cho câu có `stock >= $qty`.
+- thêm một dòng `order_status_history`, một sự kiện outbox;
+- rời kho (`SHIPPING`) hoặc huỷ: `reserved = reserved - $qty`;
+- huỷ: cộng lại `stock` theo `sku_id` tăng dần (trừ khi hàng mất trên đường, BR-09), trả lượt mã, cho giao dịch đang chờ thành `EXPIRED`;
+- `DELIVERED`: `payment_status = 'PAID'` (BR-12).
 
 **Relay outbox** (FR-NTF-01). Worker chạy mỗi giây, từng lô 100 sự kiện, mỗi lô một transaction:
 
@@ -398,4 +392,4 @@ Cách giữ seed cố định (`apps/api/prisma/seed/`):
 - **Ghi bằng `INSERT … ON CONFLICT DO UPDATE`** theo lô: chạy lại thì ghi đè dòng seed về giá trị gốc, không xoá dữ liệu khác (đơn hàng sau này vẫn còn).
 - Seed không xoá dòng thừa. Muốn về đúng trạng thái seed: `docker compose down -v`, `pnpm infra:up`, `pnpm db:migrate`, `pnpm db:seed`.
 
-Ở production (INF-26) seed chạy một lần lúc dựng VPS, bằng bản đã biên dịch trong image (`node dist-seed/prisma/seed.js`, [08](08-operations.md#dựng-vps-từ-đầu)). Khi `NODE_ENV=production` seed chỉ tạo một admin: email lấy từ `SEED_ADMIN_EMAIL`, mật khẩu từ `SEED_ADMIN_PASSWORD` theo cùng luật với đăng ký (FR-AUTH-01: 8–72 ký tự, không phải mật khẩu phổ biến), cả hai truyền lúc chạy hoặc ghi tạm vào `.env` rồi xoá; không có hai tài khoản `@stride.local`. Chạy lại seed ở production ghi đè sản phẩm mẫu (giá, tồn kho) về giá trị gốc, nên không chạy lại khi đã có đơn thật.
+Ở production (INF-26) seed chạy một lần lúc dựng VPS, bằng bản đã biên dịch trong image (`node dist-seed/prisma/seed.js`, [08](08-operations.md#dựng-vps-từ-đầu)). Khi `NODE_ENV=production` seed chỉ tạo một admin: email lấy từ `SEED_ADMIN_EMAIL`, mật khẩu từ `SEED_ADMIN_PASSWORD` theo cùng luật với đăng ký (FR-AUTH-01: 8–72 ký tự, không phải mật khẩu phổ biến), cả hai truyền lúc chạy hoặc ghi tạm vào `.env` rồi xoá; không có hai tài khoản `@stride.local`. Seed ghi đè giá và tồn kho của dữ liệu mẫu, nên ở production nó chỉ nạp vào database chưa có sản phẩm (muốn ép phải đặt `SEED_FORCE=1`).

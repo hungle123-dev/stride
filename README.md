@@ -27,7 +27,7 @@ E2E trên trình duyệt thật: `pnpm e2e`, không cần `.env` hay `pnpm infra
 
 | Muốn biết | Đọc |
 |---|---|
-| **Đọc hiểu cả cửa hàng: từng luồng kèm code, tối ưu, lỗi đã gặp** | [Đọc hiểu Stride](docs/hoc/README.md) |
+| **Đọc hiểu cả cửa hàng: mọi use case trong một câu chuyện, kèm code** | [Một tuần ở Stride](docs/cau-chuyen-stride.md) |
 | Làm gì, cho ai, đo thành công thế nào | [01. PRD](docs/01-prd.md) |
 | Hệ thống phải làm chính xác điều gì | [02. SRS](docs/02-srs.md) |
 | Hệ thống gồm những phần nào, nói chuyện với nhau ra sao | [03. Kiến trúc](docs/03-architecture.md) |
