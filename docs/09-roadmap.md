@@ -39,8 +39,8 @@ Mỗi mốc kết thúc bằng một bản chạy được, demo được.
 | Giao diện | Stride Mono, rồi Studio: bộ component dùng chung (ADR-0015 → 0018), Bulletproof React (ADR-0016) |
 | Cấu trúc API | Chia theo module (ADR-0019) |
 | Sau bán hàng và quản trị | Trả hàng, mã giảm giá, phân quyền, nhật ký, xuất CSV, tải ảnh, xác thực hai lớp |
-| Rà soát | 104 lỗi ([lỗi đáng nhớ](cau-chuyen-stride.md#113-lỗi-đáng-nhớ)); chuẩn hoá các use case |
-| Học kỹ thuật | Sổ kho, cột `reserved`, đọc nhanh khi dữ liệu lớn, chịu tải, chạy nhiều bản ([câu chuyện tối ưu](cau-chuyen-stride.md#112-câu-chuyện-tối-ưu)) |
+| Rà soát | 104 lỗi ([lỗi đáng nhớ](cau-chuyen-stride.md#123-lỗi-đáng-nhớ)); chuẩn hoá các use case |
+| Học kỹ thuật | Sổ kho, cột `reserved`, đọc nhanh khi dữ liệu lớn, chịu tải, chạy nhiều bản ([câu chuyện tối ưu](cau-chuyen-stride.md#122-câu-chuyện-tối-ưu)) |
 
 ## 4. Còn để ngỏ
 
