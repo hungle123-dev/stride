@@ -48,7 +48,7 @@ const workers: Worker[] = [
     connection: redis,
     onFailure: (event, error, retrying) => {
       const context = { err: error, eventId: event.id, orderId: event.orderId, type: event.type }
-      // FR-NTF-03: hết 5 lần thì email không tự gửi nữa, cần người xem hàng lỗi
+      // FR-NTF-03: hết 11 lần thì email không tự gửi nữa, cần người xem hàng lỗi
       if (retrying) logger.warn(context, 'email failed, will retry')
       else {
         emailsDeadLettered.inc()
