@@ -118,6 +118,27 @@ Mọi request ghi tới API trừ đăng nhập, đăng xuất, làm mới token
 
 Tài khoản smoke là khách thường `smoke@stride.huzgle.me`, không có đơn; email nằm ở biến `SMOKE_EMAIL`, mật khẩu ở secret `SMOKE_PASSWORD` của environment `production`. Chạy từ máy: `SMOKE_EMAIL=… SMOKE_PASSWORD=… pnpm --filter e2e smoke`; `SMOKE_URL` đổi trang đích.
 
+### 4.7. Chấm điểm tìm kiếm
+
+`pnpm search:eval` dựng PostgreSQL riêng với dữ liệu mẫu, chạy bộ câu trong `apps/api/eval/questions.ts` qua đúng service của `GET /products` và in điểm. Cần Docker; chạy tay, không chặn PR.
+
+- **Đáp án** chấm 1–3 theo đặc điểm món hàng, trước khi xem máy trả về gì. Câu có điều kiện (giá, size, giới tính) mà sai điều kiện thì không được điểm.
+- **nDCG@10**: món hợp đứng càng cao thì điểm càng cao, 1 là tốt nhất. **recall@10**: bao nhiêu phần món hợp nằm trong 10 món đầu.
+- **40 câu để chỉnh** được in từng câu sai. **60 câu cất riêng** chỉ chạy bằng `--final` khi chốt và chỉ in điểm chung: chỉnh code theo chúng thì điểm hết ý nghĩa.
+
+Điểm trên 40 câu, tìm theo từ (CAT-12), 2027-01-01:
+
+| Nhóm | Số câu | nDCG@10 | recall@10 | Không ra gì |
+|---|---|---|---|---|
+| Tên, mã | 10 | 0,975 | 1,000 | 0% |
+| Nhu cầu | 14 | 0,066 | 0,071 | 93% |
+| Không dấu, gõ sai | 8 | 0,953 | 1,000 | 0% |
+| Kèm điều kiện | 4 | 0,195 | 0,111 | 75% |
+| Không bán | 4 | – | – | 100% (cao là tốt) |
+| **Chung**, trừ "Không bán" | 36 | 0,530 | 0,540 | 44% |
+
+Giới hạn: một người viết cả câu hỏi lẫn đáp án, và câu hỏi là tưởng tượng chứ chưa lấy từ khách thật.
+
 ## 5. Ngưỡng chất lượng (chạy trên CI, chặn gộp PR)
 
 | Kiểm tra | Ngưỡng |
