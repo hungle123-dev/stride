@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 320" width="1000" height="320" role="img" aria-labelledby="09-tim-kiem-title 09-tim-kiem-desc">
+<title id="09-tim-kiem-title">Tìm kiếm trong ba bước</title>
+<desc id="09-tim-kiem-desc">Câu khách gõ được hiểu thành từ khoá và điều kiện, khớp với cột search_text, rồi xếp theo tên, giới tính và độ nổi bật.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<path d="M 152 100 L 224 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 360 100 L 432 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 568 100 L 640 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 776 100 L 848 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 292 136 L 292 200" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4"/>
+<path d="M 500 136 L 500 200" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4"/>
+<path d="M 708 136 L 708 200" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="16" y="64" width="136" height="72" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="84.0" y="89.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Câu khách gõ</text>
+<text x="84.0" y="106.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">giày đen size 42</text>
+<text x="84.0" y="122.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">dưới 3 triệu</text>
+<rect x="224" y="64" width="136" height="72" rx="6" fill="#fbeeea" stroke="#be3414" stroke-width="1.4"/>
+<text x="292.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">1. Hiểu</text>
+<text x="292.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">parseSearch</text>
+<rect x="432" y="64" width="136" height="72" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="500.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">2. Khớp</text>
+<text x="500.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">search_text</text>
+<rect x="640" y="64" width="136" height="72" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="708.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">3. Xếp</text>
+<text x="708.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">nameScore</text>
+<rect x="848" y="64" width="136" height="72" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="916.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Kết quả</text>
+<text x="916.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đúng ý trước</text>
+<rect x="224" y="200" width="136" height="56" rx="6" fill="#ffffff" stroke="#50544d" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="292.0" y="225.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">từ: giay, den</text>
+<text x="292.0" y="242.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">size 42, ≤ 3 triệu</text>
+<rect x="432" y="200" width="136" height="56" rx="6" fill="#ffffff" stroke="#50544d" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="500.0" y="225.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đủ mọi từ,</text>
+<text x="500.0" y="242.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">cho sai 1 chữ cái</text>
+<rect x="640" y="200" width="136" height="56" rx="6" fill="#ffffff" stroke="#50544d" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="708.0" y="225.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">tên → giới tính</text>
+<text x="708.0" y="242.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">→ nổi bật</text>
+<text x="16" y="32" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Kết quả sai thì biết sửa ở đâu: hiểu nhầm sửa 1, tìm sót sửa 2, sai thứ tự sửa 3</text>
+<text x="16" y="296" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Bước 1 là hàm thuần, không chạm database. Bước 2 và 3 nằm trong một câu SQL.</text>
+</svg>

@@ -49,6 +49,25 @@ Lần đọc đầu, bạn có thể bỏ qua mọi mục **Database**. Trong co
 
 Chỉ có một buổi thì học bài 6: gần hết kỹ thuật khó nằm ở đó.
 
+### Xem nhanh bằng hình
+
+Mười hai sơ đồ dưới đây đi hết hệ thống. Màu đỏ là chỗ cần nhìn trước, màu xanh là thứ nằm ngoài máy chủ hoặc đi qua Internet, nét đứt là việc chạy nền, câu trả lời hoặc nhánh hỏng.
+
+| Sơ đồ | Giải thích ở |
+|---|---|
+| [Ai nói chuyện với ai](so-do/01-tong-the.svg) | [0.1](#01-ai-nói-chuyện-với-ai) |
+| [Một request đi qua những tầng nào](so-do/02-tang-code.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
+| [Các bảng chính](so-do/03-database.svg) | [0.4](#04-database-các-bảng-và-lưới-an-toàn) |
+| [Một đơn hàng đi hết hệ thống](so-do/04-don-hang.svg) | [0.9](#09-một-đơn-hàng-đi-hết-hệ-thống) |
+| [Máy trạng thái đơn hàng](so-do/05-trang-thai-don.svg) | [chương 6](#máy-trạng-thái-đơn-hàng) |
+| [Thanh toán VNPay, kể cả khi IPN mất](so-do/06-vnpay.svg) | [UC-21](#uc-21-thanh-toán-qua-vnpay) |
+| [Gửi email bằng outbox](so-do/07-outbox.svg) | [UC-25](#uc-25-gửi-email) |
+| [1.000 người, 100 đôi](so-do/08-mo-ban.svg) | [UC-45](#uc-45-mua-ngay) |
+| [Tìm kiếm trong ba bước](so-do/09-tim-kiem.svg) | [UC-08](#uc-08-tìm-kiếm) |
+| [Các lớp cache của danh mục](so-do/10-cache.svg) | [UC-47](#uc-47-cache-danh-mục) |
+| [Theo dõi và cảnh báo](so-do/11-theo-doi.svg) | [UC-48](#uc-48-theo-dõi-và-cảnh-báo) |
+| [Đưa bản mới lên mà khách không biết](so-do/12-deploy.svg) | [UC-50](#uc-50-đưa-bản-mới-lên) |
+
 ## Mục lục
 
 | Chương | Nội dung | Use case |
@@ -89,22 +108,7 @@ Chương này là phần nền. Học kỹ một lần thì 50 use case phía sa
 
 Hệ thống giống một cửa hàng có nhiều người làm, mỗi người một việc.
 
-```mermaid
-flowchart LR
-    B[Trình duyệt<br/>React] --> CF[Cloudflare] --> N[Nginx]
-    N --> A[API<br/>Express]
-    A --> P[(PostgreSQL)]
-    A --> C[(Redis cache)]
-    A --> Q[(Redis<br/>hàng đợi, bộ đếm)]
-    W[Worker] --> P
-    W --> Q
-    W --> M[Máy chủ thư]
-    B -->|nhập thẻ| V[VNPay]
-    V -->|IPN báo kết quả| N
-    W -->|hỏi lại khi IPN mất| V
-    B -->|tải ảnh| R2[(R2)]
-    W -->|sao lưu| R2
-```
+![Ai nói chuyện với ai](so-do/01-tong-the.svg)
 
 | Thành phần | Ví như | Nhiệm vụ | Nếu nó chết |
 |---|---|---|---|
@@ -123,11 +127,7 @@ API và worker là **hai tiến trình chạy từ cùng một bộ mã**. Lý d
 
 Đây là điều quan trọng nhất để đọc code. Mọi yêu cầu đều đi cùng một con đường:
 
-```mermaid
-flowchart LR
-    R[routes] --> C[controllers] --> S[services] --> Re[repositories] --> DB[(PostgreSQL)]
-    S --> M[models]
-```
+![Một request đi qua những tầng nào](so-do/02-tang-code.svg)
 
 | Tầng | Câu hỏi nó trả lời | Làm gì | Không làm |
 |---|---|---|---|
@@ -239,6 +239,10 @@ Tác dụng: hai yêu cầu của **cùng một khách** chạy lần lượt. K
 Gần như mọi luật cuối cùng đều nằm ở đây, nên hãy làm quen bảng trước.
 
 #### Sơ đồ bảng chính
+
+![Các bảng chính](so-do/03-database.svg)
+
+Đủ các quan hệ, kể cả giỏ hàng, hoàn tiền và sổ kho:
 
 ```mermaid
 erDiagram
@@ -501,30 +505,14 @@ return refreshing
 
 Trước khi vào từng use case, hãy nhìn cả chặng đường một lần. Đây là đơn trả online của Minh, từ lúc bấm nút tới lúc nhận giày:
 
-```mermaid
-sequenceDiagram
-    participant B as Trình duyệt
-    participant A as API
-    participant D as PostgreSQL
-    participant V as VNPay
-    participant W as Worker
-    B->>A: 1. POST /orders
-    A->>D: 2. một transaction: trừ kho, ghi đơn, ghi phiếu gửi thư
-    A-->>B: 3. đơn PENDING + link thanh toán
-    W->>D: 4. thấy phiếu, gửi thư "đã đặt hàng"
-    B->>V: 5. nhập thẻ
-    V->>A: 6. IPN có chữ ký
-    A->>D: 7. một transaction: ghi đã trả, ghi phiếu gửi thư
-    W->>D: 8. thấy phiếu, gửi thư "đã nhận tiền"
-    Note over A,D: 9. Tuấn xác nhận, giao, báo đã giao
-```
+![Một đơn hàng đi hết hệ thống](so-do/04-don-hang.svg)
 
 | Bước | Trạng thái đơn | Tiền | Mở file nào | Đọc kỹ ở |
 |---|---|---|---|---|
 | 1 → 3 | `PENDING` | `UNPAID` | `order-placement.service.ts` | [UC-20](#uc-20-đặt-hàng) |
 | 4, 8 | không đổi | không đổi | `outbox.service.ts` | [UC-25](#uc-25-gửi-email) |
 | 5 → 7 | vẫn `PENDING` | `PAID` | `payment.service.ts` | [UC-21](#uc-21-thanh-toán-qua-vnpay) |
-| 9 | `CONFIRMED` → `SHIPPING` → `DELIVERED` | `PAID` | `order-transition.service.ts` | [Chương 6](#6-giao-hàng-và-những-lúc-không-suôn-sẻ) |
+| Sau đó | `CONFIRMED` → `SHIPPING` → `DELIVERED` | `PAID` | `order-transition.service.ts` | [Chương 6](#6-giao-hàng-và-những-lúc-không-suôn-sẻ) |
 
 **Trạng thái đơn và trạng thái tiền là hai cột riêng.** Trả tiền xong đơn vẫn `PENDING`, vì "đã trả" và "cửa hàng đã xác nhận" là hai việc do hai bên làm.
 
@@ -1140,6 +1128,8 @@ SELECT
 **Vấn đề cần giải.** Chữ "giày chạy" nằm ở bảng danh mục, "đen" nằm ở bảng phối màu, tên mẫu nằm ở bảng sản phẩm. Lại còn phải khớp dù khách gõ không dấu.
 
 **Cách giải: ba bước, mỗi bước một việc.**
+
+![Tìm kiếm trong ba bước](so-do/09-tim-kiem.svg)
 
 | Bước | Ở đâu | Việc |
 |---|---|---|
@@ -2321,17 +2311,9 @@ Hình dung Minh ra bưu điện nộp tiền cho cửa hàng.
 
 **Luồng**
 
-```mermaid
-sequenceDiagram
-    participant B as Trình duyệt
-    participant A as API
-    participant V as VNPay
-    A-->>B: 1. đơn + link thanh toán đã ký
-    B->>V: 2. mở trang VNPay, nhập thẻ
-    V->>A: 3. IPN: báo kết quả
-    A-->>V: 4. đã nhận (RspCode 00)
-    V-->>B: 5. đưa khách về trang đơn
-```
+![Thanh toán VNPay, kể cả khi IPN mất](so-do/06-vnpay.svg)
+
+Sau khi trả, VNPay đưa khách về trang đơn. Việc ghi "đã trả" chỉ dựa vào IPN hoặc đối soát, không dựa vào lần quay về này.
 
 **Đọc code: link thanh toán.** Không cần gọi VNPay để "tạo giao dịch". Link chỉ là một URL được ký:
 
@@ -2562,6 +2544,8 @@ ORDER BY o.created_at, o.id LIMIT 500;
 
 **Luồng**
 
+Là khung dưới của sơ đồ ở [UC-21](#uc-21-thanh-toán-qua-vnpay).
+
 1. Mỗi phút, worker tìm giao dịch `PENDING` quá 5 phút, và giao dịch `EXPIRED` trong 24 giờ (hỏi thưa dần).
 2. Hỏi VNPay từng giao dịch.
 3. Có kết quả thì đi vào đúng hàm ghi nhận ở [UC-21](#uc-21-thanh-toán-qua-vnpay).
@@ -2680,13 +2664,7 @@ Giống quán ăn: phục vụ không đứng trong bếp đợi món. Họ **gh
 
 **Luồng**
 
-```mermaid
-flowchart LR
-    A[API] -->|1. đơn + phiếu,<br/>một transaction| O[(outbox_events)]
-    R[relay, mỗi giây] -->|2. đọc phiếu chưa làm| O
-    R -->|3. đưa vào hàng đợi| Q[(BullMQ / Redis)]
-    Q -->|4. lấy việc| W[worker] -->|5. gửi| S[Máy chủ thư]
-```
+![Gửi email bằng outbox](so-do/07-outbox.svg)
 
 **Đọc code: chuyển phiếu sang hàng đợi**
 
@@ -2796,16 +2774,7 @@ Thứ Tư. Đơn của Minh đã trả tiền, đang chờ Tuấn xử lý.
 
 Một đơn chỉ đi được theo các mũi tên sau:
 
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING
-    PENDING --> CONFIRMED: nhân viên
-    PENDING --> CANCELLED: khách, nhân viên, hệ thống
-    CONFIRMED --> SHIPPING
-    CONFIRMED --> CANCELLED
-    SHIPPING --> DELIVERED
-    SHIPPING --> CANCELLED: giao thất bại
-```
+![Máy trạng thái đơn hàng](so-do/05-trang-thai-don.svg)
 
 Cả sơ đồ này là một hằng số trong `order-status.ts`. Cặp nào không có thì không chuyển được. Server trả sẵn các trạng thái chuyển tới được, web chỉ việc vẽ nút.
 
@@ -3941,6 +3910,8 @@ ORDER BY d.opens_at, d.id;
 
 **Luồng**
 
+![1.000 người, 100 đôi](so-do/08-mo-ban.svg)
+
 1. Minh chọn size, bấm **Mua ngay**. Không qua giỏ.
 2. Yêu cầu xếp hàng trong bộ nhớ, chưa giữ kết nối database nào.
 3. Tới lượt: nếu size đã hết thì trả lời luôn.
@@ -4115,12 +4086,7 @@ Bộ đếm nằm ở **Redis**, không ghi database: ghi một dòng cho mỗi 
 
 **Luồng.** Một request danh mục đi qua các lớp, trúng ở đâu thì dừng ở đó:
 
-```mermaid
-flowchart LR
-    B[Trình duyệt<br/>ETag: hỏi lại] --> N[Nginx<br/>giữ 2 giây]
-    N --> R[Redis cache<br/>tối đa 30 giây]
-    R --> DB[(PostgreSQL)]
-```
+![Các lớp cache của danh mục](so-do/10-cache.svg)
 
 **Vì sao cần cả Nginx lẫn Redis.** Redis đỡ cho **database**, Nginx đỡ cho **API**. Request trúng Redis vẫn phải chạy qua Node, request trúng Nginx thì không.
 
@@ -4219,6 +4185,8 @@ Cache nằm ở Redis và Nginx. Database chỉ bị hỏi khi cả hai đều c
 | **Kỹ thuật** | [Hạn chờ, ngắt mạch, dự phòng](#119-hạn-chờ-ngắt-mạch-đối-soát) · [Kiểm ở biên](#1120-kiểm-dữ-liệu-ở-biên) |
 
 **Tình huống.** Nửa đêm email ngừng gửi. Làm sao biết, và tìm nguyên nhân ở đâu?
+
+![Theo dõi và cảnh báo](so-do/11-theo-doi.svg)
 
 | Công cụ | Trả lời câu hỏi |
 |---|---|
@@ -4356,15 +4324,7 @@ pg_restore --exit-on-error -d restore_check /backups/stride-YYYY-MM-DD.dump
 
 **Tình huống.** Gộp code vào `main` trong lúc khách đang mua. Giống thay lốp khi xe đang chạy.
 
-```mermaid
-flowchart LR
-    subgraph Trước
-    A1[tắt bản cũ] --> A2[khoảng trống: khách gặp lỗi 502] --> A3[bật bản mới]
-    end
-    subgraph Sau
-    B1[bật bản mới cạnh bản cũ] --> B2[đợi bản mới khoẻ] --> B3[tắt bản cũ]
-    end
-```
+![Đưa bản mới lên mà khách không biết](so-do/12-deploy.svg)
 
 **Đo được:** số lỗi 502 khi deploy lúc đang có tải giảm từ 34–431 xuống 0.
 
