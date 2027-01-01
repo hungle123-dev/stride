@@ -141,7 +141,7 @@ model Colorway {
   position     Int            @default(0)
   /// Tăng mỗi lần quản trị sửa; lưu bằng số cũ thì bị từ chối
   version      Int            @default(0)
-  /// Tên mẫu, màu, mã, danh mục, giới tính đã bỏ dấu; trigger của database ghi, code không ghi
+  /// Tên mẫu, màu, mã, danh mục, giới tính, môn đã bỏ dấu; trigger của database ghi, code không ghi
   searchText   String         @default("") @map("search_text")
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz

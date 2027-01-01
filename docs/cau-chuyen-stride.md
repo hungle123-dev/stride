@@ -1139,42 +1139,73 @@ SELECT
 
 **Vấn đề cần giải.** Chữ "giày chạy" nằm ở bảng danh mục, "đen" nằm ở bảng phối màu, tên mẫu nằm ở bảng sản phẩm. Lại còn phải khớp dù khách gõ không dấu.
 
-**Cách giải: chuẩn bị sẵn.** Mỗi phối màu có một cột `search_text` gom mọi chữ liên quan, đã bỏ dấu:
+**Cách giải: ba bước, mỗi bước một việc.**
+
+| Bước | Ở đâu | Việc |
+|---|---|---|
+| Hiểu | `models/search-query.ts` | Đổi từ đồng nghĩa, bỏ từ thừa, tách size |
+| Khớp | cột `search_text` | Từ nào cũng phải có; gõ sai một chữ vẫn nhận |
+| Xếp | `nameScore` | Khớp tên đứng trước, hoà mới theo nổi bật |
+
+Kết quả sai thì biết ngay sửa ở đâu: hiểu nhầm sửa bước 1, tìm sót sửa bước 2, sai thứ tự sửa bước 3.
+
+**Bước 1. Hiểu câu.** Hàm thuần, không chạm database:
+
+| Khách gõ | Hiểu thành |
+|---|---|
+| `giày màu đen size 42` | từ `giay`, `den`; size 42 còn hàng |
+| `quần đùi` | từ `quan`, `short` |
+| `ba lô` | từ `balo`. So lúc còn dấu, nên không lẫn với "áo ba lỗ" |
+| `quần áo nữ` | danh mục Quần áo; từ `nu` |
+| `pace runner 2` | giữ nguyên: số chỉ là size khi đứng sau chữ "size" hay "cỡ" |
+
+Khách tìm hụt một cách gọi mới thì thêm một dòng vào bảng `PHRASES`.
+
+**Bước 2. Khớp.** Mỗi phối màu có một cột `search_text` gom mọi chữ liên quan, đã bỏ dấu:
 
 ```
-stride runner den sr-001 giay chay giay nam
+ stride airflow tim den saw-002 chay bo giay nu chay bo
 ```
 
 | | Tính lúc khách tìm | Chuẩn bị sẵn trong `search_text` |
 |---|---|---|
-| Mỗi lần tìm | Nối 3, 4 bảng, bỏ dấu từng chữ của từng dòng | Đọc một cột |
+| Mỗi lần tìm | Nối nhiều bảng, bỏ dấu từng chữ của từng dòng | Đọc một cột |
 | Dùng được index | Khó | Được |
 | Cái giá | | Tốn thêm chỗ, phải cập nhật khi tên đổi |
 
-**Luồng**
-
-1. Web gọi `GET /products?q=giay chay den`.
-2. Server bỏ dấu và viết thường chuỗi khách gõ, tách thành từng từ.
-3. Chỉ trả phối màu có **đủ mọi từ**.
-
-**Đọc code**, `modules/catalog/repositories/product.repository.ts`
+**Đọc code**, `modules/catalog/repositories/product-search.repository.ts`
 
 ```ts
-const words = q.split(/[\s/(),|]+/).filter(Boolean)                                      // ①
-const matches = words.map(
-  (word) =>
-    Prisma.sql`c.search_text LIKE '% ' || unaccent(lower(${escapeLikePattern(word)})) || '%'`,   // ②
-)
-if (matches.length === 0) return Prisma.sql`FALSE`                                       // ③
-const all = Prisma.join(matches, ' AND ')                                                // ④
+const exact = Prisma.sql`c.search_text LIKE ${startsWord(word)}`                          // ①
+if (!CAN_BE_TYPO.test(word)) return exact                                                // ②
+return Prisma.sql`(${exact} OR (
+  NOT EXISTS (SELECT 1 FROM colorways any_c WHERE any_c.search_text LIKE ${startsWord(word)})  -- ③
+  AND EXISTS (
+    SELECT 1 FROM string_to_table(c.search_text, ' ') AS known(word)
+    WHERE levenshtein_less_equal(known.word, ${word}, 1) <= 1                                 -- ④
+  )
+))`
 ```
 
-- ① Cắt câu thành từng từ.
-- ② Mỗi từ thành một điều kiện. `escapeLikePattern` xử lý `%` và `_`: khách gõ "50%" thì tìm đúng chữ "50%", không phải "50 rồi gì cũng được".
-- ③ Gõ toàn dấu câu thì không ra gì, thay vì ra tất cả.
-- ④ Từ nào cũng phải có.
+- ① So từ **đầu từ**: `'% ao%'`. Nhờ dấu cách phía trước, gõ "áo" không ra "cổ c**ao**". `escapeLikePattern` xử lý `%` và `_`: khách gõ "50%" thì tìm đúng chữ "50%".
+- ② Từ ngắn và mã có số thì không đoán: `saf-001` với `saf-002` là hai món khác nhau.
+- ③ Chỉ coi là gõ sai khi **cả kho không có từ đó**. Gõ đúng thì không bao giờ lẫn hàng lạ.
+- ④ `levenshtein` đếm số chữ phải sửa để từ này thành từ kia: "stiker" → "striker" là 1.
+
+**Vì sao không dùng `pg_trgm` cho gõ sai?** Nó chấm điểm giống nhau theo từng bộ ba ký tự. Đã đo trên các lỗi gõ tạo từ chính tên hàng, ngưỡng 0,45:
+
+| Lỗi một chữ | `pg_trgm` nhận ra | `levenshtein` ≤ 1 nhận ra |
+|---|---|---|
+| Thiếu | 77% | 100% |
+| Lặp | 100% | 100% |
+| Sai | 66% | 100% |
+| Đảo hai chữ | 39% | 0% |
+
+`pg_trgm` còn làm "striekr" ra gần như cả cửa hàng, vì nó cũng giống chữ "Stride" có trong gần như mọi tên.
 
 `Prisma.sql` ghép các mảnh SQL **mà vẫn giữ giá trị ở dạng tham số**. Ghép bằng cộng chuỗi thường thì khách gõ `'; DROP TABLE` là có chuyện.
+
+**Bước 3. Xếp.** Đếm số từ nằm trong **tên** mẫu. Gõ "balo" thì Balo Commuter (tên có "balo") đứng trước túi trống (chỉ danh mục "Balo & túi" có). Khách tự chọn sắp theo giá thì theo giá.
 
 **Ai cập nhật `search_text`?** Trigger trong database, không phải code. Để code làm thì chỉ cần một chỗ quên gọi là khách tìm ra tên cũ.
 
@@ -1184,11 +1215,9 @@ CREATE TRIGGER colorways_search_text
   FOR EACH ROW EXECUTE FUNCTION set_colorway_search_text();
 ```
 
-Đổi tên sản phẩm hay danh mục thì sao, khi chúng nằm ở bảng khác? Hai trigger nữa ở `products` và `categories` ghi `search_text = ''` cho các phối màu liên quan. Lần ghi đó đánh thức trigger ở trên, và chuỗi được tính lại từ đầu.
+Đổi tên sản phẩm, danh mục, môn hay gắn môn khác thì sao, khi chúng nằm ở bảng khác? Trigger ở các bảng đó ghi `search_text = ''` cho các phối màu liên quan. Lần ghi đó đánh thức trigger ở trên, và chuỗi được tính lại từ đầu.
 
-**Một chi tiết dễ sai.** So từ **đầu từ**: `LIKE '% ao%'`. Nhờ dấu cách phía trước, gõ "áo" không ra "cổ c**ao**".
-
-**Vì sao không dùng công cụ tìm kiếm riêng.** Vài nghìn phối màu thì PostgreSQL đủ sức. Thêm một hệ thống là thêm một chỗ phải đồng bộ và một thứ có thể hỏng. Đổi lại, hiện chưa chịu được lỗi gõ sai.
+**Vì sao không dùng công cụ tìm kiếm riêng.** Vài nghìn phối màu thì PostgreSQL đủ sức. Thêm một hệ thống là thêm một chỗ phải đồng bộ và một thứ có thể hỏng. Đổi lại, bảng từ đồng nghĩa phải tự thêm, và gõ đảo hai chữ cái ("striekr") thì không nhận ra.
 
 **Database**
 
@@ -1196,11 +1225,12 @@ CREATE TRIGGER colorways_search_text
 
 ```sql
 SELECT … FROM colorways c JOIN products p ON p.id = c.product_id
-WHERE c.search_text LIKE '% ' || unaccent(lower('giay')) || '%'        -- mỗi từ một điều kiện
-  AND c.search_text LIKE '% ' || unaccent(lower('chay')) || '%'
-  AND c.search_text LIKE '% ' || unaccent(lower('den'))  || '%';
+WHERE c.search_text LIKE '% den%'                                      -- mỗi từ một điều kiện
+  AND c.search_text LIKE '% giay%'
+  AND c.search_text LIKE '% chay%'        -- từ dài từ 5 chữ cái thì thêm nhánh gõ sai
+ORDER BY <số từ khớp tên> DESC, c.featured_rank …;
 
--- index giúp LIKE '%…%' không phải quét cả bảng
+-- index giúp LIKE '%…%' không phải quét cả bảng lớn
 CREATE INDEX colorways_search_text_idx ON colorways USING GIN (search_text gin_trgm_ops);
 ```
 

@@ -115,7 +115,7 @@ Chi tiết và cách đo ở [02. SRS, mục 5](02-srs.md#5-yêu-cầu-phi-chứ
 |---|---|---|
 | Q1 | Trừ tồn kho lúc đặt hay lúc xác nhận? | Lúc đặt (BR-04): khách cần biết chắc đã mua được |
 | Q2 | Khách được huỷ đơn ở trạng thái nào? | Chỉ khi còn Chờ xác nhận (BR-08) |
-| Q4 | Tìm kiếm bằng gì? | Cột `search_text` đã bỏ dấu, so từ đầu từ, chỉ mục trigram ([04](04-database.md)) |
+| Q4 | Tìm kiếm bằng gì? | Hiểu câu gõ bằng một bảng từ, so với cột `search_text` đã bỏ dấu, gõ sai một chữ vẫn nhận ra (`levenshtein`), khớp tên xếp trước ([04](04-database.md)) |
 | Q5 | Có giỏ hàng khi chưa đăng nhập không? | Có; gộp vào tài khoản khi đăng nhập |
 | Q6 | Lọc `gender=MEN` có gồm Unisex không? | Không: lọc đúng giá trị, khách chọn thêm Unisex |
 
