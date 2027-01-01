@@ -243,7 +243,7 @@ Với 50 sản phẩm thì quét hết là đủ nhanh. Chỉ thêm index vector
 
 | ID | Việc | Đạt khi |
 |---|---|---|
-| SRCH-01 | Bổ sung mô tả, công dụng, chất liệu cho dữ liệu mẫu | Mọi sản phẩm có đủ. Thiếu phần này thì tìm theo nghĩa không có gì để hiểu |
+| SRCH-01 (xong) | Bổ sung mô tả, công dụng, chất liệu cho dữ liệu mẫu | Mọi sản phẩm có đủ. Thiếu phần này thì tìm theo nghĩa không có gì để hiểu |
 | SRCH-02 | Bộ câu kiểm tra, lệnh chấm điểm, điểm của cách hiện tại | Chạy lại ra cùng điểm |
 | SRCH-03 | Interface embedding, bản giả cho test; so 2–3 mô hình của nhà cung cấp: điểm, thời gian từ VPS, giá | ADR chọn nhà cung cấp và mô hình. CI không gọi mạng |
 | SRCH-04 | Bảng `product_embeddings`; sửa sản phẩm thì worker tính lại qua outbox | Lưu mã băm nội dung và tên mô hình: sửa giá không tính lại, sửa mô tả thì có |

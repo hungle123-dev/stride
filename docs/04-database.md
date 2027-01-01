@@ -383,6 +383,7 @@ UPDATE outbox_events SET dispatched_at = now() WHERE id = ANY($ids);
 `pnpm db:seed` tạo dữ liệu **cố định** (không ngẫu nhiên, để chạy lại cho ra cùng kết quả):
 - Cây danh mục: Giày (Lifestyle, Chạy bộ, Bóng đá, Bóng rổ, Tập luyện) · Quần áo (Áo, Quần short, Quần dài & legging, Áo khoác, Hoodie) · Phụ kiện (Balo & túi, Tất, Mũ).
 - 6 môn thể thao. Khoảng 50 sản phẩm, 150 phối màu, đủ size; có hàng sale, hàng hết size, hàng mới.
+- Mỗi sản phẩm có lời giới thiệu, công dụng, chất liệu (`seed/product-copy.ts`), ghi vào `description` thành ba dòng. Thêm mẫu hàng mà quên viết thì seed báo lỗi.
 - Tài khoản `admin@stride.local` và `customer@stride.local` (mật khẩu chỉ dùng ở máy dev, lấy từ `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_PASSWORD`; mẫu trong `.env.example`). Chạy lại seed chỉ băm lại khi mật khẩu trong `.env` đã đổi.
 - Tuỳ chọn `SEED_SCALE=large` sinh 2.000 phối màu / 26.103 SKU để đo NFR-01.
 
