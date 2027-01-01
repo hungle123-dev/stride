@@ -9,7 +9,8 @@ export function ProductInfo({ product, colorway }: { product: ProductDetail; col
   return (
     <div>
       <div className="space-y-2 border-t border-neutral-200 py-5 text-neutral-600">
-        {product.description && <p>{product.description}</p>}
+        {/* Người quản trị xuống dòng để tách đoạn */}
+        {product.description && <p className="whitespace-pre-line">{product.description}</p>}
         <p className="text-sm">
           Màu {colorway.name} · Mã {colorway.styleCode}
         </p>

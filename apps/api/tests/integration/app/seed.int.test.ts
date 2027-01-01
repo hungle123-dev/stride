@@ -1,7 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { seedAccounts, seedUsers } from '../../../prisma/seed/accounts.ts'
+import { PRODUCT_LINES } from '../../../prisma/seed/catalog-data.ts'
 import { buildCatalog, seedCatalog } from '../../../prisma/seed/catalog.ts'
 import { mayWriteCatalog } from '../../../prisma/seed/guard.ts'
+import { PRODUCT_COPY } from '../../../prisma/seed/product-copy.ts'
 import { verifyPassword } from '../../../src/modules/account/infra/password.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
@@ -73,6 +75,20 @@ describe('seedCatalog', () => {
 describe('buildCatalog', () => {
   it('INF-09: is deterministic', () => {
     expect(buildCatalog('default')).toEqual(buildCatalog('default'))
+  })
+
+  it('SRCH-01: describes every product by its use and material, in words of its own', () => {
+    const names = new Set(PRODUCT_LINES.map((line) => line.name))
+    // Lời thừa là tên gõ sai hay hàng đã bỏ
+    expect(Object.keys(PRODUCT_COPY).toSorted()).toEqual([...names].toSorted())
+
+    const described = new Map(
+      buildCatalog('default').products.map((p) => [p['name'], String(p['description'])]),
+    )
+    for (const text of described.values()) {
+      expect(text).toMatch(/^.{40,}\nHợp với: .{15,}\nChất liệu: .{10,}$/)
+    }
+    expect(new Set(described.values()).size).toBe(names.size)
   })
 
   it('BR-02: keeps every sale price below its price', () => {

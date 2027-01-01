@@ -10,6 +10,7 @@ import {
   type ProductLine,
 } from './catalog-data.ts'
 import { createRng, randomInt, seedId } from './deterministic.ts'
+import { describeProduct } from './product-copy.ts'
 import { upsertRows, type Row, type TableSpec } from './upsert.ts'
 
 export type SeedScale = 'default' | 'large'
@@ -23,8 +24,6 @@ type Rng = ReturnType<typeof createRng>
 const DAY_MS = 86_400_000
 const COLORWAYS_PER_PRODUCT = 3
 const LARGE_COLORWAY_TARGET = 2000
-
-const GENDER_LABEL = { MEN: 'nam', WOMEN: 'nữ', KIDS: 'trẻ em', UNISEX: 'mọi giới tính' } as const
 
 const TABLES = {
   categories: {
@@ -133,17 +132,11 @@ export interface CatalogRows {
 
 const timestamps = { created_at: SEED_ANCHOR.toISOString(), updated_at: SEED_ANCHOR.toISOString() }
 
-function categoryRows(
-  nodes: readonly CategoryNode[],
-  parentId: string | null,
-  out: Row[],
-  names: Map<string, string>,
-): Row[] {
+function categoryRows(nodes: readonly CategoryNode[], parentId: string | null, out: Row[]): Row[] {
   nodes.forEach((node, position) => {
     const id = seedId(`category:${node.slug}`)
-    names.set(node.slug, node.name)
     out.push({ id, parent_id: parentId, name: node.name, slug: node.slug, position, ...timestamps })
-    if (node.children) categoryRows(node.children, id, out, names)
+    if (node.children) categoryRows(node.children, id, out)
   })
   return out
 }
@@ -152,7 +145,7 @@ function categoryRows(
 function variantOf(
   line: ProductLine,
   variant: number,
-): ProductLine & { slug: string; stylePrefix: string } {
+): ProductLine & { slug: string; stylePrefix: string; description: string } {
   const base = line.name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -161,9 +154,13 @@ function variantOf(
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '')
   const gender = line.gender.toLowerCase()
-  if (variant === 0) return { ...line, slug: `${base}-${gender}`, stylePrefix: line.code }
+  const description = describeProduct(line.name)
+  if (variant === 0) {
+    return { ...line, description, slug: `${base}-${gender}`, stylePrefix: line.code }
+  }
   return {
     ...line,
+    description,
     name: `${line.name} · Mẫu ${variant + 1}`,
     slug: `${base}-${gender}-mau-${variant + 1}`,
     stylePrefix: `${line.code}V${variant}`,
@@ -173,9 +170,8 @@ function variantOf(
 /** Sinh toàn bộ dữ liệu danh mục. Hàm thuần: cùng `scale` luôn cho cùng kết quả. */
 export function buildCatalog(scale: SeedScale): CatalogRows {
   const rng = createRng(20_261_222)
-  const categoryNames = new Map<string, string>()
   const rows: CatalogRows = {
-    categories: categoryRows(CATEGORY_TREE, null, [], categoryNames),
+    categories: categoryRows(CATEGORY_TREE, null, []),
     sports: SPORTS.map((sport, position) => ({
       id: seedId(`sport:${sport.slug}`),
       name: sport.name,
@@ -193,7 +189,7 @@ export function buildCatalog(scale: SeedScale): CatalogRows {
   const maxColorways = scale === 'large' ? LARGE_COLORWAY_TARGET : Number.POSITIVE_INFINITY
   let colorwayIndex = 0
   for (const [productIndex, line] of productLines(scale).entries()) {
-    addProduct(rows, line, categoryNames.get(line.category))
+    addProduct(rows, line)
     for (let position = 0; position < COLORWAYS_PER_PRODUCT; position++) {
       if (colorwayIndex >= maxColorways) break
       // 0, 4, 8 bước trên bảng 12 màu: ba phối màu của một sản phẩm luôn khác nhau
@@ -222,14 +218,14 @@ function productLines(scale: SeedScale): SeedLine[] {
   })
 }
 
-function addProduct(rows: CatalogRows, line: SeedLine, categoryName: string | undefined): void {
+function addProduct(rows: CatalogRows, line: SeedLine): void {
   const productId = seedId(`product:${line.slug}`)
   rows.products.push({
     id: productId,
     category_id: seedId(`category:${line.category}`),
     name: line.name,
     slug: line.slug,
-    description: `${line.name}: ${categoryName?.toLowerCase()} cho ${GENDER_LABEL[line.gender]}.`,
+    description: line.description,
     gender: line.gender,
     attributes: line.sizes === 'shoe' || line.sizes === 'kids-shoe' ? { shoeHeight: 'LOW' } : {},
     is_active: true,
