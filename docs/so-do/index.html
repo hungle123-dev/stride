@@ -79,6 +79,9 @@
         margin-top: 40px;
         scroll-margin-top: 20px;
       }
+      #ban-do h2 {
+        margin-top: 56px;
+      }
       h3 {
         margin: 0;
         font-size: 20px;
@@ -91,6 +94,35 @@
         color: #60635e;
         font-size: 14px;
         overflow-wrap: anywhere;
+      }
+      .meta a,
+      .map a {
+        color: #24579a;
+      }
+      .map {
+        columns: 3 260px;
+        column-gap: 32px;
+      }
+      .map div {
+        break-inside: avoid;
+        margin-bottom: 28px;
+      }
+      .map h3 {
+        font-size: 17px;
+      }
+      .map ul {
+        margin: 6px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .map li {
+        display: flex;
+        gap: 10px;
+        padding: 3px 0;
+      }
+      .map li span {
+        color: #60635e;
+        font-variant-numeric: tabular-nums;
       }
       .key i {
         display: inline-block;
@@ -176,6 +208,7 @@
   <body>
     <nav aria-label="Danh sách sơ đồ">
       <strong>Stride bằng hình</strong>
+      <p><a href="#ban-do">Bản đồ 50 use case</a></p>
       <p>Toàn cảnh</p>
       <ol start="1">
         <li><a href="#01-tong-the">Ai nói chuyện với ai</a></li>
@@ -186,29 +219,36 @@
       </ol>
       <p>Khách vào cửa hàng</p>
       <ol start="6">
+        <li><a href="#27-loc-san-pham">Lọc, sắp xếp và phân trang</a></li>
         <li><a href="#09-tim-kiem">Tìm kiếm trong ba bước</a></li>
         <li><a href="#10-cache">Các lớp cache của danh mục</a></li>
+        <li><a href="#28-dang-ky">Đăng ký và xác minh email</a></li>
         <li><a href="#16-dang-nhap">Đăng nhập</a></li>
         <li><a href="#17-lam-moi-token">Giữ phiên và phát hiện trộm token</a></li>
+        <li><a href="#29-quen-mat-khau">Quên mật khẩu</a></li>
         <li><a href="#18-gio-hang">Giỏ tạm nhập vào tài khoản</a></li>
       </ol>
       <p>Mua và trả tiền</p>
-      <ol start="11">
+      <ol start="14">
         <li><a href="#04-don-hang">Một đơn hàng đi hết hệ thống</a></li>
+        <li><a href="#30-bao-gia">Báo giá và mã giảm giá</a></li>
         <li><a href="#14-dat-hang">Đặt hàng: mọi việc trong một transaction</a></li>
         <li><a href="#15-ton-kho">Một đôi giày qua hai con số</a></li>
         <li><a href="#06-vnpay">Thanh toán VNPay, kể cả khi IPN mất</a></li>
         <li><a href="#19-trang-thai-giao-dich">Trạng thái một lần trả tiền</a></li>
+        <li><a href="#31-thanh-toan-lai">Thanh toán lại</a></li>
+        <li><a href="#32-lich-mo-ban">Đặt lịch mở bán: thế nào là chồng giờ</a></li>
         <li><a href="#08-mo-ban">1.000 người, 100 đôi</a></li>
       </ol>
       <p>Giao hàng và sau đó</p>
-      <ol start="17">
+      <ol start="23">
         <li><a href="#05-trang-thai-don">Máy trạng thái đơn hàng</a></li>
         <li><a href="#20-doi-tra">Đổi trả và hoàn tiền</a></li>
         <li><a href="#07-outbox">Gửi email bằng outbox</a></li>
       </ol>
       <p>Hậu trường</p>
-      <ol start="20">
+      <ol start="26">
+        <li><a href="#26-phan-quyen">Ba lớp kiểm quyền</a></li>
         <li><a href="#21-tai-anh">Tải ảnh sản phẩm</a></li>
         <li><a href="#22-viec-nen">Worker làm gì, bao lâu một lần</a></li>
         <li><a href="#25-gioi-han">Giới hạn số lần gọi</a></li>
@@ -220,7 +260,7 @@
     <main>
       <h1>Stride bằng hình</h1>
       <p>
-        25 sơ đồ đi từ toàn cảnh tới từng luồng. Bấm vào hình để phóng to. Lời giải thích đầy đủ nằm
+        32 sơ đồ đi từ toàn cảnh tới từng luồng. Bấm vào hình để phóng to. Lời giải thích đầy đủ nằm
         trong <code>docs/cau-chuyen-stride.md</code>, theo số mục ghi dưới mỗi hình.
       </p>
       <p class="key">
@@ -228,6 +268,186 @@
         ><span><i style="color: #24579a"></i>bên ngoài, hoặc đi qua Internet</span
         ><span><i style="border-top-style: dashed"></i>chạy nền, câu trả lời, nhánh hỏng</span>
       </p>
+      <section id="ban-do">
+        <h2>Bản đồ 50 use case</h2>
+        <p>
+          Bấm vào tên để tới hình. Việc chưa có hình thì mở phần giải thích trên GitHub (dấu ↗).
+        </p>
+        <div class="map">
+          <div>
+            <h3>Khách chưa đăng nhập</h3>
+            <ul>
+              <li><span>07</span> <a href="#27-loc-san-pham">Xem danh sách, lọc, sắp xếp</a></li>
+              <li><span>08</span> <a href="#09-tim-kiem">Tìm kiếm</a></li>
+              <li>
+                <span>09</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-09-xem-chi-tiết-sản-phẩm"
+                  >Xem chi tiết sản phẩm ↗</a
+                >
+              </li>
+              <li><span>10</span> <a href="#18-gio-hang">Bỏ vào giỏ khi chưa đăng nhập</a></li>
+              <li><span>11</span> <a href="#28-dang-ky">Đăng ký và xác minh email</a></li>
+              <li><span>12</span> <a href="#16-dang-nhap">Đăng nhập</a></li>
+              <li><span>14</span> <a href="#29-quen-mat-khau">Quên mật khẩu</a></li>
+              <li>
+                <span>44</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-44-xem-đợt-mở-bán-đếm-ngược"
+                  >Xem đợt mở bán, đếm ngược ↗</a
+                >
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Khách có tài khoản</h3>
+            <ul>
+              <li><span>13</span> <a href="#17-lam-moi-token">Giữ phiên và đăng xuất</a></li>
+              <li>
+                <span>15</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-15-hồ-sơ-mật-khẩu-thiết-bị-xoá-tài-khoản"
+                  >Hồ sơ, mật khẩu, thiết bị, xoá tài khoản ↗</a
+                >
+              </li>
+              <li><span>16</span> <a href="#18-gio-hang">Gộp giỏ tạm vào tài khoản</a></li>
+              <li>
+                <span>17</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-17-sổ-địa-chỉ"
+                  >Sổ địa chỉ ↗</a
+                >
+              </li>
+              <li>
+                <span>18</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-18-xem-sửa-giỏ"
+                  >Xem, sửa giỏ ↗</a
+                >
+              </li>
+              <li><span>19</span> <a href="#30-bao-gia">Báo giá và dùng mã</a></li>
+              <li><span>20</span> <a href="#14-dat-hang">Đặt hàng</a></li>
+              <li><span>21</span> <a href="#06-vnpay">Thanh toán qua VNPay</a></li>
+              <li><span>22</span> <a href="#31-thanh-toan-lai">Thanh toán lại</a></li>
+              <li>
+                <span>26</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-26-xem-đơn-của-mình"
+                  >Xem đơn của mình ↗</a
+                >
+              </li>
+              <li><span>30</span> <a href="#05-trang-thai-don">Khách tự huỷ đơn</a></li>
+              <li>
+                <span>33</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-33-yêu-thích"
+                  >Yêu thích ↗</a
+                >
+              </li>
+              <li><span>34</span> <a href="#22-viec-nen">Báo khi có hàng</a></li>
+              <li>
+                <span>35</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-35-viết-đánh-giá"
+                  >Viết đánh giá ↗</a
+                >
+              </li>
+              <li><span>37</span> <a href="#20-doi-tra">Yêu cầu đổi trả</a></li>
+              <li><span>45</span> <a href="#08-mo-ban">Mua ngay</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Nhân viên kho</h3>
+            <ul>
+              <li><span>05</span> <a href="#15-ton-kho">Xem và nhập tồn kho</a></li>
+              <li><span>27</span> <a href="#05-trang-thai-don">Tìm và xác nhận đơn</a></li>
+              <li>
+                <span>28</span> <a href="#05-trang-thai-don">Giao cho vận chuyển, sửa mã vận đơn</a>
+              </li>
+              <li><span>29</span> <a href="#05-trang-thai-don">Giao thành công</a></li>
+              <li><span>31</span> <a href="#05-trang-thai-don">Nhân viên huỷ, giao thất bại</a></li>
+              <li><span>38</span> <a href="#20-doi-tra">Xử lý đổi trả</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Bán hàng</h3>
+            <ul>
+              <li>
+                <span>02</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-02-danh-mục-và-môn-thể-thao"
+                  >Danh mục và môn thể thao ↗</a
+                >
+              </li>
+              <li>
+                <span>03</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-03-tạo-sản-phẩm-phối-màu-size"
+                  >Tạo sản phẩm, phối màu, size ↗</a
+                >
+              </li>
+              <li><span>04</span> <a href="#21-tai-anh">Tải ảnh sản phẩm</a></li>
+              <li>
+                <span>06</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-06-tạo-mã-giảm-giá"
+                  >Tạo mã giảm giá ↗</a
+                >
+              </li>
+              <li>
+                <span>36</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-36-ẩn-đánh-giá"
+                  >Ẩn đánh giá ↗</a
+                >
+              </li>
+              <li><span>43</span> <a href="#32-lich-mo-ban">Đặt lịch mở bán</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Quản trị</h3>
+            <ul>
+              <li><span>01</span> <a href="#26-phan-quyen">Phân quyền nhân viên</a></li>
+              <li><span>32</span> <a href="#20-doi-tra">Ghi nhận hoàn tiền</a></li>
+              <li>
+                <span>39</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-39-doanh-thu-và-việc-cần-làm"
+                  >Doanh thu và việc cần làm ↗</a
+                >
+              </li>
+              <li>
+                <span>40</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-40-xuất-csv"
+                  >Xuất CSV ↗</a
+                >
+              </li>
+              <li><span>41</span> <a href="#26-phan-quyen">Đổi vai trò, khoá tài khoản</a></li>
+              <li>
+                <span>42</span>
+                <a
+                  href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-42-xem-nhật-ký"
+                  >Xem nhật ký ↗</a
+                >
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Hệ thống</h3>
+            <ul>
+              <li><span>23</span> <a href="#22-viec-nen">Tự huỷ đơn quá hạn</a></li>
+              <li><span>24</span> <a href="#06-vnpay">Đối soát: khi IPN không tới</a></li>
+              <li><span>25</span> <a href="#07-outbox">Gửi email</a></li>
+              <li><span>46</span> <a href="#25-gioi-han">Giới hạn số lần gọi</a></li>
+              <li><span>47</span> <a href="#10-cache">Cache danh mục</a></li>
+              <li><span>48</span> <a href="#11-theo-doi">Theo dõi và cảnh báo</a></li>
+              <li><span>49</span> <a href="#23-sao-luu">Sao lưu</a></li>
+              <li><span>50</span> <a href="#12-deploy">Đưa bản mới lên</a></li>
+            </ul>
+          </div>
+        </div>
+      </section>
       <h2>Toàn cảnh</h2>
       <section id="01-tong-the">
         <h3>1. Ai nói chuyện với ai</h3>
@@ -238,7 +458,14 @@
         <button type="button" aria-label="Phóng to: Ai nói chuyện với ai">
           <img src="01-tong-the.svg" width="960" height="592" alt="Ai nói chuyện với ai" />
         </button>
-        <p class="meta">Đọc ở 0.1 · mở <code>compose.prod.yaml</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#01-ai-nói-chuyện-với-ai"
+            >0.1</a
+          >
+          · mở <code>compose.prod.yaml</code>
+        </p>
       </section>
       <section id="02-tang-code">
         <h3>2. Một request đi qua những tầng nào</h3>
@@ -251,7 +478,14 @@
             alt="Một request đi qua những tầng nào"
           />
         </button>
-        <p class="meta">Đọc ở 0.2 · mở <code>.dependency-cruiser.cjs</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#02-một-request-đi-qua-những-tầng-nào"
+            >0.2</a
+          >
+          · mở <code>.dependency-cruiser.cjs</code>
+        </p>
       </section>
       <section id="13-module">
         <h3>3. Module nào dùng module nào</h3>
@@ -259,7 +493,14 @@
         <button type="button" aria-label="Phóng to: Module nào dùng module nào">
           <img src="13-module.svg" width="960" height="528" alt="Module nào dùng module nào" />
         </button>
-        <p class="meta">Đọc ở 0.2 · mở <code>apps/api/src/modules/</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#02-một-request-đi-qua-những-tầng-nào"
+            >0.2</a
+          >
+          · mở <code>apps/api/src/modules/</code>
+        </p>
       </section>
       <section id="03-database">
         <h3>4. Các bảng chính</h3>
@@ -267,7 +508,14 @@
         <button type="button" aria-label="Phóng to: Các bảng chính">
           <img src="03-database.svg" width="960" height="520" alt="Các bảng chính" />
         </button>
-        <p class="meta">Đọc ở 0.4 · mở <code>apps/api/prisma/schema.prisma</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#04-database-các-bảng-và-lưới-an-toàn"
+            >0.4</a
+          >
+          · mở <code>apps/api/prisma/schema.prisma</code>
+        </p>
       </section>
       <section id="24-phia-web">
         <h3>5. Phía trình duyệt: dữ liệu nằm ở đâu</h3>
@@ -283,39 +531,98 @@
             alt="Phía trình duyệt: dữ liệu nằm ở đâu"
           />
         </button>
-        <p class="meta">Đọc ở 0.8 · mở <code>apps/web/src/lib/api-client.ts</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#08-phía-trình-duyệt"
+            >0.8</a
+          >
+          · mở <code>apps/web/src/lib/api-client.ts</code>
+        </p>
       </section>
       <h2>Khách vào cửa hàng</h2>
+      <section id="27-loc-san-pham">
+        <h3>6. Lọc, sắp xếp và phân trang</h3>
+        <p>Lọc và xếp bằng mã trước, lấy ảnh và giá sau cùng.</p>
+        <button type="button" aria-label="Phóng to: Lọc, sắp xếp và phân trang">
+          <img
+            src="27-loc-san-pham.svg"
+            width="1000"
+            height="400"
+            alt="Lọc, sắp xếp và phân trang"
+          />
+        </button>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-07-xem-danh-sách-lọc-sắp-xếp"
+            >UC-07</a
+          >
+          · mở <code>apps/api/src/modules/catalog/repositories/product.repository.ts</code>
+        </p>
+      </section>
       <section id="09-tim-kiem">
-        <h3>6. Tìm kiếm trong ba bước</h3>
+        <h3>7. Tìm kiếm trong ba bước</h3>
         <p>Mỗi bước một việc nên kết quả sai thì biết ngay sửa ở đâu.</p>
         <button type="button" aria-label="Phóng to: Tìm kiếm trong ba bước">
           <img src="09-tim-kiem.svg" width="1000" height="320" alt="Tìm kiếm trong ba bước" />
         </button>
         <p class="meta">
-          Đọc ở UC-08 · mở <code>apps/api/src/modules/catalog/models/search-query.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-08-tìm-kiếm"
+            >UC-08</a
+          >
+          · mở <code>apps/api/src/modules/catalog/models/search-query.ts</code>
         </p>
       </section>
       <section id="10-cache">
-        <h3>7. Các lớp cache của danh mục</h3>
+        <h3>8. Các lớp cache của danh mục</h3>
         <p>Mỗi lớp đỡ tải cho lớp sau. Sửa giá thì tăng số đợt thay vì đi xoá từng bản.</p>
         <button type="button" aria-label="Phóng to: Các lớp cache của danh mục">
           <img src="10-cache.svg" width="960" height="352" alt="Các lớp cache của danh mục" />
         </button>
-        <p class="meta">Đọc ở UC-47 · mở <code>apps/api/src/shared/infra/catalog-cache.ts</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-47-cache-danh-mục"
+            >UC-47</a
+          >
+          · mở <code>apps/api/src/shared/infra/catalog-cache.ts</code>
+        </p>
+      </section>
+      <section id="28-dang-ky">
+        <h3>9. Đăng ký và xác minh email</h3>
+        <p>Khách vào được ngay, email đi sau.</p>
+        <button type="button" aria-label="Phóng to: Đăng ký và xác minh email">
+          <img src="28-dang-ky.svg" width="1000" height="336" alt="Đăng ký và xác minh email" />
+        </button>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-11-đăng-ký-và-xác-minh-email"
+            >UC-11</a
+          >
+          · mở <code>apps/api/src/modules/account/services/auth.service.ts</code>
+        </p>
       </section>
       <section id="16-dang-nhap">
-        <h3>8. Đăng nhập</h3>
+        <h3>10. Đăng nhập</h3>
         <p>Việc rẻ (đếm) đứng trước việc đắt (băm mật khẩu).</p>
         <button type="button" aria-label="Phóng to: Đăng nhập">
           <img src="16-dang-nhap.svg" width="1000" height="320" alt="Đăng nhập" />
         </button>
         <p class="meta">
-          Đọc ở UC-12 · mở <code>apps/api/src/modules/account/services/auth.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-12-đăng-nhập"
+            >UC-12</a
+          >
+          · mở <code>apps/api/src/modules/account/services/auth.service.ts</code>
         </p>
       </section>
       <section id="17-lam-moi-token">
-        <h3>9. Giữ phiên và phát hiện trộm token</h3>
+        <h3>11. Giữ phiên và phát hiện trộm token</h3>
         <p>Token dùng một lần: có người dùng lại token cũ là dấu hiệu bị trộm.</p>
         <button type="button" aria-label="Phóng to: Giữ phiên và phát hiện trộm token">
           <img
@@ -326,32 +633,77 @@
           />
         </button>
         <p class="meta">
-          Đọc ở UC-13 · mở <code>apps/api/src/modules/account/services/session.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-13-giữ-phiên-và-đăng-xuất"
+            >UC-13</a
+          >
+          · mở <code>apps/api/src/modules/account/services/session.service.ts</code>
+        </p>
+      </section>
+      <section id="29-quen-mat-khau">
+        <h3>12. Quên mật khẩu</h3>
+        <p>Câu trả lời ra ngoài luôn giống nhau; chuyện thật diễn ra bên trong.</p>
+        <button type="button" aria-label="Phóng to: Quên mật khẩu">
+          <img src="29-quen-mat-khau.svg" width="1000" height="336" alt="Quên mật khẩu" />
+        </button>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-14-quên-mật-khẩu"
+            >UC-14</a
+          >
+          · mở <code>apps/api/src/modules/account/services/</code>
         </p>
       </section>
       <section id="18-gio-hang">
-        <h3>10. Giỏ tạm nhập vào tài khoản</h3>
+        <h3>13. Giỏ tạm nhập vào tài khoản</h3>
         <p>Lấy số lớn hơn thay vì cộng, nên gửi lại bao nhiêu lần cũng không sai.</p>
         <button type="button" aria-label="Phóng to: Giỏ tạm nhập vào tài khoản">
           <img src="18-gio-hang.svg" width="1000" height="304" alt="Giỏ tạm nhập vào tài khoản" />
         </button>
         <p class="meta">
-          Đọc ở UC-16 · mở <code>apps/api/src/modules/cart/services/cart.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-16-gộp-giỏ-tạm-vào-tài-khoản"
+            >UC-16</a
+          >
+          · mở <code>apps/api/src/modules/cart/services/cart.service.ts</code>
         </p>
       </section>
       <h2>Mua và trả tiền</h2>
       <section id="04-don-hang">
-        <h3>11. Một đơn hàng đi hết hệ thống</h3>
+        <h3>14. Một đơn hàng đi hết hệ thống</h3>
         <p>Nhìn cả chặng đường trước khi đọc từng phần.</p>
         <button type="button" aria-label="Phóng to: Một đơn hàng đi hết hệ thống">
           <img src="04-don-hang.svg" width="960" height="464" alt="Một đơn hàng đi hết hệ thống" />
         </button>
         <p class="meta">
-          Đọc ở 0.9 · mở <code>apps/api/src/modules/order/services/order-placement.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#09-một-đơn-hàng-đi-hết-hệ-thống"
+            >0.9</a
+          >
+          · mở <code>apps/api/src/modules/order/services/order-placement.service.ts</code>
+        </p>
+      </section>
+      <section id="30-bao-gia">
+        <h3>15. Báo giá và mã giảm giá</h3>
+        <p>Một hàm tính tiền cho cả báo giá lẫn đặt hàng.</p>
+        <button type="button" aria-label="Phóng to: Báo giá và mã giảm giá">
+          <img src="30-bao-gia.svg" width="1000" height="352" alt="Báo giá và mã giảm giá" />
+        </button>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-19-báo-giá-và-dùng-mã"
+            >UC-19</a
+          >
+          · mở <code>apps/api/src/modules/order/services/checkout.service.ts</code>
         </p>
       </section>
       <section id="14-dat-hang">
-        <h3>12. Đặt hàng: mọi việc trong một transaction</h3>
+        <h3>16. Đặt hàng: mọi việc trong một transaction</h3>
         <p>Tám bước cùng thành công hoặc cùng huỷ. Chỗ tranh nhau thật sự là bước 5.</p>
         <button type="button" aria-label="Phóng to: Đặt hàng: mọi việc trong một transaction">
           <img
@@ -362,22 +714,31 @@
           />
         </button>
         <p class="meta">
-          Đọc ở UC-20 · mở
-          <code>apps/api/src/modules/order/services/order-placement.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-20-đặt-hàng"
+            >UC-20</a
+          >
+          · mở <code>apps/api/src/modules/order/services/order-placement.service.ts</code>
         </p>
       </section>
       <section id="15-ton-kho">
-        <h3>13. Một đôi giày qua hai con số</h3>
+        <h3>17. Một đôi giày qua hai con số</h3>
         <p>Hai con số đủ để biết đôi giày đang ở đâu.</p>
         <button type="button" aria-label="Phóng to: Một đôi giày qua hai con số">
           <img src="15-ton-kho.svg" width="984" height="304" alt="Một đôi giày qua hai con số" />
         </button>
         <p class="meta">
-          Đọc ở Chương 6 · mở <code>apps/api/src/modules/catalog/repositories/</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#máy-trạng-thái-đơn-hàng"
+            >Chương 6</a
+          >
+          · mở <code>apps/api/src/modules/catalog/repositories/</code>
         </p>
       </section>
       <section id="06-vnpay">
-        <h3>14. Thanh toán VNPay, kể cả khi IPN mất</h3>
+        <h3>18. Thanh toán VNPay, kể cả khi IPN mất</h3>
         <p>Hai đường báo tiền, một hàm ghi nhận. Đường nào tới trước cũng chỉ ghi một lần.</p>
         <button type="button" aria-label="Phóng to: Thanh toán VNPay, kể cả khi IPN mất">
           <img
@@ -388,12 +749,16 @@
           />
         </button>
         <p class="meta">
-          Đọc ở UC-21, UC-24 · mở
-          <code>apps/api/src/modules/order/services/payment.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-21-thanh-toán-qua-vnpay"
+            >UC-21, UC-24</a
+          >
+          · mở <code>apps/api/src/modules/order/services/payment.service.ts</code>
         </p>
       </section>
       <section id="19-trang-thai-giao-dich">
-        <h3>15. Trạng thái một lần trả tiền</h3>
+        <h3>19. Trạng thái một lần trả tiền</h3>
         <p>Tiền về trễ vẫn phải ghi, vì khách đã mất tiền thật.</p>
         <button type="button" aria-label="Phóng to: Trạng thái một lần trả tiền">
           <img
@@ -404,64 +769,143 @@
           />
         </button>
         <p class="meta">
-          Đọc ở UC-21 · mở <code>apps/api/src/modules/order/services/payment.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-21-thanh-toán-qua-vnpay"
+            >UC-21</a
+          >
+          · mở <code>apps/api/src/modules/order/services/payment.service.ts</code>
+        </p>
+      </section>
+      <section id="31-thanh-toan-lai">
+        <h3>20. Thanh toán lại</h3>
+        <p>Khoá đơn rồi mới xét, vì tiền của lần trước có thể vừa về.</p>
+        <button type="button" aria-label="Phóng to: Thanh toán lại">
+          <img src="31-thanh-toan-lai.svg" width="1000" height="320" alt="Thanh toán lại" />
+        </button>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-22-thanh-toán-lại"
+            >UC-22</a
+          >
+          · mở <code>apps/api/src/modules/order/services/</code>
+        </p>
+      </section>
+      <section id="32-lich-mo-ban">
+        <h3>21. Đặt lịch mở bán: thế nào là chồng giờ</h3>
+        <p>Hai phép so sánh bắt được mọi kiểu chồng giờ.</p>
+        <button type="button" aria-label="Phóng to: Đặt lịch mở bán: thế nào là chồng giờ">
+          <img
+            src="32-lich-mo-ban.svg"
+            width="960"
+            height="392"
+            alt="Đặt lịch mở bán: thế nào là chồng giờ"
+          />
+        </button>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-43-đặt-lịch-mở-bán"
+            >UC-43</a
+          >
+          · mở <code>apps/api/src/modules/catalog/repositories/drop.repository.ts</code>
         </p>
       </section>
       <section id="08-mo-ban">
-        <h3>16. 1.000 người, 100 đôi</h3>
+        <h3>22. 1.000 người, 100 đôi</h3>
         <p>Cho ít người vào một lúc thì cả cửa hàng nhanh hơn.</p>
         <button type="button" aria-label="Phóng to: 1.000 người, 100 đôi">
           <img src="08-mo-ban.svg" width="1000" height="336" alt="1.000 người, 100 đôi" />
         </button>
         <p class="meta">
-          Đọc ở UC-45 · mở <code>apps/api/src/modules/order/services/drop-purchase.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-45-mua-ngay"
+            >UC-45</a
+          >
+          · mở <code>apps/api/src/modules/order/services/drop-purchase.service.ts</code>
         </p>
       </section>
       <h2>Giao hàng và sau đó</h2>
       <section id="05-trang-thai-don">
-        <h3>17. Máy trạng thái đơn hàng</h3>
+        <h3>23. Máy trạng thái đơn hàng</h3>
         <p>Mọi lần đổi trạng thái đi qua một hàm duy nhất.</p>
         <button type="button" aria-label="Phóng to: Máy trạng thái đơn hàng">
           <img src="05-trang-thai-don.svg" width="960" height="320" alt="Máy trạng thái đơn hàng" />
         </button>
         <p class="meta">
-          Đọc ở Chương 6 · mở <code>apps/api/src/modules/order/models/order-status.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#máy-trạng-thái-đơn-hàng"
+            >Chương 6</a
+          >
+          · mở <code>apps/api/src/modules/order/models/order-status.ts</code>
         </p>
       </section>
       <section id="20-doi-tra">
-        <h3>18. Đổi trả và hoàn tiền</h3>
+        <h3>24. Đổi trả và hoàn tiền</h3>
         <p>Nhập lại kho và hoàn tiền là hai bước riêng, do hai người có quyền khác nhau.</p>
         <button type="button" aria-label="Phóng to: Đổi trả và hoàn tiền">
           <img src="20-doi-tra.svg" width="984" height="312" alt="Đổi trả và hoàn tiền" />
         </button>
         <p class="meta">
-          Đọc ở UC-37, UC-38 · mở
-          <code>apps/api/src/modules/order/services/return-admin.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-37-yêu-cầu-đổi-trả"
+            >UC-37, UC-38</a
+          >
+          · mở <code>apps/api/src/modules/order/services/return-admin.service.ts</code>
         </p>
       </section>
       <section id="07-outbox">
-        <h3>19. Gửi email bằng outbox</h3>
+        <h3>25. Gửi email bằng outbox</h3>
         <p>Ghi phiếu cùng lúc với đơn, gửi thư sau.</p>
         <button type="button" aria-label="Phóng to: Gửi email bằng outbox">
           <img src="07-outbox.svg" width="1000" height="320" alt="Gửi email bằng outbox" />
         </button>
         <p class="meta">
-          Đọc ở UC-25 · mở <code>apps/api/src/modules/notification/services/outbox.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-25-gửi-email"
+            >UC-25</a
+          >
+          · mở <code>apps/api/src/modules/notification/services/outbox.service.ts</code>
         </p>
       </section>
       <h2>Hậu trường</h2>
+      <section id="26-phan-quyen">
+        <h3>26. Ba lớp kiểm quyền</h3>
+        <p>Ba câu hỏi, theo đúng thứ tự. Trượt câu nào thì dừng ở câu đó.</p>
+        <button type="button" aria-label="Phóng to: Ba lớp kiểm quyền">
+          <img src="26-phan-quyen.svg" width="1000" height="344" alt="Ba lớp kiểm quyền" />
+        </button>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-01-phân-quyền-nhân-viên"
+            >UC-01, UC-41</a
+          >
+          · mở <code>apps/api/src/shared/models/role.ts</code>
+        </p>
+      </section>
       <section id="21-tai-anh">
-        <h3>20. Tải ảnh sản phẩm</h3>
+        <h3>27. Tải ảnh sản phẩm</h3>
         <p>API chỉ cấp giấy phép, file không đi qua API.</p>
         <button type="button" aria-label="Phóng to: Tải ảnh sản phẩm">
           <img src="21-tai-anh.svg" width="960" height="304" alt="Tải ảnh sản phẩm" />
         </button>
         <p class="meta">
-          Đọc ở UC-04 · mở <code>apps/api/src/modules/catalog/services/upload.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-04-tải-ảnh-sản-phẩm"
+            >UC-04</a
+          >
+          · mở <code>apps/api/src/modules/catalog/services/upload.service.ts</code>
         </p>
       </section>
       <section id="22-viec-nen">
-        <h3>21. Worker làm gì, bao lâu một lần</h3>
+        <h3>28. Worker làm gì, bao lâu một lần</h3>
         <p>Worker dừng thì khách vẫn mua được, việc nền chờ lại.</p>
         <button type="button" aria-label="Phóng to: Worker làm gì, bao lâu một lần">
           <img
@@ -471,38 +915,62 @@
             alt="Worker làm gì, bao lâu một lần"
           />
         </button>
-        <p class="meta">Đọc ở UC-23, 24, 25, 34 · mở <code>apps/api/src/worker.ts</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-23-tự-huỷ-đơn-quá-hạn"
+            >UC-23, 24, 25, 34</a
+          >
+          · mở <code>apps/api/src/worker.ts</code>
+        </p>
       </section>
       <section id="25-gioi-han">
-        <h3>22. Giới hạn số lần gọi</h3>
+        <h3>29. Giới hạn số lần gọi</h3>
         <p>Mỗi trần chặn một kiểu lạm dụng khác nhau.</p>
         <button type="button" aria-label="Phóng to: Giới hạn số lần gọi">
           <img src="25-gioi-han.svg" width="1000" height="320" alt="Giới hạn số lần gọi" />
         </button>
         <p class="meta">
-          Đọc ở UC-46 · mở <code>apps/api/src/shared/services/attempt-limit.service.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-46-giới-hạn-số-lần-gọi"
+            >UC-46</a
+          >
+          · mở <code>apps/api/src/shared/services/attempt-limit.service.ts</code>
         </p>
       </section>
       <section id="11-theo-doi">
-        <h3>23. Theo dõi và cảnh báo</h3>
+        <h3>30. Theo dõi và cảnh báo</h3>
         <p>Số đo cho biết có chuyện, trace cho biết chuyện nằm ở bước nào.</p>
         <button type="button" aria-label="Phóng to: Theo dõi và cảnh báo">
           <img src="11-theo-doi.svg" width="960" height="312" alt="Theo dõi và cảnh báo" />
         </button>
-        <p class="meta">Đọc ở UC-48 · mở <code>infra/observability/</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-48-theo-dõi-và-cảnh-báo"
+            >UC-48</a
+          >
+          · mở <code>infra/observability/</code>
+        </p>
       </section>
       <section id="23-sao-luu">
-        <h3>24. Ba bản sao lưu, ba loại sự cố</h3>
+        <h3>31. Ba bản sao lưu, ba loại sự cố</h3>
         <p>Mỗi bản cứu một loại sự cố; chỉ bản trên R2 còn lại khi mất máy.</p>
         <button type="button" aria-label="Phóng to: Ba bản sao lưu, ba loại sự cố">
           <img src="23-sao-luu.svg" width="960" height="304" alt="Ba bản sao lưu, ba loại sự cố" />
         </button>
         <p class="meta">
-          Đọc ở UC-49 · mở <code>apps/api/src/shared/infra/backup-offsite.ts</code>
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-49-sao-lưu"
+            >UC-49</a
+          >
+          · mở <code>apps/api/src/shared/infra/backup-offsite.ts</code>
         </p>
       </section>
       <section id="12-deploy">
-        <h3>25. Đưa bản mới lên mà khách không biết</h3>
+        <h3>32. Đưa bản mới lên mà khách không biết</h3>
         <p>Hai bản chạy song song vài chục giây, nên không có khoảng trống.</p>
         <button type="button" aria-label="Phóng to: Đưa bản mới lên mà khách không biết">
           <img
@@ -512,7 +980,14 @@
             alt="Đưa bản mới lên mà khách không biết"
           />
         </button>
-        <p class="meta">Đọc ở UC-50 · mở <code>infra/deploy/deploy.sh</code></p>
+        <p class="meta">
+          Đọc ở
+          <a
+            href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#uc-50-đưa-bản-mới-lên"
+            >UC-50</a
+          >
+          · mở <code>infra/deploy/deploy.sh</code>
+        </p>
       </section>
     </main>
     <dialog aria-label="Sơ đồ phóng to"><img alt="" /></dialog>

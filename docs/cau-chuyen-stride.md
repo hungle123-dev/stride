@@ -51,7 +51,7 @@ Chỉ có một buổi thì học bài 6: gần hết kỹ thuật khó nằm �
 
 ### Xem nhanh bằng hình
 
-Hai mươi lăm sơ đồ đi từ toàn cảnh tới từng luồng. Muốn lướt một mạch và phóng to, mở [`so-do/index.html`](so-do/index.html) bằng trình duyệt sau khi tải repo về.
+32 sơ đồ đi từ toàn cảnh tới từng luồng. Muốn lướt một mạch và phóng to, mở [`so-do/index.html`](so-do/index.html) bằng trình duyệt sau khi tải repo về.
 
 Màu đỏ là chỗ nên nhìn trước, màu xanh là thứ nằm ngoài máy chủ hoặc đi qua Internet, nét đứt là việc chạy nền, câu trả lời hoặc nhánh hỏng.
 
@@ -62,26 +62,48 @@ Màu đỏ là chỗ nên nhìn trước, màu xanh là thứ nằm ngoài máy 
 |  | [Module nào dùng module nào](so-do/13-module.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
 |  | [Các bảng chính](so-do/03-database.svg) | [0.4](#04-database-các-bảng-và-lưới-an-toàn) |
 |  | [Phía trình duyệt: dữ liệu nằm ở đâu](so-do/24-phia-web.svg) | [0.8](#08-phía-trình-duyệt) |
-| Khách vào cửa hàng | [Tìm kiếm trong ba bước](so-do/09-tim-kiem.svg) | [UC-08](#uc-08-tìm-kiếm) |
+| Khách vào cửa hàng | [Lọc, sắp xếp và phân trang](so-do/27-loc-san-pham.svg) | [UC-07](#uc-07-xem-danh-sách-lọc-sắp-xếp) |
+|  | [Tìm kiếm trong ba bước](so-do/09-tim-kiem.svg) | [UC-08](#uc-08-tìm-kiếm) |
 |  | [Các lớp cache của danh mục](so-do/10-cache.svg) | [UC-47](#uc-47-cache-danh-mục) |
+|  | [Đăng ký và xác minh email](so-do/28-dang-ky.svg) | [UC-11](#uc-11-đăng-ký-và-xác-minh-email) |
 |  | [Đăng nhập](so-do/16-dang-nhap.svg) | [UC-12](#uc-12-đăng-nhập) |
 |  | [Giữ phiên và phát hiện trộm token](so-do/17-lam-moi-token.svg) | [UC-13](#uc-13-giữ-phiên-và-đăng-xuất) |
+|  | [Quên mật khẩu](so-do/29-quen-mat-khau.svg) | [UC-14](#uc-14-quên-mật-khẩu) |
 |  | [Giỏ tạm nhập vào tài khoản](so-do/18-gio-hang.svg) | [UC-16](#uc-16-gộp-giỏ-tạm-vào-tài-khoản) |
 | Mua và trả tiền | [Một đơn hàng đi hết hệ thống](so-do/04-don-hang.svg) | [0.9](#09-một-đơn-hàng-đi-hết-hệ-thống) |
+|  | [Báo giá và mã giảm giá](so-do/30-bao-gia.svg) | [UC-19](#uc-19-báo-giá-và-dùng-mã) |
 |  | [Đặt hàng: mọi việc trong một transaction](so-do/14-dat-hang.svg) | [UC-20](#uc-20-đặt-hàng) |
 |  | [Một đôi giày qua hai con số](so-do/15-ton-kho.svg) | [Chương 6](#máy-trạng-thái-đơn-hàng) |
 |  | [Thanh toán VNPay, kể cả khi IPN mất](so-do/06-vnpay.svg) | [UC-21, UC-24](#uc-21-thanh-toán-qua-vnpay) |
 |  | [Trạng thái một lần trả tiền](so-do/19-trang-thai-giao-dich.svg) | [UC-21](#uc-21-thanh-toán-qua-vnpay) |
+|  | [Thanh toán lại](so-do/31-thanh-toan-lai.svg) | [UC-22](#uc-22-thanh-toán-lại) |
+|  | [Đặt lịch mở bán: thế nào là chồng giờ](so-do/32-lich-mo-ban.svg) | [UC-43](#uc-43-đặt-lịch-mở-bán) |
 |  | [1.000 người, 100 đôi](so-do/08-mo-ban.svg) | [UC-45](#uc-45-mua-ngay) |
 | Giao hàng và sau đó | [Máy trạng thái đơn hàng](so-do/05-trang-thai-don.svg) | [Chương 6](#máy-trạng-thái-đơn-hàng) |
 |  | [Đổi trả và hoàn tiền](so-do/20-doi-tra.svg) | [UC-37, UC-38](#uc-37-yêu-cầu-đổi-trả) |
 |  | [Gửi email bằng outbox](so-do/07-outbox.svg) | [UC-25](#uc-25-gửi-email) |
-| Hậu trường | [Tải ảnh sản phẩm](so-do/21-tai-anh.svg) | [UC-04](#uc-04-tải-ảnh-sản-phẩm) |
+| Hậu trường | [Ba lớp kiểm quyền](so-do/26-phan-quyen.svg) | [UC-01, UC-41](#uc-01-phân-quyền-nhân-viên) |
+|  | [Tải ảnh sản phẩm](so-do/21-tai-anh.svg) | [UC-04](#uc-04-tải-ảnh-sản-phẩm) |
 |  | [Worker làm gì, bao lâu một lần](so-do/22-viec-nen.svg) | [UC-23, 24, 25, 34](#uc-23-tự-huỷ-đơn-quá-hạn) |
 |  | [Giới hạn số lần gọi](so-do/25-gioi-han.svg) | [UC-46](#uc-46-giới-hạn-số-lần-gọi) |
 |  | [Theo dõi và cảnh báo](so-do/11-theo-doi.svg) | [UC-48](#uc-48-theo-dõi-và-cảnh-báo) |
 |  | [Ba bản sao lưu, ba loại sự cố](so-do/23-sao-luu.svg) | [UC-49](#uc-49-sao-lưu) |
 |  | [Đưa bản mới lên mà khách không biết](so-do/12-deploy.svg) | [UC-50](#uc-50-đưa-bản-mới-lên) |
+
+### Bản đồ 50 use case
+
+![Bản đồ 50 use case](so-do/33-ban-do-use-case.svg)
+
+| Ai | Use case |
+|---|---|
+| Khách chưa đăng nhập | [07 Xem danh sách, lọc, sắp xếp](#uc-07-xem-danh-sách-lọc-sắp-xếp) · [08 Tìm kiếm](#uc-08-tìm-kiếm) · [09 Xem chi tiết sản phẩm](#uc-09-xem-chi-tiết-sản-phẩm) · [10 Bỏ vào giỏ khi chưa đăng nhập](#uc-10-bỏ-vào-giỏ-khi-chưa-đăng-nhập) · [11 Đăng ký và xác minh email](#uc-11-đăng-ký-và-xác-minh-email) · [12 Đăng nhập](#uc-12-đăng-nhập) · [14 Quên mật khẩu](#uc-14-quên-mật-khẩu) · [44 Xem đợt mở bán, đếm ngược](#uc-44-xem-đợt-mở-bán-đếm-ngược) |
+| Hệ thống | [23 Tự huỷ đơn quá hạn](#uc-23-tự-huỷ-đơn-quá-hạn) · [24 Đối soát: khi IPN không tới](#uc-24-đối-soát-khi-ipn-không-tới) · [25 Gửi email](#uc-25-gửi-email) · [46 Giới hạn số lần gọi](#uc-46-giới-hạn-số-lần-gọi) · [47 Cache danh mục](#uc-47-cache-danh-mục) · [48 Theo dõi và cảnh báo](#uc-48-theo-dõi-và-cảnh-báo) · [49 Sao lưu](#uc-49-sao-lưu) · [50 Đưa bản mới lên](#uc-50-đưa-bản-mới-lên) |
+| Khách có tài khoản | [13 Giữ phiên và đăng xuất](#uc-13-giữ-phiên-và-đăng-xuất) · [15 Hồ sơ, mật khẩu, thiết bị, xoá tài khoản](#uc-15-hồ-sơ-mật-khẩu-thiết-bị-xoá-tài-khoản) · [16 Gộp giỏ tạm vào tài khoản](#uc-16-gộp-giỏ-tạm-vào-tài-khoản) · [17 Sổ địa chỉ](#uc-17-sổ-địa-chỉ) · [18 Xem, sửa giỏ](#uc-18-xem-sửa-giỏ) · [19 Báo giá và dùng mã](#uc-19-báo-giá-và-dùng-mã) · [20 Đặt hàng](#uc-20-đặt-hàng) · [21 Thanh toán qua VNPay](#uc-21-thanh-toán-qua-vnpay) · [22 Thanh toán lại](#uc-22-thanh-toán-lại) · [26 Xem đơn của mình](#uc-26-xem-đơn-của-mình) · [30 Khách tự huỷ đơn](#uc-30-khách-tự-huỷ-đơn) · [33 Yêu thích](#uc-33-yêu-thích) · [34 Báo khi có hàng](#uc-34-báo-khi-có-hàng) · [35 Viết đánh giá](#uc-35-viết-đánh-giá) · [37 Yêu cầu đổi trả](#uc-37-yêu-cầu-đổi-trả) · [45 Mua ngay](#uc-45-mua-ngay) |
+| Nhân viên kho | [05 Xem và nhập tồn kho](#uc-05-xem-và-nhập-tồn-kho) · [27 Tìm và xác nhận đơn](#uc-27-tìm-và-xác-nhận-đơn) · [28 Giao cho vận chuyển, sửa mã vận đơn](#uc-28-giao-cho-vận-chuyển-sửa-mã-vận-đơn) · [29 Giao thành công](#uc-29-giao-thành-công) · [31 Nhân viên huỷ, giao thất bại](#uc-31-nhân-viên-huỷ-giao-thất-bại) · [38 Xử lý đổi trả](#uc-38-xử-lý-đổi-trả) |
+| Bán hàng | [02 Danh mục và môn thể thao](#uc-02-danh-mục-và-môn-thể-thao) · [03 Tạo sản phẩm, phối màu, size](#uc-03-tạo-sản-phẩm-phối-màu-size) · [04 Tải ảnh sản phẩm](#uc-04-tải-ảnh-sản-phẩm) · [06 Tạo mã giảm giá](#uc-06-tạo-mã-giảm-giá) · [36 Ẩn đánh giá](#uc-36-ẩn-đánh-giá) · [43 Đặt lịch mở bán](#uc-43-đặt-lịch-mở-bán) |
+| Quản trị | [01 Phân quyền nhân viên](#uc-01-phân-quyền-nhân-viên) · [32 Ghi nhận hoàn tiền](#uc-32-ghi-nhận-hoàn-tiền) · [39 Doanh thu và việc cần làm](#uc-39-doanh-thu-và-việc-cần-làm) · [40 Xuất CSV](#uc-40-xuất-csv) · [41 Đổi vai trò, khoá tài khoản](#uc-41-đổi-vai-trò-khoá-tài-khoản) · [42 Xem nhật ký](#uc-42-xem-nhật-ký) |
+
+Mỗi use case xếp vào người làm chính. Nhân viên cũng mua hàng được như khách.
 
 ## Mục lục
 
@@ -563,6 +585,8 @@ Cửa hàng chưa có gì để bán. Lan phân việc, Phúc đăng hàng, Tu�
 **Tình huống.** Phúc và Tuấn tự đăng ký tài khoản như khách thường. Lan đổi vai trò của Phúc thành `SALES`, của Tuấn thành `WAREHOUSE`.
 
 **Luồng**
+
+![Ba lớp kiểm quyền](so-do/26-phan-quyen.svg)
 
 1. Lan mở trang quản trị, chọn tài khoản, đổi vai trò.
 2. Web gửi `PATCH /admin/users/{id}`.
@@ -1049,6 +1073,8 @@ SELECT id FROM promo_codes WHERE id = $1 FOR NO KEY UPDATE;            -- [tay] 
 
 Vì bộ lọc nằm trên URL, gửi link cho bạn bè hay bấm Back đều ra đúng màn hình.
 
+![Lọc, sắp xếp và phân trang](so-do/27-loc-san-pham.svg)
+
 **Đọc code**
 
 ```ts
@@ -1390,6 +1416,8 @@ Muốn mua phải có tài khoản. Chương này trả lời ba câu: **bạn l
 
 **Luồng**
 
+![Đăng ký và xác minh email](so-do/28-dang-ky.svg)
+
 1. Minh điền họ tên, email, mật khẩu.
 2. Server kiểm IP này chưa đăng ký quá nhiều, email chưa ai dùng.
 3. Băm mật khẩu.
@@ -1425,7 +1453,7 @@ return uniqueConflict(create, { email: EMAIL_TAKEN })                           
 
 **Vì sao băm chậm.** Stride dùng argon2id (19 MiB bộ nhớ, 2 vòng). Cố ý chậm để nếu lộ database thì dò mật khẩu rất tốn. Mặt trái: mỗi lần băm chiếm trọn một nhân CPU, nên số lượt băm cùng lúc bị giới hạn, hàng chờ 32, quá thì trả `503`.
 
-**Link xác minh.** Worker sinh token ngay trước khi gửi, database chỉ giữ bản băm, link sống 24 giờ. Token nằm sau dấu `#` trên link nên trình duyệt không gửi nó lên server, và nó không lọt vào log. Gõ nhầm email thì sửa được khi chưa xác minh: hỏi lại mật khẩu, huỷ link cũ, gửi link mới.
+**Link xác minh.** Worker sinh token ngay trước khi gửi, database chỉ giữ bản băm, link sống 24 giờ. Token nằm sau dấu `#` trên link nên trình duyệt không gửi nó lên server, và nó không lọt vào log. Gõ nhầm email thì sửa được khi chưa xác minh: hỏi lại mật khẩu, huỷ link cũ, gửi link mới. Chưa nhận được thư thì bấm gửi lại ở trang tài khoản (`POST /me/email-verification`), cũng có giới hạn số lần.
 
 **Database**
 
@@ -1622,6 +1650,8 @@ UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = $4 AND revoked_at
 **Tình huống.** Hà quên mật khẩu.
 
 **Luồng**
+
+![Quên mật khẩu](so-do/29-quen-mat-khau.svg)
 
 1. Hà nhập email.
 2. Server **luôn trả cùng một câu**: "Nếu email này có tài khoản, bạn sẽ nhận được liên kết".
@@ -1995,6 +2025,8 @@ COMMIT;
 **Tình huống.** Ở trang thanh toán, Minh chọn giao tiêu chuẩn (miễn phí, giao nhanh là 40.000₫) và gõ `CHAY10`.
 
 **Luồng**
+
+![Báo giá và mã giảm giá](so-do/30-bao-gia.svg)
 
 1. Mỗi khi Minh đổi cách giao hoặc nhập mã, web gọi `POST /checkout/quote`.
 2. Server đọc giỏ, lấy giá **hiện tại**, tính tiền hàng, phí giao, giảm giá.
@@ -2457,6 +2489,8 @@ COMMIT;
 **Tình huống.** Hà đặt một đôi khác, gõ sai OTP, rồi bấm **Thanh toán lại**.
 
 **Luồng**
+
+![Thanh toán lại](so-do/31-thanh-toan-lai.svg)
 
 1. Web gọi `POST /orders/{code}/payments`.
 2. Server khoá đơn, kiểm đơn còn được trả không.
@@ -3837,6 +3871,8 @@ return runInTransaction(async (tx) => {
 
 - ② Khoá phối màu.
 - ③ Không được chồng giờ với đợt khác của cùng phối màu. Phải khoá trước, nếu không hai người cùng tạo đều thấy "chưa có đợt nào".
+
+![Đặt lịch mở bán: thế nào là chồng giờ](so-do/32-lich-mo-ban.svg)
 
 Câu kiểm chồng giờ, `modules/catalog/repositories/drop.repository.ts`:
 

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400" role="img" aria-labelledby="27-loc-san-pham-title 27-loc-san-pham-desc">
+<title id="27-loc-san-pham-title">Lọc, sắp xếp và phân trang</title>
+<desc id="27-loc-san-pham-desc">Bộ lọc nằm trên URL; server lọc và xếp chỉ bằng mã, cắt đúng 24 mã của một trang, rồi mới lấy ảnh và giá cho 24 mã đó.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<path d="M 160 100 L 224 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 360 100 L 432 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 568 100 L 640 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 776 100 L 848 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 108 136 L 108 224 Q 108 232 116 232 L 224 232" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 68 136 L 68 320 Q 68 328 76 328 L 224 328" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="16" y="64" width="144" height="72" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="88.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Bộ lọc trên URL</text>
+<text x="88.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">gửi link vẫn đúng</text>
+<rect x="224" y="64" width="136" height="72" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="292.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Lọc và xếp</text>
+<text x="292.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">mới chỉ có mã</text>
+<rect x="432" y="64" width="136" height="72" rx="6" fill="#fbeeea" stroke="#be3414" stroke-width="1.4"/>
+<text x="500.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Cắt một trang</text>
+<text x="500.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">còn đúng 24 mã</text>
+<rect x="640" y="64" width="136" height="72" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="708.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Lấy chi tiết</text>
+<text x="708.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">ảnh, giá, các màu</text>
+<rect x="848" y="64" width="136" height="72" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="916.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">24 ô</text>
+<text x="916.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">lên màn hình</text>
+<rect x="224" y="200" width="136" height="64" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="292.0" y="229.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Đếm tổng</text>
+<text x="292.0" y="246.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">ra số trang</text>
+<rect x="224" y="296" width="136" height="64" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="292.0" y="325.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Đếm từng ô lọc</text>
+<text x="292.0" y="342.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">API thứ hai</text>
+<text x="16" y="32" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Việc đắt nhất chạy 24 lần thay vì 2.000 lần</text>
+<text x="384" y="236" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Chạy cùng lúc với câu lấy danh sách.</text>
+<text x="384" y="324" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Mỗi nhóm bỏ qua lựa chọn của chính nó: đang chọn Đen vẫn thấy &quot;Trắng (12)&quot;.</text>
+<text x="16" y="388" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Mọi cách sắp đều kết thúc bằng mã, để không món nào bị lặp hay biến mất giữa hai trang.</text>
+</svg>
