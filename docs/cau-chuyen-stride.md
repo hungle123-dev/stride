@@ -51,48 +51,69 @@ Chỉ có một buổi thì học bài 6: gần hết kỹ thuật khó nằm �
 
 ### Xem nhanh bằng hình
 
-32 sơ đồ đi từ toàn cảnh tới từng luồng. Muốn lướt một mạch và phóng to, mở [`so-do/index.html`](so-do/index.html) bằng trình duyệt sau khi tải repo về.
+53 sơ đồ đi từ toàn cảnh tới từng luồng, use case nào cũng có hình. Muốn lướt một mạch và phóng to, tải [`so-do/index.html`](so-do/index.html) về rồi mở bằng trình duyệt: mọi hình nằm sẵn trong một file đó.
 
 Màu đỏ là chỗ nên nhìn trước, màu xanh là thứ nằm ngoài máy chủ hoặc đi qua Internet, nét đứt là việc chạy nền, câu trả lời hoặc nhánh hỏng.
 
 | Nhóm | Sơ đồ | Giải thích ở |
 |---|---|---|
-| Toàn cảnh | [Ai nói chuyện với ai](so-do/01-tong-the.svg) | [0.1](#01-ai-nói-chuyện-với-ai) |
-|  | [Một request đi qua những tầng nào](so-do/02-tang-code.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
-|  | [Module nào dùng module nào](so-do/13-module.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
-|  | [Các bảng chính](so-do/03-database.svg) | [0.4](#04-database-các-bảng-và-lưới-an-toàn) |
-|  | [Phía trình duyệt: dữ liệu nằm ở đâu](so-do/24-phia-web.svg) | [0.8](#08-phía-trình-duyệt) |
-| Khách vào cửa hàng | [Lọc, sắp xếp và phân trang](so-do/27-loc-san-pham.svg) | [UC-07](#uc-07-xem-danh-sách-lọc-sắp-xếp) |
-|  | [Tìm kiếm trong ba bước](so-do/09-tim-kiem.svg) | [UC-08](#uc-08-tìm-kiếm) |
-|  | [Các lớp cache của danh mục](so-do/10-cache.svg) | [UC-47](#uc-47-cache-danh-mục) |
-|  | [Đăng ký và xác minh email](so-do/28-dang-ky.svg) | [UC-11](#uc-11-đăng-ký-và-xác-minh-email) |
-|  | [Đăng nhập](so-do/16-dang-nhap.svg) | [UC-12](#uc-12-đăng-nhập) |
-|  | [Giữ phiên và phát hiện trộm token](so-do/17-lam-moi-token.svg) | [UC-13](#uc-13-giữ-phiên-và-đăng-xuất) |
-|  | [Quên mật khẩu](so-do/29-quen-mat-khau.svg) | [UC-14](#uc-14-quên-mật-khẩu) |
-|  | [Giỏ tạm nhập vào tài khoản](so-do/18-gio-hang.svg) | [UC-16](#uc-16-gộp-giỏ-tạm-vào-tài-khoản) |
-| Mua và trả tiền | [Một đơn hàng đi hết hệ thống](so-do/04-don-hang.svg) | [0.9](#09-một-đơn-hàng-đi-hết-hệ-thống) |
-|  | [Báo giá và mã giảm giá](so-do/30-bao-gia.svg) | [UC-19](#uc-19-báo-giá-và-dùng-mã) |
-|  | [Đặt hàng: mọi việc trong một transaction](so-do/14-dat-hang.svg) | [UC-20](#uc-20-đặt-hàng) |
-|  | [Một đôi giày qua hai con số](so-do/15-ton-kho.svg) | [Chương 6](#máy-trạng-thái-đơn-hàng) |
-|  | [Thanh toán VNPay, kể cả khi IPN mất](so-do/06-vnpay.svg) | [UC-21, UC-24](#uc-21-thanh-toán-qua-vnpay) |
-|  | [Trạng thái một lần trả tiền](so-do/19-trang-thai-giao-dich.svg) | [UC-21](#uc-21-thanh-toán-qua-vnpay) |
-|  | [Thanh toán lại](so-do/31-thanh-toan-lai.svg) | [UC-22](#uc-22-thanh-toán-lại) |
-|  | [Đặt lịch mở bán: thế nào là chồng giờ](so-do/32-lich-mo-ban.svg) | [UC-43](#uc-43-đặt-lịch-mở-bán) |
-|  | [1.000 người, 100 đôi](so-do/08-mo-ban.svg) | [UC-45](#uc-45-mua-ngay) |
-| Giao hàng và sau đó | [Máy trạng thái đơn hàng](so-do/05-trang-thai-don.svg) | [Chương 6](#máy-trạng-thái-đơn-hàng) |
-|  | [Đổi trả và hoàn tiền](so-do/20-doi-tra.svg) | [UC-37, UC-38](#uc-37-yêu-cầu-đổi-trả) |
-|  | [Gửi email bằng outbox](so-do/07-outbox.svg) | [UC-25](#uc-25-gửi-email) |
-| Hậu trường | [Ba lớp kiểm quyền](so-do/26-phan-quyen.svg) | [UC-01, UC-41](#uc-01-phân-quyền-nhân-viên) |
-|  | [Tải ảnh sản phẩm](so-do/21-tai-anh.svg) | [UC-04](#uc-04-tải-ảnh-sản-phẩm) |
-|  | [Worker làm gì, bao lâu một lần](so-do/22-viec-nen.svg) | [UC-23, 24, 25, 34](#uc-23-tự-huỷ-đơn-quá-hạn) |
-|  | [Giới hạn số lần gọi](so-do/25-gioi-han.svg) | [UC-46](#uc-46-giới-hạn-số-lần-gọi) |
-|  | [Theo dõi và cảnh báo](so-do/11-theo-doi.svg) | [UC-48](#uc-48-theo-dõi-và-cảnh-báo) |
-|  | [Ba bản sao lưu, ba loại sự cố](so-do/23-sao-luu.svg) | [UC-49](#uc-49-sao-lưu) |
-|  | [Đưa bản mới lên mà khách không biết](so-do/12-deploy.svg) | [UC-50](#uc-50-đưa-bản-mới-lên) |
+| Toàn cảnh | 01. [Ai nói chuyện với ai](so-do/hinh/01-tong-the.svg) | [0.1](#01-ai-nói-chuyện-với-ai) |
+|  | 02. [Một request đi qua những tầng nào](so-do/hinh/02-tang-code.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
+|  | 03. [Module nào dùng module nào](so-do/hinh/03-module.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
+|  | 04. [Các bảng chính](so-do/hinh/04-database.svg) | [0.4](#04-database-các-bảng-và-lưới-an-toàn) |
+|  | 05. [Phía trình duyệt: dữ liệu nằm ở đâu](so-do/hinh/05-phia-web.svg) | [0.8](#08-phía-trình-duyệt) |
+| Chuẩn bị cửa hàng | 06. [Ba lớp kiểm quyền](so-do/hinh/06-phan-quyen.svg) | [UC-01](#uc-01-phân-quyền-nhân-viên), [UC-41](#uc-41-đổi-vai-trò-khoá-tài-khoản) |
+|  | 07. [Danh mục: tối đa hai cấp](so-do/hinh/07-danh-muc.svg) | [UC-02](#uc-02-danh-mục-và-môn-thể-thao) |
+|  | 08. [Tạo sản phẩm, phối màu, size](so-do/hinh/08-tao-san-pham.svg) | [UC-03](#uc-03-tạo-sản-phẩm-phối-màu-size) |
+|  | 09. [Tải ảnh sản phẩm](so-do/hinh/09-tai-anh.svg) | [UC-04](#uc-04-tải-ảnh-sản-phẩm) |
+|  | 10. [Nhập tồn khi có người vừa mua](so-do/hinh/10-nhap-ton.svg) | [UC-05](#uc-05-xem-và-nhập-tồn-kho) |
+|  | 11. [Tạo và sửa mã giảm giá](so-do/hinh/11-ma-giam-gia.svg) | [UC-06](#uc-06-tạo-mã-giảm-giá) |
+| Khách vào cửa hàng | 12. [Lọc, sắp xếp và phân trang](so-do/hinh/12-loc-san-pham.svg) | [UC-07](#uc-07-xem-danh-sách-lọc-sắp-xếp) |
+|  | 13. [Tìm kiếm trong ba bước](so-do/hinh/13-tim-kiem.svg) | [UC-08](#uc-08-tìm-kiếm) |
+|  | 14. [Trang chi tiết sản phẩm](so-do/hinh/14-chi-tiet-san-pham.svg) | [UC-09](#uc-09-xem-chi-tiết-sản-phẩm) |
+|  | 15. [Giỏ khi chưa đăng nhập](so-do/hinh/15-gio-tam.svg) | [UC-10](#uc-10-bỏ-vào-giỏ-khi-chưa-đăng-nhập) |
+|  | 16. [Đăng ký và xác minh email](so-do/hinh/16-dang-ky.svg) | [UC-11](#uc-11-đăng-ký-và-xác-minh-email) |
+|  | 17. [Đăng nhập](so-do/hinh/17-dang-nhap.svg) | [UC-12](#uc-12-đăng-nhập) |
+|  | 18. [Giữ phiên và phát hiện trộm token](so-do/hinh/18-lam-moi-token.svg) | [UC-13](#uc-13-giữ-phiên-và-đăng-xuất) |
+|  | 19. [Quên mật khẩu](so-do/hinh/19-quen-mat-khau.svg) | [UC-14](#uc-14-quên-mật-khẩu) |
+|  | 20. [Trang tài khoản: việc nào cần gì](so-do/hinh/20-tai-khoan.svg) | [UC-15](#uc-15-hồ-sơ-mật-khẩu-thiết-bị-xoá-tài-khoản) |
+|  | 21. [Giỏ tạm nhập vào tài khoản](so-do/hinh/21-gio-hang.svg) | [UC-16](#uc-16-gộp-giỏ-tạm-vào-tài-khoản) |
+|  | 22. [Sổ địa chỉ](so-do/hinh/22-so-dia-chi.svg) | [UC-17](#uc-17-sổ-địa-chỉ) |
+|  | 23. [Sửa giỏ hàng](so-do/hinh/23-sua-gio.svg) | [UC-18](#uc-18-xem-sửa-giỏ) |
+| Mua và trả tiền | 24. [Một đơn hàng đi hết hệ thống](so-do/hinh/24-don-hang.svg) | [0.9](#09-một-đơn-hàng-đi-hết-hệ-thống) |
+|  | 25. [Báo giá và mã giảm giá](so-do/hinh/25-bao-gia.svg) | [UC-19](#uc-19-báo-giá-và-dùng-mã) |
+|  | 26. [Đặt hàng: mọi việc trong một transaction](so-do/hinh/26-dat-hang.svg) | [UC-20](#uc-20-đặt-hàng) |
+|  | 27. [Thanh toán VNPay, kể cả khi IPN mất](so-do/hinh/27-vnpay.svg) | [UC-21](#uc-21-thanh-toán-qua-vnpay), [UC-24](#uc-24-đối-soát-khi-ipn-không-tới) |
+|  | 28. [Trạng thái một lần trả tiền](so-do/hinh/28-trang-thai-giao-dich.svg) | [UC-21](#uc-21-thanh-toán-qua-vnpay) |
+|  | 29. [Thanh toán lại](so-do/hinh/29-thanh-toan-lai.svg) | [UC-22](#uc-22-thanh-toán-lại) |
+|  | 30. [Gửi email bằng outbox](so-do/hinh/30-outbox.svg) | [UC-25](#uc-25-gửi-email) |
+|  | 31. [Đơn cũ đọc từ bản chụp](so-do/hinh/31-xem-don.svg) | [UC-26](#uc-26-xem-đơn-của-mình) |
+| Giao hàng | 32. [Máy trạng thái đơn hàng](so-do/hinh/32-trang-thai-don.svg) | [Chương 6](#máy-trạng-thái-đơn-hàng) |
+|  | 33. [Một đôi giày qua hai con số](so-do/hinh/33-ton-kho.svg) | [Chương 6](#máy-trạng-thái-đơn-hàng) |
+|  | 34. [Mỗi bước xử lý đơn đổi những gì](so-do/hinh/34-xu-ly-don.svg) | [UC-27](#uc-27-tìm-và-xác-nhận-đơn), [UC-28](#uc-28-giao-cho-vận-chuyển-sửa-mã-vận-đơn), [UC-29](#uc-29-giao-thành-công), [UC-30](#uc-30-khách-tự-huỷ-đơn), [UC-31](#uc-31-nhân-viên-huỷ-giao-thất-bại), [UC-23](#uc-23-tự-huỷ-đơn-quá-hạn) |
+|  | 35. [Ghi nhận hoàn tiền](so-do/hinh/35-hoan-tien.svg) | [UC-32](#uc-32-ghi-nhận-hoàn-tiền) |
+| Sau khi mua | 36. [Yêu thích](so-do/hinh/36-yeu-thich.svg) | [UC-33](#uc-33-yêu-thích) |
+|  | 37. [Báo khi có hàng lại](so-do/hinh/37-bao-co-hang.svg) | [UC-34](#uc-34-báo-khi-có-hàng) |
+|  | 38. [Viết đánh giá](so-do/hinh/38-viet-danh-gia.svg) | [UC-35](#uc-35-viết-đánh-giá) |
+|  | 39. [Ẩn một đánh giá thì điểm đổi thế nào](so-do/hinh/39-an-danh-gia.svg) | [UC-36](#uc-36-ẩn-đánh-giá) |
+|  | 40. [Khách xin trả hàng](so-do/hinh/40-yeu-cau-tra.svg) | [UC-37](#uc-37-yêu-cầu-đổi-trả) |
+|  | 41. [Đổi trả và hoàn tiền](so-do/hinh/41-doi-tra.svg) | [UC-38](#uc-38-xử-lý-đổi-trả) |
+| Quản trị | 42. [Doanh thu: ngày đã qua không đổi nữa](so-do/hinh/42-doanh-thu.svg) | [UC-39](#uc-39-doanh-thu-và-việc-cần-làm) |
+|  | 43. [Xuất CSV từng lô](so-do/hinh/43-xuat-csv.svg) | [UC-40](#uc-40-xuất-csv) |
+|  | 44. [Nhật ký: chỉ thêm, không sửa](so-do/hinh/44-nhat-ky.svg) | [UC-42](#uc-42-xem-nhật-ký) |
+| Mở bán giới hạn | 45. [Đặt lịch mở bán: thế nào là chồng giờ](so-do/hinh/45-lich-mo-ban.svg) | [UC-43](#uc-43-đặt-lịch-mở-bán) |
+|  | 46. [Đếm ngược theo giờ của server](so-do/hinh/46-dem-nguoc.svg) | [UC-44](#uc-44-xem-đợt-mở-bán-đếm-ngược) |
+|  | 47. [1.000 người, 100 đôi](so-do/hinh/47-mo-ban.svg) | [UC-45](#uc-45-mua-ngay) |
+| Hậu trường | 48. [Worker làm gì, bao lâu một lần](so-do/hinh/48-viec-nen.svg) | [UC-23](#uc-23-tự-huỷ-đơn-quá-hạn), [UC-24](#uc-24-đối-soát-khi-ipn-không-tới), [UC-25](#uc-25-gửi-email), [UC-34](#uc-34-báo-khi-có-hàng) |
+|  | 49. [Giới hạn số lần gọi](so-do/hinh/49-gioi-han.svg) | [UC-46](#uc-46-giới-hạn-số-lần-gọi) |
+|  | 50. [Các lớp cache của danh mục](so-do/hinh/50-cache.svg) | [UC-47](#uc-47-cache-danh-mục) |
+|  | 51. [Theo dõi và cảnh báo](so-do/hinh/51-theo-doi.svg) | [UC-48](#uc-48-theo-dõi-và-cảnh-báo) |
+|  | 52. [Ba bản sao lưu, ba loại sự cố](so-do/hinh/52-sao-luu.svg) | [UC-49](#uc-49-sao-lưu) |
+|  | 53. [Đưa bản mới lên mà khách không biết](so-do/hinh/53-deploy.svg) | [UC-50](#uc-50-đưa-bản-mới-lên) |
 
 ### Bản đồ 50 use case
 
-![Bản đồ 50 use case](so-do/33-ban-do-use-case.svg)
+![Bản đồ 50 use case](so-do/hinh/00-ban-do-use-case.svg)
 
 | Ai | Use case |
 |---|---|
@@ -145,7 +166,7 @@ Chương này là phần nền. Học kỹ một lần thì 50 use case phía sa
 
 Hệ thống giống một cửa hàng có nhiều người làm, mỗi người một việc.
 
-![Ai nói chuyện với ai](so-do/01-tong-the.svg)
+![Ai nói chuyện với ai](so-do/hinh/01-tong-the.svg)
 
 | Thành phần | Ví như | Nhiệm vụ | Nếu nó chết |
 |---|---|---|---|
@@ -158,7 +179,7 @@ Hệ thống giống một cửa hàng có nhiều người làm, mỗi người
 
 API và worker là **hai tiến trình chạy từ cùng một bộ mã**. Lý do tách: nếu máy chủ thư chậm hay treo, chỉ worker bị chậm, khách đang mua không bị ảnh hưởng.
 
-![Worker làm gì, bao lâu một lần](so-do/22-viec-nen.svg)
+![Worker làm gì, bao lâu một lần](so-do/hinh/48-viec-nen.svg)
 
 Để ý VNPay: API **không gọi** VNPay. API chỉ ký một đường link để trình duyệt mở, và nhận tin VNPay gửi về. Bên chủ động đi hỏi VNPay là worker. Nhờ vậy VNPay chậm thì khách đang đặt hàng không phải chờ theo.
 
@@ -166,7 +187,7 @@ API và worker là **hai tiến trình chạy từ cùng một bộ mã**. Lý d
 
 Đây là điều quan trọng nhất để đọc code. Mọi yêu cầu đều đi cùng một con đường:
 
-![Một request đi qua những tầng nào](so-do/02-tang-code.svg)
+![Một request đi qua những tầng nào](so-do/hinh/02-tang-code.svg)
 
 | Tầng | Câu hỏi nó trả lời | Làm gì | Không làm |
 |---|---|---|---|
@@ -202,7 +223,7 @@ res.status(replayed ? 200 : 201).json({ ...order, paymentUrl })
 
 Luật "tầng nào được gọi tầng nào" do công cụ kiểm trong CI (`pnpm boundaries`), không dựa vào trí nhớ của người viết.
 
-![Module nào dùng module nào](so-do/13-module.svg)
+![Module nào dùng module nào](so-do/hinh/03-module.svg)
 
 Code chia theo **module** trong `apps/api/src/modules/`: `account`, `catalog`, `cart`, `order`, `payment`, `review`, `favorite`, `notification`, `dashboard`, `audit`. Muốn hiểu một chức năng, mở module đó và lần theo `http/` → `services/` → `repositories/`. Đường dẫn trong tài liệu này đều tính từ `apps/api/src/`.
 
@@ -281,7 +302,7 @@ Gần như mọi luật cuối cùng đều nằm ở đây, nên hãy làm quen
 
 #### Sơ đồ bảng chính
 
-![Các bảng chính](so-do/03-database.svg)
+![Các bảng chính](so-do/hinh/04-database.svg)
 
 Đủ các quan hệ, kể cả giỏ hàng, hoàn tiền và sổ kho:
 
@@ -506,7 +527,7 @@ Gộp chung thì lúc cache đầy, Redis có thể xoá nhầm việc gửi ema
 
 Backend không đứng một mình. Biết web giữ cái gì ở đâu thì nhiều luồng dễ hiểu hơn hẳn.
 
-![Phía trình duyệt: dữ liệu nằm ở đâu](so-do/24-phia-web.svg)
+![Phía trình duyệt: dữ liệu nằm ở đâu](so-do/hinh/05-phia-web.svg)
 
 | Dữ liệu | Nằm ở đâu | Vì sao ở đó |
 |---|---|---|
@@ -548,7 +569,7 @@ return refreshing
 
 Trước khi vào từng use case, hãy nhìn cả chặng đường một lần. Đây là đơn trả online của Minh, từ lúc bấm nút tới lúc nhận giày:
 
-![Một đơn hàng đi hết hệ thống](so-do/04-don-hang.svg)
+![Một đơn hàng đi hết hệ thống](so-do/hinh/24-don-hang.svg)
 
 | Bước | Trạng thái đơn | Tiền | Mở file nào | Đọc kỹ ở |
 |---|---|---|---|---|
@@ -586,7 +607,7 @@ Cửa hàng chưa có gì để bán. Lan phân việc, Phúc đăng hàng, Tu�
 
 **Luồng**
 
-![Ba lớp kiểm quyền](so-do/26-phan-quyen.svg)
+![Ba lớp kiểm quyền](so-do/hinh/06-phan-quyen.svg)
 
 1. Lan mở trang quản trị, chọn tài khoản, đổi vai trò.
 2. Web gửi `PATCH /admin/users/{id}`.
@@ -715,6 +736,8 @@ COMMIT;
 
 **Tình huống.** Phúc tạo danh mục "Giày" có con là "Giày chạy", và môn "Chạy bộ".
 
+![Danh mục: tối đa hai cấp](so-do/hinh/07-danh-muc.svg)
+
 **Luồng**
 
 1. Web gửi `POST /admin/categories`.
@@ -769,6 +792,8 @@ COMMIT;
 | **Kỹ thuật** | [Transaction](#111-transaction-và-tx) · [Khoá, chống deadlock](#112-khoá-dòng-khoá-theo-tên-và-deadlock) · [Bi quan và lạc quan](#113-khoá-bi-quan-và-khoá-lạc-quan) |
 
 **Tình huống.** Phúc đăng "Stride Runner", thêm màu Đen giá 2.000.000₫, rồi thêm các size.
+
+![Tạo sản phẩm, phối màu, size](so-do/hinh/08-tao-san-pham.svg)
 
 **Trước hết, hiểu ba tầng hàng hoá**
 
@@ -850,7 +875,7 @@ INSERT INTO skus (colorway_id, size, size_order, stock) VALUES ($1, $2, $3, 0); 
 
 **Luồng.** Ảnh **không đi qua API**. Trình duyệt gửi thẳng lên kho ảnh R2, API chỉ cấp "giấy phép".
 
-![Tải ảnh sản phẩm](so-do/21-tai-anh.svg)
+![Tải ảnh sản phẩm](so-do/hinh/09-tai-anh.svg)
 
 **Đọc code**
 
@@ -899,6 +924,8 @@ INSERT INTO product_images (colorway_id, url, alt, position) VALUES ($1, $2, $3,
 | **Kỹ thuật** | [Khoá, chống deadlock](#112-khoá-dòng-khoá-theo-tên-và-deadlock) · [Bi quan và lạc quan](#113-khoá-bi-quan-và-khoá-lạc-quan) |
 
 **Tình huống.** Tuấn nhập kho size 42 màu Đen: 1 đôi.
+
+![Nhập tồn khi có người vừa mua](so-do/hinh/10-nhap-ton.svg)
 
 **Ba con số trên màn tồn kho**
 
@@ -988,6 +1015,8 @@ CREATE CONSTRAINT TRIGGER skus_stock_movement
 
 **Tình huống.** Phúc tạo mã `CHAY10`: giảm 10%, tổng 100 lượt, mỗi khách một lần, hết hạn cuối tháng.
 
+![Tạo và sửa mã giảm giá](so-do/hinh/11-ma-giam-gia.svg)
+
 | Trường | Nghĩa |
 |---|---|
 | `percent` | Giảm 1 tới 90%, chỉ tính trên tiền hàng, không giảm phí giao |
@@ -1073,7 +1102,7 @@ SELECT id FROM promo_codes WHERE id = $1 FOR NO KEY UPDATE;            -- [tay] 
 
 Vì bộ lọc nằm trên URL, gửi link cho bạn bè hay bấm Back đều ra đúng màn hình.
 
-![Lọc, sắp xếp và phân trang](so-do/27-loc-san-pham.svg)
+![Lọc, sắp xếp và phân trang](so-do/hinh/12-loc-san-pham.svg)
 
 **Đọc code**
 
@@ -1167,7 +1196,7 @@ SELECT
 
 **Cách giải: ba bước, mỗi bước một việc.**
 
-![Tìm kiếm trong ba bước](so-do/09-tim-kiem.svg)
+![Tìm kiếm trong ba bước](so-do/hinh/13-tim-kiem.svg)
 
 | Bước | Ở đâu | Việc |
 |---|---|---|
@@ -1274,6 +1303,8 @@ CREATE INDEX colorways_search_text_idx ON colorways USING GIN (search_text gin_t
 
 **Tình huống.** Minh bấm vào đôi Stride Runner.
 
+![Trang chi tiết sản phẩm](so-do/hinh/14-chi-tiet-san-pham.svg)
+
 **Luồng**
 
 1. Web gọi `GET /products/{slug}`.
@@ -1329,6 +1360,8 @@ ORDER BY m.shared DESC, c.released_at DESC, p.id LIMIT $2;
 | **Kỹ thuật** | [Tránh N+1](#1113-n1) · [Map](#1116-map-tra-nhanh-trong-bộ-nhớ) · [Kiểm ở biên](#1120-kiểm-dữ-liệu-ở-biên) |
 
 **Tình huống.** Minh chưa có tài khoản nhưng cứ bấm "Thêm vào giỏ".
+
+![Giỏ khi chưa đăng nhập](so-do/hinh/15-gio-tam.svg)
 
 **Luồng**
 
@@ -1416,7 +1449,7 @@ Muốn mua phải có tài khoản. Chương này trả lời ba câu: **bạn l
 
 **Luồng**
 
-![Đăng ký và xác minh email](so-do/28-dang-ky.svg)
+![Đăng ký và xác minh email](so-do/hinh/16-dang-ky.svg)
 
 1. Minh điền họ tên, email, mật khẩu.
 2. Server kiểm IP này chưa đăng ký quá nhiều, email chưa ai dùng.
@@ -1485,7 +1518,7 @@ UPDATE password_resets SET token_hash = $1, sent_at = now() WHERE id = $2;
 
 **Luồng**
 
-![Đăng nhập](so-do/16-dang-nhap.svg)
+![Đăng nhập](so-do/hinh/17-dang-nhap.svg)
 
 1. Cộng bộ đếm số lần thử.
 2. Tìm tài khoản theo email, kiểm mật khẩu.
@@ -1581,7 +1614,7 @@ token 1 (đã thu hồi) → token 2 (đã thu hồi) → token 3 (đang sống)
 
 **Vì sao mỗi lần dùng lại đổi token.** Nếu token dùng mãi được, kẻ trộm chép một lần là vào mãi mà bạn không hề biết. Đổi liên tục thì sớm muộn cũng lộ:
 
-![Giữ phiên và phát hiện trộm token](so-do/17-lam-moi-token.svg)
+![Giữ phiên và phát hiện trộm token](so-do/hinh/18-lam-moi-token.svg)
 
 ```mermaid
 sequenceDiagram
@@ -1651,7 +1684,7 @@ UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = $4 AND revoked_at
 
 **Luồng**
 
-![Quên mật khẩu](so-do/29-quen-mat-khau.svg)
+![Quên mật khẩu](so-do/hinh/19-quen-mat-khau.svg)
 
 1. Hà nhập email.
 2. Server **luôn trả cùng một câu**: "Nếu email này có tài khoản, bạn sẽ nhận được liên kết".
@@ -1742,6 +1775,8 @@ COMMIT;
 
 **Tình huống.** Minh vào trang tài khoản.
 
+![Trang tài khoản: việc nào cần gì](so-do/hinh/20-tai-khoan.svg)
+
 | Việc | Cần gì | Kết quả |
 |---|---|---|
 | Đổi mật khẩu | Mật khẩu hiện tại, có giới hạn lần thử | Đăng xuất các máy khác |
@@ -1820,7 +1855,7 @@ UPDATE users SET email = 'deleted-…@deleted.invalid', full_name = 'Tài khoả
 
 **Luồng**
 
-![Giỏ tạm nhập vào tài khoản](so-do/18-gio-hang.svg)
+![Giỏ tạm nhập vào tài khoản](so-do/hinh/21-gio-hang.svg)
 
 1. Đăng nhập xong, web gửi giỏ tạm tới `POST /cart/merge`.
 2. Server khoá tài khoản, gộp vào giỏ đã lưu.
@@ -1902,6 +1937,8 @@ COMMIT;
 
 **Tình huống.** Minh lưu địa chỉ nhà và địa chỉ cơ quan.
 
+![Sổ địa chỉ](so-do/hinh/22-so-dia-chi.svg)
+
 **Luật**
 
 - Tối đa 10 địa chỉ.
@@ -1960,6 +1997,8 @@ COMMIT;
 | **Kỹ thuật** | [Khoá, chống deadlock](#112-khoá-dòng-khoá-theo-tên-và-deadlock) · [Idempotency](#115-idempotency) |
 
 **Tình huống.** Minh mở giỏ và đổi số lượng.
+
+![Sửa giỏ hàng](so-do/hinh/23-sua-gio.svg)
 
 **Một điều phải nắm trước:** giỏ **không lưu giá** và **không giữ hàng**. Giá được tính lúc đọc giỏ. Thêm vào giỏ chỉ kiểm tồn, không trừ tồn.
 
@@ -2026,7 +2065,7 @@ COMMIT;
 
 **Luồng**
 
-![Báo giá và mã giảm giá](so-do/30-bao-gia.svg)
+![Báo giá và mã giảm giá](so-do/hinh/25-bao-gia.svg)
 
 1. Mỗi khi Minh đổi cách giao hoặc nhập mã, web gọi `POST /checkout/quote`.
 2. Server đọc giỏ, lấy giá **hiện tại**, tính tiền hàng, phí giao, giảm giá.
@@ -2106,7 +2145,7 @@ Hình dung cửa hàng thật có một anh thủ kho và một cuốn sổ đơ
 
 Kèm một luật: **hỏng ở bước nào thì làm như chưa từng có gì**. Giày về lại kệ, không có đơn, giỏ còn nguyên.
 
-![Đặt hàng: mọi việc trong một transaction](so-do/14-dat-hang.svg)
+![Đặt hàng: mọi việc trong một transaction](so-do/hinh/26-dat-hang.svg)
 
 Code làm đúng bảy việc đó.
 
@@ -2363,7 +2402,7 @@ Hình dung Minh ra bưu điện nộp tiền cho cửa hàng.
 
 **Luồng**
 
-![Thanh toán VNPay, kể cả khi IPN mất](so-do/06-vnpay.svg)
+![Thanh toán VNPay, kể cả khi IPN mất](so-do/hinh/27-vnpay.svg)
 
 Sau khi trả, VNPay đưa khách về trang đơn. Việc ghi "đã trả" chỉ dựa vào IPN hoặc đối soát, không dựa vào lần quay về này.
 
@@ -2446,7 +2485,7 @@ if (outcome === 'SUCCEEDED' && (await updateOrderPaid(orderId, tx)))     // ⑥
 return from === 'PENDING' || (from === 'EXPIRED' && outcome === 'SUCCEEDED')   // canSettle
 ```
 
-![Trạng thái một lần trả tiền](so-do/19-trang-thai-giao-dich.svg)
+![Trạng thái một lần trả tiền](so-do/hinh/28-trang-thai-giao-dich.svg)
 
 **Khi trục trặc**
 
@@ -2490,7 +2529,7 @@ COMMIT;
 
 **Luồng**
 
-![Thanh toán lại](so-do/31-thanh-toan-lai.svg)
+![Thanh toán lại](so-do/hinh/29-thanh-toan-lai.svg)
 
 1. Web gọi `POST /orders/{code}/payments`.
 2. Server khoá đơn, kiểm đơn còn được trả không.
@@ -2711,7 +2750,7 @@ Giống quán ăn: phục vụ không đứng trong bếp đợi món. Họ **gh
 
 **Luồng**
 
-![Gửi email bằng outbox](so-do/07-outbox.svg)
+![Gửi email bằng outbox](so-do/hinh/30-outbox.svg)
 
 **Đọc code: chuyển phiếu sang hàng đợi**
 
@@ -2821,7 +2860,7 @@ Thứ Tư. Đơn của Minh đã trả tiền, đang chờ Tuấn xử lý.
 
 Một đơn chỉ đi được theo các mũi tên sau:
 
-![Máy trạng thái đơn hàng](so-do/05-trang-thai-don.svg)
+![Máy trạng thái đơn hàng](so-do/hinh/32-trang-thai-don.svg)
 
 Cả sơ đồ này là một hằng số trong `order-status.ts`. Cặp nào không có thì không chuyển được. Server trả sẵn các trạng thái chuyển tới được, web chỉ việc vẽ nút.
 
@@ -2844,7 +2883,7 @@ Vì chỉ có một chỗ, thêm một luật mới chỉ sửa ở đây và kh
 
 **Theo dõi một đôi giày bằng hai con số.** Bắt đầu với một đôi trong kho:
 
-![Một đôi giày qua hai con số](so-do/15-ton-kho.svg)
+![Một đôi giày qua hai con số](so-do/hinh/33-ton-kho.svg)
 
 | Sự kiện | `stock` (bán được) | `reserved` (chờ giao) | Trên kệ |
 |---|---|---|---|
@@ -2869,6 +2908,8 @@ Cột "Trên kệ" luôn bằng tổng hai cột kia, và phải khớp với s�
 | **Kỹ thuật** | [Index](#1114-index) · [Phân trang](#1115-phân-trang-offset-và-keyset) |
 
 **Tình huống.** Minh mở "Đơn của tôi", bấm vào đơn hôm qua.
+
+![Đơn cũ đọc từ bản chụp](so-do/hinh/31-xem-don.svg)
 
 **Luồng.** Danh sách mới nhất trước. Trang chi tiết kèm lịch sử trạng thái.
 
@@ -2907,6 +2948,8 @@ SELECT from_status, to_status, reason, created_at FROM order_status_history
 | **Kỹ thuật** | [Bi quan và lạc quan](#113-khoá-bi-quan-và-khoá-lạc-quan) · [Máy trạng thái](#118-máy-trạng-thái) · [Phân trang](#1115-phân-trang-offset-và-keyset) |
 
 **Tình huống.** Tuấn lọc các đơn đang chờ, tìm theo mã, email hay tên khách (không cần dấu), bấm **Xác nhận**.
+
+![Mỗi bước xử lý đơn đổi những gì](so-do/hinh/34-xu-ly-don.svg)
 
 **Luồng**
 
@@ -3156,6 +3199,8 @@ INSERT INTO audit_logs (actor_id, action, target_id, target_label, after)
 
 **Tình huống.** Đơn đã trả tiền mà bị huỷ, cửa hàng nợ khách.
 
+![Ghi nhận hoàn tiền](so-do/hinh/35-hoan-tien.svg)
+
 **Luồng.** Stride **không gọi API hoàn tiền**. Lan hoàn tay ở trang quản trị của VNPay, rồi bấm **ghi nhận** ở Stride.
 
 **Đọc code**
@@ -3223,6 +3268,8 @@ GROUP BY order_id HAVING count(*) > 1;
 
 **Tình huống.** Minh bấm hình trái tim trên một đôi giày.
 
+![Yêu thích](so-do/hinh/36-yeu-thich.svg)
+
 **Luật.** Tối đa 100 món. Thêm món đã có thì không làm gì. Sản phẩm ngừng bán bị ẩn khỏi danh sách nhưng không bị xoá, bán lại thì hiện.
 
 **Đọc code**
@@ -3269,6 +3316,8 @@ ORDER BY f.created_at DESC, f.product_id LIMIT $2 OFFSET $3;
 | **Kỹ thuật** | [UPDATE có điều kiện](#114-update-có-điều-kiện) · [Outbox](#116-outbox) |
 
 **Tình huống.** Size 42 đã hết. Hà bấm "Báo khi có hàng".
+
+![Báo khi có hàng lại](so-do/hinh/37-bao-co-hang.svg)
 
 **Luồng**
 
@@ -3340,6 +3389,8 @@ COMMIT;
 
 **Tình huống.** Minh đã nhận giày, chấm 5 sao.
 
+![Viết đánh giá](so-do/hinh/38-viet-danh-gia.svg)
+
 **Luật.** Chỉ người **đã được giao** sản phẩm mới viết được. Mỗi người một đánh giá cho một sản phẩm, viết lại thì sửa bài cũ.
 
 **Luồng**
@@ -3403,6 +3454,8 @@ SELECT rating, count(*) FROM reviews WHERE product_id = $2 AND NOT is_hidden GRO
 
 **Tình huống.** Phúc ẩn một đánh giá vi phạm.
 
+![Ẩn một đánh giá thì điểm đổi thế nào](so-do/hinh/39-an-danh-gia.svg)
+
 **Đọc code**
 
 ```ts
@@ -3451,6 +3504,8 @@ COMMIT;
 | **Kỹ thuật** | [Khoá, chống deadlock](#112-khoá-dòng-khoá-theo-tên-và-deadlock) · [Map](#1116-map-tra-nhanh-trong-bộ-nhớ) · [Thời gian là tham số](#1119-thời-gian-là-tham-số) |
 
 **Tình huống.** Minh thấy giày chật, gửi yêu cầu trả trong vòng 30 ngày kể từ lúc giao.
+
+![Khách xin trả hàng](so-do/hinh/40-yeu-cau-tra.svg)
 
 **Luồng**
 
@@ -3543,7 +3598,7 @@ COMMIT;
 2. Hàng về tới kho, Tuấn kiểm rồi bấm **Đã nhận hàng**, chọn có nhập lại kho hay không.
 3. Lan chuyển tiền cho khách, rồi bấm **Đã hoàn tiền**.
 
-![Đổi trả và hoàn tiền](so-do/20-doi-tra.svg)
+![Đổi trả và hoàn tiền](so-do/hinh/41-doi-tra.svg)
 
 **Đọc code**
 
@@ -3607,6 +3662,8 @@ COMMIT;                                                                  -- refu
 
 **Tình huống.** Lan mở trang tổng quan.
 
+![Doanh thu: ngày đã qua không đổi nữa](so-do/hinh/42-doanh-thu.svg)
+
 Trang hiện doanh thu so với kỳ trước, hàng bán chạy, và **việc đang chờ**: đơn chờ xác nhận, tiền chờ hoàn, yêu cầu trả, size hết hàng, đánh giá mới.
 
 **Luật tính doanh thu**
@@ -3666,6 +3723,8 @@ CREATE INDEX orders_delivered_at_idx ON orders (delivered_at)
 | **Kỹ thuật** | [Phân trang](#1115-phân-trang-offset-và-keyset) |
 
 **Tình huống.** Lan xuất đơn hàng ra Excel cho kế toán.
+
+![Xuất CSV từng lô](so-do/hinh/43-xuat-csv.svg)
 
 **Luồng.** Chọn khoảng ngày (tối đa một năm), server đọc từng lô 500 dòng và ghi dần ra file, không gom cả file vào bộ nhớ.
 
@@ -3794,6 +3853,8 @@ UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at I
 
 **Tình huống.** Lan hỏi: "Ai sửa tồn đôi này hôm qua?" rồi gõ mã style vào ô tìm.
 
+![Nhật ký: chỉ thêm, không sửa](so-do/hinh/44-nhat-ky.svg)
+
 **Luồng.** Lọc theo người làm, loại việc, tên hay mã. Mỗi dòng có giá trị trước và sau.
 
 **Đọc code: dòng nhật ký được ghi ra sao**, `modules/audit/services/audit.service.ts`
@@ -3872,7 +3933,7 @@ return runInTransaction(async (tx) => {
 - ② Khoá phối màu.
 - ③ Không được chồng giờ với đợt khác của cùng phối màu. Phải khoá trước, nếu không hai người cùng tạo đều thấy "chưa có đợt nào".
 
-![Đặt lịch mở bán: thế nào là chồng giờ](so-do/32-lich-mo-ban.svg)
+![Đặt lịch mở bán: thế nào là chồng giờ](so-do/hinh/45-lich-mo-ban.svg)
 
 Câu kiểm chồng giờ, `modules/catalog/repositories/drop.repository.ts`:
 
@@ -3916,6 +3977,8 @@ Hai khoảng thời gian chồng nhau khi cái này **bắt đầu trước khi 
 
 **Tình huống.** Trước giờ mở, hàng nghìn người liên tục tải lại trang.
 
+![Đếm ngược theo giờ của server](so-do/hinh/46-dem-nguoc.svg)
+
 **Đọc code**
 
 ```ts
@@ -3953,7 +4016,7 @@ ORDER BY d.opens_at, d.id;
 
 **Luồng**
 
-![1.000 người, 100 đôi](so-do/08-mo-ban.svg)
+![1.000 người, 100 đôi](so-do/hinh/47-mo-ban.svg)
 
 1. Minh chọn size, bấm **Mua ngay**. Không qua giỏ.
 2. Yêu cầu xếp hàng trong bộ nhớ, chưa giữ kết nối database nào.
@@ -4053,7 +4116,7 @@ Những việc khách không nhìn thấy, nhưng thiếu thì cửa hàng khôn
 
 **Tình huống.** Một máy gọi API hàng nghìn lần một phút.
 
-![Giới hạn số lần gọi](so-do/25-gioi-han.svg)
+![Giới hạn số lần gọi](so-do/hinh/49-gioi-han.svg)
 
 | Loại | Ví dụ |
 |---|---|
@@ -4131,7 +4194,7 @@ Bộ đếm nằm ở **Redis**, không ghi database: ghi một dòng cho mỗi 
 
 **Luồng.** Một request danh mục đi qua các lớp, trúng ở đâu thì dừng ở đó:
 
-![Các lớp cache của danh mục](so-do/10-cache.svg)
+![Các lớp cache của danh mục](so-do/hinh/50-cache.svg)
 
 **Vì sao cần cả Nginx lẫn Redis.** Redis đỡ cho **database**, Nginx đỡ cho **API**. Request trúng Redis vẫn phải chạy qua Node, request trúng Nginx thì không.
 
@@ -4231,7 +4294,7 @@ Cache nằm ở Redis và Nginx. Database chỉ bị hỏi khi cả hai đều c
 
 **Tình huống.** Nửa đêm email ngừng gửi. Làm sao biết, và tìm nguyên nhân ở đâu?
 
-![Theo dõi và cảnh báo](so-do/11-theo-doi.svg)
+![Theo dõi và cảnh báo](so-do/hinh/51-theo-doi.svg)
 
 | Công cụ | Trả lời câu hỏi |
 |---|---|
@@ -4309,7 +4372,7 @@ ORDER BY total_exec_time DESC LIMIT 10;
 
 **Tình huống.** Đĩa máy chủ hỏng, hoặc ai đó chạy nhầm một câu `UPDATE` thiếu `WHERE`.
 
-![Ba bản sao lưu, ba loại sự cố](so-do/23-sao-luu.svg)
+![Ba bản sao lưu, ba loại sự cố](so-do/hinh/52-sao-luu.svg)
 
 | Bản lưu | Cứu được chuyện gì |
 |---|---|
@@ -4371,7 +4434,7 @@ pg_restore --exit-on-error -d restore_check /backups/stride-YYYY-MM-DD.dump
 
 **Tình huống.** Gộp code vào `main` trong lúc khách đang mua. Giống thay lốp khi xe đang chạy.
 
-![Đưa bản mới lên mà khách không biết](so-do/12-deploy.svg)
+![Đưa bản mới lên mà khách không biết](so-do/hinh/53-deploy.svg)
 
 **Đo được:** số lỗi 502 khi deploy lúc đang có tải giảm từ 34–431 xuống 0.
 

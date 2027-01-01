@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 344" width="1000" height="344" role="img" aria-labelledby="38-viet-danh-gia-title 38-viet-danh-gia-desc">
+<title id="38-viet-danh-gia-title">Viết đánh giá</title>
+<desc id="38-viet-danh-gia-desc">Khoá tài khoản, kiểm đã nhận hàng, thêm bài mới hoặc sửa bài cũ, rồi cộng phần chênh lệch vào điểm sản phẩm.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<path d="M 152 100 L 224 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 360 100 L 432 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 568 100 L 640 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 776 100 L 848 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 500 136 L 500 208" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M 916 136 L 916 208" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="508.1" y="164" width="33" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="524.6" y="176" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">chưa</text>
+<rect x="16" y="64" width="136" height="72" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="84.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Chấm sao</text>
+<text x="84.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">kèm nhận xét</text>
+<rect x="224" y="64" width="136" height="72" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="292.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Khoá tài khoản</text>
+<text x="292.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">bấm đúp phải đợi</text>
+<rect x="432" y="64" width="136" height="72" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="500.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Đã nhận hàng?</text>
+<text x="500.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đơn DELIVERED</text>
+<rect x="640" y="64" width="136" height="72" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="708.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Thêm hoặc sửa</text>
+<text x="708.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">mỗi người một bài</text>
+<rect x="848" y="64" width="136" height="72" rx="6" fill="#fbeeea" stroke="#be3414" stroke-width="1.4"/>
+<text x="916.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Cộng chênh lệch</text>
+<text x="916.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">vào điểm sản phẩm</text>
+<rect x="432" y="208" width="136" height="64" rx="6" fill="#ffffff" stroke="#50544d" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="500.0" y="237.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Chưa được viết</text>
+<text x="500.0" y="254.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">REVIEW_NOT_ALLOWED</text>
+<rect x="640" y="208" width="344" height="64" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="812.0" y="237.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Ví dụ: sửa từ 3 sao thành 5 sao</text>
+<text x="812.0" y="254.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">tổng sao + 2, số bài + 0</text>
+<text x="16" y="32" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Sản phẩm lưu sẵn tổng số sao và số bài</text>
+<text x="16" y="312" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Trang danh sách chỉ đọc hai con số đó, không phải tính lại từ hàng nghìn đánh giá. Thêm bài và cộng điểm nằm trong một transaction.</text>
+</svg>

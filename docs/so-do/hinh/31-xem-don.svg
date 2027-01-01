@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 320" width="1000" height="320" role="img" aria-labelledby="31-xem-don-title 31-xem-don-desc">
+<title id="31-xem-don-title">Đơn cũ đọc từ bản chụp</title>
+<desc id="31-xem-don-desc">Lúc đặt, tên, giá và ảnh được chép vào đơn; sau này sản phẩm đổi giá thì đơn cũ vẫn như lúc mua; người khác xem thì nhận 404.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<path d="M 152 100 L 224 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 360 100 L 432 100" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M 848 100 L 776 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 640 100 L 568 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 848 240 L 776 240" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="369.0" y="80" width="52" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="395" y="92" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">lúc đặt</text>
+<rect x="16" y="64" width="136" height="72" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="84.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Nhân viên</text>
+<text x="84.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đổi giá 2.400.000</text>
+<rect x="224" y="64" width="136" height="72" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="292.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Sản phẩm</text>
+<text x="292.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">giá hôm nay</text>
+<rect x="432" y="64" width="136" height="72" rx="6" fill="#fbeeea" stroke="#be3414" stroke-width="1.4"/>
+<text x="500.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Bản chụp</text>
+<text x="500.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">2.000.000, lúc mua</text>
+<rect x="640" y="64" width="136" height="72" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="708.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Mã đơn + chủ đơn</text>
+<text x="708.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">điều kiện của câu tìm</text>
+<rect x="848" y="64" width="136" height="72" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="916.0" y="97.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Minh, chủ đơn</text>
+<text x="916.0" y="114.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">thấy 2.000.000</text>
+<rect x="848" y="208" width="136" height="64" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="916.0" y="237.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Người khác</text>
+<text x="916.0" y="254.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đoán được mã đơn</text>
+<rect x="640" y="208" width="136" height="64" rx="6" fill="#ffffff" stroke="#50544d" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="708.0" y="237.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">404</text>
+<text x="708.0" y="254.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">như không có đơn này</text>
+<text x="16" y="32" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Chép một lần lúc đặt: tên, size, giá, ảnh và địa chỉ giao</text>
+<text x="16" y="232" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Sau đó sản phẩm đổi giá, đổi tên hay bị ẩn,</text>
+<text x="16" y="250" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">đơn cũ không hề thay đổi.</text>
+<text x="16" y="300" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Trả 404 chứ không phải 403: 403 là thừa nhận đơn đó có thật.</text>
+</svg>

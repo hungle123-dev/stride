@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 328" width="960" height="328" role="img" aria-labelledby="28-trang-thai-giao-dich-title 28-trang-thai-giao-dich-desc">
+<title id="28-trang-thai-giao-dich-title">Trạng thái một lần trả tiền</title>
+<desc id="28-trang-thai-giao-dich-desc">Giao dịch chờ có thể thành công, thất bại hoặc hết hạn; đã hết hạn mà tiền về trễ thì vẫn ghi nhận thành công.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<path d="M 54 160 L 112 160" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 196 128 L 196 72 Q 196 64 204 64 L 584 64" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 280 160 L 584 160" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 196 192 L 196 248 Q 196 256 204 256 L 584 256" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 752 256 L 816 256 Q 824 256 824 248 L 824 72 Q 824 64 816 64 L 752 64" fill="none" stroke="#be3414" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+<rect x="294.5" y="44" width="191" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="390" y="56" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">IPN hoặc đối soát: thành công</text>
+<rect x="343.0" y="140" width="178" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="432" y="152" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">IPN hoặc đối soát: thất bại</text>
+<rect x="335.5" y="236" width="109" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="390" y="248" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">không ai trả nữa</text>
+<rect x="825.5" y="152" width="77" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="864" y="164" fill="#be3414" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">tiền về trễ</text>
+<rect x="112" y="128" width="168" height="64" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="196.0" y="157.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">PENDING</text>
+<text x="196.0" y="174.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đang chờ VNPay</text>
+<rect x="584" y="32" width="168" height="64" rx="6" fill="#fbeeea" stroke="#be3414" stroke-width="1.4"/>
+<text x="668.0" y="61.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">SUCCEEDED</text>
+<text x="668.0" y="78.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đã nhận tiền</text>
+<rect x="584" y="128" width="168" height="64" rx="6" fill="#ffffff" stroke="#50544d" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="668.0" y="157.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">FAILED</text>
+<text x="668.0" y="174.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">thẻ bị từ chối</text>
+<rect x="584" y="224" width="168" height="64" rx="6" fill="#ffffff" stroke="#50544d" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="668.0" y="253.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">EXPIRED</text>
+<text x="668.0" y="270.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">huỷ, hoặc trả lần mới</text>
+<circle cx="48" cy="160" r="6" fill="#191a18"/>
+<text x="112" y="312" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Mỗi đơn chỉ có một giao dịch PENDING. Tiền về khi đơn đã huỷ thì thành khoản phải hoàn.</text>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 448" width="960" height="448" role="img" aria-labelledby="20-tai-khoan-title 20-tai-khoan-desc">
+<title id="20-tai-khoan-title">Trang tài khoản: việc nào cần gì</title>
+<desc id="20-tai-khoan-desc">Sửa hồ sơ, đổi mật khẩu, quản lý thiết bị và xoá tài khoản; mỗi việc có điều kiện và kết quả riêng.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<path d="M 424 84 L 460 84" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 672 84 L 696 84" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 176 184 L 184 184 Q 192 184 192 176 L 192 92 Q 192 84 200 84 L 240 84" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 424 164 L 460 164" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 672 164 L 696 164" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 176 200 L 208 200 Q 216 200 216 192 L 216 172 Q 216 164 224 164 L 240 164" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 424 244 L 460 244" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 672 244 L 696 244" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 176 216 L 208 216 Q 216 216 216 224 L 216 236 Q 216 244 224 244 L 240 244" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 424 324 L 460 324" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 672 324 L 696 324" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 176 232 L 184 232 Q 192 232 192 240 L 192 316 Q 192 324 200 324 L 240 324" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="24" y="168" width="152" height="80" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="100.0" y="205.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Trang tài khoản</text>
+<text x="100.0" y="222.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">khách đã đăng nhập</text>
+<rect x="240" y="56" width="184" height="56" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="332.0" y="89.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Sửa tên, điện thoại</text>
+<rect x="460" y="56" width="212" height="56" rx="6" fill="#ecedea" stroke="#50544d"/><text x="566" y="89" fill="#191a18" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">không cần gì thêm</text>
+<rect x="696" y="56" width="240" height="56" rx="6" fill="#ffffff" stroke="#191a18"/><text x="816" y="89" fill="#191a18" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">lưu lại</text>
+<rect x="240" y="136" width="184" height="56" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="332.0" y="169.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Đổi mật khẩu</text>
+<rect x="460" y="136" width="212" height="56" rx="6" fill="#ecedea" stroke="#50544d"/><text x="566" y="169" fill="#191a18" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đúng mật khẩu hiện tại</text>
+<rect x="696" y="136" width="240" height="56" rx="6" fill="#ffffff" stroke="#191a18"/><text x="816" y="169" fill="#191a18" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">các máy khác bị đăng xuất</text>
+<rect x="240" y="216" width="184" height="56" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="332.0" y="249.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Đăng xuất máy khác</text>
+<rect x="460" y="216" width="212" height="56" rx="6" fill="#ecedea" stroke="#50544d"/><text x="566" y="249" fill="#191a18" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">chọn trong danh sách</text>
+<rect x="696" y="216" width="240" height="56" rx="6" fill="#ffffff" stroke="#191a18"/><text x="816" y="249" fill="#191a18" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">huỷ chuỗi token của máy đó</text>
+<rect x="240" y="296" width="184" height="56" rx="6" fill="#fbeeea" stroke="#be3414" stroke-width="1.4"/>
+<text x="332.0" y="329.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Xoá tài khoản</text>
+<rect x="460" y="296" width="212" height="56" rx="6" fill="#ecedea" stroke="#50544d"/><text x="566" y="329" fill="#191a18" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">mật khẩu, không còn gì dang dở</text>
+<rect x="696" y="296" width="240" height="56" rx="6" fill="#ffffff" stroke="#191a18"/><text x="816" y="329" fill="#191a18" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">ẩn danh, không xoá dòng</text>
+<text x="252" y="44" fill="#50544d" font-size="12" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start">Việc</text>
+<text x="472" y="44" fill="#50544d" font-size="12" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start">Điều kiện</text>
+<text x="708" y="44" fill="#50544d" font-size="12" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start">Kết quả</text>
+<text x="24" y="396" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Dang dở là: đơn đang chạy, yêu cầu trả hàng đang mở, tiền chờ hoàn. Nhân viên không tự xoá được.</text>
+<text x="24" y="416" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Xoá xong: email và tên thành giá trị giả; địa chỉ, giỏ, yêu thích, phiên bị xoá. Đơn hàng được giữ vì là chứng từ.</text>
+</svg>
