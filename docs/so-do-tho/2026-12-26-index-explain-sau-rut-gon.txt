@@ -1,0 +1,9 @@
+### daily-sales
+               ->  Parallel Hash Join  (cost=1419.63..9045.28 rows=13937 width=56) (actual time=9.343..58.826 rows=13995 loops=3)
+                     ->  Parallel Seq Scan on orders o  (cost=0.00..7130.81 rows=73418 width=24) (actual time=0.028..27.714 rows=58667 loops=3)
+                           ->  Parallel Index Only Scan using tmp_hist on order_status_history h  (cost=0.42..1221.11 rows=15882 width=24) (actual time=0.078..1.155 rows=13995 loops=3)
+           ->  Seq Scan on order_returns r  (cost=0.00..0.00 rows=1 width=4) (actual time=0.000..0.000 rows=0 loops=41986)
+ Execution Time: 110.194 ms
+### double-charged
+   ->  Seq Scan on payments  (cost=0.00..1657.34 rows=62718 width=16) (actual time=0.025..5.893 rows=62667 loops=1)
+ Execution Time: 26.267 ms

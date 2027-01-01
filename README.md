@@ -39,6 +39,7 @@ E2E trên trình duyệt thật: `pnpm e2e`, không cần `.env` hay `pnpm infra
 | Đang ở đâu, làm gì tiếp | [09. Lộ trình và backlog](docs/09-roadmap.md) |
 | Viết code thế nào cho nhất quán | [10. Quy ước code](docs/10-quy-uoc-code.md) |
 | Hệ thống chịu được bao nhiêu, vì sao có từng thành phần | [11. Nhật ký hiệu năng](docs/11-nhat-ky-hieu-nang.md) |
+| Sắp làm gì về dữ liệu và AI | [12. Kế hoạch dữ liệu và AI](docs/12-ke-hoach-du-lieu-va-ai.md) |
 | Vì sao quyết định như vậy | [ADR](docs/adr/README.md) |
 | Từ này nghĩa là gì | [Thuật ngữ](docs/glossary.md) |
 

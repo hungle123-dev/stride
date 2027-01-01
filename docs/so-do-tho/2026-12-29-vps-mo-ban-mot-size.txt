@@ -1,0 +1,7 @@
+
+mua:              p50 5444 · p95 5693 · p99 5792 ms
+xem, chưa mở bán: p50 60 · p95 141 · p99 189 ms
+xem, lúc mở bán:  p50 55 · p95 151 · p99 2101 ms
+created=102  sold_out=898  busy_503=0  error_5xx=0  network=0  unexpected=0  gave_up=0
+database: đơn | người mua | tồn còn lại
+100|100|0

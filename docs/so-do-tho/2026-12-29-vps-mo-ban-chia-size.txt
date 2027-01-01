@@ -1,0 +1,17 @@
+time="2026-12-29T15:07:55Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+time="2026-12-29T15:07:56Z" level=warning msg="Request Failed" error="Post \"https://web:8443/api/v1/drops/5cc50b0d-25ee-4591-91dc-f7eff27fc9f6/orders\": EOF"
+
+mua:              p50 7190 · p95 7342 · p99 7640 ms
+xem, chưa mở bán: p50 56 · p95 144 · p99 205 ms
+xem, lúc mở bán:  p50 54 · p95 152 · p99 1959 ms
+created=100  sold_out=900  busy_503=0  error_5xx=0  network=10  unexpected=0  gave_up=0
+database: đơn | người mua | tồn còn lại
+100|100|0

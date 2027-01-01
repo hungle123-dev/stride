@@ -1,0 +1,6 @@
+no index: daily-sales 182.824; double-charged 27.718; facet-size 24.911; users 25.653; best 163.031;
+history index: daily-sales 147.321; double-charged 27.391; facet-size 28.563; users 23.577; best 126.971;
+ pg_size_pretty | pg_size_pretty
+----------------+----------------
+ 6984 kB        | 55 MB
+(1 row)

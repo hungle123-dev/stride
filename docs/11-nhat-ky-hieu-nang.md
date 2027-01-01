@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật | Liên quan |
 |---|---|---|
-| Đang ghi | 2026-12-30 | [02. SRS](02-srs.md) NFR-01, NFR-07, NFR-14, NFR-15 |
+| Đang ghi | 2027-01-01 | [02. SRS](02-srs.md) NFR-01, NFR-07, NFR-14, NFR-15 |
 
 Mỗi thành phần hạ tầng thêm vào để tăng hiệu năng phải có một mục ở đây: chỗ nghẽn đo được trước, thay đổi, số đo sau. Một thử nghiệm không giúp được gì cũng ghi lại, kèm lý do bỏ. Cách chạy k6 và bảng số đo NFR-01 nằm ở [08. Vận hành](08-operations.md), mục "Đo tải".
 
@@ -19,6 +19,8 @@ Mỗi thành phần hạ tầng thêm vào để tăng hiệu năng phải có m
 | Kết luận | Giữ hay bỏ; giới hạn mới nằm ở đâu |
 
 Số đo trên máy dev dùng để so trước và sau trong cùng một máy, không phải số tuyệt đối: máy dev còn chạy việc khác và có ít RAM trống.
+
+Kết quả nguyên văn của công cụ nằm trong các khối "Số thô" bên dưới và ở [thư mục số đo thô](so-do-tho/README.md). Không phải mục nào cũng còn số thô.
 
 ## Các mục
 
@@ -61,6 +63,49 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | Tìm khách theo tên, email | 204 | 51 ms | 10 s |
 | Đơn bị thu hai lần | 51 | 168 ms | 9 s |
 
+Ba dòng đếm theo size trong số thô (654, 330, 310 lần gọi) được gộp thành một dòng ở bảng trên; danh sách sản phẩm cũng vậy.
+
+<details>
+<summary>Số thô: k6 và pg_stat_statements của mốc gốc</summary>
+
+k6, in ra bởi `browse-k6.js`:
+
+```text
+  VU   thông lượng      p95          p99          lỗi
+  10      29 req/s  p95    32 ms  p99    96 ms  lỗi 0.00%  đạt
+  20      57 req/s  p95    33 ms  p99    83 ms  lỗi 0.00%  đạt
+  40     114 req/s  p95    41 ms  p99   147 ms  lỗi 0.00%  đạt
+  80     216 req/s  p95   156 ms  p99   381 ms  lỗi 0.00%  đạt
+ 120     265 req/s  p95   407 ms  p99   780 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 160     271 req/s  p95   772 ms  p99  1076 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 200     265 req/s  p95  1305 ms  p99  1574 ms  lỗi 0.00%  KHÔNG ĐẠT
+time="2026-12-26T03:27:26Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:vus_120}, http_req_duration{scenario:vus_160}, http_req_duration{scenario:vus_200}' have been crossed"
+```
+
+`pg_stat_statements`, sắp theo tổng thời gian:
+
+```text
+ calls | mean_ms | total_ms |                                                                                    left
+-------+---------+----------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+   654 |    50.2 |    32821 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_id JOIN skus k ON k.colorway_id = c.id AND k.stock > $1 WHER
+    51 |   353.7 |    18040 | SELECT to_char(h.created_at AT TIME ZONE $2, $3) AS date, sum(o.subtotal - o.discount - (SELECT coalesce(sum(r.refund_amount), $4) FROM order_returns r WHERE r.order_id =
+    51 |   335.7 |    17119 | WITH sold AS ( SELECT c.product_id, sum(oi.quantity)::int AS quantity FROM (SELECT o.id FROM order_status_history h JOIN orders o ON o.id = h.order_id AND o.status = $3 W
+   330 |    48.7 |    16066 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_id JOIN skus k ON k.colorway_id = c.id AND k.stock > $2 WHER
+  2110 |     6.7 |    14157 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+   204 |    51.3 |    10459 | SELECT id FROM users WHERE (unaccent(lower(full_name)) LIKE $3 || unaccent(lower($1)) || $4 OR unaccent(lower(email::text)) LIKE $5 || unaccent(lower($2)) || $6)
+  1081 |     8.2 |     8813 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+    51 |   167.8 |     8560 | SELECT "public"."payments"."order_id" FROM "public"."payments" WHERE ("public"."payments"."status" = CAST($1::text AS "public"."payment_transaction_status") AND "public".
+   310 |    25.2 |     7805 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_id JOIN skus k ON k.colorway_id = c.id AND k.stock > $2 WHER
+  1101 |     6.3 |     6989 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+  1150 |     5.7 |     6592 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+    51 |   100.8 |     5139 | SELECT COUNT(*) AS "_count$_all" FROM (SELECT "public"."orders"."id" FROM "public"."orders" WHERE (("public"."orders"."status" = CAST($1::text AS "public"."order_status")
+    51 |   100.6 |     5131 | SELECT "public"."orders"."id", "public"."orders"."code", "public"."orders"."status"::text, "public"."orders"."payment_method"::text, "public"."orders"."payment_status"::t
+  1092 |     4.4 |     4783 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+(14 rows)
+```
+
+</details>
+
 ## Index 2026-12-26
 
 Đo bằng `EXPLAIN (ANALYZE)` trên dữ liệu của mốc gốc, một nhân CPU (`max_parallel_workers_per_gather = 0`), lấy lần chạy thứ ba.
@@ -74,7 +119,175 @@ Số đo trên máy dev dùng để so trước và sau trong cùng một máy, 
 | Đếm theo size | 25 ms | | Không index nào giúp: phải đếm mọi size còn hàng; xử lý bằng gộp truy vấn và cache |
 | Tìm khách theo tên | 26 ms | | Chưa thêm `pg_trgm`: 20.000 khách quét tuần tự vẫn nhanh |
 
+Khi cho PostgreSQL chạy song song, như cấu hình mặc định, mức lợi khác đi: doanh thu theo ngày 122 → 111 ms (9%), bán chạy 120 → 88 ms (26%).
+
+<details>
+<summary>Số thô: thời gian chạy trước và sau khi có index</summary>
+
+Một nhân CPU, lượt thứ ba, đơn vị ms. Đây là số trong bảng trên. `daily-sales` là doanh thu theo ngày, `best` là bán chạy, `users` là tìm khách:
+
+```text
+no index: daily-sales 182.824; double-charged 27.718; facet-size 24.911; users 25.653; best 163.031;
+history index: daily-sales 147.321; double-charged 27.391; facet-size 28.563; users 23.577; best 126.971;
+ pg_size_pretty | pg_size_pretty
+----------------+----------------
+ 6984 kB        | 55 MB
+(1 row)
+```
+
+Danh sách đơn (`admin-list`):
+
+```text
+no index: admin-list 66.038; admin-count-30d 6.756; placements-30d 33.283;
+index: admin-list 0.112; admin-count-30d 5.803; placements-30d 39.197;
+```
+
+Được chạy song song, có index rồi không có index:
+
+```text
+== with
+daily-sales 111.003
+double-charged 28.625
+facet-size 24.489
+users 25.726
+best 88.048
+== without
+daily-sales 121.913
+double-charged 25.128
+facet-size 23.459
+users 27.598
+best 119.591
+```
+
+</details>
+
+<details>
+<summary>Số thô: EXPLAIN ANALYZE</summary>
+
+Trước khi thêm index, được chạy song song:
+
+```text
+### daily-sales
+                                                                              QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=21570.66..27132.69 rows=34447 width=48) (actual time=236.955..281.644 rows=34 loops=1)
+   Group Key: (to_char((h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text), 'YYYY-MM-DD'::text))
+   Buffers: shared hit=4959 read=8335
+   ->  Gather Merge  (cost=21570.66..25582.58 rows=34447 width=56) (actual time=235.952..249.146 rows=41986 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=4959 read=8335
+         ->  Sort  (cost=20570.63..20606.51 rows=14353 width=56) (actual time=229.370..230.155 rows=13995 loops=3)
+               Sort Key: (to_char((h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text), 'YYYY-MM-DD'::text))
+               Sort Method: quicksort  Memory: 1681kB
+               Buffers: shared hit=4959 read=8335
+               Worker 0:  Sort Method: quicksort  Memory: 955kB
+               Worker 1:  Sort Method: quicksort  Memory: 1198kB
+               ->  Parallel Hash Join  (cost=11950.16..19579.62 rows=14353 width=56) (actual time=101.577..223.517 rows=13995 loops=3)
+                     Hash Cond: (o.id = h.order_id)
+                     Buffers: shared hit=4885 read=8335
+                     ->  Parallel Seq Scan on orders o  (cost=0.00..7130.81 rows=73418 width=24) (actual time=0.087..86.316 rows=58667 loops=3)
+                           Filter: (status = 'DELIVERED'::order_status)
+                           Rows Removed by Filter: 8155
+                           Buffers: shared hit=4583 read=1502
+                     ->  Parallel Hash  (cost=11745.71..11745.71 rows=16356 width=24) (actual time=100.176..100.177 rows=13995 loops=3)
+                           Buckets: 65536  Batches: 1  Memory Usage: 2880kB
+                           Buffers: shared hit=206 read=6833
+                           ->  Parallel Seq Scan on order_status_history h  (cost=0.00..11745.71 rows=16356 width=24) (actual time=48.814..96.446 rows=13995 loops=3)
+                                 Filter: ((created_at >= '2026-11-26 00:00:00+00'::timestamp with time zone) AND (to_status = 'DELIVERED'::order_status))
+                                 Rows Removed by Filter: 236827
+                                 Buffers: shared hit=206 read=6833
+   SubPlan 1
+     ->  Aggregate  (cost=0.00..0.01 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=41986)
+           ->  Seq Scan on order_returns r  (cost=0.00..0.00 rows=1 width=4) (actual time=0.000..0.000 rows=0 loops=41986)
+                 Filter: ((order_id = o.id) AND (status = 'REFUNDED'::return_status))
+ Planning:
+   Buffers: shared hit=428
+ Planning Time: 4.977 ms
+ Execution Time: 282.155 ms
+(35 rows)
+
+### double-charged
+                                                     QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=1971.05..2755.34 rows=20914 width=16) (actual time=34.205..34.207 rows=0 loops=1)
+   Group Key: order_id
+   Filter: (count(order_id) > 1)
+   Batches: 1  Memory Usage: 7185kB
+   Rows Removed by Filter: 62667
+   Buffers: shared hit=824
+   ->  Seq Scan on payments  (cost=0.00..1657.34 rows=62743 width=16) (actual time=0.027..13.305 rows=62667 loops=1)
+         Filter: ((refunded_at IS NULL) AND (status = 'SUCCEEDED'::payment_transaction_status))
+         Rows Removed by Filter: 4000
+         Buffers: shared hit=824
+ Planning:
+   Buffers: shared hit=54
+ Planning Time: 0.685 ms
+ Execution Time: 35.308 ms
+(14 rows)
+```
+
+Sau khi thêm hai index thử. Lúc đo chỉ giữ lại các dòng quét bảng và thời gian:
+
+```text
+### daily-sales
+               ->  Parallel Hash Join  (cost=1419.63..9045.28 rows=13937 width=56) (actual time=9.343..58.826 rows=13995 loops=3)
+                     ->  Parallel Seq Scan on orders o  (cost=0.00..7130.81 rows=73418 width=24) (actual time=0.028..27.714 rows=58667 loops=3)
+                           ->  Parallel Index Only Scan using tmp_hist on order_status_history h  (cost=0.42..1221.11 rows=15882 width=24) (actual time=0.078..1.155 rows=13995 loops=3)
+           ->  Seq Scan on order_returns r  (cost=0.00..0.00 rows=1 width=4) (actual time=0.000..0.000 rows=0 loops=41986)
+ Execution Time: 110.194 ms
+### double-charged
+   ->  Seq Scan on payments  (cost=0.00..1657.34 rows=62718 width=16) (actual time=0.025..5.893 rows=62667 loops=1)
+ Execution Time: 26.267 ms
+```
+
+</details>
+
 Chạy lại cả 7 bậc: vẫn gãy ở 120 người dùng (259 request/s, p95 495 ms), không lỗi 5xx. Đúng như số đo: hơn nửa thời gian của PostgreSQL là danh mục công khai (đếm facets khoảng 25%, danh sách sản phẩm khoảng 25%), index không giúp được phần đó.
+
+<details>
+<summary>Số thô: k6 và pg_stat_statements sau khi có index</summary>
+
+k6:
+
+```text
+  10      29 req/s  p95    41 ms  p99    99 ms  lỗi 0.00%  đạt
+  20      57 req/s  p95    37 ms  p99    87 ms  lỗi 0.00%  đạt
+  40     113 req/s  p95    42 ms  p99   119 ms  lỗi 0.00%  đạt
+  80     218 req/s  p95   142 ms  p99   364 ms  lỗi 0.00%  đạt
+ 120     259 req/s  p95   495 ms  p99   899 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 160     283 req/s  p95   810 ms  p99  1875 ms  lỗi 0.03%  KHÔNG ĐẠT
+ 200     296 req/s  p95  1008 ms  p99  1380 ms  lỗi 0.04%  KHÔNG ĐẠT
+```
+
+`pg_stat_statements`; số cuối là tổng thời gian của mọi câu, ms:
+
+```text
+ calls | mean  | total |                                                      left
+-------+-------+-------+----------------------------------------------------------------------------------------------------------------
+   678 |  51.7 | 35027 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_
+   342 |  46.9 | 16025 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_
+    53 | 295.9 | 15683 | SELECT to_char(h.created_at AT TIME ZONE $2, $3) AS date, sum(o.subtotal - o.discount - (SELECT coalesce(sum(r
+    53 | 287.9 | 15258 | WITH sold AS ( SELECT c.product_id, sum(oi.quantity)::int AS quantity FROM (SELECT o.id FROM order_status_hist
+  2326 |   6.5 | 15213 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+    53 | 205.7 | 10900 | SELECT "public"."payments"."order_id" FROM "public"."payments" WHERE ("public"."payments"."status" = CAST($1::
+  1087 |   8.3 |  8968 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+   323 |  23.1 |  7472 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_
+  1117 |   5.8 |  6464 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+  1075 |   5.1 |  5508 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+  1104 |   4.2 |  4686 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+  1112 |   3.7 |  4168 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.released_at DESC, c.id) AS position FROM colorways
+  1115 |   3.7 |  4092 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY COALESCE(c.sale_price, c.price) ASC, c.id) AS positi
+    53 |  75.3 |  3992 | SELECT COUNT(*) AS "_count$_all" FROM (SELECT "public"."orders"."id" FROM "public"."orders" LEFT JOIN "public"
+(14 rows)
+
+ round
+--------
+ 228005
+(1 row)
+```
+
+</details>
 
 ## Cache 2026-12-26
 
@@ -239,7 +452,58 @@ PostgreSQL trên máy dev, 20.000 khách, 200.000 đơn; câu SQL thật của P
 | 250 | 295 | 1846 ms | 2866 ms | 0,05% (không đạt) |
 | 300 | 324 | 2251 ms | 3245 ms | 0,14% (không đạt) |
 
-Bậc cao nhất còn đạt giảm từ 160 xuống 80 người dùng, trần từ 464 xuống 324 request/s.
+Bậc cao nhất còn đạt giảm từ 160 xuống 80 người dùng, trần từ 464 xuống 324 request/s. Đây là **một lượt đo duy nhất**, và Tempo chết khoảng 1,5 phút sau khi bắt đầu, nên chưa đủ để kết luận cửa hàng chậm đi một nửa.
+
+**Bảng trên là lần 2. Lần 1 bị loại** (bổ sung 2027-01-01):
+
+| Người dùng | request/s | p95 | p99 | Lỗi |
+|---|---|---|---|---|
+| 20 | 49 | 108 ms | 158 ms | 0% |
+| 40 | 99 | 109 ms | 191 ms | 0% |
+| 80 | 187 | 125 ms | 278 ms | 0,37% |
+| 120 | 272 | 127 ms | 231 ms | 0,74% |
+| 160 | 351 | 179 ms | 432 ms | 0,76% |
+| 200 | 397 | 365 ms | 1019 ms | 0,57% (không đạt) |
+| 250 | 435 | 579 ms | 1346 ms | 0% (không đạt) |
+| 300 | 429 | 1189 ms | 2312 ms | 0,03% (không đạt) |
+
+- **Vì sao loại:** lần 1 chạy khi chưa nới trần 100 lần đăng nhập mỗi 15 phút theo IP. Trong `browse-k6.js`, người dùng ảo không đăng nhập được thì bỏ qua giỏ và đặt hàng, nên tải nhẹ hơn thật. Log không ghi mã trả về, nên đây là suy từ script.
+- **Còn phải làm:** đo lại ít nhất hai lượt, có nới trần đăng nhập, Tempo sống suốt buổi, ghi CPU credit và mã lỗi.
+
+<details>
+<summary>Số thô: hai lần đo tăng tải trên VPS</summary>
+
+Lần 1, bị loại:
+
+```text
+  VU   thông lượng      p95          p99          lỗi
+  20      49 req/s  p95   108 ms  p99   158 ms  lỗi 0.00%  đạt
+  40      99 req/s  p95   109 ms  p99   191 ms  lỗi 0.00%  đạt
+  80     187 req/s  p95   125 ms  p99   278 ms  lỗi 0.37%  đạt
+ 120     272 req/s  p95   127 ms  p99   231 ms  lỗi 0.74%  đạt
+ 160     351 req/s  p95   179 ms  p99   432 ms  lỗi 0.76%  đạt
+ 200     397 req/s  p95   365 ms  p99  1019 ms  lỗi 0.57%  KHÔNG ĐẠT
+ 250     435 req/s  p95   579 ms  p99  1346 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 300     429 req/s  p95  1189 ms  p99  2312 ms  lỗi 0.03%  KHÔNG ĐẠT
+time="2026-12-29T15:05:53Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:step_5_vus_200}, http_req_duration{scenario:step_6_vus_250}, http_req_duration{scenario:step_7_vus_300}' have been crossed"
+```
+
+Lần 2:
+
+```text
+  VU   thông lượng      p95          p99          lỗi
+  20      50 req/s  p95   106 ms  p99   125 ms  lỗi 0.44%  đạt
+  40      94 req/s  p95   127 ms  p99   737 ms  lỗi 0.34%  đạt
+  80     192 req/s  p95   149 ms  p99   284 ms  lỗi 0.03%  đạt
+ 120     258 req/s  p95   339 ms  p99   592 ms  lỗi 0.01%  KHÔNG ĐẠT
+ 160     274 req/s  p95   696 ms  p99  1173 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 200     289 req/s  p95  1141 ms  p99  1977 ms  lỗi 0.18%  KHÔNG ĐẠT
+ 250     295 req/s  p95  1846 ms  p99  2866 ms  lỗi 0.05%  KHÔNG ĐẠT
+ 300     324 req/s  p95  2251 ms  p99  3245 ms  lỗi 0.14%  KHÔNG ĐẠT
+time="2026-12-29T15:19:14Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:step_3_vus_120}, http_req_duration{scenario:step_4_vus_160}, http_req_duration{scenario:step_5_vus_200}, http_req_duration{scenario:step_6_vus_250}, http_req_duration{scenario:step_7_vus_300}' have been crossed"
+```
+
+</details>
 
 | Đăng nhập mỗi giây | Đăng nhập p95 | Người xem p95 | Đăng nhập lỗi |
 |---|---|---|---|
@@ -268,7 +532,7 @@ Chỗ nghẽn vẫn là API; lúc đăng nhập dồn là băm mật khẩu.
 **Hai việc phát hiện thêm:**
 
 - **Tempo chết giữa buổi đo** (lúc 15:12 UTC, sau khi RAM chạm trần 256 MB nhiều lần; gần như chắc bị giết vì hết RAM, chưa xác nhận bằng log). Từ bài tăng tải hợp lệ trở đi, API vẫn tạo trace nhưng không gửi được. Bản thật dùng cùng trần này.
-- **Bộ đo đăng nhập hỏng từ đợt 4:** trần 100 lần đăng nhập mỗi 15 phút theo IP làm k6 bị 429. Lượt đầu bị bỏ; lượt trên đây đã nới trần trong Redis của bộ đo ([08](08-operations.md) mục 9).
+- **Bộ đo đăng nhập hỏng từ đợt 4:** trần 100 lần đăng nhập mỗi 15 phút theo IP làm k6 bị 429. Lượt đầu của cả bài đăng nhập lẫn bài tăng tải bị bỏ; lượt trên đây đã nới trần trong Redis của bộ đo ([08](08-operations.md) mục 9).
 
 ## Đọc nhanh khi dữ liệu lớn 2026-12-30
 
@@ -376,7 +640,7 @@ Máy dev ghim 2 nhân, mỗi lượt 45 giây: một request danh mục (Nginx g
 | 20 | 564–595, 76–80 ms | 658–716, 59–69 ms |
 | 100 | 591–612, 430–445 ms | 683–696, 390–392 ms |
 
-Hai bản hơn khoảng 10–15%, không lỗi ở cả hai. Vẫn để mặc định 1: VPS còn chạy nhiều thứ khác trên 2 nhân, lần đo trên đó (PERF-09) hai bản chậm hơn (p95 639 ms so với 195 ms), và bản thứ hai tốn thêm khoảng 200 MB. Muốn thử lại thì đặt `API_INSTANCES=2` trong `.env`.
+Hai bản hơn khoảng 10–15%, không lỗi ở cả hai. Vẫn để mặc định 1: VPS còn chạy nhiều thứ khác trên 2 nhân, lần đo 2026-12-26 trên máy dev (PERF-04) hai bản chậm hơn (p95 639 ms so với 195 ms), và bản thứ hai tốn thêm khoảng 200 MB. Muốn thử lại thì đặt `API_INSTANCES=2` trong `.env`.
 
 ## Deploy trong lúc có tải (2026-12-30)
 

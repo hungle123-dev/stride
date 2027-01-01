@@ -1,0 +1,12 @@
+== with
+daily-sales 111.003
+double-charged 28.625
+facet-size 24.489
+users 25.726
+best 88.048
+== without
+daily-sales 121.913
+double-charged 25.128
+facet-size 23.459
+users 27.598
+best 119.591

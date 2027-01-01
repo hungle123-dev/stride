@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật |
 |---|---|
-| Đã duyệt | 2026-12-30 |
+| Đã duyệt (M10 → M15 là đề xuất) | 2026-12-31 |
 
 **Mốc hiện tại:** M9
 
@@ -25,10 +25,18 @@ Mỗi mốc kết thúc bằng một bản chạy được, demo được.
 | M7 | Hiệu năng, yêu thích, đánh giá | NFR-01 đạt trên VPS; mỗi thành phần thêm vào có số đo | Xong |
 | M8 | Đợt mở bán giới hạn | 1.000 người tranh 100 đôi: đúng 100 đơn, không 5xx | Xong |
 | M9 | Diễn tập sự cố, portfolio | README có demo, sơ đồ, số liệu tải | Đang làm |
+| M10 | Dữ liệu hành vi, kho phân tích | Phễu khớp bộ giả lập; doanh thu khớp `daily_sales` | Đề xuất |
+| M11 | Tìm kiếm hiểu ý | nDCG@10 tăng ≥ 0,05; tìm tên và mã không kém đi | Đề xuất |
+| M12 | Gợi ý nhập hàng theo size | Gần nhu cầu thật hơn trung bình 28 ngày | Đề xuất |
+| M13 | Trợ lý chọn đồ | Không sản phẩm bịa, không giá sai | Đề xuất |
+| M14 | Hỏi số liệu bằng tiếng Việt | ≥ 90% đúng số; ngoài phạm vi thì từ chối | Đề xuất |
+| M15 | Agent nhập hàng, có người duyệt | Không tự đổi tồn kho; hơn cách không dùng mô hình | Đề xuất |
+
+Thứ tự làm: M11 → M13 → M15, rồi M10 → M12 → M14. Chi tiết: [kế hoạch dữ liệu và AI](12-ke-hoach-du-lieu-va-ai.md).
 
 ## 2. Quy ước backlog
 
-- **ID story:** `INF` hạ tầng, `CAT` danh mục, `AUTH` tài khoản, `CART` giỏ, `ORD` đơn, `ADM` quản trị, `PAY` thanh toán, `NTF` thông báo, `WEB`, `UI` giao diện, `REF` dọn code, `PERF` hiệu năng.
+- **ID story:** `INF` hạ tầng, `CAT` danh mục, `AUTH` tài khoản, `CART` giỏ, `ORD` đơn, `ADM` quản trị, `PAY` thanh toán, `NTF` thông báo, `WEB`, `UI` giao diện, `REF` dọn code, `PERF` hiệu năng, `DAT` dữ liệu, `SRCH` tìm kiếm, `FCST` dự báo, `AST` trợ lý, `ASK` hỏi số liệu, `AGT` agent nhập hàng.
 - Mỗi story là một issue và một PR; chỉ xong khi đạt [Definition of Done](07-test-plan.md#7-definition-of-done-cho-mỗi-story).
 - Tiêu chí nghiệm thu của từng story nằm trong issue của nó trên GitHub.
 
@@ -49,5 +57,5 @@ Mỗi mốc kết thúc bằng một bản chạy được, demo được.
 | Hỏi VNPay trước khi huỷ đơn hay cho trả lại; hoàn tiền qua API; so sổ cuối ngày | Máy chủ chưa gọi được VNPay sandbox |
 | Deploy không gián đoạn cả Nginx | Còn 1–2 giây khi tạo lại container |
 | Giám sát từ ngoài VPS | Chưa chọn dịch vụ |
-| Tìm kiếm chịu lỗi gõ sai | Chưa cần |
+| Tìm kiếm chịu lỗi gõ sai | Đề xuất làm ở M11 |
 | Chuyển khoản VietQR | Chưa làm (PAY-07) |

@@ -1,0 +1,9 @@
+
+  VU   thông lượng      p95          p99          lỗi
+  10      28 req/s  p95    26 ms  p99    71 ms  lỗi 0.00%  đạt
+  20      58 req/s  p95    17 ms  p99    42 ms  lỗi 0.00%  đạt
+  40     116 req/s  p95    27 ms  p99    74 ms  lỗi 0.02%  đạt
+  80     231 req/s  p95    32 ms  p99    99 ms  lỗi 0.00%  đạt
+ 120     339 req/s  p95    56 ms  p99   213 ms  lỗi 0.03%  đạt
+ 160     442 req/s  p95    96 ms  p99   267 ms  lỗi 0.04%  đạt
+ 200     514 req/s  p95   195 ms  p99   543 ms  lỗi 0.04%  đạt

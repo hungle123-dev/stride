@@ -1,0 +1,17 @@
+ calls | mean_ms | total_ms |                                                                                    left
+-------+---------+----------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+   654 |    50.2 |    32821 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_id JOIN skus k ON k.colorway_id = c.id AND k.stock > $1 WHER
+    51 |   353.7 |    18040 | SELECT to_char(h.created_at AT TIME ZONE $2, $3) AS date, sum(o.subtotal - o.discount - (SELECT coalesce(sum(r.refund_amount), $4) FROM order_returns r WHERE r.order_id =
+    51 |   335.7 |    17119 | WITH sold AS ( SELECT c.product_id, sum(oi.quantity)::int AS quantity FROM (SELECT o.id FROM order_status_history h JOIN orders o ON o.id = h.order_id AND o.status = $3 W
+   330 |    48.7 |    16066 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_id JOIN skus k ON k.colorway_id = c.id AND k.stock > $2 WHER
+  2110 |     6.7 |    14157 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+   204 |    51.3 |    10459 | SELECT id FROM users WHERE (unaccent(lower(full_name)) LIKE $3 || unaccent(lower($1)) || $4 OR unaccent(lower(email::text)) LIKE $5 || unaccent(lower($2)) || $6)
+  1081 |     8.2 |     8813 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+    51 |   167.8 |     8560 | SELECT "public"."payments"."order_id" FROM "public"."payments" WHERE ("public"."payments"."status" = CAST($1::text AS "public"."payment_transaction_status") AND "public".
+   310 |    25.2 |     7805 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_id JOIN skus k ON k.colorway_id = c.id AND k.stock > $2 WHER
+  1101 |     6.3 |     6989 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+  1150 |     5.7 |     6592 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+    51 |   100.8 |     5139 | SELECT COUNT(*) AS "_count$_all" FROM (SELECT "public"."orders"."id" FROM "public"."orders" WHERE (("public"."orders"."status" = CAST($1::text AS "public"."order_status")
+    51 |   100.6 |     5131 | SELECT "public"."orders"."id", "public"."orders"."code", "public"."orders"."status"::text, "public"."orders"."payment_method"::text, "public"."orders"."payment_status"::t
+  1092 |     4.4 |     4783 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id) AS position FROM colorways c JOIN products p ON p.id =
+(14 rows)

@@ -1,0 +1,8 @@
+
+0 lượt/s (xong 0.0/s, lỗi 0.0%)  |  đăng nhập -  |  người xem p95 167 · p99 178 ms
+20 lượt/s (xong 20.1/s, lỗi 100.0%)  |  đăng nhập p95 69 · p99 137 ms  |  người xem p95 268 · p99 782 ms
+40 lượt/s (xong 40.0/s, lỗi 100.0%)  |  đăng nhập p95 56 · p99 58 ms  |  người xem p95 115 · p99 121 ms
+80 lượt/s (xong 80.1/s, lỗi 100.0%)  |  đăng nhập p95 59 · p99 138 ms  |  người xem p95 160 · p99 243 ms
+120 lượt/s (xong 120.0/s, lỗi 100.0%)  |  đăng nhập p95 58 · p99 71 ms  |  người xem p95 125 · p99 138 ms
+lượt không bắn kịp: 0
+time="2026-12-29T15:07:05Z" level=error msg="thresholds on metrics 'http_req_failed{scenario:login_1}, http_req_failed{scenario:login_2}, http_req_failed{scenario:login_3}, http_req_failed{scenario:login_4}' have been crossed"

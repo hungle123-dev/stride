@@ -1,0 +1,2 @@
+no index: admin-list 66.038; admin-count-30d 6.756; placements-30d 33.283;
+index: admin-list 0.112; admin-count-30d 5.803; placements-30d 39.197;

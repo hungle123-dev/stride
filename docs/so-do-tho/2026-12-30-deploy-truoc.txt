@@ -1,0 +1,225 @@
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:06Z" level=info msg="ERR 502 " source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=297, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=297, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=297, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=297, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=297, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=297, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": http2: server sent GOAWAY and closed the connection; LastStreamID=301, ErrCode=NO_ERROR, debug=\"\""
+time="2026-12-29T20:23:08Z" level=info msg="ERR 0 http2: received GoAway with http2 ErrCode NO_ERROR" source=console
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:08Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:12Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:16Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:23:20Z" level=info msg="ERR 0 lookup: no such host" source=console
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 11868  157.871397/s
+    checks_succeeded...: 98.58% 11700 out of 11868
+    checks_failed......: 1.41%  168 out of 11868
+
+    ✗ ok
+      ↳  98% — ✓ 5840 / ✗ 94
+    ✗ post
+      ↳  98% — ✓ 5860 / ✗ 74
+
+    HTTP
+    http_req_duration..............: p(95)=9.84ms   max=1.3s    
+      { expected_response:true }...: p(95)=7.89ms   max=293.21ms
+    http_req_failed................: 50.79% 6028 out of 11868
+    http_reqs......................: 11868  157.871397/s
+
+    EXECUTION
+    iteration_duration.............: p(95)=220.43ms max=8.01s   
+    iterations.....................: 5934   78.935698/s
+    vus............................: 20     min=20            max=20
+    vus_max........................: 20     min=20            max=20
+
+    NETWORK
+    data_received..................: 12 MB  163 kB/s
+    data_sent......................: 731 kB 9.7 kB/s
+
+
+

@@ -1,0 +1,7 @@
+  10      29 req/s  p95    41 ms  p99    99 ms  lỗi 0.00%  đạt
+  20      57 req/s  p95    37 ms  p99    87 ms  lỗi 0.00%  đạt
+  40     113 req/s  p95    42 ms  p99   119 ms  lỗi 0.00%  đạt
+  80     218 req/s  p95   142 ms  p99   364 ms  lỗi 0.00%  đạt
+ 120     259 req/s  p95   495 ms  p99   899 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 160     283 req/s  p95   810 ms  p99  1875 ms  lỗi 0.03%  KHÔNG ĐẠT
+ 200     296 req/s  p95  1008 ms  p99  1380 ms  lỗi 0.04%  KHÔNG ĐẠT

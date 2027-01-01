@@ -1,0 +1,111 @@
+=== doanh thu 60 ngay (trang tong quan 30 ngay + ky truoc)
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate (actual rows=64 loops=1)
+   Group Key: (to_char((h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text), 'YYYY-MM-DD'::text))
+   Buffers: shared hit=9006 read=22761
+   ->  Gather Merge (actual rows=190 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=9006 read=22761
+         ->  Partial GroupAggregate (actual rows=63 loops=3)
+               Group Key: (to_char((h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text), 'YYYY-MM-DD'::text))
+               Buffers: shared hit=9006 read=22761
+               ->  Sort (actual rows=53214 loops=3)
+                     Sort Key: (to_char((h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text), 'YYYY-MM-DD'::text))
+                     Sort Method: quicksort  Memory: 3624kB
+                     Buffers: shared hit=9006 read=22761
+                     Worker 0:  Sort Method: quicksort  Memory: 3569kB
+                     Worker 1:  Sort Method: quicksort  Memory: 3652kB
+                     ->  Parallel Hash Join (actual rows=53214 loops=3)
+                           Hash Cond: (o.id = h.order_id)
+                           Buffers: shared hit=8990 read=22761
+                           ->  Parallel Seq Scan on orders o (actual rows=293333 loops=3)
+                                 Filter: (status = 'DELIVERED'::order_status)
+                                 Rows Removed by Filter: 40000
+                                 Buffers: shared hit=7543 read=22761
+                           ->  Parallel Hash (actual rows=53214 loops=3)
+                                 Buckets: 262144  Batches: 1  Memory Usage: 10848kB
+                                 Buffers: shared hit=1419
+                                 ->  Parallel Index Only Scan using order_status_history_delivered_idx on order_status_history h (actual rows=53214 loops=3)
+                                       Index Cond: (created_at >= (now() - '60 days'::interval))
+                                       Heap Fetches: 0
+                                       Buffers: shared hit=1419
+ Planning:
+   Buffers: shared hit=446
+ Planning Time: 2.303 ms
+ Execution Time: 176.039 ms
+(34 rows)
+
+=== ban chay 30 ngay
+                                                                                           QUERY PLAN                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=5 loops=1)
+   Buffers: shared hit=11474 read=41763
+   ->  Sort (actual rows=5 loops=1)
+         Sort Key: (sum(oi.quantity)) DESC
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=11474 read=41763
+         ->  Finalize GroupAggregate (actual rows=667 loops=1)
+               Group Key: c.product_id
+               Buffers: shared hit=11471 read=41763
+               ->  Gather Merge (actual rows=1999 loops=1)
+                     Workers Planned: 2
+                     Workers Launched: 2
+                     Buffers: shared hit=11471 read=41763
+                     ->  Sort (actual rows=666 loops=3)
+                           Sort Key: c.product_id
+                           Sort Method: quicksort  Memory: 51kB
+                           Buffers: shared hit=11471 read=41763
+                           Worker 0:  Sort Method: quicksort  Memory: 51kB
+                           Worker 1:  Sort Method: quicksort  Memory: 51kB
+                           ->  Partial HashAggregate (actual rows=666 loops=3)
+                                 Group Key: c.product_id
+                                 Batches: 1  Memory Usage: 105kB
+                                 Buffers: shared hit=11457 read=41763
+                                 Worker 0:  Batches: 1  Memory Usage: 105kB
+                                 Worker 1:  Batches: 1  Memory Usage: 105kB
+                                 ->  Hash Join (actual rows=27870 loops=3)
+                                       Hash Cond: (k.colorway_id = c.id)
+                                       Buffers: shared hit=11457 read=41763
+                                       ->  Hash Join (actual rows=27870 loops=3)
+                                             Hash Cond: (oi.sku_id = k.id)
+                                             Buffers: shared hit=11277 read=41763
+                                             ->  Parallel Hash Join (actual rows=27870 loops=3)
+                                                   Hash Cond: (oi.order_id = o.id)
+                                                   Buffers: shared hit=8481 read=41763
+                                                   ->  Parallel Seq Scan on order_items oi (actual rows=333333 loops=3)
+                                                         Buffers: shared hit=96 read=19098
+                                                   ->  Parallel Hash (actual rows=27870 loops=3)
+                                                         Buckets: 131072  Batches: 1  Memory Usage: 6304kB
+                                                         Buffers: shared hit=8385 read=22665
+                                                         ->  Parallel Hash Join (actual rows=27870 loops=3)
+                                                               Hash Cond: (o.id = h.order_id)
+                                                               Buffers: shared hit=8385 read=22665
+                                                               ->  Parallel Seq Scan on orders o (actual rows=293333 loops=3)
+                                                                     Filter: (status = 'DELIVERED'::order_status)
+                                                                     Rows Removed by Filter: 40000
+                                                                     Buffers: shared hit=7639 read=22665
+                                                               ->  Parallel Hash (actual rows=27870 loops=3)
+                                                                     Buckets: 131072  Batches: 1  Memory Usage: 4992kB
+                                                                     Buffers: shared hit=746
+                                                                     ->  Parallel Index Only Scan using order_status_history_delivered_idx on order_status_history h (actual rows=27870 loops=3)
+                                                                           Index Cond: (created_at >= (now() - '30 days'::interval))
+                                                                           Heap Fetches: 0
+                                                                           Buffers: shared hit=746
+                                             ->  Hash (actual rows=26103 loops=3)
+                                                   Buckets: 32768  Batches: 1  Memory Usage: 1888kB
+                                                   Buffers: shared hit=2796
+                                                   ->  Seq Scan on skus k (actual rows=26103 loops=3)
+                                                         Buffers: shared hit=2796
+                                       ->  Hash (actual rows=2000 loops=3)
+                                             Buckets: 2048  Batches: 1  Memory Usage: 141kB
+                                             Buffers: shared hit=174
+                                             ->  Seq Scan on colorways c (actual rows=2000 loops=3)
+                                                   Buffers: shared hit=174
+ Planning:
+   Buffers: shared hit=347
+ Planning Time: 3.684 ms
+ Execution Time: 177.809 ms
+(67 rows)
+
