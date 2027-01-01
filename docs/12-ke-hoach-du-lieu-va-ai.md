@@ -200,7 +200,7 @@ flowchart TD
 |---|---|---|
 | "áo nữ chống nắng dưới 500k" | nữ, giá tối đa 500.000 | "áo chống nắng" |
 
-Tách bằng luật trong code (giá, giới tính; size đã có ở `parseSearch`), không gọi mô hình: nhanh, test được, không tốn tiền. Bộ lọc tách ra hiện thành nút để khách bỏ nếu hiểu sai; bộ lọc khách tự chọn luôn được ưu tiên.
+Tách bằng luật trong code (giá, giới tính; size đã có ở `parseSearch`), không gọi mô hình: nhanh, test được, không tốn tiền. Điều kiện tách ra kết hợp bằng VÀ với bộ lọc khách chọn, để số đếm cạnh bộ lọc luôn đúng với danh sách. Trang hiện những gì đã hiểu để khách sửa câu nếu hiểu sai (SRCH-07).
 
 **Trộn bằng thứ hạng (RRF).** Hai cách tìm chấm điểm theo hai thang khác nhau nên không cộng thẳng được. Chỉ dùng thứ hạng: mỗi danh sách góp `1 / (60 + hạng)`.
 
@@ -247,7 +247,7 @@ Với 50 sản phẩm thì quét hết là đủ nhanh. Chỉ thêm index vector
 | SRCH-02 (xong) | Bộ câu kiểm tra, lệnh chấm điểm, điểm của cách hiện tại | Chạy lại ra cùng điểm |
 | SRCH-03 | Interface embedding, bản giả cho test; so 2–3 mô hình của nhà cung cấp: điểm, thời gian từ VPS, giá | ADR chọn nhà cung cấp và mô hình. CI không gọi mạng |
 | SRCH-04 | Bảng `product_embeddings`; sửa sản phẩm thì worker tính lại qua outbox | Lưu mã băm nội dung và tên mô hình: sửa giá không tính lại, sửa mô tả thì có |
-| SRCH-05 | Thêm giá, giới tính vào `parseSearch` (size đã có) | 10 câu kèm điều kiện ra đúng bộ lọc. "pace runner 2" không bị hiểu thành size 2 |
+| SRCH-05 (xong) | Thêm giá, giới tính vào `parseSearch` (size đã có) | 10 câu kèm điều kiện ra đúng bộ lọc. "pace runner 2" không bị hiểu thành size 2 |
 | SRCH-06 | Tìm trộn, cache vector câu tìm, trần chi phí, tự lùi về cách cũ sau 300 ms | Chặn đường tới nhà cung cấp thì tìm kiếm vẫn chạy như hôm nay. Tìm lại câu cũ không gọi ra ngoài |
 | SRCH-07 | Giao diện: báo "không có đúng món này, gần nhất là…" | Câu tìm món không bán không giả vờ là có |
 | SRCH-08 | Chấm trên 60 câu cất riêng, đo tải trên VPS | Xem điều kiện dưới |

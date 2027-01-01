@@ -110,6 +110,23 @@ describe('GET /api/v1/products?q=', () => {
     expect(await search('giày size 42')).toEqual(['FLOW'])
   })
 
+  it('FR-CAT-06: BR-02 reads the price in the search against the selling price', async () => {
+    await prisma.colorway.update({ where: { styleCode: 'TEE' }, data: { salePrice: 450_000 } })
+
+    expect(await search('áo dưới 500k')).toEqual(['TEE'])
+    expect(await search('áo trên 500k')).toEqual(['TANK'])
+  })
+
+  it('FR-CAT-06: a gender in the search also brings unisex products, after the exact ones', async () => {
+    const [tee, tank] = [await productOf('TEE'), await productOf('TANK')]
+    await prisma.product.update({ where: { id: tee }, data: { gender: 'UNISEX' } })
+    await prisma.product.update({ where: { id: tank }, data: { gender: 'WOMEN' } })
+
+    expect(await search('áo nữ')).toEqual(['TANK', 'TEE'])
+    expect(await search('áo nam')).toEqual(['TEE'])
+    expect(await search('áo trẻ em')).toEqual([])
+  })
+
   it('FR-CAT-06: finds products by sport and follows changes of sport', async () => {
     const tennis = await makeSport({ name: 'Tennis' })
     const productId = await productOf('COURT')

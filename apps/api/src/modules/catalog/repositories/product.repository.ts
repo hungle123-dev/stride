@@ -40,13 +40,28 @@ function sizeCondition(sizes: string[]): Sql {
   )`
 }
 
+/** BR-02: so theo giá bán, không theo giá gốc. */
+function priceConditions(min: number | undefined, max: number | undefined): Sql[] {
+  return [
+    ...(min !== undefined ? [Prisma.sql`${SELLING_PRICE} >= ${min}`] : []),
+    ...(max !== undefined ? [Prisma.sql`${SELLING_PRICE} <= ${max}`] : []),
+  ]
+}
+
 /** FR-CAT-06: mọi phần của câu khách gõ đều phải khớp; câu chỉ có dấu câu thì không ra gì. */
 function searchCondition(q: string): Sql {
-  const { words, sizes, categories } = parseSearch(q)
+  const { words, sizes, categories, genders, price } = parseSearch(q)
   const conditions = [
     ...words.map(wordCondition),
     ...sizes.map((size) => sizeCondition([size])),
     ...categories.map((slug) => categoryCondition([slug])),
+    // Khách tìm "áo nữ" mặc được áo unisex; bộ lọc giới tính thì vẫn lọc đúng giá trị (PRD Q6)
+    ...(genders.length > 0
+      ? [
+          Prisma.sql`p.gender = ANY(${[...genders, ...(genders.every((g) => g === 'KIDS') ? [] : ['UNISEX'])]}::gender[])`,
+        ]
+      : []),
+    ...priceConditions(price.min, price.max),
   ]
   return conditions.length === 0 ? Prisma.sql`FALSE` : Prisma.join(conditions, ' AND ')
 }
@@ -61,10 +76,12 @@ const ORDER_BY: Record<ProductSort, Sql> = {
   bestselling: Prisma.sql`COALESCE(sales.sold, 0) DESC, c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id`,
 }
 
-/** FR-CAT-05: đang tìm mà khách không chọn cách sắp thì khớp tên trước, hoà mới theo nổi bật. */
+/** FR-CAT-05: đang tìm mà khách không chọn cách sắp: khớp tên, đúng giới tính, rồi mới nổi bật. */
 function orderBy(sort: ProductSort, q: string | undefined): Sql {
   if (sort !== 'featured' || q === undefined) return ORDER_BY[sort]
-  return Prisma.sql`${nameScore(parseSearch(q).words)} DESC, ${ORDER_BY.featured}`
+  const { words, genders } = parseSearch(q)
+  const rightGender = Prisma.sql`(p.gender = ANY(${genders}::gender[]))`
+  return Prisma.sql`${nameScore(words)} DESC, ${rightGender} DESC, ${ORDER_BY.featured}`
 }
 
 /** BR-26: số món của từng phối màu trong các đơn giao từ `since`. */
@@ -97,11 +114,7 @@ const MATCHES: Record<Dimension, Sql> = {
 function dimensionConditions(filters: ProductFilters): Record<Dimension, Sql> {
   const { gender, category, sport, color, size, minPrice, maxPrice, onSale } = filters
   const all = Prisma.sql`TRUE`
-  // BR-02: lọc theo giá bán, không theo giá gốc
-  const price = [
-    ...(minPrice !== undefined ? [Prisma.sql`${SELLING_PRICE} >= ${minPrice}`] : []),
-    ...(maxPrice !== undefined ? [Prisma.sql`${SELLING_PRICE} <= ${maxPrice}`] : []),
-  ]
+  const price = priceConditions(minPrice, maxPrice)
   return {
     gender: gender?.length ? Prisma.sql`p.gender = ANY(${gender}::gender[])` : all,
     category: category?.length ? categoryCondition(category) : all,
