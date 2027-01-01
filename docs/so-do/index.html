@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stride bằng hình</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        background: #f8f9f7;
+        color: #191a18;
+        font:
+          16px/1.55 Inter,
+          system-ui,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        padding: 28px 20px;
+        border-right: 1px solid #ccd0ca;
+        font-size: 14px;
+      }
+      nav strong {
+        font-size: 18px;
+      }
+      nav p {
+        margin: 20px 0 4px;
+        font-weight: 600;
+      }
+      nav ol {
+        margin: 0;
+        padding-left: 26px;
+      }
+      nav a {
+        display: block;
+        padding: 4px 6px;
+        border-radius: 4px;
+        color: #50544d;
+        text-decoration: none;
+      }
+      nav a:hover {
+        background: #e1e2df;
+      }
+      nav a[aria-current] {
+        color: #be3414;
+        font-weight: 600;
+      }
+      main {
+        max-width: 1080px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 40px 32px 96px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 34px;
+        line-height: 1.2;
+      }
+      h2 {
+        margin: 72px 0 0;
+        padding-top: 20px;
+        border-top: 2px solid #191a18;
+        font-size: 26px;
+      }
+      section {
+        margin-top: 40px;
+        scroll-margin-top: 20px;
+      }
+      h3 {
+        margin: 0;
+        font-size: 20px;
+      }
+      section > p {
+        margin: 4px 0 12px;
+        max-width: 70ch;
+      }
+      .meta {
+        color: #60635e;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .key i {
+        display: inline-block;
+        width: 26px;
+        margin: 0 6px 4px 0;
+        border-top: 2px solid;
+      }
+      .key span {
+        margin-right: 20px;
+        white-space: nowrap;
+      }
+      button {
+        display: block;
+        width: 100%;
+        padding: 0;
+        overflow-x: auto;
+        border: 1px solid #ccd0ca;
+        border-radius: 8px;
+        background: none;
+        cursor: zoom-in;
+      }
+      :focus-visible {
+        outline: 2px solid #191a18;
+        outline-offset: 2px;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        min-width: 720px;
+        margin: 12px 0;
+      }
+      dialog {
+        width: 98vw;
+        max-width: none;
+        height: 96vh;
+        max-height: none;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: #f8f9f7;
+        cursor: zoom-out;
+      }
+      dialog img {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        object-fit: contain;
+      }
+      dialog::backdrop {
+        background: rgb(25 26 24 / 70%);
+      }
+      @media (max-width: 900px) {
+        body {
+          display: block;
+        }
+        nav {
+          position: static;
+          height: auto;
+          border: 0;
+          border-bottom: 1px solid #ccd0ca;
+        }
+        main {
+          padding: 28px 16px 64px;
+        }
+      }
+      @media print {
+        body {
+          display: block;
+        }
+        nav {
+          display: none;
+        }
+        section {
+          break-inside: avoid;
+        }
+        img {
+          min-width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Danh sách sơ đồ">
+      <strong>Stride bằng hình</strong>
+      <p>Toàn cảnh</p>
+      <ol start="1">
+        <li><a href="#01-tong-the">Ai nói chuyện với ai</a></li>
+        <li><a href="#02-tang-code">Một request đi qua những tầng nào</a></li>
+        <li><a href="#13-module">Module nào dùng module nào</a></li>
+        <li><a href="#03-database">Các bảng chính</a></li>
+        <li><a href="#24-phia-web">Phía trình duyệt: dữ liệu nằm ở đâu</a></li>
+      </ol>
+      <p>Khách vào cửa hàng</p>
+      <ol start="6">
+        <li><a href="#09-tim-kiem">Tìm kiếm trong ba bước</a></li>
+        <li><a href="#10-cache">Các lớp cache của danh mục</a></li>
+        <li><a href="#16-dang-nhap">Đăng nhập</a></li>
+        <li><a href="#17-lam-moi-token">Giữ phiên và phát hiện trộm token</a></li>
+        <li><a href="#18-gio-hang">Giỏ tạm nhập vào tài khoản</a></li>
+      </ol>
+      <p>Mua và trả tiền</p>
+      <ol start="11">
+        <li><a href="#04-don-hang">Một đơn hàng đi hết hệ thống</a></li>
+        <li><a href="#14-dat-hang">Đặt hàng: mọi việc trong một transaction</a></li>
+        <li><a href="#15-ton-kho">Một đôi giày qua hai con số</a></li>
+        <li><a href="#06-vnpay">Thanh toán VNPay, kể cả khi IPN mất</a></li>
+        <li><a href="#19-trang-thai-giao-dich">Trạng thái một lần trả tiền</a></li>
+        <li><a href="#08-mo-ban">1.000 người, 100 đôi</a></li>
+      </ol>
+      <p>Giao hàng và sau đó</p>
+      <ol start="17">
+        <li><a href="#05-trang-thai-don">Máy trạng thái đơn hàng</a></li>
+        <li><a href="#20-doi-tra">Đổi trả và hoàn tiền</a></li>
+        <li><a href="#07-outbox">Gửi email bằng outbox</a></li>
+      </ol>
+      <p>Hậu trường</p>
+      <ol start="20">
+        <li><a href="#21-tai-anh">Tải ảnh sản phẩm</a></li>
+        <li><a href="#22-viec-nen">Worker làm gì, bao lâu một lần</a></li>
+        <li><a href="#25-gioi-han">Giới hạn số lần gọi</a></li>
+        <li><a href="#11-theo-doi">Theo dõi và cảnh báo</a></li>
+        <li><a href="#23-sao-luu">Ba bản sao lưu, ba loại sự cố</a></li>
+        <li><a href="#12-deploy">Đưa bản mới lên mà khách không biết</a></li>
+      </ol>
+    </nav>
+    <main>
+      <h1>Stride bằng hình</h1>
+      <p>
+        25 sơ đồ đi từ toàn cảnh tới từng luồng. Bấm vào hình để phóng to. Lời giải thích đầy đủ nằm
+        trong <code>docs/cau-chuyen-stride.md</code>, theo số mục ghi dưới mỗi hình.
+      </p>
+      <p class="key">
+        <span><i style="color: #be3414"></i>chỗ nên nhìn trước</span
+        ><span><i style="color: #24579a"></i>bên ngoài, hoặc đi qua Internet</span
+        ><span><i style="border-top-style: dashed"></i>chạy nền, câu trả lời, nhánh hỏng</span>
+      </p>
+      <h2>Toàn cảnh</h2>
+      <section id="01-tong-the">
+        <h3>1. Ai nói chuyện với ai</h3>
+        <p>
+          API không gọi VNPay hay máy chủ thư. Việc đó do worker làm, nên bên ngoài chậm thì khách
+          không phải chờ theo.
+        </p>
+        <button type="button" aria-label="Phóng to: Ai nói chuyện với ai">
+          <img src="01-tong-the.svg" width="960" height="592" alt="Ai nói chuyện với ai" />
+        </button>
+        <p class="meta">Đọc ở 0.1 · mở <code>compose.prod.yaml</code></p>
+      </section>
+      <section id="02-tang-code">
+        <h3>2. Một request đi qua những tầng nào</h3>
+        <p>Muốn đổi luật nghiệp vụ thì mở services. Muốn sửa câu SQL thì mở repositories.</p>
+        <button type="button" aria-label="Phóng to: Một request đi qua những tầng nào">
+          <img
+            src="02-tang-code.svg"
+            width="960"
+            height="344"
+            alt="Một request đi qua những tầng nào"
+          />
+        </button>
+        <p class="meta">Đọc ở 0.2 · mở <code>.dependency-cruiser.cjs</code></p>
+      </section>
+      <section id="13-module">
+        <h3>3. Module nào dùng module nào</h3>
+        <p>Order dùng nhiều module nhất; catalog được dùng nhiều nhất.</p>
+        <button type="button" aria-label="Phóng to: Module nào dùng module nào">
+          <img src="13-module.svg" width="960" height="528" alt="Module nào dùng module nào" />
+        </button>
+        <p class="meta">Đọc ở 0.2 · mở <code>apps/api/src/modules/</code></p>
+      </section>
+      <section id="03-database">
+        <h3>4. Các bảng chính</h3>
+        <p>Giá và ảnh nằm ở phối màu, tồn kho nằm ở size. Đơn giữ giá lúc mua trong order_items.</p>
+        <button type="button" aria-label="Phóng to: Các bảng chính">
+          <img src="03-database.svg" width="960" height="520" alt="Các bảng chính" />
+        </button>
+        <p class="meta">Đọc ở 0.4 · mở <code>apps/api/prisma/schema.prisma</code></p>
+      </section>
+      <section id="24-phia-web">
+        <h3>5. Phía trình duyệt: dữ liệu nằm ở đâu</h3>
+        <p>
+          Access token chỉ nằm trong bộ nhớ, refresh token nằm trong cookie mà JavaScript không đọc
+          được.
+        </p>
+        <button type="button" aria-label="Phóng to: Phía trình duyệt: dữ liệu nằm ở đâu">
+          <img
+            src="24-phia-web.svg"
+            width="1000"
+            height="336"
+            alt="Phía trình duyệt: dữ liệu nằm ở đâu"
+          />
+        </button>
+        <p class="meta">Đọc ở 0.8 · mở <code>apps/web/src/lib/api-client.ts</code></p>
+      </section>
+      <h2>Khách vào cửa hàng</h2>
+      <section id="09-tim-kiem">
+        <h3>6. Tìm kiếm trong ba bước</h3>
+        <p>Mỗi bước một việc nên kết quả sai thì biết ngay sửa ở đâu.</p>
+        <button type="button" aria-label="Phóng to: Tìm kiếm trong ba bước">
+          <img src="09-tim-kiem.svg" width="1000" height="320" alt="Tìm kiếm trong ba bước" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-08 · mở <code>apps/api/src/modules/catalog/models/search-query.ts</code>
+        </p>
+      </section>
+      <section id="10-cache">
+        <h3>7. Các lớp cache của danh mục</h3>
+        <p>Mỗi lớp đỡ tải cho lớp sau. Sửa giá thì tăng số đợt thay vì đi xoá từng bản.</p>
+        <button type="button" aria-label="Phóng to: Các lớp cache của danh mục">
+          <img src="10-cache.svg" width="960" height="352" alt="Các lớp cache của danh mục" />
+        </button>
+        <p class="meta">Đọc ở UC-47 · mở <code>apps/api/src/shared/infra/catalog-cache.ts</code></p>
+      </section>
+      <section id="16-dang-nhap">
+        <h3>8. Đăng nhập</h3>
+        <p>Việc rẻ (đếm) đứng trước việc đắt (băm mật khẩu).</p>
+        <button type="button" aria-label="Phóng to: Đăng nhập">
+          <img src="16-dang-nhap.svg" width="1000" height="320" alt="Đăng nhập" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-12 · mở <code>apps/api/src/modules/account/services/auth.service.ts</code>
+        </p>
+      </section>
+      <section id="17-lam-moi-token">
+        <h3>9. Giữ phiên và phát hiện trộm token</h3>
+        <p>Token dùng một lần: có người dùng lại token cũ là dấu hiệu bị trộm.</p>
+        <button type="button" aria-label="Phóng to: Giữ phiên và phát hiện trộm token">
+          <img
+            src="17-lam-moi-token.svg"
+            width="960"
+            height="344"
+            alt="Giữ phiên và phát hiện trộm token"
+          />
+        </button>
+        <p class="meta">
+          Đọc ở UC-13 · mở <code>apps/api/src/modules/account/services/session.service.ts</code>
+        </p>
+      </section>
+      <section id="18-gio-hang">
+        <h3>10. Giỏ tạm nhập vào tài khoản</h3>
+        <p>Lấy số lớn hơn thay vì cộng, nên gửi lại bao nhiêu lần cũng không sai.</p>
+        <button type="button" aria-label="Phóng to: Giỏ tạm nhập vào tài khoản">
+          <img src="18-gio-hang.svg" width="1000" height="304" alt="Giỏ tạm nhập vào tài khoản" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-16 · mở <code>apps/api/src/modules/cart/services/cart.service.ts</code>
+        </p>
+      </section>
+      <h2>Mua và trả tiền</h2>
+      <section id="04-don-hang">
+        <h3>11. Một đơn hàng đi hết hệ thống</h3>
+        <p>Nhìn cả chặng đường trước khi đọc từng phần.</p>
+        <button type="button" aria-label="Phóng to: Một đơn hàng đi hết hệ thống">
+          <img src="04-don-hang.svg" width="960" height="464" alt="Một đơn hàng đi hết hệ thống" />
+        </button>
+        <p class="meta">
+          Đọc ở 0.9 · mở <code>apps/api/src/modules/order/services/order-placement.service.ts</code>
+        </p>
+      </section>
+      <section id="14-dat-hang">
+        <h3>12. Đặt hàng: mọi việc trong một transaction</h3>
+        <p>Tám bước cùng thành công hoặc cùng huỷ. Chỗ tranh nhau thật sự là bước 5.</p>
+        <button type="button" aria-label="Phóng to: Đặt hàng: mọi việc trong một transaction">
+          <img
+            src="14-dat-hang.svg"
+            width="960"
+            height="416"
+            alt="Đặt hàng: mọi việc trong một transaction"
+          />
+        </button>
+        <p class="meta">
+          Đọc ở UC-20 · mở
+          <code>apps/api/src/modules/order/services/order-placement.service.ts</code>
+        </p>
+      </section>
+      <section id="15-ton-kho">
+        <h3>13. Một đôi giày qua hai con số</h3>
+        <p>Hai con số đủ để biết đôi giày đang ở đâu.</p>
+        <button type="button" aria-label="Phóng to: Một đôi giày qua hai con số">
+          <img src="15-ton-kho.svg" width="984" height="304" alt="Một đôi giày qua hai con số" />
+        </button>
+        <p class="meta">
+          Đọc ở Chương 6 · mở <code>apps/api/src/modules/catalog/repositories/</code>
+        </p>
+      </section>
+      <section id="06-vnpay">
+        <h3>14. Thanh toán VNPay, kể cả khi IPN mất</h3>
+        <p>Hai đường báo tiền, một hàm ghi nhận. Đường nào tới trước cũng chỉ ghi một lần.</p>
+        <button type="button" aria-label="Phóng to: Thanh toán VNPay, kể cả khi IPN mất">
+          <img
+            src="06-vnpay.svg"
+            width="960"
+            height="508"
+            alt="Thanh toán VNPay, kể cả khi IPN mất"
+          />
+        </button>
+        <p class="meta">
+          Đọc ở UC-21, UC-24 · mở
+          <code>apps/api/src/modules/order/services/payment.service.ts</code>
+        </p>
+      </section>
+      <section id="19-trang-thai-giao-dich">
+        <h3>15. Trạng thái một lần trả tiền</h3>
+        <p>Tiền về trễ vẫn phải ghi, vì khách đã mất tiền thật.</p>
+        <button type="button" aria-label="Phóng to: Trạng thái một lần trả tiền">
+          <img
+            src="19-trang-thai-giao-dich.svg"
+            width="960"
+            height="328"
+            alt="Trạng thái một lần trả tiền"
+          />
+        </button>
+        <p class="meta">
+          Đọc ở UC-21 · mở <code>apps/api/src/modules/order/services/payment.service.ts</code>
+        </p>
+      </section>
+      <section id="08-mo-ban">
+        <h3>16. 1.000 người, 100 đôi</h3>
+        <p>Cho ít người vào một lúc thì cả cửa hàng nhanh hơn.</p>
+        <button type="button" aria-label="Phóng to: 1.000 người, 100 đôi">
+          <img src="08-mo-ban.svg" width="1000" height="336" alt="1.000 người, 100 đôi" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-45 · mở <code>apps/api/src/modules/order/services/drop-purchase.service.ts</code>
+        </p>
+      </section>
+      <h2>Giao hàng và sau đó</h2>
+      <section id="05-trang-thai-don">
+        <h3>17. Máy trạng thái đơn hàng</h3>
+        <p>Mọi lần đổi trạng thái đi qua một hàm duy nhất.</p>
+        <button type="button" aria-label="Phóng to: Máy trạng thái đơn hàng">
+          <img src="05-trang-thai-don.svg" width="960" height="320" alt="Máy trạng thái đơn hàng" />
+        </button>
+        <p class="meta">
+          Đọc ở Chương 6 · mở <code>apps/api/src/modules/order/models/order-status.ts</code>
+        </p>
+      </section>
+      <section id="20-doi-tra">
+        <h3>18. Đổi trả và hoàn tiền</h3>
+        <p>Nhập lại kho và hoàn tiền là hai bước riêng, do hai người có quyền khác nhau.</p>
+        <button type="button" aria-label="Phóng to: Đổi trả và hoàn tiền">
+          <img src="20-doi-tra.svg" width="984" height="312" alt="Đổi trả và hoàn tiền" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-37, UC-38 · mở
+          <code>apps/api/src/modules/order/services/return-admin.service.ts</code>
+        </p>
+      </section>
+      <section id="07-outbox">
+        <h3>19. Gửi email bằng outbox</h3>
+        <p>Ghi phiếu cùng lúc với đơn, gửi thư sau.</p>
+        <button type="button" aria-label="Phóng to: Gửi email bằng outbox">
+          <img src="07-outbox.svg" width="1000" height="320" alt="Gửi email bằng outbox" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-25 · mở <code>apps/api/src/modules/notification/services/outbox.service.ts</code>
+        </p>
+      </section>
+      <h2>Hậu trường</h2>
+      <section id="21-tai-anh">
+        <h3>20. Tải ảnh sản phẩm</h3>
+        <p>API chỉ cấp giấy phép, file không đi qua API.</p>
+        <button type="button" aria-label="Phóng to: Tải ảnh sản phẩm">
+          <img src="21-tai-anh.svg" width="960" height="304" alt="Tải ảnh sản phẩm" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-04 · mở <code>apps/api/src/modules/catalog/services/upload.service.ts</code>
+        </p>
+      </section>
+      <section id="22-viec-nen">
+        <h3>21. Worker làm gì, bao lâu một lần</h3>
+        <p>Worker dừng thì khách vẫn mua được, việc nền chờ lại.</p>
+        <button type="button" aria-label="Phóng to: Worker làm gì, bao lâu một lần">
+          <img
+            src="22-viec-nen.svg"
+            width="960"
+            height="408"
+            alt="Worker làm gì, bao lâu một lần"
+          />
+        </button>
+        <p class="meta">Đọc ở UC-23, 24, 25, 34 · mở <code>apps/api/src/worker.ts</code></p>
+      </section>
+      <section id="25-gioi-han">
+        <h3>22. Giới hạn số lần gọi</h3>
+        <p>Mỗi trần chặn một kiểu lạm dụng khác nhau.</p>
+        <button type="button" aria-label="Phóng to: Giới hạn số lần gọi">
+          <img src="25-gioi-han.svg" width="1000" height="320" alt="Giới hạn số lần gọi" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-46 · mở <code>apps/api/src/shared/services/attempt-limit.service.ts</code>
+        </p>
+      </section>
+      <section id="11-theo-doi">
+        <h3>23. Theo dõi và cảnh báo</h3>
+        <p>Số đo cho biết có chuyện, trace cho biết chuyện nằm ở bước nào.</p>
+        <button type="button" aria-label="Phóng to: Theo dõi và cảnh báo">
+          <img src="11-theo-doi.svg" width="960" height="312" alt="Theo dõi và cảnh báo" />
+        </button>
+        <p class="meta">Đọc ở UC-48 · mở <code>infra/observability/</code></p>
+      </section>
+      <section id="23-sao-luu">
+        <h3>24. Ba bản sao lưu, ba loại sự cố</h3>
+        <p>Mỗi bản cứu một loại sự cố; chỉ bản trên R2 còn lại khi mất máy.</p>
+        <button type="button" aria-label="Phóng to: Ba bản sao lưu, ba loại sự cố">
+          <img src="23-sao-luu.svg" width="960" height="304" alt="Ba bản sao lưu, ba loại sự cố" />
+        </button>
+        <p class="meta">
+          Đọc ở UC-49 · mở <code>apps/api/src/shared/infra/backup-offsite.ts</code>
+        </p>
+      </section>
+      <section id="12-deploy">
+        <h3>25. Đưa bản mới lên mà khách không biết</h3>
+        <p>Hai bản chạy song song vài chục giây, nên không có khoảng trống.</p>
+        <button type="button" aria-label="Phóng to: Đưa bản mới lên mà khách không biết">
+          <img
+            src="12-deploy.svg"
+            width="960"
+            height="424"
+            alt="Đưa bản mới lên mà khách không biết"
+          />
+        </button>
+        <p class="meta">Đọc ở UC-50 · mở <code>infra/deploy/deploy.sh</code></p>
+      </section>
+    </main>
+    <dialog aria-label="Sơ đồ phóng to"><img alt="" /></dialog>
+    <script>
+      const dialog = document.querySelector('dialog')
+      const large = dialog.querySelector('img')
+      for (const button of document.querySelectorAll('section button')) {
+        button.addEventListener('click', () => {
+          const image = button.querySelector('img')
+          large.src = image.src
+          large.alt = image.alt
+          dialog.showModal()
+        })
+      }
+      dialog.addEventListener('click', () => dialog.close())
+
+      const links = new Map(
+        [...document.querySelectorAll('nav a')].map((a) => [a.hash.slice(1), a]),
+      )
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue
+            for (const link of links.values()) link.removeAttribute('aria-current')
+            links.get(entry.target.id).setAttribute('aria-current', 'true')
+          }
+        },
+        { rootMargin: '-20% 0px -70% 0px' },
+      )
+      for (const section of document.querySelectorAll('section')) observer.observe(section)
+    </script>
+  </body>
+</html>
