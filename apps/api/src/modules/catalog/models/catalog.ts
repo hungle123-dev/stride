@@ -47,6 +47,6 @@ export interface ProductFilters {
   minPrice?: number | undefined
   maxPrice?: number | undefined
   onSale?: boolean | undefined
-  /** FR-CAT-06: từ khoá đã chuẩn hoá, khớp tên sản phẩm hoặc tên phối màu. */
+  /** FR-CAT-06: câu khách gõ, đã bỏ khoảng trắng thừa; `parseSearch` hiểu nghĩa. */
   q?: string | undefined
 }

@@ -263,7 +263,7 @@ describe('GET /api/v1/products', () => {
   })
 
   it('FR-CAT-06: a group name of several words only matches when typed in full', async () => {
-    const clothes = await makeCategory({ name: 'Quần áo' })
+    const clothes = await makeCategory({ name: 'Quần áo', slug: 'quan-ao' })
     const shorts = await makeCategory({ name: 'Quần short', parentId: clothes.id })
     const tops = await makeCategory({ name: 'Áo', parentId: clothes.id })
     const short = await makeProduct({ name: 'Run', categoryId: shorts.id })

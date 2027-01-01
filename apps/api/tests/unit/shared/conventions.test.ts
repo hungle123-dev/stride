@@ -16,6 +16,8 @@ const HELPERS = new Set([
   'runInTransaction',
   'matchesText',
   'pingDatabase',
+  'wordCondition',
+  'nameScore',
 ])
 
 describe('repository conventions', () => {

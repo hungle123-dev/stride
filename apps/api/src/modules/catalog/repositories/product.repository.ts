@@ -1,11 +1,12 @@
 import { Prisma } from '../../../generated/prisma/client.ts'
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { PageWindow } from '../../../shared/models/page.ts'
-import { escapeLikePattern } from '../../../shared/models/search.ts'
 import { deliveredBetween } from '../../../shared/repositories/delivered-orders.repository.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import type { ProductFilters, ProductSort } from '../models/catalog.ts'
 import type { ProductCardRow } from '../models/product-card.ts'
+import { parseSearch } from '../models/search-query.ts'
+import { nameScore, wordCondition } from './product-search.repository.ts'
 
 /** Giá bán của phối màu `c` (BR-02): giá sale nếu có, không thì giá gốc. Dùng chung cho lọc, sắp xếp, khoảng giá. */
 const SELLING_PRICE = Prisma.sql`COALESCE(c.sale_price, c.price)`
@@ -39,22 +40,15 @@ function sizeCondition(sizes: string[]): Sql {
   )`
 }
 
-/**
- * FR-CAT-06: từ nào khách gõ cũng phải có, so từ đầu từ để "áo" không ra "cổ cao". Hoặc cả cụm là
- * tên một nhóm nhiều từ ("quần áo"), trigger ghi nhóm đó thành "=quan|ao".
- */
+/** FR-CAT-06: mọi phần của câu khách gõ đều phải khớp; câu chỉ có dấu câu thì không ra gì. */
 function searchCondition(q: string): Sql {
-  // Cắt cùng bộ dấu mà trigger của `search_text` đổi thành khoảng trắng
-  const words = q.split(/[\s/(),|]+/).filter(Boolean)
-  const matches = words.map(
-    (word) =>
-      Prisma.sql`c.search_text LIKE '% ' || unaccent(lower(${escapeLikePattern(word)})) || '%'`,
-  )
-  if (matches.length === 0) return Prisma.sql`FALSE`
-  const all = Prisma.join(matches, ' AND ')
-  if (words.length === 1) return all
-  const group = escapeLikePattern(words.join('|'))
-  return Prisma.sql`((${all}) OR c.search_text LIKE '%=' || unaccent(lower(${group})) || '%')`
+  const { words, sizes, categories } = parseSearch(q)
+  const conditions = [
+    ...words.map(wordCondition),
+    ...sizes.map((size) => sizeCondition([size])),
+    ...categories.map((slug) => categoryCondition([slug])),
+  ]
+  return conditions.length === 0 ? Prisma.sql`FALSE` : Prisma.join(conditions, ' AND ')
 }
 
 // Hoà thì xếp theo id để thứ tự ổn định: phân trang không lặp hay sót thẻ.
@@ -65,6 +59,12 @@ const ORDER_BY: Record<ProductSort, Sql> = {
   price_desc: Prisma.sql`${SELLING_PRICE} DESC, c.id`,
   // `sales` chỉ được nối khi sắp theo bán chạy; hoà thì như sắp xếp nổi bật
   bestselling: Prisma.sql`COALESCE(sales.sold, 0) DESC, c.featured_rank ASC NULLS LAST, c.released_at DESC, c.id`,
+}
+
+/** FR-CAT-05: đang tìm mà khách không chọn cách sắp thì khớp tên trước, hoà mới theo nổi bật. */
+function orderBy(sort: ProductSort, q: string | undefined): Sql {
+  if (sort !== 'featured' || q === undefined) return ORDER_BY[sort]
+  return Prisma.sql`${nameScore(parseSearch(q).words)} DESC, ${ORDER_BY.featured}`
 }
 
 /** BR-26: số món của từng phối màu trong các đơn giao từ `since`. */
@@ -249,7 +249,7 @@ export async function findProductCards(
   db: Db = prisma,
 ): Promise<ProductCardRow[]> {
   // Lọc trước khi chọn phối màu đại diện. Thứ tự toàn cục quyết định cả phân trang và màu hiển thị.
-  const order = ORDER_BY[sort]
+  const order = orderBy(sort, filters.q)
   const sales = sort === 'bestselling' ? salesJoin(soldSince) : Prisma.empty
   const firstOnly = filters.group ? Prisma.sql`WHERE color_rank = 1` : Prisma.empty
   const rank = filters.group

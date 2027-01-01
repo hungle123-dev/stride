@@ -57,5 +57,4 @@ Thứ tự làm: M11 → M13 → M15, rồi M10 → M12 → M14. Chi tiết: [k�
 | Hỏi VNPay trước khi huỷ đơn hay cho trả lại; hoàn tiền qua API; so sổ cuối ngày | Máy chủ chưa gọi được VNPay sandbox |
 | Deploy không gián đoạn cả Nginx | Còn 1–2 giây khi tạo lại container |
 | Giám sát từ ngoài VPS | Chưa chọn dịch vụ |
-| Tìm kiếm chịu lỗi gõ sai | Đề xuất làm ở M11 |
 | Chuyển khoản VietQR | Chưa làm (PAY-07) |

@@ -75,7 +75,7 @@ Component React có logic (bộ lọc, chọn size) được test bằng Vitest 
 | TC-CAT-01 | Lọc `size=42`, phối màu P có size 42 nhưng `stock = 0` / P **không** có trong kết quả | FR-CAT-04 |
 | TC-CAT-02 | `color=BLACK,WHITE&gender=MEN` / kết quả là (đen HOẶC trắng) VÀ nam | FR-CAT-03 |
 | TC-CAT-03 | Lọc giá theo giá sale, không theo giá gốc | FR-CAT-03, BR-02 |
-| TC-CAT-04 | Tìm "giay chay" khớp "Giày chạy" | FR-CAT-06 |
+| TC-CAT-04 | Tìm "giay chay" khớp "Giày chạy"; "quần đùi" ra quần short; "stiker" ra Striker; "size 42" chỉ ra hàng còn size 42 | FR-CAT-06 |
 | TC-CAT-05 | Phản hồi chi tiết không chứa trường `stock` | FR-CAT-08 |
 | TC-CAT-06 | Mở danh mục cha "Giày" / có cả sản phẩm của danh mục con | FR-CAT-02 |
 
