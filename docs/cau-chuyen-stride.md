@@ -1156,8 +1156,9 @@ Kết quả sai thì biết ngay sửa ở đâu: hiểu nhầm sửa bước 1,
 | `giày màu đen size 42` | từ `giay`, `den`; size 42 còn hàng |
 | `quần đùi` | từ `quan`, `short` |
 | `ba lô` | từ `balo`. So lúc còn dấu, nên không lẫn với "áo ba lỗ" |
-| `quần áo nữ` | danh mục Quần áo; từ `nu` |
-| `pace runner 2` | giữ nguyên: số chỉ là size khi đứng sau chữ "size" hay "cỡ" |
+| `quần áo nữ` | danh mục Quần áo; giới tính nữ hoặc unisex |
+| `áo dưới 500k`, `giày từ 3 đến 4 triệu` | từ `ao`, `giay`; khoảng giá bán |
+| `pace runner 2` | giữ nguyên: số chỉ là size khi đứng sau chữ "size" hay "cỡ", chỉ là giá khi có đơn vị hay đủ lớn |
 
 Khách tìm hụt một cách gọi mới thì thêm một dòng vào bảng `PHRASES`.
 

@@ -137,6 +137,8 @@ Tài khoản smoke là khách thường `smoke@stride.huzgle.me`, không có đ�
 | Không bán | 4 | – | – | 100% (cao là tốt) |
 | **Chung**, trừ "Không bán" | 36 | 0,530 | 0,540 | 44% |
 
+Sau SRCH-05 (hiểu giá, giới tính): nhóm "Kèm điều kiện" lên 1,000, điểm chung lên 0,619, các nhóm khác không đổi.
+
 Giới hạn: một người viết cả câu hỏi lẫn đáp án, và câu hỏi là tưởng tượng chứ chưa lấy từ khách thật.
 
 ## 5. Ngưỡng chất lượng (chạy trên CI, chặn gộp PR)

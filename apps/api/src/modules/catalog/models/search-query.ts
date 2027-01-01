@@ -1,15 +1,21 @@
+import type { Gender } from './catalog.ts'
+import { plain } from './plain-text.ts'
+import { takePrice, type PriceRange } from './search-price.ts'
 import { SIZE_PATTERN } from './size.ts'
 
-/** Câu khách gõ, đã hiểu (FR-CAT-06). Các phần kết hợp bằng VÀ. */
+/** Câu khách gõ, đã hiểu (FR-CAT-06). Các phần kết hợp bằng VÀ; nhiều giới tính thì bằng HOẶC. */
 export interface SearchQuery {
   /** Chữ thường, không dấu: từ nào cũng phải khớp */
   words: string[]
   sizes: string[]
   /** Slug danh mục */
   categories: string[]
+  genders: Gender[]
+  /** So theo giá bán (BR-02) */
+  price: PriceRange
 }
 
-type Meaning = { words: string } | { category: string }
+type Meaning = { words: string } | { category: string } | { gender: Gender }
 
 /**
  * Cách khách gọi → cách cửa hàng gọi. Khách tìm hụt một từ thì thêm một dòng ở đây.
@@ -34,16 +40,18 @@ const PHRASES: Record<string, Meaning> = {
   // Nhóm nhiều từ: so từng từ thì "áo" ra cả quần
   'quần áo': { category: 'quan-ao' },
   'phụ kiện': { category: 'phu-kien' },
+  nam: { gender: 'MEN' },
+  nữ: { gender: 'WOMEN' },
+  'trẻ em': { gender: 'KIDS' },
+  'trẻ con': { gender: 'KIDS' },
+  'em bé': { gender: 'KIDS' },
+  bé: { gender: 'KIDS' },
 }
 
 /** Từ không giúp phân biệt món hàng nào. */
-const FILLERS = ['màu', 'cho', 'loại', 'đôi', 'chiếc', 'size']
+const FILLERS = ['màu', 'cho', 'loại', 'đôi', 'chiếc', 'size', 'giá']
 /** Số chỉ là size khi đứng sau một trong các từ này: "pace runner 2" không phải size 2. */
 const SIZE_MARKERS = ['size', 'sz', 'cỡ']
-
-/** Bỏ dấu giống `unaccent(lower(…))` của cột `search_text`. */
-const plain = (text: string): string =>
-  text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 
 /** Gõ đúng dấu, hoặc gõ không dấu. */
 const isTyped = (typed: string | undefined, word: string): boolean =>
@@ -63,12 +71,14 @@ const tokenize = (q: string): string[] =>
     .split(/[\s/(),|]+/)
     .filter(Boolean)
 
-/** Hiểu câu khách gõ: từ đồng nghĩa, từ thừa, size. Không hiểu gì thêm thì mọi từ giữ nguyên. */
+/** Hiểu câu khách gõ: giá, giới tính, size, từ đồng nghĩa, từ thừa. Không hiểu gì thêm thì mọi từ giữ nguyên. */
 export function parseSearch(q: string): SearchQuery {
-  const tokens = tokenize(q)
+  const { rest, price } = takePrice(q)
+  const tokens = tokenize(rest)
   const words: string[] = []
   const sizes: string[] = []
   const categories: string[] = []
+  const genders: Gender[] = []
   let at = 0
   while (at < tokens.length) {
     const token = tokens[at]!
@@ -81,6 +91,7 @@ export function parseSearch(q: string): SearchQuery {
       at += 2
     } else if (entry) {
       if ('category' in entry.meaning) categories.push(entry.meaning.category)
+      else if ('gender' in entry.meaning) genders.push(entry.meaning.gender)
       else words.push(...entry.meaning.words.split(' '))
       at += entry.parts.length
     } else {
@@ -88,8 +99,10 @@ export function parseSearch(q: string): SearchQuery {
       at += 1
     }
   }
-  const understood = words.length + sizes.length + categories.length > 0
+  const understood =
+    words.length + sizes.length + categories.length + genders.length > 0 ||
+    Object.keys(price).length > 0
   // Câu chỉ có từ thừa ("màu"): tìm đúng từ đó thay vì bỏ hết điều kiện
   const kept = understood ? words : tokens
-  return { words: [...new Set(kept.map(plain))], sizes, categories }
+  return { words: [...new Set(kept.map(plain))], sizes, categories, genders, price }
 }
