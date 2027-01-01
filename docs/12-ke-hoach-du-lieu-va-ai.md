@@ -221,7 +221,7 @@ A được cả hai cách chọn nên đứng trên. Bộ lọc giá, size, còn
 | Kèm điều kiện | 10 | "áo tập nữ dưới 500k" |
 | Không bán | 10 | "vợt cầu lông" |
 
-40 câu để chỉnh, 60 câu cất riêng, chỉ mở khi chốt. Người chấm không nhìn thứ hạng của máy. Thước đo là nDCG@10 (đúng và đứng trên cao thì điểm cao) và tỉ lệ câu không ra gì.
+40 câu để chỉnh, 60 câu cất riêng, chỉ mở khi chốt. Người chấm không nhìn thứ hạng của máy. Thước đo là nDCG@10 (đúng và đứng trên cao thì điểm cao) và tỉ lệ câu không ra gì. Cách chạy và điểm của bản tìm theo từ: [07](07-test-plan.md#47-chấm-điểm-tìm-kiếm).
 
 **Chọn mô hình.** Trong bài đo tiếng Việt [VN-MTEB](https://arxiv.org/abs/2507.21500), `bge-m3` hơn `multilingual-e5-small` ở phần lớn bộ dữ liệu được so, nhưng không phải tất cả. `bge-m3` là mô hình mở nên không bị buộc vào một nhà cung cấp; đem nó so với mô hình riêng của các nhà cung cấp khác.
 
@@ -244,7 +244,7 @@ Với 50 sản phẩm thì quét hết là đủ nhanh. Chỉ thêm index vector
 | ID | Việc | Đạt khi |
 |---|---|---|
 | SRCH-01 (xong) | Bổ sung mô tả, công dụng, chất liệu cho dữ liệu mẫu | Mọi sản phẩm có đủ. Thiếu phần này thì tìm theo nghĩa không có gì để hiểu |
-| SRCH-02 | Bộ câu kiểm tra, lệnh chấm điểm, điểm của cách hiện tại | Chạy lại ra cùng điểm |
+| SRCH-02 (xong) | Bộ câu kiểm tra, lệnh chấm điểm, điểm của cách hiện tại | Chạy lại ra cùng điểm |
 | SRCH-03 | Interface embedding, bản giả cho test; so 2–3 mô hình của nhà cung cấp: điểm, thời gian từ VPS, giá | ADR chọn nhà cung cấp và mô hình. CI không gọi mạng |
 | SRCH-04 | Bảng `product_embeddings`; sửa sản phẩm thì worker tính lại qua outbox | Lưu mã băm nội dung và tên mô hình: sửa giá không tính lại, sửa mô tả thì có |
 | SRCH-05 | Thêm giá, giới tính vào `parseSearch` (size đã có) | 10 câu kèm điều kiện ra đúng bộ lọc. "pace runner 2" không bị hiểu thành size 2 |
