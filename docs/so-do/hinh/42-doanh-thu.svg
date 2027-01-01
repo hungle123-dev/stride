@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 376" width="1000" height="376" role="img" aria-labelledby="42-doanh-thu-title 42-doanh-thu-desc">
+<title id="42-doanh-thu-title">Doanh thu: ngày đã qua không đổi nữa</title>
+<desc id="42-doanh-thu-desc">Ngày đã qua đọc từ bảng đã chốt, hôm nay tính trực tiếp từ đơn; tiền hoàn trừ vào ngày hoàn.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<rect x="16" y="48" width="760" height="120" rx="8" fill="#f1f2ef" stroke="#ccd0ca" stroke-width="1"/>
+<text x="28" y="156" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start">daily_sales: đã chốt, mỗi ngày một dòng</text>
+<path d="M 112 256 L 112 168" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M 480 256 L 480 168" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 552 256 L 552 216 Q 552 208 560 208 L 864 208 Q 872 208 872 200 L 872 128" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 936 128 L 936 256" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="113.5" y="204" width="77" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="152" y="216" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">ghi một lần</text>
+<rect x="482.0" y="204" width="52" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="508" y="216" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đọc sẵn</text>
+<rect x="657.5" y="188" width="109" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="712" y="200" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">hỏi phần còn lại</text>
+<rect x="32" y="64" width="160" height="64" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="112.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Ngày 1</text>
+<text x="112.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">giao: + 2.000.000</text>
+<rect x="216" y="64" width="160" height="64" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="296.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Ngày 2</text>
+<text x="296.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">không bán: 0</text>
+<rect x="400" y="64" width="160" height="64" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="480.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Ngày 3</text>
+<text x="480.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">giao: + 900.000</text>
+<rect x="584" y="64" width="160" height="64" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="664.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Ngày 4</text>
+<text x="664.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">hoàn: − 2.000.000</text>
+<rect x="824" y="64" width="160" height="64" rx="6" fill="#fbeeea" stroke="#be3414" stroke-width="1.4"/>
+<text x="904.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Hôm nay</text>
+<text x="904.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">tính ngay lúc mở trang</text>
+<rect x="32" y="256" width="160" height="64" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="112.0" y="285.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Worker</text>
+<text x="112.0" y="302.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">chốt sau 0 giờ 10</text>
+<rect x="424" y="256" width="184" height="64" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="516.0" y="285.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Trang tổng quan</text>
+<text x="516.0" y="302.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">ghép hai phần lại</text>
+<rect x="824" y="256" width="160" height="64" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="904.0" y="285.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">orders, refunds</text>
+<text x="904.0" y="302.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đơn và lần hoàn</text>
+<text x="16" y="32" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Hoàn tiền trừ vào ngày hoàn, không sửa ngược ngày giao, nên ngày 1 mãi là 2.000.000</text>
+<text x="16" y="356" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Xem 180 ngày với 1 triệu đơn: từ 116 ms xuống 8 ms. Ngày tính theo giờ Việt Nam. Đợi 10 phút để đơn giao lúc 23:59 kịp ghi xong.</text>
+</svg>

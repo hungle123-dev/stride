@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 464" width="960" height="464" role="img" aria-labelledby="24-don-hang-title 24-don-hang-desc">
+<title id="24-don-hang-title">Một đơn hàng đi hết hệ thống</title>
+<desc id="24-don-hang-desc">Khách đặt đơn, API ghi đơn và phiếu gửi thư trong một transaction, khách trả tiền ở VNPay, IPN báo về, worker gửi hai email.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<line x1="96" y1="64" x2="96" y2="432" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="288" y1="64" x2="288" y2="432" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="480" y1="64" x2="480" y2="432" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="672" y1="64" x2="672" y2="432" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="864" y1="64" x2="864" y2="432" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<path d="M 96 100 L 480 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 480 144 L 672 144" fill="none" stroke="#be3414" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+<path d="M 480 188 L 96 188" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M 864 232 L 672 232" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M 96 276 L 288 276" fill="none" stroke="#24579a" stroke-width="1.3" marker-end="url(#arrow-link)"/>
+<path d="M 288 320 L 480 320" fill="none" stroke="#24579a" stroke-width="1.3" marker-end="url(#arrow-link)"/>
+<path d="M 480 364 L 672 364" fill="none" stroke="#be3414" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+<path d="M 864 408 L 672 408" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<rect x="248.0" y="77" width="80" height="16" rx="2" fill="#f8f9f7"/><text x="288.0" y="89" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">1. Đặt hàng</text>
+<rect x="510.0" y="121" width="132" height="16" rx="2" fill="#f8f9f7"/><text x="576.0" y="133" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">2. Trừ kho, ghi đơn</text>
+<rect x="216.0" y="165" width="144" height="16" rx="2" fill="#f8f9f7"/><text x="288.0" y="177" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">3. Đơn PENDING + link</text>
+<rect x="696.0" y="209" width="144" height="16" rx="2" fill="#f8f9f7"/><text x="768.0" y="221" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">4. Đọc phiếu, gửi thư</text>
+<rect x="152.0" y="253" width="80" height="16" rx="2" fill="#f8f9f7"/><text x="192.0" y="265" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">5. Nhập thẻ</text>
+<rect x="328.0" y="297" width="112" height="16" rx="2" fill="#f8f9f7"/><text x="384.0" y="309" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">6. IPN có chữ ký</text>
+<rect x="529.5" y="341" width="93" height="16" rx="2" fill="#f8f9f7"/><text x="576.0" y="353" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">7. Ghi đã trả</text>
+<rect x="696.0" y="385" width="144" height="16" rx="2" fill="#f8f9f7"/><text x="768.0" y="397" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">8. Đọc phiếu, gửi thư</text>
+<rect x="24" y="16" width="144" height="48" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="96.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Trình duyệt</text>
+<text x="96.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">khách</text>
+<rect x="216" y="16" width="144" height="48" rx="6" fill="#eff4ff" stroke="#24579a" stroke-width="1"/>
+<text x="288.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">VNPay</text>
+<text x="288.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">bên ngoài</text>
+<rect x="408" y="16" width="144" height="48" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="480.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">API</text>
+<text x="480.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Express</text>
+<rect x="600" y="16" width="144" height="48" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="672.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">PostgreSQL</text>
+<text x="672.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">sổ cái</text>
+<rect x="792" y="16" width="144" height="48" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="864.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Worker</text>
+<text x="864.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">việc nền</text>
+<text x="480" y="452" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle" font-style="italic">Bước 2 và 7 (đỏ) là một transaction; phiếu gửi thư được ghi cùng lúc. Sau đó nhân viên xác nhận và giao.</text>
+</svg>
