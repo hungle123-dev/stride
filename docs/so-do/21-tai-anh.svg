@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 304" width="960" height="304" role="img" aria-labelledby="21-tai-anh-title 21-tai-anh-desc">
+<title id="21-tai-anh-title">Tải ảnh sản phẩm</title>
+<desc id="21-tai-anh-desc">Trình duyệt xin API một link đã ký, gửi ảnh thẳng lên R2, rồi lưu địa chỉ ảnh vào phối màu.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<line x1="120" y1="64" x2="120" y2="256" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="360" y1="64" x2="360" y2="256" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="600" y1="64" x2="600" y2="256" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="840" y1="64" x2="840" y2="256" stroke="#9a9e97" stroke-width="1" stroke-dasharray="3,4"/>
+<path d="M 120 100 L 360 100" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 360 144 L 120 144" fill="none" stroke="#50544d" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M 120 188 L 600 188" fill="none" stroke="#24579a" stroke-width="1.3" marker-end="url(#arrow-link)"/>
+<path d="M 120 232 L 840 232" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="174.0" y="77" width="132" height="16" rx="2" fill="#f8f9f7"/><text x="240.0" y="89" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">1. Ảnh JPEG, 200 KB</text>
+<rect x="152.0" y="121" width="176" height="16" rx="2" fill="#f8f9f7"/><text x="240.0" y="133" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">2. Link đã ký, sống 5 phút</text>
+<rect x="281.5" y="165" width="157" height="16" rx="2" fill="#f8f9f7"/><text x="360.0" y="177" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">3. Gửi ảnh thẳng lên R2</text>
+<rect x="388.5" y="209" width="183" height="16" rx="2" fill="#f8f9f7"/><text x="480.0" y="221" fill="#191a18" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">4. Lưu địa chỉ ảnh, qua API</text>
+<rect x="48" y="16" width="144" height="48" rx="6" fill="#e6e7e3" stroke="#60635e" stroke-width="1"/>
+<text x="120.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Trang quản trị</text>
+<text x="120.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">nhân viên</text>
+<rect x="288" y="16" width="144" height="48" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="360.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">API</text>
+<text x="360.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">không chạm file</text>
+<rect x="528" y="16" width="144" height="48" rx="6" fill="#eff4ff" stroke="#24579a" stroke-width="1"/>
+<text x="600.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">R2</text>
+<text x="600.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">kho ảnh</text>
+<rect x="768" y="16" width="144" height="48" rx="6" fill="#ecedea" stroke="#50544d" stroke-width="1"/>
+<text x="840.0" y="37.0" fill="#191a18" font-size="14" font-weight="600" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">PostgreSQL</text>
+<text x="840.0" y="54.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">chỉ giữ địa chỉ</text>
+<text x="480" y="292" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle" font-style="italic">Chữ ký gắn với loại và dung lượng: không dùng link để tải thứ khác</text>
+</svg>

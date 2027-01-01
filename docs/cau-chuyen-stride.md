@@ -51,22 +51,37 @@ Chỉ có một buổi thì học bài 6: gần hết kỹ thuật khó nằm �
 
 ### Xem nhanh bằng hình
 
-Mười hai sơ đồ dưới đây đi hết hệ thống. Màu đỏ là chỗ cần nhìn trước, màu xanh là thứ nằm ngoài máy chủ hoặc đi qua Internet, nét đứt là việc chạy nền, câu trả lời hoặc nhánh hỏng.
+Hai mươi lăm sơ đồ đi từ toàn cảnh tới từng luồng. Muốn lướt một mạch và phóng to, mở [`so-do/index.html`](so-do/index.html) bằng trình duyệt sau khi tải repo về.
 
-| Sơ đồ | Giải thích ở |
-|---|---|
-| [Ai nói chuyện với ai](so-do/01-tong-the.svg) | [0.1](#01-ai-nói-chuyện-với-ai) |
-| [Một request đi qua những tầng nào](so-do/02-tang-code.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
-| [Các bảng chính](so-do/03-database.svg) | [0.4](#04-database-các-bảng-và-lưới-an-toàn) |
-| [Một đơn hàng đi hết hệ thống](so-do/04-don-hang.svg) | [0.9](#09-một-đơn-hàng-đi-hết-hệ-thống) |
-| [Máy trạng thái đơn hàng](so-do/05-trang-thai-don.svg) | [chương 6](#máy-trạng-thái-đơn-hàng) |
-| [Thanh toán VNPay, kể cả khi IPN mất](so-do/06-vnpay.svg) | [UC-21](#uc-21-thanh-toán-qua-vnpay) |
-| [Gửi email bằng outbox](so-do/07-outbox.svg) | [UC-25](#uc-25-gửi-email) |
-| [1.000 người, 100 đôi](so-do/08-mo-ban.svg) | [UC-45](#uc-45-mua-ngay) |
-| [Tìm kiếm trong ba bước](so-do/09-tim-kiem.svg) | [UC-08](#uc-08-tìm-kiếm) |
-| [Các lớp cache của danh mục](so-do/10-cache.svg) | [UC-47](#uc-47-cache-danh-mục) |
-| [Theo dõi và cảnh báo](so-do/11-theo-doi.svg) | [UC-48](#uc-48-theo-dõi-và-cảnh-báo) |
-| [Đưa bản mới lên mà khách không biết](so-do/12-deploy.svg) | [UC-50](#uc-50-đưa-bản-mới-lên) |
+Màu đỏ là chỗ nên nhìn trước, màu xanh là thứ nằm ngoài máy chủ hoặc đi qua Internet, nét đứt là việc chạy nền, câu trả lời hoặc nhánh hỏng.
+
+| Nhóm | Sơ đồ | Giải thích ở |
+|---|---|---|
+| Toàn cảnh | [Ai nói chuyện với ai](so-do/01-tong-the.svg) | [0.1](#01-ai-nói-chuyện-với-ai) |
+|  | [Một request đi qua những tầng nào](so-do/02-tang-code.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
+|  | [Module nào dùng module nào](so-do/13-module.svg) | [0.2](#02-một-request-đi-qua-những-tầng-nào) |
+|  | [Các bảng chính](so-do/03-database.svg) | [0.4](#04-database-các-bảng-và-lưới-an-toàn) |
+|  | [Phía trình duyệt: dữ liệu nằm ở đâu](so-do/24-phia-web.svg) | [0.8](#08-phía-trình-duyệt) |
+| Khách vào cửa hàng | [Tìm kiếm trong ba bước](so-do/09-tim-kiem.svg) | [UC-08](#uc-08-tìm-kiếm) |
+|  | [Các lớp cache của danh mục](so-do/10-cache.svg) | [UC-47](#uc-47-cache-danh-mục) |
+|  | [Đăng nhập](so-do/16-dang-nhap.svg) | [UC-12](#uc-12-đăng-nhập) |
+|  | [Giữ phiên và phát hiện trộm token](so-do/17-lam-moi-token.svg) | [UC-13](#uc-13-giữ-phiên-và-đăng-xuất) |
+|  | [Giỏ tạm nhập vào tài khoản](so-do/18-gio-hang.svg) | [UC-16](#uc-16-gộp-giỏ-tạm-vào-tài-khoản) |
+| Mua và trả tiền | [Một đơn hàng đi hết hệ thống](so-do/04-don-hang.svg) | [0.9](#09-một-đơn-hàng-đi-hết-hệ-thống) |
+|  | [Đặt hàng: mọi việc trong một transaction](so-do/14-dat-hang.svg) | [UC-20](#uc-20-đặt-hàng) |
+|  | [Một đôi giày qua hai con số](so-do/15-ton-kho.svg) | [Chương 6](#máy-trạng-thái-đơn-hàng) |
+|  | [Thanh toán VNPay, kể cả khi IPN mất](so-do/06-vnpay.svg) | [UC-21, UC-24](#uc-21-thanh-toán-qua-vnpay) |
+|  | [Trạng thái một lần trả tiền](so-do/19-trang-thai-giao-dich.svg) | [UC-21](#uc-21-thanh-toán-qua-vnpay) |
+|  | [1.000 người, 100 đôi](so-do/08-mo-ban.svg) | [UC-45](#uc-45-mua-ngay) |
+| Giao hàng và sau đó | [Máy trạng thái đơn hàng](so-do/05-trang-thai-don.svg) | [Chương 6](#máy-trạng-thái-đơn-hàng) |
+|  | [Đổi trả và hoàn tiền](so-do/20-doi-tra.svg) | [UC-37, UC-38](#uc-37-yêu-cầu-đổi-trả) |
+|  | [Gửi email bằng outbox](so-do/07-outbox.svg) | [UC-25](#uc-25-gửi-email) |
+| Hậu trường | [Tải ảnh sản phẩm](so-do/21-tai-anh.svg) | [UC-04](#uc-04-tải-ảnh-sản-phẩm) |
+|  | [Worker làm gì, bao lâu một lần](so-do/22-viec-nen.svg) | [UC-23, 24, 25, 34](#uc-23-tự-huỷ-đơn-quá-hạn) |
+|  | [Giới hạn số lần gọi](so-do/25-gioi-han.svg) | [UC-46](#uc-46-giới-hạn-số-lần-gọi) |
+|  | [Theo dõi và cảnh báo](so-do/11-theo-doi.svg) | [UC-48](#uc-48-theo-dõi-và-cảnh-báo) |
+|  | [Ba bản sao lưu, ba loại sự cố](so-do/23-sao-luu.svg) | [UC-49](#uc-49-sao-lưu) |
+|  | [Đưa bản mới lên mà khách không biết](so-do/12-deploy.svg) | [UC-50](#uc-50-đưa-bản-mới-lên) |
 
 ## Mục lục
 
@@ -121,6 +136,8 @@ Hệ thống giống một cửa hàng có nhiều người làm, mỗi người
 
 API và worker là **hai tiến trình chạy từ cùng một bộ mã**. Lý do tách: nếu máy chủ thư chậm hay treo, chỉ worker bị chậm, khách đang mua không bị ảnh hưởng.
 
+![Worker làm gì, bao lâu một lần](so-do/22-viec-nen.svg)
+
 Để ý VNPay: API **không gọi** VNPay. API chỉ ký một đường link để trình duyệt mở, và nhận tin VNPay gửi về. Bên chủ động đi hỏi VNPay là worker. Nhờ vậy VNPay chậm thì khách đang đặt hàng không phải chờ theo.
 
 ### 0.2. Một request đi qua những tầng nào
@@ -162,6 +179,8 @@ res.status(replayed ? 200 : 201).json({ ...order, paymentUrl })
 | Test công thức hoàn tiền | gọi thẳng hàm trong `models`, không cần database |
 
 Luật "tầng nào được gọi tầng nào" do công cụ kiểm trong CI (`pnpm boundaries`), không dựa vào trí nhớ của người viết.
+
+![Module nào dùng module nào](so-do/13-module.svg)
 
 Code chia theo **module** trong `apps/api/src/modules/`: `account`, `catalog`, `cart`, `order`, `payment`, `review`, `favorite`, `notification`, `dashboard`, `audit`. Muốn hiểu một chức năng, mở module đó và lần theo `http/` → `services/` → `repositories/`. Đường dẫn trong tài liệu này đều tính từ `apps/api/src/`.
 
@@ -464,6 +483,8 @@ Gộp chung thì lúc cache đầy, Redis có thể xoá nhầm việc gửi ema
 ### 0.8. Phía trình duyệt
 
 Backend không đứng một mình. Biết web giữ cái gì ở đâu thì nhiều luồng dễ hiểu hơn hẳn.
+
+![Phía trình duyệt: dữ liệu nằm ở đâu](so-do/24-phia-web.svg)
 
 | Dữ liệu | Nằm ở đâu | Vì sao ở đó |
 |---|---|---|
@@ -805,16 +826,7 @@ INSERT INTO skus (colorway_id, size, size_order, stock) VALUES ($1, $2, $3, 0); 
 
 **Luồng.** Ảnh **không đi qua API**. Trình duyệt gửi thẳng lên kho ảnh R2, API chỉ cấp "giấy phép".
 
-```mermaid
-sequenceDiagram
-    participant W as Web
-    participant A as API
-    participant R as R2
-    W->>A: 1. Tôi muốn tải ảnh JPEG, nặng 200 KB
-    A-->>W: 2. Đây là link tải đã ký, và link ảnh công khai
-    W->>R: 3. Gửi file
-    W->>A: 4. Lưu link ảnh vào phối màu
-```
+![Tải ảnh sản phẩm](so-do/21-tai-anh.svg)
 
 **Đọc code**
 
@@ -1445,6 +1457,8 @@ UPDATE password_resets SET token_hash = $1, sent_at = now() WHERE id = $2;
 
 **Luồng**
 
+![Đăng nhập](so-do/16-dang-nhap.svg)
+
 1. Cộng bộ đếm số lần thử.
 2. Tìm tài khoản theo email, kiểm mật khẩu.
 3. Nếu bật hai lớp thì kiểm mã.
@@ -1538,6 +1552,8 @@ token 1 (đã thu hồi) → token 2 (đã thu hồi) → token 3 (đang sống)
 Đăng xuất là thu hồi chuỗi đó.
 
 **Vì sao mỗi lần dùng lại đổi token.** Nếu token dùng mãi được, kẻ trộm chép một lần là vào mãi mà bạn không hề biết. Đổi liên tục thì sớm muộn cũng lộ:
+
+![Giữ phiên và phát hiện trộm token](so-do/17-lam-moi-token.svg)
 
 ```mermaid
 sequenceDiagram
@@ -1773,6 +1789,8 @@ UPDATE users SET email = 'deleted-…@deleted.invalid', full_name = 'Tài khoả
 **Tình huống.** Minh có 1 đôi trong giỏ tạm ([UC-10](#uc-10-bỏ-vào-giỏ-khi-chưa-đăng-nhập)). Giờ Minh đăng nhập.
 
 **Luồng**
+
+![Giỏ tạm nhập vào tài khoản](so-do/18-gio-hang.svg)
 
 1. Đăng nhập xong, web gửi giỏ tạm tới `POST /cart/merge`.
 2. Server khoá tài khoản, gộp vào giỏ đã lưu.
@@ -2055,6 +2073,8 @@ Hình dung cửa hàng thật có một anh thủ kho và một cuốn sổ đơ
 7. Dọn giỏ.
 
 Kèm một luật: **hỏng ở bước nào thì làm như chưa từng có gì**. Giày về lại kệ, không có đơn, giỏ còn nguyên.
+
+![Đặt hàng: mọi việc trong một transaction](so-do/14-dat-hang.svg)
 
 Code làm đúng bảy việc đó.
 
@@ -2394,14 +2414,7 @@ if (outcome === 'SUCCEEDED' && (await updateOrderPaid(orderId, tx)))     // ⑥
 return from === 'PENDING' || (from === 'EXPIRED' && outcome === 'SUCCEEDED')   // canSettle
 ```
 
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING
-    PENDING --> SUCCEEDED
-    PENDING --> FAILED
-    PENDING --> EXPIRED: đơn huỷ, hoặc mở giao dịch mới
-    EXPIRED --> SUCCEEDED: tiền về trễ
-```
+![Trạng thái một lần trả tiền](so-do/19-trang-thai-giao-dich.svg)
 
 **Khi trục trặc**
 
@@ -2796,6 +2809,8 @@ await insertOutboxEvent({ type: 'ORDER_STATUS_CHANGED', orderId: order.id, paylo
 Vì chỉ có một chỗ, thêm một luật mới chỉ sửa ở đây và không luồng nào bị quên.
 
 **Theo dõi một đôi giày bằng hai con số.** Bắt đầu với một đôi trong kho:
+
+![Một đôi giày qua hai con số](so-do/15-ton-kho.svg)
 
 | Sự kiện | `stock` (bán được) | `reserved` (chờ giao) | Trên kệ |
 |---|---|---|---|
@@ -3494,15 +3509,7 @@ COMMIT;
 2. Hàng về tới kho, Tuấn kiểm rồi bấm **Đã nhận hàng**, chọn có nhập lại kho hay không.
 3. Lan chuyển tiền cho khách, rồi bấm **Đã hoàn tiền**.
 
-```mermaid
-stateDiagram-v2
-    [*] --> REQUESTED
-    REQUESTED --> APPROVED
-    REQUESTED --> REJECTED
-    APPROVED --> RECEIVED: nhập lại kho hoặc không
-    APPROVED --> REJECTED: hàng gửi về không đúng
-    RECEIVED --> REFUNDED: chỉ quản trị
-```
+![Đổi trả và hoàn tiền](so-do/20-doi-tra.svg)
 
 **Đọc code**
 
@@ -4010,6 +4017,8 @@ Những việc khách không nhìn thấy, nhưng thiếu thì cửa hàng khôn
 
 **Tình huống.** Một máy gọi API hàng nghìn lần một phút.
 
+![Giới hạn số lần gọi](so-do/25-gioi-han.svg)
+
 | Loại | Ví dụ |
 |---|---|
 | Chung theo IP | 300 request mỗi phút cho cả API |
@@ -4263,6 +4272,8 @@ ORDER BY total_exec_time DESC LIMIT 10;
 | **Kỹ thuật** | [Idempotency](#115-idempotency) |
 
 **Tình huống.** Đĩa máy chủ hỏng, hoặc ai đó chạy nhầm một câu `UPDATE` thiếu `WHERE`.
+
+![Ba bản sao lưu, ba loại sự cố](so-do/23-sao-luu.svg)
 
 | Bản lưu | Cứu được chuyện gì |
 |---|---|

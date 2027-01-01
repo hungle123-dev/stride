@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 984 312" width="984" height="312" role="img" aria-labelledby="20-doi-tra-title 20-doi-tra-desc">
+<title id="20-doi-tra-title">Đổi trả và hoàn tiền</title>
+<desc id="20-doi-tra-desc">Yêu cầu trả được duyệt, hàng về kho, rồi quản trị hoàn tiền; có thể bị từ chối lúc xét hoặc lúc nhận hàng sai.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#50544d"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#be3414"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24579a"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8f9f7"/>
+<path d="M 168 96 L 288 96" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 432 96 L 552 96" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 696 96 L 816 96" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 96 128 L 96 228 Q 96 236 104 236 L 288 236" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<path d="M 360 128 L 360 208" fill="none" stroke="#50544d" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="193.5" y="76" width="65" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="226" y="88" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">nhân viên</text>
+<rect x="445.0" y="76" width="90" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="490" y="88" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">nhập lại kho?</text>
+<rect x="712.0" y="76" width="84" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="754" y="88" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">chỉ quản trị</text>
+<rect x="164.0" y="216" width="52" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="190" y="228" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">từ chối</text>
+<rect x="363.0" y="160" width="102" height="16" rx="2" fill="#f8f9f7" fill-opacity="0"/><text x="414" y="172" fill="#60635e" font-size="11" font-weight="500" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">hàng không đúng</text>
+<rect x="24" y="64" width="144" height="64" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="96.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">REQUESTED</text>
+<text x="96.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">trong 30 ngày</text>
+<rect x="288" y="64" width="144" height="64" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="360.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">APPROVED</text>
+<text x="360.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">chờ hàng gửi về</text>
+<rect x="552" y="64" width="144" height="64" rx="6" fill="#ffffff" stroke="#191a18" stroke-width="1"/>
+<text x="624.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">RECEIVED</text>
+<text x="624.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">hàng đã về kho</text>
+<rect x="816" y="64" width="144" height="64" rx="6" fill="#fbeeea" stroke="#be3414" stroke-width="1.4"/>
+<text x="888.0" y="93.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">REFUNDED</text>
+<text x="888.0" y="110.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">đã trả tiền khách</text>
+<rect x="288" y="208" width="144" height="56" rx="6" fill="#ffffff" stroke="#50544d" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="360.0" y="233.0" fill="#191a18" font-size="14" font-weight="600" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" text-anchor="middle">REJECTED</text>
+<text x="360.0" y="250.0" fill="#50544d" font-size="11" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">phải ghi lý do</text>
+<text x="24" y="32" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Bước nào khách cũng nhận email</text>
+<text x="552" y="228" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Stride không tự chuyển tiền: quản trị hoàn ở</text>
+<text x="552" y="246" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">VNPay hoặc ngân hàng, rồi bấm ghi nhận.</text>
+<text x="552" y="264" fill="#50544d" font-size="12" font-weight="400" font-family="'Inter', system-ui, 'Segoe UI', Roboto, sans-serif" text-anchor="start" font-style="italic">Tổng hoàn không bao giờ vượt số đã thu.</text>
+</svg>
