@@ -1,0 +1,104 @@
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=info msg="ERR 0 dial: connection refused" source=console
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:09Z" level=warning msg="Request Failed" error="Post \"https://web/api/v1/auth/login\": dial tcp 172.26.0.6:443: connect: connection refused"
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:13Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": lookup web on 127.0.0.11:53: no such host"
+time="2026-12-29T20:27:13Z" level=info msg="ERR 0 lookup: no such host" source=console
+time="2026-12-29T20:27:14Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": request timeout"
+time="2026-12-29T20:27:14Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": request timeout"
+time="2026-12-29T20:27:14Z" level=info msg="ERR 0 request timeout" source=console
+time="2026-12-29T20:27:14Z" level=info msg="ERR 0 request timeout" source=console
+time="2026-12-29T20:27:14Z" level=warning msg="Request Failed" error="Get \"https://web/api/v1/drops\": request timeout"
+time="2026-12-29T20:27:14Z" level=info msg="ERR 0 request timeout" source=console
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 13618  181.345683/s
+    checks_succeeded...: 99.69% 13576 out of 13618
+    checks_failed......: 0.30%  42 out of 13618
+
+    ✗ ok
+      ↳  99% — ✓ 6778 / ✗ 31
+    ✗ post
+      ↳  99% — ✓ 6798 / ✗ 11
+
+    HTTP
+    http_req_duration..............: p(95)=9.57ms  max=322.69ms
+      { expected_response:true }...: p(95)=8.25ms  max=322.69ms
+    http_req_failed................: 50.22% 6840 out of 13618
+    http_reqs......................: 13618  181.345683/s
+
+    EXECUTION
+    iteration_duration.............: p(95)=220.3ms max=5.2s    
+    iterations.....................: 6809   90.672842/s
+    vus............................: 20     min=20            max=20
+    vus_max........................: 20     min=20            max=20
+
+    NETWORK
+    data_received..................: 14 MB  188 kB/s
+    data_sent......................: 831 kB 11 kB/s
+
+
+

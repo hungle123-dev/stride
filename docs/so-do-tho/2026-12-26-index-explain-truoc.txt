@@ -1,0 +1,114 @@
+### daily-sales
+                                                                              QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=21570.66..27132.69 rows=34447 width=48) (actual time=236.955..281.644 rows=34 loops=1)
+   Group Key: (to_char((h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text), 'YYYY-MM-DD'::text))
+   Buffers: shared hit=4959 read=8335
+   ->  Gather Merge  (cost=21570.66..25582.58 rows=34447 width=56) (actual time=235.952..249.146 rows=41986 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=4959 read=8335
+         ->  Sort  (cost=20570.63..20606.51 rows=14353 width=56) (actual time=229.370..230.155 rows=13995 loops=3)
+               Sort Key: (to_char((h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text), 'YYYY-MM-DD'::text))
+               Sort Method: quicksort  Memory: 1681kB
+               Buffers: shared hit=4959 read=8335
+               Worker 0:  Sort Method: quicksort  Memory: 955kB
+               Worker 1:  Sort Method: quicksort  Memory: 1198kB
+               ->  Parallel Hash Join  (cost=11950.16..19579.62 rows=14353 width=56) (actual time=101.577..223.517 rows=13995 loops=3)
+                     Hash Cond: (o.id = h.order_id)
+                     Buffers: shared hit=4885 read=8335
+                     ->  Parallel Seq Scan on orders o  (cost=0.00..7130.81 rows=73418 width=24) (actual time=0.087..86.316 rows=58667 loops=3)
+                           Filter: (status = 'DELIVERED'::order_status)
+                           Rows Removed by Filter: 8155
+                           Buffers: shared hit=4583 read=1502
+                     ->  Parallel Hash  (cost=11745.71..11745.71 rows=16356 width=24) (actual time=100.176..100.177 rows=13995 loops=3)
+                           Buckets: 65536  Batches: 1  Memory Usage: 2880kB
+                           Buffers: shared hit=206 read=6833
+                           ->  Parallel Seq Scan on order_status_history h  (cost=0.00..11745.71 rows=16356 width=24) (actual time=48.814..96.446 rows=13995 loops=3)
+                                 Filter: ((created_at >= '2026-11-26 00:00:00+00'::timestamp with time zone) AND (to_status = 'DELIVERED'::order_status))
+                                 Rows Removed by Filter: 236827
+                                 Buffers: shared hit=206 read=6833
+   SubPlan 1
+     ->  Aggregate  (cost=0.00..0.01 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=41986)
+           ->  Seq Scan on order_returns r  (cost=0.00..0.00 rows=1 width=4) (actual time=0.000..0.000 rows=0 loops=41986)
+                 Filter: ((order_id = o.id) AND (status = 'REFUNDED'::return_status))
+ Planning:
+   Buffers: shared hit=428
+ Planning Time: 4.977 ms
+ Execution Time: 282.155 ms
+(35 rows)
+
+### double-charged
+                                                     QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=1971.05..2755.34 rows=20914 width=16) (actual time=34.205..34.207 rows=0 loops=1)
+   Group Key: order_id
+   Filter: (count(order_id) > 1)
+   Batches: 1  Memory Usage: 7185kB
+   Rows Removed by Filter: 62667
+   Buffers: shared hit=824
+   ->  Seq Scan on payments  (cost=0.00..1657.34 rows=62743 width=16) (actual time=0.027..13.305 rows=62667 loops=1)
+         Filter: ((refunded_at IS NULL) AND (status = 'SUCCEEDED'::payment_transaction_status))
+         Rows Removed by Filter: 4000
+         Buffers: shared hit=824
+ Planning:
+   Buffers: shared hit=54
+ Planning Time: 0.685 ms
+ Execution Time: 35.308 ms
+(14 rows)
+
+### facet-size
+                                                                   QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3094.69..3094.78 rows=37 width=15) (actual time=38.183..38.189 rows=37 loops=1)
+   Sort Key: (min(k.size_order)), k.size
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=735
+   ->  GroupAggregate  (cost=2870.93..3093.72 rows=37 width=15) (actual time=35.248..38.119 rows=37 loops=1)
+         Group Key: k.size
+         Buffers: shared hit=732
+         ->  Sort  (cost=2870.93..2926.54 rows=22242 width=23) (actual time=35.227..36.021 rows=20309 loops=1)
+               Sort Key: k.size, c.id
+               Sort Method: quicksort  Memory: 1628kB
+               Buffers: shared hit=732
+               ->  Hash Join  (cost=176.33..1264.95 rows=22242 width=23) (actual time=2.429..21.702 rows=20309 loops=1)
+                     Hash Cond: (c.product_id = p.id)
+                     Buffers: shared hit=729
+                     ->  Hash Join  (cost=122.33..1152.19 rows=22242 width=39) (actual time=1.637..18.358 rows=20309 loops=1)
+                           Hash Cond: (k.colorway_id = c.id)
+                           Buffers: shared hit=690
+                           ->  Seq Scan on skus k  (cost=0.00..969.74 rows=22859 width=23) (actual time=0.023..13.958 rows=20849 loops=1)
+                                 Filter: (stock > 0)
+                                 Rows Removed by Filter: 5254
+                                 Buffers: shared hit=612
+                           ->  Hash  (cost=98.00..98.00 rows=1946 width=32) (actual time=1.598..1.599 rows=1946 loops=1)
+                                 Buckets: 2048  Batches: 1  Memory Usage: 138kB
+                                 Buffers: shared hit=78
+                                 ->  Seq Scan on colorways c  (cost=0.00..98.00 rows=1946 width=32) (actual time=0.298..1.326 rows=1946 loops=1)
+                                       Filter: is_active
+                                       Rows Removed by Filter: 54
+                                       Buffers: shared hit=78
+                     ->  Hash  (cost=45.67..45.67 rows=667 width=16) (actual time=0.783..0.784 rows=667 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 40kB
+                           Buffers: shared hit=39
+                           ->  Seq Scan on products p  (cost=0.00..45.67 rows=667 width=16) (actual time=0.029..0.700 rows=667 loops=1)
+                                 Filter: is_active
+                                 Buffers: shared hit=39
+ Planning:
+   Buffers: shared hit=295
+ Planning Time: 3.332 ms
+ Execution Time: 38.436 ms
+(38 rows)
+
+### users
+                                                       QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------
+ Seq Scan on users  (cost=0.00..1892.83 rows=6 width=16) (actual time=6.793..40.510 rows=1111 loops=1)
+   Filter: ((unaccent(lower(full_name)) ~~ '%perf-12%'::text) OR (unaccent(lower((email)::text)) ~~ '%perf-12%'::text))
+   Rows Removed by Filter: 18890
+   Buffers: shared hit=1158
+ Planning:
+   Buffers: shared hit=38
+ Planning Time: 0.532 ms
+ Execution Time: 42.371 ms
+(8 rows)

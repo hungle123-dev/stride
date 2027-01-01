@@ -1,0 +1,22 @@
+ calls | mean  | total |                                                      left
+-------+-------+-------+----------------------------------------------------------------------------------------------------------------
+   678 |  51.7 | 35027 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_
+   342 |  46.9 | 16025 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_
+    53 | 295.9 | 15683 | SELECT to_char(h.created_at AT TIME ZONE $2, $3) AS date, sum(o.subtotal - o.discount - (SELECT coalesce(sum(r
+    53 | 287.9 | 15258 | WITH sold AS ( SELECT c.product_id, sum(oi.quantity)::int AS quantity FROM (SELECT o.id FROM order_status_hist
+  2326 |   6.5 | 15213 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+    53 | 205.7 | 10900 | SELECT "public"."payments"."order_id" FROM "public"."payments" WHERE ("public"."payments"."status" = CAST($1::
+  1087 |   8.3 |  8968 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+   323 |  23.1 |  7472 | SELECT k.size AS key, count(DISTINCT c.id)::int AS count FROM colorways c JOIN products p ON p.id = c.product_
+  1117 |   5.8 |  6464 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+  1075 |   5.1 |  5508 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+  1104 |   4.2 |  4686 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.featured_rank ASC NULLS LAST, c.released_at DESC,
+  1112 |   3.7 |  4168 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY c.released_at DESC, c.id) AS position FROM colorways
+  1115 |   3.7 |  4092 | WITH ranked AS ( SELECT c.id, row_number() OVER (ORDER BY COALESCE(c.sale_price, c.price) ASC, c.id) AS positi
+    53 |  75.3 |  3992 | SELECT COUNT(*) AS "_count$_all" FROM (SELECT "public"."orders"."id" FROM "public"."orders" LEFT JOIN "public"
+(14 rows)
+
+ round
+--------
+ 228005
+(1 row)

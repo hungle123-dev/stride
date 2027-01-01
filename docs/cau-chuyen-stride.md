@@ -28,6 +28,27 @@ Ba lượt đọc gợi ý:
 
 Lần đọc đầu, bạn có thể bỏ qua mọi mục **Database**. Trong code, dấu `…` là chỗ lược bớt, còn ①②③ trỏ tới lời giải thích ngay bên dưới.
 
+### Lộ trình 12 bài
+
+Đọc thẳng từ đầu tới cuối thì dài. Bảng này gom tài liệu thành 12 buổi học, mỗi buổi có một câu phải trả lời được bằng lời của mình trước khi sang buổi sau.
+
+| Bài | Đọc | Trả lời được câu này là xong |
+|---|---|---|
+| 1. Bản đồ hệ thống | [0.1](#01-ai-nói-chuyện-với-ai), [0.9](#09-một-đơn-hàng-đi-hết-hệ-thống) | Redis chết thì khách còn mua được không? |
+| 2. Các tầng code | [0.2](#02-một-request-đi-qua-những-tầng-nào), [0.5](#05-theo-chân-một-request-thật) | Vì sao service không được biết HTTP? |
+| 3. Database | [0.3](#03-bảy-khái-niệm-sẽ-gặp-suốt-câu-chuyện), [0.4](#04-database-các-bảng-và-lưới-an-toàn), UC-05 | Khoá dòng và `version` khác nhau ở đâu? |
+| 4. Dạo hàng và cache | UC-07, 08, 47 | Đổi giá xong, bản cache cũ biến đi bằng cách nào? |
+| 5. Đăng nhập | UC-11, 12, 13 | Vì sao đếm lượt trước khi kiểm mật khẩu? |
+| 6. **Đặt hàng** | UC-18, 19, 20 | Hai người, một đôi: dòng lệnh nào quyết định? |
+| 7. Trả tiền | UC-21 → 24 | IPN tới hai lần, tới trễ, không tới thì sao? |
+| 8. Email | UC-25 | Vì sao không gửi thư ngay trong lúc đặt hàng? |
+| 9. Vòng đời đơn | UC-27 → 32, 37, 38 | `stock` và `reserved` đổi thế nào ở mỗi bước? |
+| 10. Mở bán | UC-43, 45 | Vì sao cho ít người vào một lúc lại nhanh hơn? |
+| 11. Vận hành | UC-46, 48, 49, 50 | Khách đọc một mã lỗi, bạn tìm nguyên nhân ra sao? |
+| 12. Ôn tập | [Chương 12](#12-rút-lại) | Mười câu ở [12.5](#125-tự-kiểm-tra) |
+
+Chỉ có một buổi thì học bài 6: gần hết kỹ thuật khó nằm ở đó.
+
 ## Mục lục
 
 | Chương | Nội dung | Use case |
@@ -78,8 +99,9 @@ flowchart LR
     W[Worker] --> P
     W --> Q
     W --> M[Máy chủ thư]
-    A <--> V[VNPay]
-    W --> V
+    B -->|nhập thẻ| V[VNPay]
+    V -->|IPN báo kết quả| N
+    W -->|hỏi lại khi IPN mất| V
     B -->|tải ảnh| R2[(R2)]
     W -->|sao lưu| R2
 ```
@@ -94,6 +116,8 @@ flowchart LR
 | Redis hàng đợi | Bảng ghim phiếu | Việc gửi email đang chờ, bộ đếm giới hạn | Email nằm chờ trong outbox |
 
 API và worker là **hai tiến trình chạy từ cùng một bộ mã**. Lý do tách: nếu máy chủ thư chậm hay treo, chỉ worker bị chậm, khách đang mua không bị ảnh hưởng.
+
+Để ý VNPay: API **không gọi** VNPay. API chỉ ký một đường link để trình duyệt mở, và nhận tin VNPay gửi về. Bên chủ động đi hỏi VNPay là worker. Nhờ vậy VNPay chậm thì khách đang đặt hàng không phải chờ theo.
 
 ### 0.2. Một request đi qua những tầng nào
 
@@ -312,6 +336,7 @@ app.use(pinoHttp({ … }))                                             // ③
 app.use(helmet())                                                    // ④
 app.use(express.json({ limit: '100kb' }))                            // ⑤
 app.use(healthRouter)                                                // ⑥
+app.use('/api/v1', (_req, res, next) => { … })                       // mặc định không ai được lưu câu trả lời
 app.use('/api/v1', paymentRouter)                                    // ⑦
 app.use(
   '/api/v1',
@@ -338,6 +363,8 @@ app.use(errorHandler)                                                // ⑪
 
 **Thứ tự là luật, không phải thói quen.** Đổi ① xuống dưới ③ thì log không có mã. Đưa ⑦ xuống sau ⑧ thì lúc đông đơn, tin báo tiền của VNPay bị chặn. `errorHandler` phải nằm cuối, vì Express chuyển lỗi xuống phía dưới.
 
+Dòng không đánh số gắn `Cache-Control: private, no-store` cho mọi câu trả lời. Chỉ route danh mục mở ra cho lưu ([UC-47](#uc-47-cache-danh-mục)). Mặc định đóng thì quên một chỗ chỉ làm chậm; mặc định mở thì quên một chỗ là lộ giỏ hàng của người khác.
+
 **Theo chân `POST /api/v1/orders`:**
 
 ```mermaid
@@ -363,6 +390,7 @@ sequenceDiagram
 ```json
 {
   "type": "https://stride.local/errors/out-of-stock",
+  "title": "…",
   "status": 409,
   "code": "OUT_OF_STOCK",
   "detail": "Size 42 của Stride Runner (Đen) chỉ còn 0.",
@@ -375,7 +403,7 @@ sequenceDiagram
 
 | Loại | Ví dụ | Trả |
 |---|---|---|
-| Lỗi nghiệp vụ có chủ đích | Hết hàng, sai mật khẩu | Mã 4xx, kèm `code` và câu giải thích |
+| Lỗi nghiệp vụ, hoặc request sai định dạng | Hết hàng, sai mật khẩu, JSON hỏng | Mã 4xx, kèm `code` và câu giải thích |
 | Database bận hoặc mất kết nối | Hết hạn chờ khoá, deadlock | `503` kèm `Retry-After: 5`: khách thử lại là được |
 | Không lường trước | Lỗi lập trình | `500`. Log ghi đủ, nhưng **không** đưa câu SQL hay dấu vết lỗi cho khách |
 
@@ -468,6 +496,45 @@ return refreshing
 `??=` nghĩa là "chưa có thì mới tạo". Người đầu tiên tạo lời hứa (Promise), người sau nhận lại đúng lời hứa đó. Còn hai **tab** khác nhau thì không chung biến, nên `withRefreshLock` dùng khoá của trình duyệt (Web Locks) để hai tab xếp hàng.
 
 **Khi nào web tự gọi lại?** Lỗi mạng và 5xx: đọc lại thêm một lần. Lỗi 4xx: không, vì đó là câu trả lời thật, hỏi lại cũng vậy.
+
+### 0.9. Một đơn hàng đi hết hệ thống
+
+Trước khi vào từng use case, hãy nhìn cả chặng đường một lần. Đây là đơn trả online của Minh, từ lúc bấm nút tới lúc nhận giày:
+
+```mermaid
+sequenceDiagram
+    participant B as Trình duyệt
+    participant A as API
+    participant D as PostgreSQL
+    participant V as VNPay
+    participant W as Worker
+    B->>A: 1. POST /orders
+    A->>D: 2. một transaction: trừ kho, ghi đơn, ghi phiếu gửi thư
+    A-->>B: 3. đơn PENDING + link thanh toán
+    W->>D: 4. thấy phiếu, gửi thư "đã đặt hàng"
+    B->>V: 5. nhập thẻ
+    V->>A: 6. IPN có chữ ký
+    A->>D: 7. một transaction: ghi đã trả, ghi phiếu gửi thư
+    W->>D: 8. thấy phiếu, gửi thư "đã nhận tiền"
+    Note over A,D: 9. Tuấn xác nhận, giao, báo đã giao
+```
+
+| Bước | Trạng thái đơn | Tiền | Mở file nào | Đọc kỹ ở |
+|---|---|---|---|---|
+| 1 → 3 | `PENDING` | `UNPAID` | `order-placement.service.ts` | [UC-20](#uc-20-đặt-hàng) |
+| 4, 8 | không đổi | không đổi | `outbox.service.ts` | [UC-25](#uc-25-gửi-email) |
+| 5 → 7 | vẫn `PENDING` | `PAID` | `payment.service.ts` | [UC-21](#uc-21-thanh-toán-qua-vnpay) |
+| 9 | `CONFIRMED` → `SHIPPING` → `DELIVERED` | `PAID` | `order-transition.service.ts` | [Chương 6](#6-giao-hàng-và-những-lúc-không-suôn-sẻ) |
+
+**Trạng thái đơn và trạng thái tiền là hai cột riêng.** Trả tiền xong đơn vẫn `PENDING`, vì "đã trả" và "cửa hàng đã xác nhận" là hai việc do hai bên làm.
+
+Ba nhánh rẽ khỏi đường thẳng này:
+
+| Chuyện gì | Ai xử lý | Đọc ở |
+|---|---|---|
+| Khách không trả trong 15 phút | Worker tự huỷ, trả hàng về kho | [UC-23](#uc-23-tự-huỷ-đơn-quá-hạn) |
+| Khách trả rồi mà IPN không tới | Worker đi hỏi VNPay | [UC-24](#uc-24-đối-soát-khi-ipn-không-tới) |
+| Khách huỷ đơn đã trả | Lan hoàn tiền rồi ghi nhận | [UC-32](#uc-32-ghi-nhận-hoàn-tiền) |
 
 ---
 
@@ -608,7 +675,7 @@ COMMIT;
 
 | Bản đồ | |
 |---|---|
-| **Gọi** | `POST/PATCH /admin/categories`, `/admin/sports` |
+| **Gọi** | `POST /admin/categories`, `PATCH /admin/categories/{id}`, tương tự với `/admin/sports` |
 | **Code API** | Module `catalog`: `http/taxonomy-admin.controller.ts` → `services/taxonomy-admin.service.ts` → `repositories/taxonomy-admin.repository.ts` |
 | **Code web** | `features/admin/components/taxonomy-sheet.tsx` |
 | **Kỹ thuật** | [Transaction](#111-transaction-và-tx) · [Khoá, chống deadlock](#112-khoá-dòng-khoá-theo-tên-và-deadlock) · [Map](#1116-map-tra-nhanh-trong-bộ-nhớ) |
@@ -647,7 +714,7 @@ runInTransaction(async (tx) => {
 
 **Database**
 
-`POST/PATCH /admin/categories`, `/admin/sports` · bảng `categories`, `sports`, `audit_logs` · lỗi `SLUG_TAKEN`
+`POST /admin/categories`, `PATCH /admin/categories/{id}`, tương tự với `/admin/sports` · bảng `categories`, `sports`, `audit_logs` · lỗi `SLUG_TAKEN`
 
 ```sql
 BEGIN;
@@ -1759,7 +1826,7 @@ COMMIT;
 
 | Bản đồ | |
 |---|---|
-| **Gọi** | `GET/POST/PATCH/DELETE /me/addresses` |
+| **Gọi** | `GET/POST /me/addresses`, `PATCH/DELETE /me/addresses/{id}` |
 | **Code API** | Module `account`: `http/address.controller.ts` → `services/address.service.ts` → `repositories/address.repository.ts` |
 | **Code web** | `app/routes/account/address-book-page.tsx` |
 | **Kỹ thuật** | [Khoá, chống deadlock](#112-khoá-dòng-khoá-theo-tên-và-deadlock) |
@@ -1796,7 +1863,7 @@ return withUserLock(userId, async (tx) => {                          // ①
 
 **Database**
 
-`GET/POST/PATCH/DELETE /me/addresses` · lỗi `ADDRESS_LIMIT_REACHED`, `NOT_FOUND`
+`GET/POST /me/addresses`, `PATCH/DELETE /me/addresses/{id}` · lỗi `ADDRESS_LIMIT_REACHED`, `NOT_FOUND`
 
 ```sql
 BEGIN;
@@ -2111,9 +2178,38 @@ if (order.paymentMethod === 'ONLINE')
 - ③ Mảnh giấy "gửi email sau". **Không gửi email ngay trong lúc đặt** ([UC-25](#uc-25-gửi-email) giải thích).
 - ④ Đơn online thì mở luôn một giao dịch chờ trả.
 
+**Mã vừa hết đúng lúc đó thì sao?** Câu `UPDATE` sửa 0 dòng. Code đọc lại mã để nói đúng lý do: hết lượt, hết hạn, hay phần trăm vừa bị đổi (`PRICE_CHANGED`). Dù lý do nào, cả đơn được rollback, kể cả phần kho đã trừ.
+
+**Việc nằm ngoài transaction.** Hàm `placeOrder` bọc bên ngoài còn làm hai việc:
+
+```ts
+const replay = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey)   // ①
+const code = replay === null ? (request.input.promoCode ?? undefined) : undefined
+await guardPromoLookup(request.userId, code, request.now)                                // ②
+const placed = await placeOnce(request, requestHash(request.input), (tx) => createOrder(tx, request))
+await forgivePromoLookup(request.userId, code)                                           // ③
+```
+
+- ① Gửi lại một đơn đã tạo thì không tính là lần tra mã mới. Đây chỉ là câu đọc sơ bộ; lần tra quyết định vẫn nằm dưới khoá ở Bước 3.
+- ② Đếm lượt tra mã **trước** transaction, để người dò mã bị chặn mà chưa tốn kết nối nào lâu.
+- ③ Đặt được đơn thì trả lại lượt.
+
+Chi tiết đơn để trả cho khách được đọc **sau** `COMMIT`, nên khoá không bị giữ thêm trong lúc đọc.
+
 #### Kết quả
 
 Minh có đơn `STR-…`, trạng thái `PENDING`, tổng 1.800.000₫. Hà thấy "Size 42 chỉ còn 0".
+
+**Khi trục trặc**
+
+| Chuyện gì | Khách nhận | Đơn, kho, giỏ |
+|---|---|---|
+| Hết hàng | `OUT_OF_STOCK`, kể đủ các món thiếu | Nguyên như trước |
+| Giá, phí hay phần trăm mã vừa đổi | `PRICE_CHANGED`, xem lại tổng | Nguyên như trước |
+| Tab khác vừa sửa giỏ | `VERSION_CONFLICT` | Nguyên như trước |
+| Đã có 5 đơn COD chờ xác nhận | `ORDER_PENDING_LIMIT` | Nguyên như trước |
+| Mạng rớt sau khi đơn đã ghi, web gửi lại | Đơn cũ, HTTP `200` | Không có đơn thứ hai |
+| Chờ khoá quá 10 giây | `503` kèm `Retry-After`, gửi lại cùng số phiếu là an toàn | Nguyên như trước |
 
 | Lớp bảo vệ | Chống chuyện gì |
 |---|---|
@@ -2188,7 +2284,7 @@ Hình dung Minh ra bưu điện nộp tiền cho cửa hàng.
 |---|---|---|---|
 | **Trang quay về** | Minh quay lại nói "em nộp rồi" | Trình duyệt | **Không**. Ai cũng sửa URL được |
 | **IPN** | Bưu điện gửi giấy báo có đóng dấu | VNPay gọi thẳng API | Có, nếu chữ ký đúng |
-| **querydr** | Cửa hàng gọi điện hỏi bưu điện | API hỏi VNPay | Có, nếu câu trả lời có chữ ký đúng |
+| **querydr** | Cửa hàng gọi điện hỏi bưu điện | Worker hỏi VNPay ([UC-24](#uc-24-đối-soát-khi-ipn-không-tới)) | Có, nếu câu trả lời có chữ ký đúng |
 
 "Con dấu" là **chữ ký**: VNPay và Stride cùng giữ một khoá bí mật, sửa một ký tự trong tin là chữ ký không còn khớp.
 
@@ -2219,13 +2315,15 @@ return `${merchant.paymentUrl}?${query}&vnp_SecureHash=${vnpaySign(query, mercha
 | Kiểm | Sai thì trả `RspCode` |
 |---|---|
 | Chữ ký (so bằng `timingSafeEqual`) | `97` |
-| Mã giao dịch có thật | `01` |
+| Mã giao dịch đúng dạng | `01` |
+| Đủ mã kết quả | `99` |
+| Giao dịch có trong database | `01` |
 | Số tiền khớp với giao dịch | `04` |
 | Giao dịch chưa được ghi kết quả | `02`, nghĩa là "tôi biết rồi" |
-| Đủ mã kết quả | `99` |
-| Lỗi bất ngờ phía Stride | `99`, để VNPay gọi lại sau |
 
-Code của bảng trên, `modules/payment/infra/vnpay-gateway.ts`:
+Ba dòng đầu chỉ đọc nội dung tin, chưa chạm database. Ba dòng sau nằm trong `settle`, dưới khoá. Lỗi bất ngờ phía Stride ở bất kỳ bước nào cũng trả `99`, để VNPay gọi lại sau.
+
+Code của ba dòng đầu, `modules/payment/infra/vnpay-gateway.ts`:
 
 ```ts
 if (!vnpaySignatureValid(params, VNPAY_MERCHANT.hashSecret)) return answer('97', null)   // ①
@@ -2697,6 +2795,21 @@ await insertOutboxEvent({ type: 'ORDER_STATUS_CHANGED', orderId: order.id, paylo
 
 Vì chỉ có một chỗ, thêm một luật mới chỉ sửa ở đây và không luồng nào bị quên.
 
+**Theo dõi một đôi giày bằng hai con số.** Bắt đầu với một đôi trong kho:
+
+| Sự kiện | `stock` (bán được) | `reserved` (chờ giao) | Trên kệ |
+|---|---|---|---|
+| Tuấn nhập kho | 1 | 0 | 1 |
+| Minh đặt hàng | 0 | 1 | 1 |
+| Tuấn xác nhận | 0 | 1 | 1 |
+| Giao cho vận chuyển | 0 | 0 | 0 |
+| Đã giao | 0 | 0 | 0 |
+| *Hoặc* huỷ khi còn trong kho | 1 | 0 | 1 |
+| *Hoặc* giao thất bại, hàng về lành | 1 | 0 | 1 |
+| *Hoặc* giao thất bại, hàng mất hay hỏng | 0 | 0 | 0 |
+
+Cột "Trên kệ" luôn bằng tổng hai cột kia, và phải khớp với số Tuấn đếm bằng tay. Lệch là có chỗ quên ghi. Mỗi use case dưới đây ứng với một dòng của bảng.
+
 ### UC-26. Xem đơn của mình
 
 | Bản đồ | |
@@ -2773,6 +2886,15 @@ if (input.to === 'CONFIRMED' && awaitsPayment(order)) {                  // ③
 |---|---|
 | Khoá | Hai transaction đang chạy **cùng một lúc** |
 | Version | Người bấm quyết định dựa trên **màn hình cũ**, có thể từ 10 phút trước |
+
+**Khi trục trặc**
+
+| Chuyện gì | Tuấn thấy |
+|---|---|
+| Khách vừa huỷ đơn trong lúc Tuấn đang xem | `VERSION_CONFLICT`: tải lại rồi quyết định |
+| Hai nhân viên cùng bấm Xác nhận | Một người được, người kia nhận `VERSION_CONFLICT`. Lịch sử chỉ có một dòng |
+| Đơn online chưa trả | `ORDER_NOT_PAID` |
+| Huỷ đơn đã xác nhận mà không ghi lý do | Báo lỗi ở ô lý do |
 
 **Database**
 
@@ -3171,19 +3293,32 @@ COMMIT;
 
 **Luật.** Chỉ người **đã được giao** sản phẩm mới viết được. Mỗi người một đánh giá cho một sản phẩm, viết lại thì sửa bài cũ.
 
+**Luồng**
+
+1. Mở trang sản phẩm, web hỏi `GET …/reviews/me`: Minh có được viết không, và bài cũ nếu có để điền sẵn.
+2. Minh chấm sao, viết nhận xét, gửi `PUT …/reviews/me`.
+3. Server khoá tài khoản, kiểm Minh đã nhận hàng, thêm hoặc sửa bài.
+4. Cộng phần chênh lệch vào điểm của sản phẩm, cùng transaction.
+
 **Đọc code**
 
 ```ts
-if (!(await hasDeliveredPurchase(userId, productId, tx))) {          // ① đã nhận hàng chưa
-  throw new AppError('REVIEW_NOT_ALLOWED', …)
-}
-const before = await lockOwnReview(productId, userId, tx)            // ② bài cũ của mình, nếu có
-const after =
-  before === null
-    ? await insertReview({ productId, userId, ...input }, tx)        // ③ chưa có thì thêm
-    : await updateReviewById(before.id, input, tx)                   //    có rồi thì sửa
-await updateProductRating(productId, ratingChange(before, after), tx)  // ④
+return withUserLock(userId, async (tx) => {
+  const productId = await visibleProductId(slug, tx)
+  if (!(await hasDeliveredPurchase(userId, productId, tx))) {          // ① đã nhận hàng chưa
+    throw new AppError('REVIEW_NOT_ALLOWED', { … })
+  }
+  const before = await lockOwnReview(productId, userId, tx)            // ② bài cũ của mình, nếu có
+  const after =
+    before === null
+      ? await insertReview({ productId, userId, ...input }, tx)        // ③ chưa có thì thêm
+      : await updateReviewById(before.id, input, tx)                   //    có rồi thì sửa
+  await updateProductRating(productId, ratingChange(before, after), tx)  // ④
+  …
+})
 ```
+
+Lần đầu viết thì chưa có dòng đánh giá nào để khoá ở ②. Vì vậy phải khoá dòng **khách** trước: bấm gửi hai lần thì lần sau đợi, rồi thấy bài đã có và đi vào nhánh sửa.
 
 ④ Sản phẩm lưu sẵn **tổng số sao** và **số bài**. Code chỉ cộng trừ **phần chênh lệch**. Ví dụ Minh sửa từ 3 sao thành 5 sao: tổng cộng thêm 2, số bài không đổi. Nhờ vậy trang danh sách không phải tính lại từ hàng nghìn đánh giá.
 
@@ -3222,9 +3357,20 @@ SELECT rating, count(*) FROM reviews WHERE product_id = $2 AND NOT is_hidden GRO
 **Đọc code**
 
 ```ts
-// điểm sản phẩm = tổng sao / số bài, chỉ tính bài đang hiện
-await updateProductRating(productId, ratingChange(before, after), tx)
+const before = await lockReviewById(id, tx)                          // ①
+if (before === null) throw notFound('đánh giá')
+const after = await updateReviewHidden(id, isHidden, tx)             // ②
+await updateProductRating(before.productId, ratingChange(before, { ...before, isHidden }), tx)  // ③
+if (before.isHidden !== isHidden) {                                  // ④
+  …
+  await recordAudit({ ...log, ...change, action: 'review.visibility' }, tx)
+}
 ```
+
+- ① Khoá bài. Khách đang sửa đúng bài này thì một bên đợi.
+- ② Đặt trạng thái ẩn hay hiện.
+- ③ Điểm sản phẩm chỉ tính bài đang hiện. Ẩn một bài 1 sao nghĩa là chênh lệch −1 bài, −1 sao.
+- ④ Thật sự đổi thì mới ghi nhật ký.
 
 Ví dụ: sản phẩm có 4 bài, tổng 14 sao (trung bình 3,5). Ẩn bài 1 sao thì còn 3 bài, tổng 13 (4,3).
 
@@ -3342,6 +3488,12 @@ COMMIT;
 
 **Tình huống.** Tuấn duyệt yêu cầu, nhận hàng về. Lan hoàn tiền.
 
+**Luồng**
+
+1. Tuấn duyệt hoặc từ chối yêu cầu.
+2. Hàng về tới kho, Tuấn kiểm rồi bấm **Đã nhận hàng**, chọn có nhập lại kho hay không.
+3. Lan chuyển tiền cho khách, rồi bấm **Đã hoàn tiền**.
+
 ```mermaid
 stateDiagram-v2
     [*] --> REQUESTED
@@ -3364,14 +3516,24 @@ if (to === 'RECEIVED' && restock) {                                      // ③
   }
 }
 if (to === 'REFUNDED') await refundReturn(current, actorId, tx)          // ④
+…
+await insertOutboxEvent({ type: 'RETURN_UPDATED', orderId: current.orderId, payload }, tx)  // ⑤
+…
+await recordAudit({ ...log, action: 'return.transition', after }, tx)    // ⑥
 ```
 
 - ① Mũi tên này có trong sơ đồ không?
 - ② UPDATE kèm điều kiện "trạng thái vẫn là trạng thái cũ". Hai người cùng bấm "Đã nhận hàng" chỉ một người thắng, hàng không nhập kho hai lần.
 - ③ Nhận hàng thì cộng lại kho, nếu hàng còn bán được.
 - ④ Hoàn tiền đi qua `writeRefund` ở [UC-32](#uc-32-ghi-nhận-hoàn-tiền).
+- ⑤⑥ Phiếu gửi thư và nhật ký, cùng transaction. Bước nào Minh cũng nhận email.
 
-Từ chối phải ghi lý do. Mỗi bước Minh đều nhận email.
+Trước đoạn này, đơn đã được khoá rồi yêu cầu mới được đọc lại, đúng thứ tự khoá chung của hệ thống.
+
+**Hai luật nữa**
+
+- Từ chối phải ghi lý do.
+- Tuấn không thấy nút **Hoàn tiền** và cũng không thấy số tài khoản ngân hàng của khách. Chỉ người có quyền `refund:record` mới thấy, vì chỉ người đó cần chuyển tiền.
 
 **Database**
 
@@ -3384,6 +3546,8 @@ UPDATE order_returns SET status = 'RECEIVED'
   WHERE id = $2 AND status = 'APPROVED';                                 -- [Prisma] 0 dòng = người khác làm rồi
 UPDATE skus SET stock = stock + $3, version = version + 1 WHERE id = $4; -- [tay] chỉ khi nhập lại
 INSERT INTO refunds (order_id, return_id, payment_id, amount, created_by) VALUES (…);  -- khi REFUNDED
+INSERT INTO outbox_events (…) VALUES ('RETURN_UPDATED', …);
+INSERT INTO audit_logs (…, action) VALUES (…, 'return.transition');
 COMMIT;                                                                  -- refunds.return_id UNIQUE: một yêu cầu hoàn một lần
 ```
 
@@ -3744,6 +3908,14 @@ ORDER BY d.opens_at, d.id;
 
 **Luật.** Mỗi người một đôi, chỉ trả qua VNPay, giữ suất 15 phút. Không có bảng "suất giữ" riêng: **đơn chưa trả chính là suất giữ**, quá hạn thì [UC-23](#uc-23-tự-huỷ-đơn-quá-hạn) huỷ và trả hàng về kho.
 
+**Luồng**
+
+1. Minh chọn size, bấm **Mua ngay**. Không qua giỏ.
+2. Yêu cầu xếp hàng trong bộ nhớ, chưa giữ kết nối database nào.
+3. Tới lượt: nếu size đã hết thì trả lời luôn.
+4. Còn hàng thì mở transaction: kiểm đợt đang mở, Minh chưa mua đợt này, trừ kho, ghi đơn.
+5. Minh nhận link VNPay và có 15 phút để trả.
+
 **Đọc code**
 
 ```ts
@@ -3763,7 +3935,18 @@ return inTurn(async () => {                                                    /
 | ③ `assertNotSoldOut` | Đa số tới sau khi hết: trả lời bằng một câu đọc, không mở transaction |
 | ④ `placeOnce` và `takeStock` | Đúng cơ chế của [UC-20](#uc-20-đặt-hàng): không trùng đơn, không bán lố |
 
-③ chỉ là **đường tắt**, đọc ngoài khoá nên có thể lỡ nhịp. Ai lọt qua vẫn bị câu `UPDATE` có điều kiện chặn. `inTurn` dùng chung cho mọi bản API qua Redis, mỗi chỗ có hạn 30 giây để tiến trình chết không giữ chỗ mãi.
+③ chỉ là **đường tắt**, đọc ngoài khoá nên có thể lỡ nhịp. Ai lọt qua vẫn bị câu `UPDATE` có điều kiện chặn. Số lượt **đang chạy** được đếm chung cho mọi bản API qua Redis, mỗi chỗ có hạn 30 giây để tiến trình chết không giữ chỗ mãi. Hàng **đang chờ** thì riêng từng tiến trình.
+
+**Khi trục trặc**
+
+| Chuyện gì | Khách nhận |
+|---|---|
+| Bấm trước giờ mở, hoặc sau giờ đóng | `DROP_NOT_OPEN` (giờ của server, không phải của máy khách) |
+| Đã mua ở đợt này rồi | `DROP_LIMIT`. Đếm dưới khoá khách, `UNIQUE (drop_id, user_id)` chặn lần cuối |
+| Hết đôi | `OUT_OF_STOCK` |
+| Bấm quá 10 lần một phút | `429` kèm `Retry-After` |
+| Đã có 1.000 người chờ | `503` kèm `Retry-After`: báo ngay tốt hơn để chờ rồi hết giờ |
+| Redis hỏng | Mỗi bản API tự giữ phần của mình, vẫn bán được |
 
 **Vì sao cho ít người vào một lúc lại nhanh hơn.** Database chỉ có một số kết nối, như quầy thu ngân chỉ có vài máy.
 
@@ -3785,6 +3968,8 @@ flowchart TB
 | Người chỉ xem, p99 | 4 tới 6 giây | 0,6 tới 1,4 giây |
 
 (p95 = 3 giây nghĩa là 95 trên 100 request xong trong 3 giây.)
+
+Bảng trên là kết quả của **ba** thay đổi cộng dồn, không riêng việc xếp hàng: nâng số kết nối của Nginx (hết lỗi mất kết nối), trả lời "hết hàng" bằng một câu đọc, rồi mới tới giới hạn số lượt mua chạy cùng lúc. Bước cuối là bước kéo thời gian của người xem xuống rõ nhất. Số từng bước ở [Nhật ký hiệu năng](11-nhat-ky-hieu-nang.md).
 
 Ít việc giành nhau thì mỗi việc xong sớm, còn đứng chờ trong bộ nhớ gần như không tốn gì.
 
@@ -4777,7 +4962,7 @@ Một luật: **đo trước, tìm đúng chỗ nghẽn, thêm đúng một th�
 | Index | Theo câu chậm | Danh sách đơn 66 → 0,1 ms; điểm gãy **không đổi** | Index vô ích khi phải đọc gần hết |
 | Gộp truy vấn | 8 câu đếm thành 1 | 70 → 86 request/giây | `Promise.all` không miễn phí: mỗi câu một kết nối |
 | Cache Redis | Danh mục | 200 người, 540 request/giây, p95 1.305 → 195 ms | Gỡ một chỗ nghẽn thì chỗ kế lộ ra |
-| Hai bản API | Thử trên 2 nhân | p95 195 → 639 ms, không giữ | Thêm tiến trình không thêm CPU |
+| Hai bản API | Thử trên 2 nhân, hai lần | Lần đầu p95 195 → 639 ms. Đo lại 2026-12-30 với bộ tải khác: hơn 10–15%. Vẫn giữ một bản | Thêm tiến trình không thêm CPU; kết quả phụ thuộc bộ tải, nên phải ghi rõ đo bằng gì |
 | Mở bán | Giới hạn 5 lượt mua cùng lúc | Người xem p99 4–6 s → 0,6–1,4 s | Xếp hàng ở cửa rẻ hơn chen bên trong |
 | Đo VPS | Máy thật | 464 request/giây; lộ lỗi Nginx hết file descriptor | Đo trên đúng máy sẽ chạy |
 | 1 triệu đơn | `delivered_at`, bảng doanh số ngày, index một phần | 180 ngày: 116 → 8 ms | Tính sẵn thứ không đổi |

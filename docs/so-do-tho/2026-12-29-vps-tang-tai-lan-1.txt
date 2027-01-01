@@ -1,0 +1,11 @@
+
+  VU   thông lượng      p95          p99          lỗi
+  20      49 req/s  p95   108 ms  p99   158 ms  lỗi 0.00%  đạt
+  40      99 req/s  p95   109 ms  p99   191 ms  lỗi 0.00%  đạt
+  80     187 req/s  p95   125 ms  p99   278 ms  lỗi 0.37%  đạt
+ 120     272 req/s  p95   127 ms  p99   231 ms  lỗi 0.74%  đạt
+ 160     351 req/s  p95   179 ms  p99   432 ms  lỗi 0.76%  đạt
+ 200     397 req/s  p95   365 ms  p99  1019 ms  lỗi 0.57%  KHÔNG ĐẠT
+ 250     435 req/s  p95   579 ms  p99  1346 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 300     429 req/s  p95  1189 ms  p99  2312 ms  lỗi 0.03%  KHÔNG ĐẠT
+time="2026-12-29T15:05:53Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:step_5_vus_200}, http_req_duration{scenario:step_6_vus_250}, http_req_duration{scenario:step_7_vus_300}' have been crossed"

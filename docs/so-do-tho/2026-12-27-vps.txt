@@ -1,0 +1,104 @@
+=== products 06:03:26
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<300' p(95)=61.15ms
+    ✓ 'p(99)<800' p(99)=93.85ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 13525   450.324223/s
+    checks_succeeded...: 100.00% 13525 out of 13525
+    checks_failed......: 0.00%   0 out of 13525
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration..............: avg=43.88ms min=30.59ms med=39.95ms max=1.34s p(90)=51.11ms p(95)=61.15ms
+      { expected_response:true }...: avg=43.88ms min=30.59ms med=39.95ms max=1.34s p(90)=51.11ms p(95)=61.15ms
+    http_req_failed................: 0.00%  0 out of 13525
+    http_reqs......................: 13525  450.324223/s
+
+    EXECUTION
+    iteration_duration.............: avg=44.37ms min=30.69ms med=40.06ms max=1.34s p(90)=51.23ms p(95)=61.28ms
+    iterations.....................: 13525  450.324223/s
+    vus............................: 20     min=20         max=20
+    vus_max........................: 20     min=20         max=20
+
+    NETWORK
+    data_received..................: 391 MB 13 MB/s
+    data_sent......................: 1.9 MB 62 kB/s
+
+
+
+=== browse 06:03:59
+
+  VU   thông lượng      p95          p99          lỗi
+  20      52 req/s  p95    76 ms  p99   131 ms  lỗi 0.00%  đạt
+  40     103 req/s  p95    77 ms  p99   125 ms  lỗi 0.00%  đạt
+  80     208 req/s  p95    87 ms  p99   167 ms  lỗi 0.00%  đạt
+ 120     298 req/s  p95   133 ms  p99   317 ms  lỗi 0.00%  đạt
+ 160     383 req/s  p95   205 ms  p99   488 ms  lỗi 0.00%  đạt
+ 200     426 req/s  p95   432 ms  p99   759 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 250     464 req/s  p95   630 ms  p99  1154 ms  lỗi 0.00%  KHÔNG ĐẠT
+ 300     464 req/s  p95  1131 ms  p99  1588 ms  lỗi 0.00%  KHÔNG ĐẠT
+time="2026-12-27T06:12:07Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:step_5_vus_200}, http_req_duration{scenario:step_6_vus_250}, http_req_duration{scenario:step_7_vus_300}' have been crossed"
+ calls | mean_ms | total_ms |                                                      left                                                      
+-------+---------+----------+----------------------------------------------------------------------------------------------------------------
+    73 |   683.9 |    49923 | SELECT to_char(h.created_at AT TIME ZONE $2, $3) AS date, sum(o.subtotal - o.discount - (SELECT coalesce(sum(r
+    73 |   605.3 |    44185 | WITH sold AS ( SELECT c.product_id, sum(oi.quantity)::int AS quantity FROM (SELECT o.id FROM order_status_hist
+    73 |   472.8 |    34515 | SELECT "public"."payments"."order_id" FROM "public"."payments" WHERE ("public"."payments"."status" = CAST($1::
+    73 |   246.5 |    17992 | SELECT to_char(created_at AT TIME ZONE $2, $3) AS date, count(*)::int AS placed FROM orders WHERE created_at >
+    73 |   162.9 |    11891 | SELECT COUNT(*) AS "_count$_all" FROM (SELECT "public"."orders"."id" FROM "public"."orders" WHERE (("public"."
+    73 |   157.8 |    11519 | SELECT COUNT(*) AS "_count$_all" FROM (SELECT "public"."orders"."id" FROM "public"."orders" LEFT JOIN "public"
+    37 |   258.4 |     9562 | WITH m AS MATERIALIZED ( SELECT c.id, p.id AS product_id, p.gender, p.category_id, c.colors, COALESCE(c.sale_p
+   146 |    59.8 |     8727 | SELECT COUNT(*) AS "_count$_all" FROM (SELECT "public"."skus"."id" FROM "public"."skus" LEFT JOIN "public"."co
+(8 rows)
+
+=== login 06:12:29
+
+0 lượt/s (xong 0.0/s, lỗi 0.0%)  |  đăng nhập -  |  người xem p95 223 · p99 342 ms
+20 lượt/s (xong 20.1/s, lỗi 0.0%)  |  đăng nhập p95 74 · p99 119 ms  |  người xem p95 87 · p99 137 ms
+40 lượt/s (xong 40.1/s, lỗi 0.0%)  |  đăng nhập p95 89 · p99 140 ms  |  người xem p95 95 · p99 112 ms
+80 lượt/s (xong 80.0/s, lỗi 0.0%)  |  đăng nhập p95 2609 · p99 2965 ms  |  người xem p95 3187 · p99 3633 ms
+120 lượt/s (xong 120.1/s, lỗi 33.1%)  |  đăng nhập p95 4645 · p99 4897 ms  |  người xem p95 6123 · p99 6209 ms
+lượt không bắn kịp: 0
+time="2026-12-27T06:13:24Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:browse_3}, http_req_duration{scenario:browse_4}, http_req_duration{scenario:login_3}, http_req_duration{scenario:login_4}, http_req_failed{scenario:login_4}' have been crossed"
+=== drop-spread 06:13:44
+
+mua:              p50 2557 · p95 3164 · p99 3500 ms
+xem, chưa mở bán: p50 45 · p95 90 · p99 180 ms
+xem, lúc mở bán:  p50 39 · p95 111 · p99 932 ms
+created=102  sold_out=868  busy_503=0  error_5xx=30  network=0  unexpected=0  gave_up=0
+time="2026-12-27T06:14:44Z" level=error msg="thresholds on metrics 'buy_result{outcome:error_5xx}' have been crossed"
+=== drop-one 06:14:52
+
+mua:              p50 2649 · p95 3558 · p99 3861 ms
+xem, chưa mở bán: p50 41 · p95 106 · p99 305 ms
+xem, lúc mở bán:  p50 41 · p95 105 · p99 538 ms
+created=105  sold_out=895  busy_503=0  error_5xx=0  network=0  unexpected=0  gave_up=0
+database: đơn | người mua | tồn còn lại
+100|100|0
+=== drop-spread 06:16:02
+
+mua:              p50 2423 · p95 3244 · p99 3556 ms
+xem, chưa mở bán: p50 44 · p95 114 · p99 170 ms
+xem, lúc mở bán:  p50 39 · p95 120 · p99 746 ms
+created=107  sold_out=893  busy_503=0  error_5xx=0  network=0  unexpected=0  gave_up=0
+database: đơn | người mua | tồn còn lại
+100|100|0
+=== drop-one 06:17:11
+
+mua:              p50 2405 · p95 3798 · p99 3994 ms
+xem, chưa mở bán: p50 43 · p95 82 · p99 266 ms
+xem, lúc mở bán:  p50 41 · p95 97 · p99 665 ms
+created=106  sold_out=894  busy_503=0  error_5xx=0  network=1  unexpected=0  gave_up=0
+database: đơn | người mua | tồn còn lại
+100|100|0
+=== end 06:18:21

@@ -1,0 +1,6 @@
+
+  VU   thông lượng      p95          p99          lỗi
+ 100     231 req/s  p95   174 ms  p99   330 ms  lỗi 1.53%  KHÔNG ĐẠT
+ 100     232 req/s  p95   166 ms  p99   290 ms  lỗi 0.70%  đạt
+ 100     235 req/s  p95   142 ms  p99   241 ms  lỗi 3.74%  KHÔNG ĐẠT
+time="2026-12-29T15:38:02Z" level=error msg="thresholds on metrics 'http_req_failed{scenario:step_0_vus_100}, http_req_failed{scenario:step_2_vus_100}' have been crossed"

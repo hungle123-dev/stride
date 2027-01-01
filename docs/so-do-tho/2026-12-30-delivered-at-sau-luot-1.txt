@@ -1,0 +1,79 @@
+=== doanh thu 60 ngay
+                                           QUERY PLAN                                           
+------------------------------------------------------------------------------------------------
+ HashAggregate (actual rows=64 loops=1)
+   Group Key: to_char((delivered_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text), 'YYYY-MM-DD'::text)
+   Batches: 1  Memory Usage: 1561kB
+   Buffers: shared hit=36592 read=710
+   ->  Index Only Scan using orders_delivered_at_idx on orders o (actual rows=159638 loops=1)
+         Index Cond: (delivered_at >= (now() - '60 days'::interval))
+         Heap Fetches: 0
+         Buffers: shared hit=36592 read=710
+ Planning:
+   Buffers: shared hit=256 read=5
+ Planning Time: 1.427 ms
+ Execution Time: 114.879 ms
+(12 rows)
+
+=== ban chay 30 ngay
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=5 loops=1)
+   Buffers: shared hit=21464 read=20184 written=177
+   ->  Sort (actual rows=5 loops=1)
+         Sort Key: (sum(oi.quantity)) DESC
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=21464 read=20184 written=177
+         ->  Finalize GroupAggregate (actual rows=667 loops=1)
+               Group Key: c.product_id
+               Buffers: shared hit=21461 read=20184 written=177
+               ->  Gather Merge (actual rows=2001 loops=1)
+                     Workers Planned: 2
+                     Workers Launched: 2
+                     Buffers: shared hit=21461 read=20184 written=177
+                     ->  Sort (actual rows=667 loops=3)
+                           Sort Key: c.product_id
+                           Sort Method: quicksort  Memory: 51kB
+                           Buffers: shared hit=21461 read=20184 written=177
+                           Worker 0:  Sort Method: quicksort  Memory: 51kB
+                           Worker 1:  Sort Method: quicksort  Memory: 51kB
+                           ->  Partial HashAggregate (actual rows=667 loops=3)
+                                 Group Key: c.product_id
+                                 Batches: 1  Memory Usage: 105kB
+                                 Buffers: shared hit=21447 read=20184 written=177
+                                 Worker 0:  Batches: 1  Memory Usage: 105kB
+                                 Worker 1:  Batches: 1  Memory Usage: 105kB
+                                 ->  Hash Join (actual rows=27869 loops=3)
+                                       Hash Cond: (k.colorway_id = c.id)
+                                       Buffers: shared hit=21447 read=20184 written=177
+                                       ->  Hash Join (actual rows=27869 loops=3)
+                                             Hash Cond: (oi.sku_id = k.id)
+                                             Buffers: shared hit=21325 read=20126 written=177
+                                             ->  Parallel Hash Join (actual rows=27869 loops=3)
+                                                   Hash Cond: (oi.order_id = o.id)
+                                                   Buffers: shared hit=19461 read=19194 written=95
+                                                   ->  Parallel Seq Scan on order_items oi (actual rows=333333 loops=3)
+                                                         Buffers: shared read=19194 written=95
+                                                   ->  Parallel Hash (actual rows=27869 loops=3)
+                                                         Buckets: 131072  Batches: 1  Memory Usage: 4992kB
+                                                         Buffers: shared hit=19461
+                                                         ->  Parallel Index Only Scan using orders_delivered_at_idx on orders o (actual rows=27869 loops=3)
+                                                               Index Cond: (delivered_at >= (now() - '30 days'::interval))
+                                                               Heap Fetches: 0
+                                                               Buffers: shared hit=19461
+                                             ->  Hash (actual rows=26103 loops=3)
+                                                   Buckets: 32768  Batches: 1  Memory Usage: 1888kB
+                                                   Buffers: shared hit=1864 read=932 written=82
+                                                   ->  Seq Scan on skus k (actual rows=26103 loops=3)
+                                                         Buffers: shared hit=1864 read=932 written=82
+                                       ->  Hash (actual rows=2000 loops=3)
+                                             Buckets: 2048  Batches: 1  Memory Usage: 141kB
+                                             Buffers: shared hit=116 read=58
+                                             ->  Seq Scan on colorways c (actual rows=2000 loops=3)
+                                                   Buffers: shared hit=116 read=58
+ Planning:
+   Buffers: shared hit=320 read=31
+ Planning Time: 19.471 ms
+ Execution Time: 75.178 ms
+(57 rows)
+
