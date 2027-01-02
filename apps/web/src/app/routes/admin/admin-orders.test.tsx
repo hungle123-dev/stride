@@ -291,7 +291,7 @@ describe('charges VNPay suspects', () => {
 
     expect(await screen.findByRole('link', { name: suspect.code })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: pending.code })).not.toBeInTheDocument()
-    expect(screen.getByText('VNPay nghi ngờ, chờ kiểm')).toBeInTheDocument()
+    expect(screen.getByText('Bị nghi ngờ, chờ kiểm')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Chờ kiểm giao dịch · 1' })).toBeInTheDocument()
     expect(server.requests.some(({ path }) => path.includes('underReview=true'))).toBe(true)
   })

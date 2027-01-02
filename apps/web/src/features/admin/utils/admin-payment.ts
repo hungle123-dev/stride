@@ -14,7 +14,7 @@ export const needsMoneyWork = (order: Pick<PaymentFields, 'needsRefund' | 'suspe
 /** Trạng thái thu tiền cho nhân viên, theo phương thức (WEB-23). */
 export function adminPaymentLabel(order: PaymentFields): string {
   if (order.needsRefund) return 'Đã thu tiền, cần hoàn tiền'
-  if (order.suspectedCharge) return 'VNPay nghi ngờ, chờ kiểm'
+  if (order.suspectedCharge) return 'Bị nghi ngờ, chờ kiểm'
   if (order.status === 'CANCELLED' && order.paymentStatus === 'PAID') return 'Đã hoàn tiền'
   if (order.paymentStatus === 'PAID') return 'Đã thu tiền'
   // BR-18: đơn online chưa trả thì chưa xác nhận được
