@@ -71,6 +71,16 @@ describe('guessing promo codes', () => {
     expect((await me.quote({})).status).toBe(200)
   })
 
+  it('NFR-05: a refusal that is not about the code gives the lookup back', async () => {
+    const me = await makeShopper(app)
+    await makePromoCode({ code: 'SALE10' })
+    await prisma.cartItem.deleteMany({})
+
+    for (let i = 0; i < 35; i += 1) {
+      expect((await me.quote({ promoCode: 'SALE10' })).body.code).toBe('CART_EMPTY')
+    }
+  })
+
   it('NFR-05: a code that works does not use up the lookups', async () => {
     const me = await makeShopper(app)
     await makePromoCode({ code: 'SALE10' })

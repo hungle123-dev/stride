@@ -191,3 +191,11 @@ export function fieldError(
 ): AppError {
   return new AppError(code, { detail: `${message}.`, errors: [{ path, message }] })
 }
+
+/** 429 kèm số giây phải chờ. */
+export function tooManyRequests(retryAfterSeconds: number, detail: string): AppError {
+  return new AppError('TOO_MANY_REQUESTS', {
+    detail,
+    headers: { 'Retry-After': String(retryAfterSeconds) },
+  })
+}

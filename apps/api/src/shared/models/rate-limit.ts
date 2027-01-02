@@ -4,23 +4,45 @@ export interface RateLimitRule {
   windowMs: number
 }
 
-/** NFR-05: quá 5 lần đăng nhập trong 15 phút từ cùng email và IP. */
-export const LOGIN_RATE_LIMIT: RateLimitRule = { max: 5, windowMs: 15 * 60_000 }
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 
-/** Trần cho một IP với mọi email, đăng nhập đúng cũng tính. */
-export const LOGIN_IP_RATE_LIMIT: RateLimitRule = { max: 100, windowMs: 15 * 60_000 }
+/** Luật của một hành động; `prefix` đứng đầu khoá đếm nên không được trùng nhau. */
+interface RateLimitPolicy extends RateLimitRule {
+  prefix: string
+}
 
-/** Trần cho một email từ mọi IP, chặn dò mật khẩu bằng nhiều máy. */
-export const LOGIN_EMAIL_RATE_LIMIT: RateLimitRule = { max: 100, windowMs: 60 * 60_000 }
-export const REGISTER_RATE_LIMIT: RateLimitRule = { max: 20, windowMs: 60 * 60_000 }
-/** Số lần một khách được tra mã giảm giá, chặn dò mã. */
-export const PROMO_RATE_LIMIT: RateLimitRule = { max: 30, windowMs: 15 * 60_000 }
+/**
+ * Mọi giới hạn theo hành động (06-security mục 2), mỗi hành động một dòng. Giới hạn chung theo IP
+ * nằm ở `ip-rate-limit.ts` vì con số lấy từ cấu hình.
+ */
+export const RATE_LIMITS = {
+  /** NFR-05: theo cặp email và IP, chặn dò mật khẩu từ một máy */
+  login: { prefix: 'login', max: 5, windowMs: 15 * MINUTE },
+  /** Theo IP với mọi email, đăng nhập đúng cũng tính */
+  loginIp: { prefix: 'login-ip', max: 100, windowMs: 15 * MINUTE },
+  /** Theo email từ mọi IP, chặn dò bằng nhiều máy */
+  loginEmail: { prefix: 'login-email', max: 100, windowMs: HOUR },
+  /** Theo IP */
+  register: { prefix: 'register', max: 20, windowMs: HOUR },
+  /** Theo tài khoản: mọi chỗ hỏi lại mật khẩu hiện tại (đổi mật khẩu, đổi email, xoá tài khoản) */
+  currentPassword: { prefix: 'password', max: 5, windowMs: 15 * MINUTE },
+  /** Theo tài khoản: cài, bật và tắt xác thực hai lớp */
+  twoFactor: { prefix: 'two-factor', max: 5, windowMs: 15 * MINUTE },
+  /** Theo tài khoản: gửi lại link xác minh */
+  verifyEmail: { prefix: 'verify', max: 5, windowMs: 15 * MINUTE },
+  /** Theo email, hai trần: bấm dồn, và dội thư vào hộp của người khác cả ngày */
+  forgotPassword: { prefix: 'forgot', max: 5, windowMs: 15 * MINUTE },
+  forgotPasswordDaily: { prefix: 'forgot-day', max: 10, windowMs: 24 * HOUR },
+  /** Theo tài khoản, chặn dò mã giảm giá; mã đúng thì trả lại lượt */
+  promoLookup: { prefix: 'promo', max: 30, windowMs: 15 * MINUTE },
+  /** Theo tài khoản: mỗi lần mở lại trang thanh toán thêm một giao dịch phải đối soát */
+  retryPayment: { prefix: 'pay', max: 5, windowMs: 15 * MINUTE },
+  /** Theo tài khoản: bấm mua ở đợt mở bán */
+  buyDrop: { prefix: 'drop', max: 10, windowMs: MINUTE },
+} as const satisfies Record<string, RateLimitPolicy>
 
-/** Số lần một khách được mở lại trang thanh toán; mỗi lần thêm một giao dịch phải đối soát. */
-export const PAY_RATE_LIMIT: RateLimitRule = { max: 5, windowMs: 15 * 60_000 }
-
-/** Số lần một tài khoản được bấm mua ở đợt mở bán, chặn bấm dồn. */
-export const DROP_RATE_LIMIT: RateLimitRule = { max: 10, windowMs: 60_000 }
+export type RateLimitedAction = keyof typeof RATE_LIMITS
 
 /**
  * Khoá đếm của một máy khách. IPv6 gộp theo /64: một thuê bao được cả dải, đổi địa chỉ trong dải

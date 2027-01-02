@@ -1,7 +1,6 @@
 import { config, SHIPPING_FEES } from '../../../config.ts'
 import { AppError, notFound } from '../../../shared/infra/app-error.ts'
 import { createSharedLimiter } from '../../../shared/infra/shared-limiter.ts'
-import { DROP_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
 import { type Db } from '../../../shared/repositories/transaction.repository.ts'
 import { guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { findOwnedAddress } from '../../account/index.ts'
@@ -45,7 +44,7 @@ export async function placeDropOrder(purchase: DropPurchase): Promise<PlacedOrde
   return inTurn(async () => {
     // Gửi lại đơn đã tạo không tính là lần bấm mới (FR-ORD-04)
     if ((await findOrderByIdempotencyKey(userId, idempotencyKey)) === null)
-      await guardAttempt(`drop:${userId}`, now, DROP_RATE_LIMIT)
+      await guardAttempt('buyDrop', userId, now)
     await assertNotSoldOut(purchase)
     const requestHash = dropRequestHash({ dropId, ...input })
     return placeOnce(purchase, requestHash, (tx) => createDropOrder(tx, purchase, requestHash))

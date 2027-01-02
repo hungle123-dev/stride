@@ -18,7 +18,7 @@ export async function queueEmailVerification(userId: string, now: Date, db?: Db)
 
 /** Gửi lại link cho người đang đăng nhập; đã xác minh rồi thì thôi. */
 export async function resendEmailVerification(userId: string, now: Date): Promise<void> {
-  await guardAttempt(`verify:${userId}`, now)
+  await guardAttempt('verifyEmail', userId, now)
   const user = await findUserById(userId)
   if (user === null || user.emailVerifiedAt !== null) return
   await queueEmailVerification(userId, now)

@@ -1,5 +1,4 @@
 import { AppError } from '../../../shared/infra/app-error.ts'
-import { PROMO_RATE_LIMIT } from '../../../shared/models/rate-limit.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { guardAttempt, releaseAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { promoRejection, type PromoRejection } from '../models/promo-code.ts'
@@ -23,20 +22,26 @@ function promoError(reason: PromoRejection): AppError {
   })
 }
 
-const lookupKey = (userId: string) => `promo:${userId}`
-
-/** Gọi trước transaction: chặn một khách dò mã bằng cách thử liên tục. */
-export async function guardPromoLookup(
-  userId: string,
-  code: string | undefined,
-  now: Date,
-): Promise<void> {
-  if (code !== undefined) await guardAttempt(lookupKey(userId), now, PROMO_RATE_LIMIT)
-}
-
-/** Mã đúng thì trả lại lượt tra, để khách xem lại đơn nhiều lần không bị chặn. */
-export async function forgivePromoLookup(userId: string, code: string | undefined): Promise<void> {
-  if (code !== undefined) await releaseAttempt(lookupKey(userId))
+/**
+ * Chạy `work` có tra mã giảm giá: chặn một khách dò mã bằng cách thử liên tục. Đếm trước khi tra,
+ * rồi trả lại lượt trừ khi chính mã bị từ chối; hết hàng hay đổi giá không phải là dò mã. Gọi
+ * ngoài transaction.
+ */
+export async function withPromoLookup<T>(
+  { userId, code, now }: { userId: string; code: string | undefined; now: Date },
+  work: () => Promise<T>,
+): Promise<T> {
+  if (code === undefined) return work()
+  await guardAttempt('promoLookup', userId, now)
+  try {
+    const result = await work()
+    await releaseAttempt('promoLookup', userId)
+    return result
+  } catch (error) {
+    const guessed = error instanceof AppError && error.code === 'PROMO_CODE_INVALID'
+    if (!guessed) await releaseAttempt('promoLookup', userId)
+    throw error
+  }
 }
 
 interface PromoUse {

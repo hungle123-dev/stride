@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express'
-import { AppError } from '../infra/app-error.ts'
+import { tooManyRequests } from '../infra/app-error.ts'
 import { rateCounter } from '../infra/rate-counter.ts'
 import { clientKey, retryAfterSeconds, type RateLimitRule } from '../models/rate-limit.ts'
 
@@ -14,10 +14,7 @@ export function ipRateLimit(
     const { hits, windowStart } = await rateCounter.hit(key, rule.windowMs, now)
     if (hits > rule.max) {
       const retryAfter = retryAfterSeconds(windowStart, rule.windowMs, now)
-      throw new AppError('TOO_MANY_REQUESTS', {
-        detail: 'Bạn gửi quá nhiều yêu cầu. Hãy thử lại sau ít phút.',
-        headers: { 'Retry-After': String(retryAfter) },
-      })
+      throw tooManyRequests(retryAfter, 'Bạn gửi quá nhiều yêu cầu. Hãy thử lại sau ít phút.')
     }
     next()
   }

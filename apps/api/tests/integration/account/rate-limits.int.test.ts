@@ -4,6 +4,7 @@ import { createApp } from '../../../src/app.ts'
 import { config } from '../../../src/config.ts'
 import { hashPassword } from '../../../src/modules/account/infra/password.ts'
 import { login } from '../../../src/modules/account/services/auth.service.ts'
+import { requestPasswordReset } from '../../../src/modules/account/services/password-reset.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { createRateCounter } from '../../../src/shared/infra/rate-counter.ts'
 import { resetDatabase } from '../../support/database.ts'
@@ -53,6 +54,16 @@ describe('rate limits', () => {
     expect(await counter.hit('back', 60_000, NOW)).toEqual({ hits: 1, windowStart: NOW })
     expect((await counter.hit('gone', 60_000, NOW)).hits).toBe(1)
     await counter.close()
+  })
+
+  it('NFR-05: sends one inbox at most ten reset emails a day, however slowly asked', async () => {
+    await makeUser({ email })
+    const ask = (round: number) =>
+      requestPasswordReset(email, new Date(NOW.getTime() + round * 20 * 60_000))
+
+    for (let round = 0; round < 12; round++) await ask(round)
+
+    expect(await prisma.emailToken.count({ where: { purpose: 'RESET_PASSWORD' } })).toBe(10)
   })
 
   it('NFR-05: caps attempts on one email across addresses, until the password is reset', async () => {

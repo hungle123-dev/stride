@@ -26,8 +26,7 @@ export async function changeEmail(
   now: Date,
 ): Promise<PublicUser> {
   // Chung bộ đếm với đổi mật khẩu: cả hai đều là chỗ dò mật khẩu hiện tại
-  const attemptKey = `password:${userId}`
-  await guardAttempt(attemptKey, now)
+  await guardAttempt('currentPassword', userId, now)
   const user = await findUserById(userId)
   assertUnverified(user)
   if (!(await verifyPassword(user.passwordHash, currentPassword))) {
@@ -43,6 +42,6 @@ export async function changeEmail(
     return toPublicUser(updated)
   }
   const changed = await uniqueConflict(() => withUserLock(userId, change), { email: EMAIL_TAKEN })
-  await clearAttempts(attemptKey)
+  await clearAttempts('currentPassword', userId)
   return changed
 }

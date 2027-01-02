@@ -8,7 +8,7 @@ import { findUserById } from '../repositories/user.repository.ts'
 
 /** FR-AUTH-15: khách tự xoá tài khoản. Không hoàn tác được, nên hỏi lại mật khẩu. */
 export async function deleteAccount(userId: string, currentPassword: string, now: Date) {
-  await guardAttempt(`password:${userId}`, now)
+  await guardAttempt('currentPassword', userId, now)
   const user = await findUserById(userId)
   const wrongPassword = () => fieldError('currentPassword', 'Mật khẩu hiện tại không đúng')
   if (user === null || !(await verifyPassword(user.passwordHash, currentPassword))) {
@@ -23,9 +23,10 @@ export async function deleteAccount(userId: string, currentPassword: string, now
     if (current.role !== 'CUSTOMER') {
       throw new AppError('FORBIDDEN', { detail: 'Tài khoản nhân viên không tự xoá được.' })
     }
-    if (await hasOpenBusiness(userId, tx)) {
+    if (await hasOpenBusiness(userId, now, tx)) {
       throw new AppError('ACCOUNT_IN_USE', {
-        detail: 'Còn đơn đang xử lý, yêu cầu trả hàng đang mở hoặc khoản chờ hoàn tiền.',
+        detail:
+          'Còn đơn đang xử lý, yêu cầu trả hàng đang mở, khoản chờ hoàn tiền, hoặc lần thanh toán trong 24 giờ qua chưa có kết quả.',
       })
     }
     await deleteAccountData({ userId, passwordHash, now }, tx)

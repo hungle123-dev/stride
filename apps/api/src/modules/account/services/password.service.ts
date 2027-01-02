@@ -21,8 +21,7 @@ export async function changePassword({
   client,
   now,
 }: AuthRequest<ChangePasswordInput> & { userId: string }): Promise<Session> {
-  const attemptKey = `password:${userId}`
-  await guardAttempt(attemptKey, now)
+  await guardAttempt('currentPassword', userId, now)
   const user = await findUserById(userId)
   const wrongPassword = () => fieldError('currentPassword', 'Mật khẩu hiện tại không đúng')
   if (user === null || !(await verifyPassword(user.passwordHash, input.currentPassword))) {
@@ -40,6 +39,6 @@ export async function changePassword({
     await consumeUserEmailTokens({ userId, purpose: 'RESET_PASSWORD' }, now, db)
     return startSession({ user: { ...current, passwordHash }, client, now, db })
   })
-  await clearAttempts(attemptKey)
+  await clearAttempts('currentPassword', userId)
   return session
 }
