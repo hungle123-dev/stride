@@ -9,8 +9,8 @@ import {
   updateOrderStatus,
   type OrderForTransition,
 } from '../repositories/order.repository.ts'
-import { expirePendingPayments } from '../repositories/payment.repository.ts'
 import { releasePromoCodeUse } from '../repositories/promo-code.repository.ts'
+import { closePendingPayments } from './payment.service.ts'
 
 export interface Transition {
   order: OrderForTransition
@@ -53,7 +53,7 @@ export async function applyTransition(transition: Transition, tx: Db): Promise<v
     // BR-24: trả lượt mã, sau kho cho đúng thứ tự khoá đơn → SKU → mã
     if (order.promoCode !== null) await releasePromoCodeUse(order.promoCode, tx)
     // SRS mục 3.2: đơn huỷ thì giao dịch đang chờ hết hạn theo
-    await expirePendingPayments(order.id, tx)
+    await closePendingPayments(order.id, tx)
   }
   const payload = { from: order.status, to, reason: transition.reason }
   await insertOutboxEvent({ type: 'ORDER_STATUS_CHANGED', orderId: order.id, payload }, tx)

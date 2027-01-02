@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   awaitsPayment,
-  canSettle,
+  expiredRecheckWindows,
+  LOOKUP_INTERVAL_MS,
+  nextPaymentStatus,
   paymentDueAt,
 } from '../../../src/modules/order/models/payment.ts'
 import type { CheckoutRequest } from '../../../src/modules/payment/models/gateway.ts'
@@ -69,20 +71,57 @@ describe('VNPay payment URL', () => {
   })
 })
 
-describe('VNPay IPN', () => {
-  it.each([
-    ['PENDING', 'SUCCEEDED', true],
-    ['PENDING', 'FAILED', true],
-    ['EXPIRED', 'SUCCEEDED', true],
-    ['EXPIRED', 'FAILED', false],
-    ['SUCCEEDED', 'SUCCEEDED', false],
-    ['SUCCEEDED', 'FAILED', false],
-    ['FAILED', 'SUCCEEDED', false],
-    ['FAILED', 'FAILED', false],
-  ] as const)('FR-PAY-04: a %s transaction accepts %s: %s', (from, outcome, expected) => {
-    expect(canSettle(from, outcome)).toBe(expected)
-  })
+describe('nextPaymentStatus', () => {
+  const clear = null
+  const suspected = new Date('2026-12-23T08:00:00Z')
 
+  it.each([
+    ['PENDING', clear, 'SUCCEEDED', 'SUCCEEDED'],
+    ['PENDING', clear, 'FAILED', 'FAILED'],
+    ['PENDING', clear, 'SUSPECT', 'PENDING'],
+    ['PENDING', clear, 'EXPIRE', 'EXPIRED'],
+    ['PENDING', suspected, 'SUCCEEDED', 'SUCCEEDED'],
+    ['PENDING', suspected, 'FAILED', 'FAILED'],
+    ['PENDING', suspected, 'SUSPECT', null],
+    ['PENDING', suspected, 'EXPIRE', 'EXPIRED'],
+    ['EXPIRED', clear, 'SUCCEEDED', 'SUCCEEDED'],
+    ['EXPIRED', clear, 'FAILED', null],
+    ['EXPIRED', clear, 'SUSPECT', 'EXPIRED'],
+    ['EXPIRED', clear, 'EXPIRE', null],
+    ['EXPIRED', suspected, 'SUCCEEDED', 'SUCCEEDED'],
+    ['EXPIRED', suspected, 'FAILED', 'FAILED'],
+    ['EXPIRED', suspected, 'SUSPECT', null],
+    ['EXPIRED', suspected, 'EXPIRE', null],
+    ['SUCCEEDED', clear, 'SUCCEEDED', null],
+    ['SUCCEEDED', suspected, 'FAILED', null],
+    ['SUCCEEDED', clear, 'SUSPECT', null],
+    ['SUCCEEDED', clear, 'EXPIRE', null],
+    ['FAILED', clear, 'SUCCEEDED', null],
+    ['FAILED', suspected, 'FAILED', null],
+    ['FAILED', clear, 'SUSPECT', null],
+    ['FAILED', clear, 'EXPIRE', null],
+  ] as const)('FR-PAY-04: %s (suspect %s) on %s becomes %s', (status, suspectAt, event, next) => {
+    expect(nextPaymentStatus({ status, suspectAt }, event)).toBe(next)
+  })
+})
+
+describe('expiredRecheckWindows', () => {
+  it('FR-PAY-06: asks every 5 minutes, then 15, then 60, and never after a day', () => {
+    const now = new Date('2026-12-23T08:00:00Z')
+    const minutes = (date: Date) => (now.getTime() - date.getTime()) / 60_000
+    const windows = expiredRecheckWindows(now).map((w) =>
+      [w.createdUpTo, w.createdAfter, w.checkedBefore].map(minutes),
+    )
+    expect(windows).toEqual([
+      [0, 30, 5],
+      [30, 120, 15],
+      [120, 1440, 60],
+    ])
+    expect(LOOKUP_INTERVAL_MS).toBe(300_000)
+  })
+})
+
+describe('VNPay IPN', () => {
   it('FR-PAY-02: the signature covers every vnp_ field and ignores letter case', () => {
     const secret = 'K'.repeat(32)
     const params = { vnp_Amount: '1000000', vnp_TxnRef: 'abc' }
@@ -114,6 +153,9 @@ describe('VNPay IPN', () => {
     ['00', '00', 'SUCCEEDED'],
     ['24', '02', 'FAILED'],
     ['00', '01', 'FAILED'],
+    ['07', '00', 'SUSPECT'],
+    ['00', '04', 'SUSPECT'],
+    ['00', '07', 'SUSPECT'],
   ] as const)('FR-PAY-04: response %s with status %s is %s', (response, status, expected) => {
     expect(vnpayOutcome({ vnp_ResponseCode: response, vnp_TransactionStatus: status })).toBe(
       expected,

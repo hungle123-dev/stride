@@ -18,6 +18,7 @@ export interface Dashboard extends SalesReport {
   queue: {
     pendingOrders: number
     needsRefund: number
+    underReview: number
     openReturns: number
     outOfStock: number
     lowStock: number

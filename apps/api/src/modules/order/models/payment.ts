@@ -35,16 +35,46 @@ export function canRetryPayment(order: PayableOrder, now: Date, ttlMs: number): 
   return order.status === 'PENDING' && awaitsPayment(order) && inTime
 }
 
+/** Cổng báo kết quả, hoặc `EXPIRE`: đơn huỷ, đơn đã trả bằng giao dịch khác, khách mở giao dịch mới. */
+export type PaymentEvent = GatewayOutcome | 'EXPIRE'
+
 /**
- * SRS mục 3.2: giao dịch đang chờ nhận mọi kết quả; giao dịch đã hết hạn chỉ nhận "thành công"
- * (tiền về trễ, BR-17). Mọi chuyển khác bị bỏ qua, nên cổng gửi lại hay gửi sai thứ tự không
- * làm sai trạng thái.
+ * SRS mục 3.2: việc xảy ra → trạng thái mới; không có trong bảng thì bỏ qua, nên cổng gửi lại hay
+ * gửi sai thứ tự không làm sai gì. Giao dịch đã hết hạn vẫn nhận tiền về trễ (BR-17). Bị nghi thì
+ * trạng thái đứng yên, chỉ thêm dấu `suspectAt`.
  */
-export function canSettle(from: PaymentTransactionStatus, outcome: GatewayOutcome): boolean {
-  return from === 'PENDING' || (from === 'EXPIRED' && outcome === 'SUCCEEDED')
+const TRANSITIONS: Record<
+  PaymentTransactionStatus,
+  Partial<Record<PaymentEvent, PaymentTransactionStatus>>
+> = {
+  PENDING: { SUCCEEDED: 'SUCCEEDED', FAILED: 'FAILED', SUSPECT: 'PENDING', EXPIRE: 'EXPIRED' },
+  EXPIRED: { SUCCEEDED: 'SUCCEEDED', SUSPECT: 'EXPIRED' },
+  SUCCEEDED: {},
+  FAILED: {},
+}
+
+export interface PaymentState {
+  status: PaymentTransactionStatus
+  suspectAt: Date | null
+}
+
+/** Trạng thái sau `event`; null là không đổi gì. */
+export function nextPaymentStatus(
+  { status, suspectAt }: PaymentState,
+  event: PaymentEvent,
+): PaymentTransactionStatus | null {
+  if (suspectAt !== null) {
+    // Báo nghi lần nữa không thêm thông tin; báo thất bại là hết nghi, kể cả khi đã hết hạn
+    if (event === 'SUSPECT') return null
+    if (event === 'FAILED' && status === 'EXPIRED') return 'FAILED'
+  }
+  return TRANSITIONS[status][event] ?? null
 }
 
 const MINUTE = 60_000
+/** VNPay không cho hỏi lại cùng một giao dịch trong 5 phút (mã 94). */
+export const LOOKUP_INTERVAL_MS = 5 * MINUTE
+
 /** Giao dịch hết hạn: trẻ hơn `maxAge` thì hỏi lại VNPay mỗi `every`; quá mốc cuối thì thôi. */
 const EXPIRED_RECHECKS = [
   { maxAge: 30 * MINUTE, every: 5 * MINUTE },

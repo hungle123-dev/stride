@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canRetryPayment } from '../../../src/modules/order/models/payment.ts'
 import {
-  querydrResult,
+  querydrAnswer,
   vnpayIpnReply,
   vnpayOutcome,
   vnpayQuerydrRequest,
@@ -133,31 +133,50 @@ describe('querydr', () => {
     expect(vnpayQuerydrResponseValid(input, txnRef, merchant.hashSecret)).toBe(false)
   })
 
-  it.each([
-    [{ vnp_ResponseCode: '00', vnp_TransactionStatus: '00' }, 'SUCCEEDED', 'T1'],
-    [{ vnp_ResponseCode: '00', vnp_TransactionStatus: '02' }, 'FAILED', null],
-  ] as const)('FR-PAY-06: reads a final result %o as %s', (codes, outcome, transactionNo) => {
-    const result = querydrResult({
-      ...codes,
-      vnp_Amount: '1000000',
-      vnp_TransactionNo: transactionNo ?? '',
+  const answer = (fields: Record<string, string>) =>
+    querydrAnswer(signed({ vnp_TxnRef: TXN, vnp_ResponseCode: '00', ...fields }), {
+      txnRef: TXN,
+      hashSecret: merchant.hashSecret,
     })
-    expect(result).toEqual({ amount: 10_000, outcome, transactionNo })
+
+  it.each([
+    ['00', 'SUCCEEDED'],
+    ['02', 'FAILED'],
+    ['04', 'SUSPECT'],
+    ['07', 'SUSPECT'],
+  ])('FR-PAY-06: reads transaction status %s as %s', (status, outcome) => {
+    const fields = { vnp_TransactionStatus: status, vnp_Amount: '1000000' }
+    expect(answer({ ...fields, vnp_TransactionNo: 'T1' })).toEqual({
+      kind: 'result',
+      result: { amount: 10_000, outcome, transactionNo: 'T1' },
+    })
+    expect(answer(fields)).toMatchObject({ result: { transactionNo: null } })
   })
 
   it.each([
-    { vnp_ResponseCode: '91', vnp_TransactionStatus: '00' },
-    { vnp_ResponseCode: '00', vnp_TransactionStatus: '01' },
-    { vnp_ResponseCode: '00', vnp_TransactionStatus: '04' },
-  ])('FR-PAY-06: waits when VNPay has no final result yet (%o)', (codes) => {
-    expect(querydrResult(codes)).toBeNull()
+    ['not paid yet', { vnp_TransactionStatus: '01' }, 'unpaid'],
+    ['being refunded', { vnp_TransactionStatus: '05' }, 'refunded'],
+    ['refund sent to the bank', { vnp_TransactionStatus: '06' }, 'refunded'],
+    ['refund refused', { vnp_TransactionStatus: '09' }, 'refunded'],
+    ['full refund', { vnp_TransactionStatus: '00', vnp_TransactionType: '02' }, 'refunded'],
+    ['partial refund', { vnp_TransactionStatus: '00', vnp_TransactionType: '03' }, 'refunded'],
+    ['an unknown status', { vnp_TransactionStatus: '88' }, 'rejected'],
+  ])('FR-PAY-06: %s has no charge to record', (_case, fields, kind) => {
+    expect(answer(fields)).toEqual({ kind })
   })
 
-  it('FR-PAY-06: an answer without amount still reads as an empty amount', () => {
-    expect(querydrResult({ vnp_ResponseCode: '00', vnp_TransactionStatus: '00' })).toEqual({
-      amount: 0,
-      outcome: 'SUCCEEDED',
-      transactionNo: null,
-    })
+  it.each([
+    ['91', { kind: 'unpaid' }],
+    ['94', { kind: 'too_soon' }],
+    ['02', { kind: 'misconfigured', code: '02' }],
+    ['03', { kind: 'misconfigured', code: '03' }],
+    ['97', { kind: 'misconfigured', code: '97' }],
+    ['99', { kind: 'rejected' }],
+    ['00', { kind: 'rejected' }],
+  ])('FR-PAY-06: an unsigned answer with code %s is %o', (code, expected) => {
+    const unsigned = { vnp_ResponseCode: code, vnp_TxnRef: TXN, vnp_TransactionStatus: '00' }
+    expect(querydrAnswer(unsigned, { txnRef: TXN, hashSecret: merchant.hashSecret })).toEqual(
+      expected,
+    )
   })
 })

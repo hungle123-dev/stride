@@ -34,8 +34,16 @@ export const catalogCacheRequests = new Counter({
 
 export const gatewayCalls = new Counter({
   name: 'payment_gateway_calls_total',
-  help: 'Lần tra cứu cổng thanh toán theo kết quả; skipped là bỏ qua vì đang ngắt mạch',
+  help: 'Lần tra cứu cổng thanh toán: ok, error (không gọi được), misconfigured, skipped (ngắt mạch)',
   labelNames: ['result'] as const,
+  registers: [registry],
+})
+// Có sẵn số 0: chuỗi chỉ xuất hiện ở lần lỗi đầu thì `increase` bỏ sót đúng lần đó
+for (const result of ['ok', 'error', 'misconfigured', 'skipped']) gatewayCalls.inc({ result }, 0)
+
+export const paymentMismatches = new Gauge({
+  name: 'payment_mismatches',
+  help: 'Số dòng lệch ở ngày đối soát gần nhất (FR-PAY-08)',
   registers: [registry],
 })
 

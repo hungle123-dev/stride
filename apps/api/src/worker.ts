@@ -14,7 +14,11 @@ import {
   relayOutboxJob,
   sendEmailJob,
 } from './modules/notification/index.ts'
-import { expireOverdueOrdersJob, reconcilePaymentsJob } from './modules/order/index.ts'
+import {
+  expireOverdueOrdersJob,
+  reconcileDaysJob,
+  reconcilePaymentsJob,
+} from './modules/order/index.ts'
 import { newestBackupAgeSeconds } from './shared/infra/backup-age.ts'
 import { createOffsiteBackup } from './shared/infra/backup-offsite.ts'
 import { logger } from './shared/infra/logger.ts'
@@ -29,16 +33,6 @@ import { repeatEvery } from './shared/infra/repeat.ts'
 import { onShutdown } from './shared/infra/shutdown.ts'
 
 // Tiến trình thứ hai cạnh API (ADR-0011): chạy job nền, không nhận request HTTP.
-// Email trễ tối đa chừng này sau khi đơn đổi trạng thái
-const RELAY_INTERVAL_MS = 1_000
-const PURGE_INTERVAL_MS = 60 * 60 * 1_000
-// FR-PAY-07: đơn quá hạn bị huỷ trễ nhất một phút sau hạn
-const EXPIRY_INTERVAL_MS = 60 * 1_000
-// Hàng về không gấp tới từng giây
-const STOCK_ALERT_INTERVAL_MS = 60 * 1_000
-// pg_dump chạy mỗi ngày; bản mới lên R2 trễ nhất một giờ
-const OFFSITE_BACKUP_INTERVAL_MS = 60 * 60 * 1_000
-
 const redis = createRedisConnection(config.REDIS_URL, 'consumer')
 redis.on('error', (error) => logger.warn({ err: error }, 'redis connection error'))
 
@@ -61,46 +55,50 @@ for (const worker of workers) {
   worker.on('error', (error) => logger.warn({ err: error }, 'queue worker error'))
 }
 
-// Không chờ Redis ở đây: việc chỉ cần database (huỷ đơn quá hạn, đối soát) phải chạy được ngay
-const loops = [
-  repeatEvery('outbox-relay', RELAY_INTERVAL_MS, relayOutboxJob, (error) => {
-    // Redis hỏng: sự kiện vẫn nằm trong outbox, lần sau chuyển tiếp (FR-NTF-04)
-    logger.warn({ err: error }, 'outbox relay failed')
-  }),
-  repeatEvery('sales-days', PURGE_INTERVAL_MS, closeSalesDaysJob, (error) => {
-    // Trang tổng quan vẫn đúng: ngày chưa chốt được tính trực tiếp
-    logger.error({ err: error }, 'closing sales days failed')
-  }),
-  repeatEvery('outbox-purge', PURGE_INTERVAL_MS, purgeOutboxJob, (error) => {
-    logger.error({ err: error }, 'outbox purge failed')
-  }),
-  repeatEvery('stock-alert-purge', PURGE_INTERVAL_MS, purgeStockAlertsJob, (error) => {
-    logger.error({ err: error }, 'stock alert purge failed')
-  }),
-  repeatEvery('auth-purge', PURGE_INTERVAL_MS, purgeAuthDataJob, (error) => {
-    logger.error({ err: error }, 'auth data purge failed')
-  }),
-  repeatEvery('stock-alerts', STOCK_ALERT_INTERVAL_MS, queueStockAlertsJob, (error) => {
-    logger.error({ err: error }, 'stock alert queueing failed')
-  }),
-  repeatEvery('order-expiry', EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) => {
-    logger.error({ err: error }, 'overdue order expiry failed')
-  }),
-  // FR-PAY-06: cùng nhịp một phút; mỗi giao dịch chờ được hỏi tối đa vài lần trước khi đơn hết hạn
-  repeatEvery('payment-reconciliation', EXPIRY_INTERVAL_MS, reconcilePaymentsJob, (error) => {
-    logger.error({ err: error }, 'payment reconciliation failed')
-  }),
-]
+const SECOND = 1_000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+
 const { BACKUP_DIR } = config
 const offsite =
   BACKUP_DIR && BACKUP_STORAGE ? createOffsiteBackup(BACKUP_STORAGE, BACKUP_DIR) : undefined
-if (offsite) {
-  loops.push(
-    repeatEvery('offsite-backup', OFFSITE_BACKUP_INTERVAL_MS, offsite.sync, (error) => {
-      logger.error({ err: error }, 'offsite backup failed')
-    }),
-  )
+
+interface Task {
+  /** Nhãn số đo; cảnh báo `task-stale` dựa vào tên này */
+  name: string
+  everyMs: number
+  run: () => Promise<void>
 }
+
+/**
+ * Mọi việc lặp lại. Chạy ngay lúc khởi động rồi theo nhịp riêng, không qua hàng đợi: huỷ đơn và
+ * đối soát chỉ cần database nên phải chạy được cả khi Redis hỏng. Lỗi thì ghi log, lần sau làm lại.
+ */
+const tasks: Task[] = [
+  // Email trễ tối đa chừng này; Redis hỏng thì sự kiện vẫn nằm trong outbox (FR-NTF-04)
+  { name: 'outbox-relay', everyMs: SECOND, run: relayOutboxJob },
+  // FR-PAY-07: đơn quá hạn bị huỷ trễ nhất một phút sau hạn
+  { name: 'order-expiry', everyMs: MINUTE, run: expireOverdueOrdersJob },
+  // FR-PAY-06: mỗi giao dịch tự có nhịp hỏi riêng (5 phút trở lên), đây chỉ là nhịp xem ai tới lượt
+  { name: 'payment-reconciliation', everyMs: MINUTE, run: reconcilePaymentsJob },
+  // FR-PAY-08: mỗi ngày làm một lần; chạy mỗi giờ để làm bù khi worker tắt hay cổng hỏng
+  { name: 'daily-reconciliation', everyMs: HOUR, run: reconcileDaysJob },
+  // Hàng về không gấp tới từng giây
+  { name: 'stock-alerts', everyMs: MINUTE, run: queueStockAlertsJob },
+  // Trang tổng quan vẫn đúng khi trễ: ngày chưa chốt được tính trực tiếp
+  { name: 'sales-days', everyMs: HOUR, run: closeSalesDaysJob },
+  // Ba việc dọn dữ liệu cũ: trễ vài giờ không ai thấy
+  { name: 'outbox-purge', everyMs: HOUR, run: purgeOutboxJob },
+  { name: 'stock-alert-purge', everyMs: HOUR, run: purgeStockAlertsJob },
+  { name: 'auth-purge', everyMs: HOUR, run: purgeAuthDataJob },
+  // pg_dump chạy mỗi ngày; bản mới lên R2 trễ nhất một giờ
+  ...(offsite ? [{ name: 'offsite-backup', everyMs: HOUR, run: () => offsite.sync() }] : []),
+]
+const loops = tasks.map(({ name, everyMs, run }) =>
+  repeatEvery(name, everyMs, run, (error) => {
+    logger.error({ err: error, task: name }, 'worker task failed')
+  }),
+)
 registerWorkerMetrics({
   queueJobs: notificationQueueJobs,
   outboxLagSeconds: outboxLagJob,

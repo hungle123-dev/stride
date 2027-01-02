@@ -36,6 +36,8 @@ export interface AdminOrderSummary {
   createdAt: Date
   /** BR-17, BR-27: còn tiền phải hoàn cho khách */
   needsRefund: boolean
+  /** Cổng nghi ngờ một khoản đã trừ tiền, chưa có kết quả cuối */
+  suspectedCharge: boolean
 }
 
 export interface AdminOrderDetail extends OrderDetail {
@@ -48,6 +50,8 @@ export interface AdminOrderDetail extends OrderDetail {
   needsRefund: boolean
   /** VNPay đã trừ tiền nhưng nghi ngờ, chưa có kết quả cuối: kiểm ở cổng trước khi xử lý đơn */
   suspectedCharge: boolean
+  /** Các khoản bị nghi, để ghi kết quả sau khi kiểm ở cổng */
+  suspectPayments: { id: string; amount: number; createdAt: Date }[]
   /** Tiền đã hoàn qua yêu cầu đổi trả; 0 nếu không có */
   returnRefunded: number
   /** Các khoản đã thu; rỗng với đơn COD hay chưa trả */
@@ -58,13 +62,14 @@ export interface AdminOrderDetail extends OrderDetail {
 export async function listAdminOrders(
   query: AdminOrderListQuery,
 ): Promise<Page<AdminOrderSummary>> {
-  const { status, from, to, q, needsRefund, sort, page, limit } = query
+  const { status, from, to, q, needsRefund, underReview, sort, page, limit } = query
   const filter: AdminOrderFilter = {
     ...(status !== undefined && { status }),
     ...(q !== undefined && { q }),
     ...(needsRefund && {
       refundQueue: { doubleChargedOrderIds: await findDoubleChargedOrderIds() },
     }),
+    ...(underReview && { underReview }),
     createdAt: vietnamDayRange(from, to),
   }
   const [total, rows] = await Promise.all([
@@ -77,20 +82,20 @@ export async function listAdminOrders(
 export async function getAdminOrder(code: string, db?: Db): Promise<AdminOrderDetail> {
   const row = await findAdminOrderByCode(code, db)
   if (row === null) throw notFound('đơn hàng')
-  const refundable = refundableIds(row.status, row.payments)
-  const { _count: suspects } = row
+  const { charges, suspects } = splitPayments(row.payments)
+  const refundable = refundableIds(row.status, charges)
   return {
     ...toOrderDetail(row, PAYMENT_TTL_MS),
     needsRefund: refundable.size > 0,
-    suspectedCharge: suspects.payments > 0,
-    paymentUnderReview: suspects.payments > 0,
+    suspectedCharge: suspects.length > 0,
+    suspectPayments: suspects.map(({ id, amount, createdAt }) => ({ id, amount, createdAt })),
     // Người thao tác chỉ trả cho nhân viên; hệ thống tự đổi thì null (BR-14)
     history: row.history.map(({ changedBy, ...entry }) => ({
       ...entry,
       actor: changedBy?.fullName ?? null,
     })),
     returnRefunded: row.returns.reduce((sum, request) => sum + request.refundAmount, 0),
-    payments: row.payments.map((charge) => ({ ...charge, needsRefund: refundable.has(charge.id) })),
+    payments: charges.map((charge) => ({ ...charge, needsRefund: refundable.has(charge.id) })),
     version: row.version,
     customer: row.user,
     // BR-18: nút xác nhận chỉ hiện khi đơn online đã trả
@@ -100,7 +105,19 @@ export async function getAdminOrder(code: string, db?: Db): Promise<AdminOrderDe
   }
 }
 
+/** Khoản đã thu (bỏ hai cột chỉ dùng để phân loại) và khoản đang bị nghi. */
+function splitPayments(payments: AdminOrderSummaryRow['payments']) {
+  const charges: ChargeRow[] = []
+  const suspects: ChargeRow[] = []
+  for (const { status, suspectAt: _, ...payment } of payments) {
+    if (status === 'SUCCEEDED') charges.push(payment)
+    else suspects.push(payment)
+  }
+  return { charges, suspects }
+}
+
 function toAdminSummary(row: AdminOrderSummaryRow): AdminOrderSummary {
+  const { charges, suspects } = splitPayments(row.payments)
   return {
     code: row.code,
     status: row.status,
@@ -110,7 +127,8 @@ function toAdminSummary(row: AdminOrderSummaryRow): AdminOrderSummary {
     itemCount: row.items.reduce((sum, item) => sum + item.quantity, 0),
     customer: row.user,
     createdAt: row.createdAt,
-    needsRefund: refundableIds(row.status, row.payments).size > 0,
+    needsRefund: refundableIds(row.status, charges).size > 0,
+    suspectedCharge: suspects.length > 0,
   }
 }
 
@@ -126,6 +144,7 @@ export async function countOrderQueue() {
     refundQueue: { doubleChargedOrderIds },
     createdAt: {},
   })
+  const underReview = await countAdminOrders({ underReview: true, createdAt: {} })
   const openReturns = (await countReturns('REQUESTED')) + (await countReturns('RECEIVED'))
-  return { pendingOrders, needsRefund, openReturns }
+  return { pendingOrders, needsRefund, underReview, openReturns }
 }

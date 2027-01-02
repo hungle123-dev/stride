@@ -3,7 +3,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Money } from '../../../shared/models/money.ts'
 import { VIETNAM_OFFSET_MS } from '../../../shared/models/vietnam-day.ts'
-import type { CheckoutRequest, GatewayOutcome, GatewayResult } from './gateway.ts'
+import type { CheckoutRequest, GatewayOutcome, GatewayResult, LookupAnswer } from './gateway.ts'
 
 export interface VnpayMerchant {
   paymentUrl: string
@@ -81,10 +81,20 @@ export function paymentIdFromTxnRef(txnRef: string): string | null {
   return match === null ? null : match.slice(1).join('-')
 }
 
+/**
+ * Khách đã bị trừ tiền mà giao dịch chưa thành công: 04 là giao dịch đảo, 07 là nghi gian lận. Ghi
+ * thất bại thì tiền không còn ai theo dõi.
+ */
+const SUSPECT_STATUSES = new Set(['04', '07'])
+/** 05, 06, 09: đang hoàn, đã gửi ngân hàng hoàn, bị từ chối hoàn. */
+const REFUND_STATUSES = new Set(['05', '06', '09'])
+/** `vnp_TransactionType` 02, 03: hoàn toàn phần, hoàn một phần. */
+const REFUND_TYPES = new Set(['02', '03'])
+
 /** ADR-0013: chỉ thành công khi cả mã phản hồi lẫn trạng thái giao dịch là `00`. */
 export function vnpayOutcome(params: Record<string, string>): GatewayOutcome {
-  // Đã trừ tiền nhưng bị nghi ngờ: ghi thất bại thì tiền không còn ai theo dõi
-  if (params['vnp_ResponseCode'] === '07') return 'SUSPECT'
+  const status = params['vnp_TransactionStatus'] ?? ''
+  if (params['vnp_ResponseCode'] === '07' || SUSPECT_STATUSES.has(status)) return 'SUSPECT'
   const paid = params['vnp_ResponseCode'] === '00' && params['vnp_TransactionStatus'] === '00'
   return paid ? 'SUCCEEDED' : 'FAILED'
 }
@@ -185,19 +195,39 @@ export function vnpayQuerydrResponseValid(
   return signed && response['vnp_TxnRef'] === txnRef
 }
 
+/** Mã VNPay trả khi không tra được (bảng mã lỗi của `querydr`): 02 sai mã website, 03 sai dữ liệu, 97 sai chữ ký. */
+const MISCONFIGURED_CODES = new Set(['02', '03', '97'])
+
 /**
- * Kết quả cuối mà `querydr` cho biết; null khi VNPay chưa có (khách chưa trả xong, `01`, hay
- * chưa từng mở trang, `91`). Trạng thái khác như "đảo giao dịch" để người xem, không tự ghi.
+ * Đọc phản hồi `querydr`. Chỉ mã `00` cần chữ ký, vì chỉ nó dẫn tới việc ghi tiền: VNPay trả các
+ * mã lỗi mà không ký.
  */
-export function querydrResult(response: Record<string, string>): GatewayResult | null {
-  if (response['vnp_ResponseCode'] !== '00') return null
-  const status = response['vnp_TransactionStatus']
-  if (status !== '00' && status !== '02') return null
-  return {
+export function querydrAnswer(
+  response: Record<string, string>,
+  { txnRef, hashSecret }: { txnRef: string; hashSecret: string },
+): LookupAnswer {
+  const code = response['vnp_ResponseCode'] ?? ''
+  if (code === '91') return { kind: 'unpaid' }
+  if (code === '94') return { kind: 'too_soon' }
+  if (MISCONFIGURED_CODES.has(code)) return { kind: 'misconfigured', code }
+  if (code !== '00' || !vnpayQuerydrResponseValid(response, txnRef, hashSecret))
+    return { kind: 'rejected' }
+  return transactionAnswer(response)
+}
+
+function transactionAnswer(response: Record<string, string>): LookupAnswer {
+  const status = response['vnp_TransactionStatus'] ?? ''
+  const type = response['vnp_TransactionType'] ?? ''
+  if (REFUND_STATUSES.has(status) || REFUND_TYPES.has(type)) return { kind: 'refunded' }
+  if (status === '01') return { kind: 'unpaid' }
+  const known = status === '00' || status === '02' || SUSPECT_STATUSES.has(status)
+  if (!known) return { kind: 'rejected' }
+  const result = {
     amount: vndAmount(response['vnp_Amount']),
-    outcome: status === '00' ? 'SUCCEEDED' : 'FAILED',
+    outcome: vnpayOutcome(response),
     transactionNo: response['vnp_TransactionNo'] || null,
   }
+  return { kind: 'result', result }
 }
 
 function signatureMatches(data: string, received: string, hashSecret: string): boolean {

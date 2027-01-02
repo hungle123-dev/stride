@@ -196,13 +196,18 @@ export async function updateOrderPaid(orderId: string, db: Db = prisma): Promise
   return count === 1
 }
 
+export interface OverdueOrder {
+  id: string
+  createdAt: Date
+}
+
 /** Đơn online chưa trả, còn chờ, đặt trước `createdBefore` (BR-14); cũ nhất trước. */
-export async function findOverdueOnlineOrderIds(
+export async function findOverdueOnlineOrders(
   createdBefore: Date,
   limit: number,
   db: Db = prisma,
-): Promise<string[]> {
-  const rows = await db.order.findMany({
+): Promise<OverdueOrder[]> {
+  return db.order.findMany({
     where: {
       paymentMethod: 'ONLINE',
       paymentStatus: 'UNPAID',
@@ -213,9 +218,8 @@ export async function findOverdueOnlineOrderIds(
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: limit,
-    select: { id: true },
+    select: { id: true, createdAt: true },
   })
-  return rows.map((row) => row.id)
 }
 
 export interface OrderPaymentState {
