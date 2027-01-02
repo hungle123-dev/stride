@@ -1,11 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { AppError, fieldError } from '../../../shared/infra/app-error.ts'
-import {
-  clientKey,
-  LOGIN_EMAIL_RATE_LIMIT,
-  LOGIN_IP_RATE_LIMIT,
-  REGISTER_RATE_LIMIT,
-} from '../../../shared/models/rate-limit.ts'
+import { clientKey } from '../../../shared/models/rate-limit.ts'
 import { runInTransaction } from '../../../shared/repositories/transaction.repository.ts'
 import { clearAttempts, guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { uniqueConflict } from '../../../shared/services/unique-conflict.service.ts'
@@ -38,7 +33,7 @@ export async function register({
   client,
   now,
 }: AuthRequest<RegisterInput>): Promise<Session> {
-  await guardAttempt(`register:${clientKey(client.ip)}`, now, REGISTER_RATE_LIMIT)
+  await guardAttempt('register', clientKey(client.ip), now)
   // Kiểm tra trước để khỏi tốn một lần băm argon2 khi email đã có
   if ((await findUserByEmail(input.email)) !== null) {
     throw fieldError('email', EMAIL_TAKEN.detail, EMAIL_TAKEN.code)
@@ -66,17 +61,16 @@ const getDummyHash = () => (dummyHash ??= hashPassword(randomBytes(32).toString(
 const invalidCredentials = () =>
   new AppError('INVALID_CREDENTIALS', { detail: 'Email hoặc mật khẩu không đúng.' })
 
-const emailAttemptKey = (email: string) => `login-email:${email.toLowerCase()}`
-const pairAttemptKey = (email: string, ip: string | null) =>
-  `login:${email.toLowerCase()}:${clientKey(ip)}`
+const emailAndClient = (email: string, ip: string | null) =>
+  `${email.toLowerCase()}:${clientKey(ip)}`
 
 /**
  * Đăng nhập đúng hay đặt lại mật khẩu xong thì bỏ trần theo email và theo cặp email + IP, để người
  * bị khoá vẫn có lối vào. Trần theo IP giữ nguyên.
  */
 export async function clearLoginAttempts(email: string, ip: string | null): Promise<void> {
-  await clearAttempts(emailAttemptKey(email))
-  await clearAttempts(pairAttemptKey(email, ip))
+  await clearAttempts('loginEmail', email.toLowerCase())
+  await clearAttempts('login', emailAndClient(email, ip))
 }
 
 /**
@@ -85,9 +79,9 @@ export async function clearLoginAttempts(email: string, ip: string | null): Prom
  */
 export async function login({ input, client, now }: AuthRequest<LoginInput>): Promise<Session> {
   // Một máy thử lần lượt nhiều email không chạm hai trần kia, nên có thêm trần theo IP
-  await guardAttempt(`login-ip:${clientKey(client.ip)}`, now, LOGIN_IP_RATE_LIMIT)
-  await guardAttempt(pairAttemptKey(input.email, client.ip), now)
-  await guardAttempt(emailAttemptKey(input.email), now, LOGIN_EMAIL_RATE_LIMIT)
+  await guardAttempt('loginIp', clientKey(client.ip), now)
+  await guardAttempt('login', emailAndClient(input.email, client.ip), now)
+  await guardAttempt('loginEmail', input.email.toLowerCase(), now)
   const user = await findUserByEmail(input.email)
   const passwordOk = await verifyPassword(
     user?.passwordHash ?? (await getDummyHash()),

@@ -25,7 +25,9 @@ const purpose = 'RESET_PASSWORD'
  * thì im lặng, để người khác không làm chủ email thấy lỗi.
  */
 export async function requestPasswordReset(email: string, now: Date): Promise<void> {
-  if ((await countAttempt(`forgot:${email.toLowerCase()}`, now)) !== null) return
+  const inbox = email.toLowerCase()
+  if ((await countAttempt('forgotPassword', inbox, now)) !== null) return
+  if ((await countAttempt('forgotPasswordDaily', inbox, now)) !== null) return
   const user = await findUserByEmail(email)
   if (user === null) return
   const expiresAt = new Date(now.getTime() + RESET_TTL_MS)

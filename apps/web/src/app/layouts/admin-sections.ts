@@ -22,6 +22,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     badge: 'pending',
   },
   { to: '/admin/doi-tra', label: 'Trả hàng', icon: 'return', permission: 'return:manage' },
+  { to: '/admin/doi-soat', label: 'Đối soát', icon: 'check', permission: 'refund:record' },
   { to: '/admin/san-pham', label: 'Sản phẩm', icon: 'box', permission: 'catalog:manage' },
   {
     to: '/admin/ton-kho',

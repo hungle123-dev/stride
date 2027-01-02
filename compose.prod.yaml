@@ -48,6 +48,7 @@ x-app-env: &app-env
   VNPAY_PAYMENT_URL:
   VNPAY_API_URL:
   PAYMENT_TTL:
+  PAYMENT_LOOKUP_GRACE:
   R2_ACCOUNT_ID:
 
 services:

@@ -91,6 +91,8 @@ const envSchema = z
     VNPAY_API_URL: z.url().default('https://sandbox.vnpayment.vn/merchant_webapi/api/transaction'),
     // Hạn trả của một giao dịch (BR-14)
     PAYMENT_TTL: durationSchema.default('15m'),
+    // Đơn quá hạn mà không hỏi được cổng thì giữ thêm chừng này rồi mới huỷ (FR-PAY-07)
+    PAYMENT_LOOKUP_GRACE: durationSchema.default('15m'),
     // Ảnh sản phẩm tải lên R2 (FR-ADM-17); thiếu một biến thì tắt nút tải ảnh
     R2_ACCOUNT_ID: optional(z.string()),
     R2_BUCKET_IMAGES: optional(z.string()),
@@ -177,6 +179,7 @@ export const config: Config = loadOrExit()
 
 /** Hạn trả của đơn online, tính từ lúc đặt (BR-14). */
 export const PAYMENT_TTL_MS = durationToMs(config.PAYMENT_TTL)
+export const PAYMENT_LOOKUP_GRACE_MS = durationToMs(config.PAYMENT_LOOKUP_GRACE)
 
 export const SHIPPING_FEES = shippingFees(config.SHIPPING_FEE_STANDARD, config.SHIPPING_FEE_EXPRESS)
 

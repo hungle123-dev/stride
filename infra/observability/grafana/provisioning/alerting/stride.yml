@@ -266,3 +266,85 @@ groups:
         annotations:
           summary: Ổ đĩa chứa database và bản sao lưu còn trống dưới 15%.
           runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#ổ-đĩa-sắp-đầy
+      # Có lần nào được thì vế `unless` bỏ chuỗi đi: lỗi lẻ tẻ thì lần hỏi sau tự bù
+      - uid: gateway-unreachable
+        title: Không hỏi được VNPay
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 7200, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(increase(payment_gateway_calls_total{result="error"}[2h]))
+                unless (sum(increase(payment_gateway_calls_total{result="ok"}[2h])) > 0)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [2.5] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: Từ 3 lần hỏi VNPay trong 2 giờ qua đều lỗi, không lần nào được.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#không-hỏi-được-vnpay
+      # Sai khoá thì mọi lần tra cứu đều hỏng, tự nó không khỏi
+      - uid: gateway-misconfigured
+        title: VNPay từ chối mã website hay chữ ký
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(increase(payment_gateway_calls_total{result="misconfigured"}[1h]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        annotations:
+          summary: VNPay trả mã 02, 03 hoặc 97, tức là cấu hình VNPAY_* sai.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#không-hỏi-được-vnpay
+      # Tới đây mà còn lệch thì IPN và đối soát mỗi phút đều đã sót
+      - uid: payment-mismatch
+        title: Đối soát ngày có giao dịch lệch
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max(payment_mismatches)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: Đối soát của ngày gần nhất thấy giao dịch lệch với VNPay, xem /admin/doi-soat.
+          runbook_url: https://github.com/hungle123-dev/stride/blob/main/docs/08-operations.md#đối-soát-ngày-có-lệch

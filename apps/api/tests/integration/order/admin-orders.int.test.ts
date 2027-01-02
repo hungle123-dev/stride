@@ -61,6 +61,7 @@ describe('GET /api/v1/admin/orders', () => {
       customer: { email: 'an@example.com', fullName: 'Nguyễn An' },
       createdAt: '2026-12-01T08:00:00.000Z',
       needsRefund: false,
+      suspectedCharge: false,
     })
   })
 

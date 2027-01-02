@@ -769,3 +769,17 @@ model DailySales {
 
   @@map("daily_sales")
 }
+
+/// Đối soát ngày với cổng thanh toán (FR-PAY-08), worker ghi. Ngày là ngày Việt Nam
+model PaymentReconciliation {
+  day            DateTime @id @db.Date
+  /// Số giao dịch đã so với cổng
+  checked        Int
+  /// false: chưa hỏi được cổng hết, worker làm lại trong 3 ngày
+  gatewayChecked Boolean  @map("gateway_checked")
+  /// Các dòng lệch: [{ kind, orderCode, paymentId }]
+  mismatches     Json
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("payment_reconciliations")
+}

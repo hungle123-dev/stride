@@ -2,7 +2,7 @@
 // Thêm cổng mới là viết thêm một adapter theo interface này.
 import type { Money } from '../../../shared/models/money.ts'
 
-/** SUSPECT: cổng đã trừ tiền nhưng nghi gian lận; chưa phải kết quả cuối (VNPay mã 07). */
+/** SUSPECT: khách đã bị trừ tiền nhưng chưa có kết quả cuối (VNPay mã 07, trạng thái 04). */
 export type GatewayOutcome = 'SUCCEEDED' | 'FAILED' | 'SUSPECT'
 
 /** Kết quả cổng báo cho một giao dịch, qua thông báo của cổng hay do mình tra cứu. */
@@ -38,15 +38,28 @@ interface LookupRequest {
   now: Date
 }
 
+/**
+ * Câu trả lời khi hỏi cổng về một giao dịch. Chỉ `result` được phép đổi trạng thái thanh toán
+ * (BR-15); các loại khác cho người gọi biết nên huỷ, đợi hay gọi người xem.
+ */
 export type LookupAnswer =
   | { kind: 'result'; result: GatewayResult }
-  /** Cổng chưa có kết quả cuối */
-  | { kind: 'unsettled' }
-  /** Phản hồi không tin được (sai chữ ký, của giao dịch khác) */
+  /** Khách chưa trả: chưa xong, hay chưa từng mở trang thanh toán */
+  | { kind: 'unpaid' }
+  /** Giao dịch đã đi vào quy trình hoàn tiền ở cổng */
+  | { kind: 'refunded' }
+  /** Vừa hỏi giao dịch này xong, cổng chưa cho hỏi lại */
+  | { kind: 'too_soon' }
+  /** Cổng không nhận mã website, khoá ký hay dữ liệu của mình: hỏi lại cũng vậy, phải sửa cấu hình */
+  | { kind: 'misconfigured'; code: string }
+  /** Không tin được (sai chữ ký, của giao dịch khác) hay mã lạ: cần người xem */
   | { kind: 'rejected' }
+  /** Không gọi được cổng, hoặc đang ngắt mạch */
+  | { kind: 'unavailable' }
 
 export interface PaymentGateway {
   checkoutUrl(request: CheckoutRequest): string
-  /** Ném lỗi khi không gọi được cổng. */
+  /** false khi đang ngắt mạch: `lookup` lúc này chắc chắn trả `unavailable`. */
+  isAvailable(now: Date): boolean
   lookup(request: LookupRequest): Promise<LookupAnswer>
 }

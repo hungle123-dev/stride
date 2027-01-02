@@ -3,8 +3,10 @@ import { requirePermission } from '../../../shared/http/authenticate.ts'
 import {
   getAdminOrder,
   getAdminOrders,
+  getReconciliations,
   patchTracking,
   postAdminTransition,
+  postPaymentReview,
   postRefund,
 } from './order-admin.controller.ts'
 import { getPromoCodes, patchPromoCode, postPromoCode } from './promo-code-admin.controller.ts'
@@ -23,6 +25,12 @@ orderAdminRouter.get('/admin/orders/:code', manageOrders, getAdminOrder)
 orderAdminRouter.post('/admin/orders/:code/transitions', manageOrders, postAdminTransition)
 orderAdminRouter.patch('/admin/orders/:code/tracking', manageOrders, patchTracking)
 orderAdminRouter.post('/admin/orders/:code/payments/:paymentId/refund', recordRefunds, postRefund)
+orderAdminRouter.post(
+  '/admin/orders/:code/payments/:paymentId/review',
+  recordRefunds,
+  postPaymentReview,
+)
+orderAdminRouter.get('/admin/payment-reconciliations', recordRefunds, getReconciliations)
 orderAdminRouter.get('/admin/promo-codes', managePromos, getPromoCodes)
 orderAdminRouter.post('/admin/promo-codes', managePromos, postPromoCode)
 orderAdminRouter.patch('/admin/promo-codes/:id', managePromos, patchPromoCode)

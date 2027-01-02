@@ -42,8 +42,8 @@ Khách **mua SKU**, không mua Product. Trên trang danh sách của web, **mỗ
 | BR-11 | Đơn lưu **bản chụp** (snapshot) của tên sản phẩm, phối màu, size, mã style, ảnh, đơn giá. Sửa sản phẩm sau đó không làm đổi đơn cũ. |
 | BR-12 | Với đơn COD, `paymentStatus` chuyển `UNPAID → PAID` khi đơn chuyển sang `DELIVERED`. |
 | BR-13 | Sản phẩm, phối màu hoặc size (SKU) `isActive = false` không hiện với khách và không đặt được, nhưng đơn cũ vẫn xem được. |
-| BR-14 | Đơn thanh toán online (`ONLINE`) chưa trả sau **15 phút** kể từ lúc tạo thì bị hệ thống huỷ và trả kho (BR-09). Thời hạn là cấu hình. |
-| BR-15 | Chỉ thông báo có chữ ký hợp lệ từ cổng thanh toán (webhook), hoặc kết quả hệ thống tự tra cứu ở cổng (đối soát), mới được đổi trạng thái thanh toán. Trang cổng chuyển khách quay về chỉ để hiển thị, không bao giờ được tin là đã trả. |
+| BR-14 | Đơn thanh toán online (`ONLINE`) chưa trả sau **15 phút** kể từ lúc tạo thì bị hệ thống huỷ và trả kho (BR-09). Thời hạn là cấu hình. Trước khi huỷ phải hỏi cổng lần cuối (FR-PAY-07). |
+| BR-15 | Chỉ thông báo có chữ ký hợp lệ từ cổng thanh toán (webhook), hoặc kết quả hệ thống tự tra cứu ở cổng (đối soát), mới được đổi trạng thái thanh toán. Trang cổng chuyển khách quay về chỉ để hiển thị, không bao giờ được tin là đã trả. Ngoại lệ duy nhất: giao dịch cổng đang nghi ngờ thì nhân viên ghi kết quả sau khi kiểm ở trang của cổng (FR-PAY-09). |
 | BR-16 | Số tiền cổng báo đã thu phải bằng đúng `total` của đơn. Khác thì không ghi nhận, giao dịch giữ nguyên trạng thái và ghi log `warn`. |
 | BR-17 | Nếu tiền về sau khi đơn đã huỷ (khách tự huỷ, hoặc thông báo tới trễ hơn hạn ở BR-14), thì hệ thống vẫn ghi nhận đã trả (`paymentStatus = PAID`), đơn giữ `CANCELLED`, và nhân viên thấy đơn trong danh sách **cần hoàn tiền**. Hoàn tiền làm tay ở cổng rồi ghi nhận; chưa gọi API hoàn tiền. |
 | BR-18 | Đơn `ONLINE` chỉ được xác nhận (`PENDING → CONFIRMED`) khi đã trả (`paymentStatus = PAID`). Đơn COD giữ nguyên BR-12. |
@@ -92,8 +92,10 @@ Mỗi lần khách bấm thanh toán online là một giao dịch (`payments`). 
 | Từ \ Tới | SUCCEEDED | FAILED | EXPIRED |
 |---|---|---|---|
 | PENDING | Cổng báo thành công | Cổng báo thất bại | Hết hạn của đơn (BR-14), đơn bị huỷ, hoặc khách tạo giao dịch mới |
-| EXPIRED | Tiền về trễ (BR-17) | ✗ | ✗ |
+| EXPIRED | Tiền về trễ (BR-17) | Chỉ khi đang bị nghi: cổng hay nhân viên kết luận không thu | ✗ |
 | SUCCEEDED, FAILED | ✗ | ✗ | ✗ |
+
+Cổng báo **nghi ngờ** thì trạng thái đứng yên, giao dịch chỉ mang thêm dấu `suspectAt`; dấu này hết hiệu lực khi giao dịch tới `SUCCEEDED` hoặc `FAILED`.
 
 Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành công") thì bỏ qua, trả 200 cho cổng và ghi log `info`: cổng gửi lại không làm sai trạng thái.
 
@@ -137,11 +139,11 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-08 | Hệ thống phải cho người đã đăng nhập sửa họ tên của mình (1–100 ký tự); email và vai trò không sửa được. | US-05 |
 | FR-AUTH-09 | Hệ thống phải cho người đã đăng nhập đổi mật khẩu khi nhập đúng mật khẩu hiện tại; mật khẩu mới theo luật của FR-AUTH-01. Đổi xong, mọi phiên khác bị thu hồi. Thử sai quá 5 lần trong 15 phút thì bị chặn. | US-05 |
 | FR-AUTH-10 | Hệ thống phải cho người đã đăng nhập xem các thiết bị đang đăng nhập (trình duyệt, IP, lần dùng gần nhất), đăng xuất từng thiết bị hoặc mọi thiết bị khác. Chỉ tác động lên phiên của chính mình. | US-05 |
-| FR-AUTH-11 | Hệ thống phải cho người quên mật khẩu đặt mật khẩu mới qua link gửi tới email: dùng một lần, hết hạn sau 30 phút, chỉ lưu bản băm. Email chưa đăng ký nhận cùng câu trả lời. Đặt lại xong thì mọi phiên bị thu hồi. Tối đa 5 yêu cầu trong 15 phút cho một email. | US-05 |
+| FR-AUTH-11 | Hệ thống phải cho người quên mật khẩu đặt mật khẩu mới qua link gửi tới email: dùng một lần, hết hạn sau 30 phút, chỉ lưu bản băm. Email chưa đăng ký nhận cùng câu trả lời. Đặt lại xong thì mọi phiên bị thu hồi. Tối đa 5 yêu cầu trong 15 phút và 10 yêu cầu trong 24 giờ cho một email. | US-05 |
 | FR-AUTH-12 | Đăng ký xong, hệ thống phải gửi link xác minh tới email: dùng một lần, hết hạn sau 24 giờ, chỉ lưu bản băm; người đang đăng nhập gửi lại được (tối đa 5 lần trong 15 phút). Tài khoản chưa xác minh vẫn mua được, chỉ được nhắc. Đặt lại mật khẩu qua email cũng tính là đã xác minh. | US-05 |
 | FR-AUTH-13 | Người chưa xác minh email phải sửa được địa chỉ gõ nhầm, sau khi nhập đúng mật khẩu. Link đã gửi tới địa chỉ cũ hết tác dụng, link xác minh mới gửi tới địa chỉ mới. | US-05 |
 | FR-AUTH-14 | Mật khẩu vừa được đổi hay đặt lại thì hệ thống phải gửi email báo cho chủ tài khoản. | US-05 |
-| FR-AUTH-15 | Khách phải tự xoá được tài khoản sau khi nhập đúng mật khẩu: tài khoản bị ẩn danh, địa chỉ, giỏ, yêu thích, báo hàng, phiên và link email bị xoá; đơn được giữ. Từ chối khi còn đơn đang xử lý, yêu cầu trả hàng mở hay khoản chờ hoàn (`ACCOUNT_IN_USE`). Tài khoản nhân viên không tự xoá được. | US-05 |
+| FR-AUTH-15 | Khách phải tự xoá được tài khoản sau khi nhập đúng mật khẩu: tài khoản bị ẩn danh, địa chỉ, giỏ, yêu thích, báo hàng, phiên và link email bị xoá; đơn được giữ. Từ chối khi còn đơn đang xử lý, yêu cầu trả hàng mở, khoản chờ hoàn, giao dịch bị nghi, hoặc giao dịch hết hạn chưa quá 24 giờ (`ACCOUNT_IN_USE`). Tài khoản nhân viên không tự xoá được. | US-05 |
 | FR-AUTH-16 | Nhân viên tự bật được xác thực hai lớp bằng ứng dụng xác thực (TOTP, RFC 6238), nhận 8 mã dự phòng. Đã bật thì đăng nhập cần thêm mã; mỗi mã dùng một lần; tắt cần mật khẩu và mã. | US-05 |
 
 ### 4.3. Giỏ hàng (CART)
@@ -221,12 +223,14 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 | FR-PAY-01 | Khi khách đặt hàng với `paymentMethod = ONLINE`, hệ thống phải tạo đơn như FR-ORD-01 → 05, cùng một giao dịch `PENDING` có số tiền bằng `total`, rồi trả về `paymentUrl` của cổng. | US-13 |
 | FR-PAY-02 | Nếu IPN sai chữ ký (`vnp_SecureHash`), hệ thống phải từ chối với `RspCode 97` và không đổi gì; giao dịch không tồn tại → `01`; số tiền lệch → `04` (BR-16); thiếu `vnp_ResponseCode` hoặc `vnp_TransactionStatus` → `99`, không đổi gì. | US-13 |
 | FR-PAY-03 | Khi cùng một IPN (cùng `vnp_TxnRef` và kết quả) tới nhiều lần, kể cả cùng lúc, hệ thống phải xử lý đúng một lần; mọi lần đều trả HTTP 200, các lần sau với `RspCode 02`. | US-13 |
-| FR-PAY-04 | Khi thông báo tới trễ hoặc sai thứ tự, hệ thống chỉ được đổi trạng thái theo mục 3.2; giao dịch thành công thì đặt `paymentStatus = PAID` trong cùng transaction (BR-15 → 17). Mã `07` (đã trừ tiền, nghi gian lận) không đổi trạng thái: giao dịch được đánh dấu cho nhân viên kiểm ở cổng, đơn không thanh toán lại được và không tự huỷ. | US-13 |
+| FR-PAY-04 | Khi thông báo tới trễ hoặc sai thứ tự, hệ thống chỉ được đổi trạng thái theo mục 3.2; giao dịch thành công thì đặt `paymentStatus = PAID` trong cùng transaction (BR-15 → 17). Khách đã bị trừ tiền mà giao dịch chưa xong (mã `07`, hay trạng thái giao dịch `04`, `07`) thì không đổi trạng thái: giao dịch được đánh dấu cho nhân viên kiểm ở cổng, đơn không thanh toán lại được và không tự huỷ. | US-13 |
 | FR-PAY-05 | Trong khi đơn `ONLINE` còn `PENDING`, chưa trả và chưa quá hạn, khách phải thanh toán lại được: giao dịch `PENDING` cũ chuyển `EXPIRED`, giao dịch mới được tạo. Đơn đã trả, đã huỷ, hoặc là đơn COD → `PAYMENT_NOT_ALLOWED`. Một khách được thanh toán lại tối đa 5 lần trong 15 phút, quá thì `TOO_MANY_REQUESTS`. | US-13 |
-| FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở VNPay (`querydr`) và áp dụng như một IPN, để IPN bị mất không làm treo đơn. Giao dịch `EXPIRED` vẫn được tra cứu trong 24 giờ từ lúc tạo, thưa dần (5, 15 rồi 60 phút một lần), để không sót tiền đã thu. | US-13 |
-| FR-PAY-07 | Hệ thống phải huỷ đơn quá hạn theo BR-14 (chạy mỗi phút), ghi lịch sử với lý do "Quá hạn thanh toán". | US-13 |
+| FR-PAY-06 | Hệ thống phải đối soát: giao dịch còn `PENDING` quá 5 phút thì tự tra cứu kết quả ở VNPay (`querydr`) và áp dụng như một IPN, để IPN bị mất không làm treo đơn. Giao dịch `EXPIRED` vẫn được tra cứu trong 24 giờ từ lúc tạo, thưa dần (5, 15 rồi 60 phút một lần), để không sót tiền đã thu. Hai lần hỏi về cùng một giao dịch cách nhau ít nhất 5 phút vì VNPay từ chối hỏi dày hơn; đơn chưa trả còn dưới 5 phút là tới hạn thì nhường lần hỏi cho FR-PAY-07. | US-13 |
+| FR-PAY-07 | Hệ thống phải huỷ đơn quá hạn theo BR-14 (chạy mỗi phút), ghi lịch sử với lý do "Quá hạn thanh toán". Trước khi huỷ phải hỏi cổng về mọi giao dịch còn mở của đơn: đã trả thì ghi nhận và giữ đơn, bị nghi thì giữ lại chờ nhân viên. Cổng không trả lời được thì giữ đơn thêm `PAYMENT_LOOKUP_GRACE` rồi mới huỷ. | US-13 |
+| FR-PAY-08 | Mỗi ngày hệ thống phải đối soát trọn ngày hôm trước (giờ Việt Nam): đơn `ONLINE` đã trả phải có khoản thu, tổng hoàn không vượt tổng thu, trạng thái và số tiền mỗi giao dịch khớp với cổng. Lệch thì ghi lại, báo động và hiện cho người có quyền hoàn tiền; không tự sửa tiền. Cổng không trả lời thì ghi là chưa kiểm và làm bù trong 3 ngày. | US-13 |
+| FR-PAY-09 | Người có quyền hoàn tiền phải lọc được đơn có giao dịch bị nghi (kể cả đơn đã huỷ) và ghi kết quả cho từng giao dịch: cổng đã thu (kèm mã giao dịch) hoặc không thu. Chỉ giao dịch đang bị nghi mới nhận, ghi một lần, có nhật ký. | US-13 |
 
-> **Hạn chế đang có:** máy chủ production chưa kết nối được tới VNPay sandbox, nên FR-PAY-06 chỉ chạy được ở máy dev; trên production trạng thái chỉ đổi theo IPN ([09. Lộ trình](09-roadmap.md) mục 4).
+> **Hạn chế đang có:** máy chủ production chưa kết nối được tới VNPay sandbox, nên phần hỏi cổng của FR-PAY-06 → 08 chỉ chạy được ở máy dev; trên production trạng thái chỉ đổi theo IPN hoặc do nhân viên ghi (FR-PAY-09) ([09. Lộ trình](09-roadmap.md) mục 4).
 
 ### 4.7. Thông báo qua email (NTF)
 

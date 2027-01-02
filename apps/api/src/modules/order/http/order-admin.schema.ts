@@ -18,6 +18,11 @@ export const adminOrderListQuerySchema = z
       .literal('true', 'chỉ nhận true')
       .transform(() => true as const)
       .optional(),
+    /** FR-PAY-09: chỉ đơn có khoản bị cổng nghi, chưa có kết quả */
+    underReview: z
+      .literal('true', 'chỉ nhận true')
+      .transform(() => true as const)
+      .optional(),
     sort: z.enum(ADMIN_ORDER_SORTS).default('newest'),
     ...pagingShape,
   })
@@ -54,3 +59,17 @@ export type TrackingInput = z.output<typeof trackingSchema>
 export const refundParamsSchema = orderCodeParamsSchema.extend({
   paymentId: z.uuid('Mã giao dịch không hợp lệ'),
 })
+
+/** FR-PAY-09: kết quả nhân viên đọc được ở cổng; đã thu thì phải có mã giao dịch để hoàn sau này. */
+export const paymentReviewSchema = z.discriminatedUnion('charged', [
+  z.strictObject({
+    charged: z.literal(true),
+    transactionNo: z
+      .string()
+      .trim()
+      .regex(/^\d{1,15}$/, 'Nhập mã giao dịch VNPay, chỉ gồm chữ số'),
+  }),
+  z.strictObject({ charged: z.literal(false) }),
+])
+
+export type PaymentReviewInput = z.output<typeof paymentReviewSchema>

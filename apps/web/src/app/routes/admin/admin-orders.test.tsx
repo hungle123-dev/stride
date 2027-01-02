@@ -278,3 +278,39 @@ describe('admin refunds', () => {
     expect(screen.getByText('Đã xác nhận 1 đơn.')).toBeInTheDocument()
   })
 })
+
+describe('charges VNPay suspects', () => {
+  const suspect = sampleAdminOrder(8, {
+    paymentMethod: 'ONLINE',
+    suspectPayments: [{ id: 'pay-8', amount: 500_000, createdAt: '2026-12-24T03:00:00.000Z' }],
+  })
+
+  it('FR-PAY-09: lists only the orders waiting to be checked', async () => {
+    const server = fakeAdmin({ orders: [pending, suspect] })
+    renderApp('/admin/don-hang?underReview=true')
+
+    expect(await screen.findByRole('link', { name: suspect.code })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: pending.code })).not.toBeInTheDocument()
+    expect(screen.getByText('Bị nghi ngờ, chờ kiểm')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Chờ kiểm giao dịch · 1' })).toBeInTheDocument()
+    expect(server.requests.some(({ path }) => path.includes('underReview=true'))).toBe(true)
+  })
+
+  it('FR-PAY-09: records the charge only with a transaction number', async () => {
+    const server = fakeAdmin({ orders: [suspect] })
+    renderApp(`/admin/don-hang/${suspect.code}`)
+    const ui = userEvent.setup()
+
+    await ui.click(await screen.findByRole('button', { name: 'VNPay đã thu' }))
+    expect(screen.getByText('Nhập mã giao dịch, chỉ gồm chữ số.')).toBeInTheDocument()
+    await ui.type(screen.getByLabelText('Mã giao dịch VNPay'), '14700009')
+    await ui.click(screen.getByRole('button', { name: 'VNPay đã thu' }))
+    await ui.click(await screen.findByRole('button', { name: 'Ghi kết quả' }))
+
+    expect(await screen.findByText('Đã thu tiền')).toBeInTheDocument()
+    expect(server.requests.find(({ path }) => path.endsWith('/review'))?.body).toEqual({
+      charged: true,
+      transactionNo: '14700009',
+    })
+  })
+})

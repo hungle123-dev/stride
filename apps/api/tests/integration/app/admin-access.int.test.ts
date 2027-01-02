@@ -43,6 +43,8 @@ const ROUTE_PERMISSIONS: Record<string, Permission> = {
   'post /admin/orders/:code/transitions': 'order:manage',
   'patch /admin/orders/:code/tracking': 'order:manage',
   'post /admin/orders/:code/payments/:paymentId/refund': 'refund:record',
+  'post /admin/orders/:code/payments/:paymentId/review': 'refund:record',
+  'get /admin/payment-reconciliations': 'refund:record',
   'get /admin/promo-codes': 'promo:manage',
   'post /admin/promo-codes': 'promo:manage',
   'patch /admin/promo-codes/:id': 'promo:manage',

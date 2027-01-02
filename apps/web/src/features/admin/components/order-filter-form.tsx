@@ -50,6 +50,7 @@ export function OrderFilterForm({
         <input type="hidden" name="to" value={to} />
         <input type="hidden" name="status" value={filters.status} />
         <input type="hidden" name="needsRefund" value={filters.needsRefund} />
+        <input type="hidden" name="underReview" value={filters.underReview} />
       </FilterBar>
       {picking && (
         <OrderDateSheet filters={filters} onApply={onApply} onClose={() => setPicking(false)} />

@@ -76,7 +76,7 @@ async function assertPassword(user: TwoFactorRow, password: string): Promise<voi
 
 /** Sinh khoá mới, chưa bật: phải nhập đúng một mã (`confirm`) để chắc app đã lưu khoá. */
 export async function setupTwoFactor(userId: string, password: string, now: Date) {
-  await guardAttempt(`two-factor:${userId}`, now)
+  await guardAttempt('twoFactor', userId, now)
   const user = await twoFactorOf(userId)
   await assertPassword(user, password)
   if (user.totpEnabledAt !== null) {
@@ -90,7 +90,7 @@ export async function setupTwoFactor(userId: string, password: string, now: Date
 
 /** Bật, trả mã dự phòng đúng một lần. */
 export async function confirmTwoFactor(userId: string, code: string, now: Date) {
-  await guardAttempt(`two-factor:${userId}`, now)
+  await guardAttempt('twoFactor', userId, now)
   const recoveryCodes = Array.from({ length: RECOVERY_CODES }, newRecoveryCode)
   await withUserLock(userId, async (tx) => {
     const user = await twoFactorOf(userId, tx)
@@ -105,7 +105,7 @@ export async function confirmTwoFactor(userId: string, code: string, now: Date) 
     const log = { actorId: userId, targetId: userId, targetLabel: user.email }
     await recordAudit({ ...log, action: 'user.two_factor', after: { enabled: true } }, tx)
   })
-  await clearAttempts(`two-factor:${userId}`)
+  await clearAttempts('twoFactor', userId)
   return { recoveryCodes }
 }
 
@@ -115,7 +115,7 @@ export async function removeTwoFactor(
   { currentPassword, code }: { currentPassword: string; code: string },
   now: Date,
 ): Promise<void> {
-  await guardAttempt(`two-factor:${userId}`, now)
+  await guardAttempt('twoFactor', userId, now)
   const user = await twoFactorOf(userId)
   await assertPassword(user, currentPassword)
   if (user.totpEnabledAt === null || user.totpSecret === null) return
@@ -127,5 +127,5 @@ export async function removeTwoFactor(
     const log = { actorId: userId, targetId: userId, targetLabel: user.email }
     await recordAudit({ ...log, action: 'user.two_factor', after: { enabled: false } }, tx)
   })
-  await clearAttempts(`two-factor:${userId}`)
+  await clearAttempts('twoFactor', userId)
 }

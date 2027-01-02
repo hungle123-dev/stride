@@ -1,36 +1,41 @@
-import { AppError } from '../infra/app-error.ts'
+import { tooManyRequests } from '../infra/app-error.ts'
 import { rateCounter } from '../infra/rate-counter.ts'
-import { LOGIN_RATE_LIMIT, retryAfterSeconds, type RateLimitRule } from '../models/rate-limit.ts'
+import { RATE_LIMITS, retryAfterSeconds, type RateLimitedAction } from '../models/rate-limit.ts'
+
+const keyOf = (action: RateLimitedAction, subject: string) =>
+  `${RATE_LIMITS[action].prefix}:${subject}`
 
 /**
- * NFR-05: đếm mọi lần thử theo `key`, kể cả lần đúng, và đếm trước khi làm việc tốn kém, để các
- * request đồng thời không lọt qua. Trả số giây phải chờ; null là còn được.
+ * NFR-05: đếm mọi lần thử `action` của `subject` (tài khoản, email hay máy khách), kể cả lần đúng,
+ * và đếm trước khi làm việc tốn kém, để các request đồng thời không lọt qua. Trả số giây phải chờ;
+ * null là còn được.
  */
 export async function countAttempt(
-  key: string,
+  action: RateLimitedAction,
+  subject: string,
   now: Date,
-  rule: RateLimitRule = LOGIN_RATE_LIMIT,
 ): Promise<number | null> {
-  const { hits, windowStart } = await rateCounter.hit(key, rule.windowMs, now)
-  if (hits <= rule.max) return null
-  return retryAfterSeconds(windowStart, rule.windowMs, now)
+  const { max, windowMs } = RATE_LIMITS[action]
+  const { hits, windowStart } = await rateCounter.hit(keyOf(action, subject), windowMs, now)
+  return hits <= max ? null : retryAfterSeconds(windowStart, windowMs, now)
 }
 
 /** Như `countAttempt` nhưng quá giới hạn thì ném 429. */
-export async function guardAttempt(key: string, now: Date, rule?: RateLimitRule): Promise<void> {
-  const retryAfter = await countAttempt(key, now, rule)
-  if (retryAfter === null) return
-  throw new AppError('TOO_MANY_REQUESTS', {
-    detail: 'Bạn đã thử quá nhiều lần. Hãy thử lại sau ít phút.',
-    headers: { 'Retry-After': String(retryAfter) },
-  })
+export async function guardAttempt(
+  action: RateLimitedAction,
+  subject: string,
+  now: Date,
+): Promise<void> {
+  const retryAfter = await countAttempt(action, subject, now)
+  if (retryAfter !== null)
+    throw tooManyRequests(retryAfter, 'Bạn đã thử quá nhiều lần. Hãy thử lại sau ít phút.')
 }
 
 /** Trả lại một lượt, khi lần thử hoá ra không phải dò. */
-export function releaseAttempt(key: string): Promise<void> {
-  return rateCounter.release(key)
+export function releaseAttempt(action: RateLimitedAction, subject: string): Promise<void> {
+  return rateCounter.release(keyOf(action, subject))
 }
 
-export function clearAttempts(key: string): Promise<void> {
-  return rateCounter.clear(key)
+export function clearAttempts(action: RateLimitedAction, subject: string): Promise<void> {
+  return rateCounter.clear(keyOf(action, subject))
 }

@@ -15,6 +15,8 @@ export interface AdminOrderFilter {
   q?: string
   /** Chỉ đơn cần hoàn tiền; kèm id các đơn bị thu hai lần */
   refundQueue?: { doubleChargedOrderIds: string[] }
+  /** Chỉ đơn có giao dịch bị cổng nghi mà chưa có kết quả, kể cả đơn đã huỷ */
+  underReview?: boolean
 }
 
 /** Quá số này thì danh sách id không còn lợi: nối với `users` như thường, không cắt bớt kết quả. */
@@ -32,13 +34,14 @@ async function searchOr(q: string, db: Db): Promise<Prisma.OrderWhereInput[]> {
 }
 
 async function filterWhere(
-  { status, createdAt, q, refundQueue }: AdminOrderFilter,
+  { status, createdAt, q, refundQueue, underReview }: AdminOrderFilter,
   db: Db,
 ): Promise<Prisma.OrderWhereInput> {
   return {
     // Danh sách cần hoàn tiền đè lên bộ lọc trạng thái
     ...(refundQueue === undefined && status !== undefined && { status }),
     ...(refundQueue !== undefined && { AND: [refundWhere(refundQueue.doubleChargedOrderIds)] }),
+    ...(underReview === true && { payments: { some: UNRESOLVED_SUSPECT } }),
     createdAt,
     ...(q !== undefined && q !== '' && { OR: await searchOr(q, db) }),
   }
@@ -52,10 +55,11 @@ function refundWhere(doubleChargedOrderIds: string[]): Prisma.OrderWhereInput {
   }
 }
 
-const CHARGES = {
-  where: { status: 'SUCCEEDED' },
+/** Khoản đã thu và khoản đang bị nghi: hai loại nhân viên phải xử lý. */
+const MONEY_PAYMENTS = {
+  where: { OR: [{ status: 'SUCCEEDED' }, UNRESOLVED_SUSPECT] },
   orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-  select: CHARGE_SELECT,
+  select: { ...CHARGE_SELECT, status: true, suspectAt: true },
 } satisfies Prisma.PaymentFindManyArgs
 
 const SUMMARY_SELECT = {
@@ -67,7 +71,7 @@ const SUMMARY_SELECT = {
   createdAt: true,
   user: { select: { email: true, fullName: true } },
   items: { select: { quantity: true } },
-  payments: CHARGES,
+  payments: MONEY_PAYMENTS,
 } satisfies Prisma.OrderSelect
 
 export type AdminOrderSummaryRow = Prisma.OrderGetPayload<{ select: typeof SUMMARY_SELECT }>
@@ -101,8 +105,7 @@ export async function findAdminOrders(
 const ADMIN_DETAIL_SELECT = {
   ...ORDER_DETAIL_SELECT,
   version: true,
-  payments: CHARGES,
-  _count: { select: { payments: { where: UNRESOLVED_SUSPECT } } },
+  payments: MONEY_PAYMENTS,
   history: {
     ...ORDER_DETAIL_SELECT.history,
     select: { ...ORDER_DETAIL_SELECT.history.select, changedBy: { select: { fullName: true } } },

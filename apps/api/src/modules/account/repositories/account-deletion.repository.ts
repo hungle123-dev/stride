@@ -1,8 +1,18 @@
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 
-/** Đơn đang đi, yêu cầu trả đang mở, hay tiền cửa hàng còn nợ: còn cần liên lạc với khách. */
-export async function hasOpenBusiness(userId: string, db: Db = prisma): Promise<boolean> {
+/** Cổng còn có thể báo tiền về cho giao dịch đã hết hạn trong chừng này (FR-PAY-06). */
+const LATE_MONEY_MS = 24 * 60 * 60_000
+
+/**
+ * Còn cần liên lạc với khách: đơn đang đi, yêu cầu trả đang mở, tiền cửa hàng còn nợ, hay giao dịch
+ * có thể đã trừ tiền mà chưa có kết quả. Xoá lúc này là mất email để báo hoàn tiền.
+ */
+export async function hasOpenBusiness(
+  userId: string,
+  now: Date,
+  db: Db = prisma,
+): Promise<boolean> {
   const orders = await db.order.count({
     where: {
       userId,
@@ -10,10 +20,31 @@ export async function hasOpenBusiness(userId: string, db: Db = prisma): Promise<
         { status: { in: ['PENDING', 'CONFIRMED', 'SHIPPING'] } },
         { returns: { some: { status: { in: ['REQUESTED', 'APPROVED', 'RECEIVED'] } } } },
         { status: 'CANCELLED', payments: { some: { status: 'SUCCEEDED', refundedAt: null } } },
+        {
+          payments: {
+            some: {
+              status: { in: ['PENDING', 'EXPIRED'] },
+              OR: [
+                { suspectAt: { not: null } },
+                { createdAt: { gt: new Date(now.getTime() - LATE_MONEY_MS) } },
+              ],
+            },
+          },
+        },
       ],
     },
   })
-  return orders > 0
+  return orders > 0 || (await hasDoubleCharge(userId, db))
+}
+
+/** Đơn giữ hai khoản thu là còn nợ một khoản, như `refundableIds` của module `order`. */
+async function hasDoubleCharge(userId: string, db: Db): Promise<boolean> {
+  const orders = await db.payment.groupBy({
+    by: ['orderId'],
+    where: { status: 'SUCCEEDED', refundedAt: null, order: { userId } },
+    having: { orderId: { _count: { gt: 1 } } },
+  })
+  return orders.length > 0
 }
 
 /**

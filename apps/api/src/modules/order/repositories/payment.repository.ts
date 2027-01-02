@@ -1,6 +1,6 @@
 import { prisma } from '../../../shared/infra/prisma.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
-import type { PaymentTransactionStatus, RecheckWindow } from '../models/payment.ts'
+import type { PaymentState, RecheckWindow } from '../models/payment.ts'
 
 /** Giao dịch mới ở trạng thái PENDING (FR-PAY-01). */
 export async function insertPayment(
@@ -21,11 +21,10 @@ export async function findPendingPayment(
   })
 }
 
-export interface PaymentForSettlement {
+export interface PaymentForSettlement extends PaymentState {
   id: string
   orderId: string
   amount: number
-  status: PaymentTransactionStatus
 }
 
 /**
@@ -37,7 +36,7 @@ export async function lockPaymentForSettlement(
   db: Db = prisma,
 ): Promise<PaymentForSettlement | null> {
   const rows = await db.$queryRaw<PaymentForSettlement[]>`
-    SELECT id, order_id AS "orderId", amount, status::text AS status
+    SELECT id, order_id AS "orderId", amount, status::text AS status, suspect_at AS "suspectAt"
     FROM payments
     WHERE id = ${id}::uuid
     FOR NO KEY UPDATE
@@ -83,10 +82,33 @@ export async function expirePendingPayments(orderId: string, db: Db = prisma): P
   })
 }
 
-export interface PaymentToReconcile {
+export interface PaymentToCheck {
   id: string
   createdAt: Date
   order: { code: string }
+}
+
+const CHECK_SELECT = { id: true, createdAt: true, order: { select: { code: true } } } as const
+
+/** Giao dịch chưa có kết quả của đơn: đang chờ, hay đã hết hạn mà tiền vẫn có thể về. */
+export async function findOpenPayments(
+  orderId: string,
+  db: Db = prisma,
+): Promise<PaymentToCheck[]> {
+  return db.payment.findMany({
+    where: { orderId, status: { in: ['PENDING', 'EXPIRED'] } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: CHECK_SELECT,
+  })
+}
+
+interface ReconcileWindow {
+  createdBefore: Date
+  /** Giao dịch đang chờ: chỉ hỏi lại khi lần trước đã qua mốc này */
+  checkedBefore: Date
+  expired: RecheckWindow[]
+  /** Đơn chưa trả đặt trước mốc này sắp quá hạn: để việc huỷ đơn hỏi */
+  ordersPlacedFrom: Date
 }
 
 /**
@@ -95,24 +117,39 @@ export interface PaymentToReconcile {
  * không chiếm hết lượt.
  */
 export async function findPaymentsToReconcile(
-  { createdBefore, expired }: { createdBefore: Date; expired: RecheckWindow[] },
+  { createdBefore, checkedBefore, expired, ordersPlacedFrom }: ReconcileWindow,
   limit: number,
   db: Db = prisma,
-): Promise<PaymentToReconcile[]> {
-  const dueExpired = expired.map(({ createdAfter, createdUpTo, checkedBefore }) => ({
+): Promise<PaymentToCheck[]> {
+  const turn = (before: Date) => [{ lastCheckedAt: null }, { lastCheckedAt: { lte: before } }]
+  const dueExpired = expired.map((window) => ({
     status: 'EXPIRED' as const,
-    createdAt: { gt: createdAfter, lte: createdUpTo },
-    OR: [{ lastCheckedAt: null }, { lastCheckedAt: { lte: checkedBefore } }],
+    createdAt: { gt: window.createdAfter, lte: window.createdUpTo },
+    OR: turn(window.checkedBefore),
   }))
   return db.payment.findMany({
-    where: { createdAt: { lt: createdBefore }, OR: [{ status: 'PENDING' }, ...dueExpired] },
+    where: {
+      createdAt: { lt: createdBefore },
+      OR: [{ status: 'PENDING', OR: turn(checkedBefore) }, ...dueExpired],
+      AND: [
+        {
+          OR: [
+            // Đơn bị nghi không tự huỷ, nên vẫn phải hỏi ở đây
+            { suspectAt: { not: null } },
+            { order: { status: { not: 'PENDING' } } },
+            { order: { paymentStatus: 'PAID' } },
+            { order: { createdAt: { gte: ordersPlacedFrom } } },
+          ],
+        },
+      ],
+    },
     orderBy: [
       { lastCheckedAt: { sort: 'asc', nulls: 'first' } },
       { createdAt: 'asc' },
       { id: 'asc' },
     ],
     take: limit,
-    select: { id: true, createdAt: true, order: { select: { code: true } } },
+    select: CHECK_SELECT,
   })
 }
 

@@ -44,7 +44,7 @@ function PaymentState({ order, returning, now, retry }: PaymentProps & { retry: 
           : 'Stride đã ghi nhận hoàn tiền. Thời gian nhận tiền tùy thuộc vào ngân hàng của bạn.'}
       </p>
     )
-  if (order.status === 'CANCELLED') return null
+  if (order.status === 'CANCELLED') return <CancelledNote order={order} returning={returning} />
   if (order.paymentStatus === 'PAID') {
     const thanks = returning === 'none' ? null : 'Stride đã nhận thanh toán của bạn. Cảm ơn bạn!'
     return <NoticeText notice={thanks === null ? null : { tone: 'success', text: thanks }} />
@@ -80,6 +80,24 @@ function PaymentState({ order, returning, now, retry }: PaymentProps & { retry: 
       )}
       <PayAgain dueAt={dueAt} retry={retry} />
     </div>
+  )
+}
+
+/**
+ * Đơn huỷ mà chưa có khoản thu nào: có thể khách vẫn vừa trả tiền, vì đơn quá hạn lúc khách còn ở
+ * trang VNPay, hay VNPay đang nghi ngờ khoản đó.
+ */
+function CancelledNote({ order, returning }: Pick<PaymentProps, 'order' | 'returning'>) {
+  const text = order.paymentUnderReview
+    ? 'Đơn đã huỷ. VNPay đang kiểm tra lần trả này; nếu tiền đã bị trừ, Stride sẽ hoàn lại.'
+    : returning !== 'none'
+      ? 'Đơn đã bị huỷ trước khi có kết quả từ VNPay. Nếu bạn đã trả, Stride sẽ hoàn tiền.'
+      : null
+  if (text === null) return null
+  return (
+    <p role="status" className="border-l-2 border-ink pl-4 text-sm">
+      {text}
+    </p>
   )
 }
 

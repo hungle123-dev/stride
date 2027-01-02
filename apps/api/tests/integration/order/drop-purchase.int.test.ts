@@ -7,6 +7,7 @@ import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeAddress, makeSku, makeUser } from '../../support/factories.ts'
+import { fakeGateway } from '../../support/gateway.ts'
 
 const app = createApp()
 const HOUR = 3_600_000
@@ -133,7 +134,7 @@ describe('POST /api/v1/drops/:id/orders', () => {
     const second = await buyer(drop)
     await first()
 
-    await expireOverdueOrders(at(0.5))
+    await expireOverdueOrders(at(0.5), fakeGateway())
     const retry = await first()
     const other = await second()
 

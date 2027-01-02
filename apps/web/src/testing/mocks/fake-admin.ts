@@ -52,8 +52,28 @@ const DASHBOARD = {
       previousOrders: 0,
     },
   ],
-  queue: { pendingOrders: 2, needsRefund: 1, outOfStock: 0, lowStock: 3, newReviews: 0 },
+  queue: {
+    pendingOrders: 2,
+    needsRefund: 1,
+    underReview: 1,
+    openReturns: 0,
+    outOfStock: 0,
+    lowStock: 3,
+    newReviews: 0,
+  },
   bestSellers: [],
+}
+
+const RECONCILIATIONS = {
+  data: [
+    {
+      day: '2026-12-24',
+      checked: 3,
+      gatewayChecked: true,
+      mismatches: [{ kind: 'AMOUNT', orderCode: 'ST-1', paymentId: 'pay-1' }],
+    },
+    { day: '2026-12-23', checked: 0, gatewayChecked: false, mismatches: [] },
+  ],
 }
 
 export function sampleProduct(n: number, overrides: Partial<AdminProduct> = {}): AdminProduct {
@@ -280,6 +300,7 @@ export function fakeAdmin({
     if (request.path === '/admin/sports') return json({ data: SPORTS.map(toEntry) })
     if (request.path === '/admin/categories') return json({ data: CATEGORY_ENTRIES })
     if (request.path.startsWith('/admin/dashboard')) return json(DASHBOARD)
+    if (request.path === '/admin/payment-reconciliations') return json(RECONCILIATIONS)
     return (
       productRoute(state.products, request, url) ??
       colorwayRoute(state.products, request) ??

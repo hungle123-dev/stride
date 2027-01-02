@@ -3,9 +3,11 @@ import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../../src/app.ts'
 import { expireOverdueOrders } from '../../../src/modules/order/services/payment-expiry.service.ts'
+import { reconcilePendingPayments } from '../../../src/modules/order/services/payment-reconciliation.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeOrder, makePayment } from '../../support/factories.ts'
+import { fakeGateway, gatewayResult } from '../../support/gateway.ts'
 
 const app = createApp()
 const HASH_SECRET = 'DEVONLYHASHSECRETDEVONLYHASHSEC0'
@@ -51,7 +53,7 @@ describe('expireOverdueOrders', () => {
     const { order } = await onlineOrder(16)
     const stock = (await snapshot(order.id)).stock ?? 0
 
-    expect(await expireOverdueOrders(NOW)).toBe(1)
+    expect(await expireOverdueOrders(NOW, fakeGateway())).toBe(1)
 
     expect(await snapshot(order.id)).toEqual({
       status: 'CANCELLED',
@@ -80,7 +82,7 @@ describe('expireOverdueOrders', () => {
       await makeOrder({ paymentMethod: 'COD', createdAt: minutesAgo(60) }),
     ]
 
-    expect(await expireOverdueOrders(NOW)).toBe(0)
+    expect(await expireOverdueOrders(NOW, fakeGateway())).toBe(0)
 
     const statuses = await prisma.order.findMany({ where: { id: { in: orders.map((o) => o.id) } } })
     expect(statuses.map((order) => order.status).toSorted()).toEqual([
@@ -95,7 +97,10 @@ describe('expireOverdueOrders', () => {
     const { order } = await onlineOrder(16)
     const stock = (await snapshot(order.id)).stock ?? 0
 
-    const counts = await Promise.all([expireOverdueOrders(NOW), expireOverdueOrders(NOW)])
+    const counts = await Promise.all([
+      expireOverdueOrders(NOW, fakeGateway()),
+      expireOverdueOrders(NOW, fakeGateway()),
+    ])
 
     expect(counts.toSorted()).toEqual([0, 1])
     const after = await snapshot(order.id)
@@ -107,7 +112,7 @@ describe('expireOverdueOrders', () => {
       const { order, payment } = await onlineOrder(16)
       const stock = (await snapshot(order.id)).stock ?? 0
 
-      await Promise.all([expireOverdueOrders(NOW), sendSuccessIpn(payment)])
+      await Promise.all([expireOverdueOrders(NOW, fakeGateway()), sendSuccessIpn(payment)])
 
       const after = await snapshot(order.id)
       // Tiền luôn được ghi nhận (thành công là cuối, BR-17); đơn huỷ thì trả kho đúng một lần
@@ -139,9 +144,75 @@ describe('expiry batch with a failing order', () => {
       data: { stock: 2_147_483_647 },
     })
 
-    await expect(expireOverdueOrders(NOW)).rejects.toThrow()
+    await expect(expireOverdueOrders(NOW, fakeGateway())).rejects.toThrow()
 
     expect((await snapshot(fine.order.id)).status).toBe('CANCELLED')
     expect((await snapshot(broken.order.id)).status).toBe('PENDING')
+  })
+})
+
+describe('asking the gateway before cancelling', () => {
+  const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000)
+
+  it('FR-PAY-07: money paid just before the deadline is recorded and the order is kept', async () => {
+    const { order, payment } = await onlineOrder(16)
+    const gateway = fakeGateway(() => gatewayResult(payment.amount))
+
+    expect(await expireOverdueOrders(NOW, gateway)).toBe(0)
+
+    expect(await snapshot(order.id)).toMatchObject({
+      status: 'PENDING',
+      paid: 'PAID',
+      payments: ['SUCCEEDED'],
+    })
+    expect(gateway.asked).toEqual([payment.id])
+  })
+
+  it('FR-PAY-07: a charge the gateway suspects keeps the order for someone to review', async () => {
+    const { order, payment } = await onlineOrder(16)
+    const gateway = fakeGateway(() => gatewayResult(payment.amount, 'SUSPECT'))
+
+    expect(await expireOverdueOrders(NOW, gateway)).toBe(0)
+    expect(await expireOverdueOrders(later(60), fakeGateway())).toBe(0)
+    expect((await snapshot(order.id)).status).toBe('PENDING')
+  })
+
+  it.each([
+    { kind: 'unavailable' },
+    { kind: 'misconfigured', code: '97' },
+    { kind: 'rejected' },
+  ] as const)(
+    'FR-PAY-07: without a usable answer ($kind) the order waits for the grace period, then is cancelled',
+    async (answer) => {
+      const { order } = await onlineOrder(16)
+      const gateway = fakeGateway(() => answer)
+
+      expect(await expireOverdueOrders(NOW, gateway)).toBe(0)
+      expect((await snapshot(order.id)).status).toBe('PENDING')
+      expect(await expireOverdueOrders(later(15), gateway)).toBe(1)
+      expect((await snapshot(order.id)).status).toBe('CANCELLED')
+    },
+  )
+
+  it('FR-PAY-07: a payment asked about less than 5 minutes ago waits for the next turn', async () => {
+    const { payment } = await onlineOrder(16)
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { lastCheckedAt: minutesAgo(1) },
+    })
+    const gateway = fakeGateway()
+
+    expect(await expireOverdueOrders(NOW, gateway)).toBe(0)
+    expect(gateway.asked).toEqual([])
+    expect(await expireOverdueOrders(later(4), gateway)).toBe(1)
+  })
+
+  it('FR-PAY-06: reconciliation leaves the last 5 minutes before the deadline to this job', async () => {
+    const { order, payment } = await onlineOrder(12)
+    await prisma.payment.update({ where: { id: payment.id }, data: { createdAt: order.createdAt } })
+    const gateway = fakeGateway()
+
+    expect((await reconcilePendingPayments(NOW, gateway)).checked).toBe(0)
+    expect((await reconcilePendingPayments(minutesAgo(3), gateway)).checked).toBe(1)
   })
 })

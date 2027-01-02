@@ -1,60 +1,24 @@
-import { createHmac } from 'node:crypto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { expireOverdueOrders } from '../../../src/modules/order/services/payment-expiry.service.ts'
 import { reconcilePendingPayments } from '../../../src/modules/order/services/payment-reconciliation.service.ts'
-import {
-  createGatewayCircuit,
-  createVnpayGateway,
-  gatewayCircuit,
-} from '../../../src/modules/payment/index.ts'
+import { createVnpayGateway } from '../../../src/modules/payment/index.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { resetDatabase } from '../../support/database.ts'
 import { makeOrder, makePayment } from '../../support/factories.ts'
+import { fakeGateway, sign, vnpayReply } from '../../support/gateway.ts'
 
-const HASH_SECRET = 'DEVONLYHASHSECRETDEVONLYHASHSEC0'
 const NOW = new Date('2026-12-23T08:00:00Z')
-const sign = (data: string) => createHmac('sha512', HASH_SECRET).update(data).digest('hex')
 
-beforeEach(async () => {
-  await resetDatabase()
-  // Mạch dùng chung cả tiến trình: lỗi giả của test trước không được làm test sau bị bỏ qua
-  gatewayCircuit.record(true, NOW)
-})
+beforeEach(resetDatabase)
 afterAll(async () => {
   await prisma.$disconnect()
 })
 
-/** Đối soát qua adapter VNPay thật, chỉ thay lời gọi HTTP. */
-const reconcile = (
-  now: Date,
-  post: Parameters<typeof createVnpayGateway>[0],
-  circuit?: ReturnType<typeof createGatewayCircuit>,
-) => reconcilePendingPayments(now, createVnpayGateway(post), circuit)
+/** Đối soát qua adapter VNPay thật (mỗi lần một ngắt mạch mới), chỉ thay lời gọi HTTP. */
+const reconcile = (now: Date, post: Parameters<typeof createVnpayGateway>[0]) =>
+  reconcilePendingPayments(now, createVnpayGateway(post))
 
 const stalePayment = () => makePayment({ createdAt: new Date(NOW.getTime() - 6 * 60_000) })
-
-/** Phản hồi `querydr` như VNPay ký: 15 trường theo thứ tự tài liệu, nối bằng `|`. */
-function vnpayReply(request: Record<string, string>, amount: number, status: string, extra = {}) {
-  const reply: Record<string, string> = {
-    vnp_ResponseId: 'resp-1',
-    vnp_Command: 'querydr',
-    vnp_ResponseCode: '00',
-    vnp_Message: 'QueryDR Success',
-    vnp_TmnCode: 'DEVONLY0',
-    vnp_TxnRef: request['vnp_TxnRef'] ?? '',
-    vnp_Amount: String(amount * 100),
-    vnp_BankCode: 'NCB',
-    vnp_PayDate: '20261223145500',
-    vnp_TransactionNo: '14700009',
-    vnp_TransactionType: '01',
-    vnp_TransactionStatus: status,
-    vnp_OrderInfo: request['vnp_OrderInfo'] ?? '',
-    vnp_PromotionCode: '',
-    vnp_PromotionAmount: '',
-    ...extra,
-  }
-  return { ...reply, vnp_SecureHash: sign(Object.values(reply).join('|')) }
-}
 
 describe('reconcilePendingPayments', () => {
   it('FR-PAY-06: asks VNPay about a payment pending over 5 minutes and records the success', async () => {
@@ -124,7 +88,7 @@ describe('reconcilePendingPayments', () => {
       ...vnpayReply(body, payment.amount, '00'),
       vnp_SecureHash: 'f'.repeat(128),
     }))
-    const nextRun = new Date(NOW.getTime() + 60_000)
+    const nextRun = new Date(NOW.getTime() + 5 * 60_000)
     const other = await reconcile(nextRun, async (body) =>
       vnpayReply({ ...body, vnp_TxnRef: 'khac' }, payment.amount, '00'),
     )
@@ -148,11 +112,7 @@ describe('reconcilePendingPayments', () => {
   it('FR-PAY-06: after five failures in a row the rest are not asked, nor marked as asked', async () => {
     for (let n = 0; n < 7; n++) await stalePayment()
 
-    const report = await reconcile(
-      NOW,
-      () => Promise.reject(new Error('timeout')),
-      createGatewayCircuit(),
-    )
+    const report = await reconcile(NOW, () => Promise.reject(new Error('timeout')))
 
     expect(report).toMatchObject({ checked: 5, unreachable: 5 })
     expect(await prisma.payment.count({ where: { lastCheckedAt: null } })).toBe(2)
@@ -189,9 +149,11 @@ describe('reconciling expired payments and isolating failures', () => {
   it('FR-PAY-06: still finds money taken for a payment that expired when its IPN was lost', async () => {
     const order = await makeOrder({ paymentMethod: 'ONLINE', createdAt: ago(16) })
     const payment = await makePayment({ orderId: order.id, createdAt: ago(16) })
-    await expireOverdueOrders(NOW)
+    await expireOverdueOrders(NOW, fakeGateway())
 
-    await reconcile(NOW, async (body) => vnpayReply(body, payment.amount, '00'))
+    await reconcile(new Date(NOW.getTime() + 5 * 60_000), async (body) =>
+      vnpayReply(body, payment.amount, '00'),
+    )
 
     const after = await prisma.order.findUniqueOrThrow({
       where: { id: order.id },
@@ -218,7 +180,7 @@ describe('reconciling expired payments and isolating failures', () => {
   })
 
   it('FR-PAY-06: takes turns, so payments that never resolve do not starve the rest', async () => {
-    const checkedBefore = await makePayment({ createdAt: ago(30), lastCheckedAt: ago(1) })
+    const checkedBefore = await makePayment({ createdAt: ago(30), lastCheckedAt: ago(5) })
     const neverChecked = await makePayment({ createdAt: ago(6) })
     const asked: string[] = []
     const ask = async (body: Record<string, string>) => {

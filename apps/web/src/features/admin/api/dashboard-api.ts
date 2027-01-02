@@ -29,6 +29,7 @@ export interface Dashboard {
   queue: {
     pendingOrders: number
     needsRefund: number
+    underReview: number
     openReturns: number
     outOfStock: number
     lowStock: number

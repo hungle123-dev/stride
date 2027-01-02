@@ -8,6 +8,7 @@ import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { ownerPrisma, resetDatabase } from '../../support/database.ts'
 import { makeOrder, makePayment } from '../../support/factories.ts'
+import { fakeGateway } from '../../support/gateway.ts'
 
 const app = createApp()
 // Giá trị mặc định của config.ts ở môi trường test
@@ -219,7 +220,9 @@ describe('GET /api/v1/payments/vnpay/ipn', () => {
     expect(res.body.RspCode).toBe('00')
     expect(await stateOf(payment)).toEqual(UNCHANGED)
     expect(await hasSuspectPayment(payment.orderId)).toBe(true)
-    expect(await expireOverdueOrders(new Date(Date.now() + 24 * 60 * 60_000))).toBe(0)
+    expect(await expireOverdueOrders(new Date(Date.now() + 24 * 60 * 60_000), fakeGateway())).toBe(
+      0,
+    )
     // Đơn được giữ lại, nên khách không được thấy hạn trả hay câu "sẽ được huỷ"
     const order = await prisma.order.findUniqueOrThrow({ where: { id: payment.orderId } })
     const token = await signAccessToken({ userId: order.userId, role: 'CUSTOMER' }, new Date())

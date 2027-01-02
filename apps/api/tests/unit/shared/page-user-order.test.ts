@@ -7,7 +7,7 @@ import {
 } from '../../../src/modules/order/models/order-detail.ts'
 import { durationToMs } from '../../../src/shared/models/duration.ts'
 import { pageWindow, toPage } from '../../../src/shared/models/page.ts'
-import { LOGIN_RATE_LIMIT, retryAfterSeconds } from '../../../src/shared/models/rate-limit.ts'
+import { RATE_LIMITS, retryAfterSeconds } from '../../../src/shared/models/rate-limit.ts'
 
 describe('page', () => {
   it('FR-CAT-02: page n of size k skips the k × (n − 1) rows before it', () => {
@@ -121,8 +121,13 @@ describe('durationToMs', () => {
 })
 
 describe('rate limit', () => {
+  it('NFR-05: no two actions share a counter', () => {
+    const prefixes = Object.values(RATE_LIMITS).map((limit) => limit.prefix)
+    expect(new Set(prefixes).size).toBe(prefixes.length)
+  })
+
   it('NFR-05: five tries per 15 minutes, waiting at least one second', () => {
-    expect(LOGIN_RATE_LIMIT).toEqual({ max: 5, windowMs: 900_000 })
+    expect(RATE_LIMITS.login).toMatchObject({ max: 5, windowMs: 900_000 })
     const start = new Date('2026-12-23T10:00:00Z')
     expect(retryAfterSeconds(start, 60_000, new Date('2026-12-23T10:00:59.500Z'))).toBe(1)
     expect(retryAfterSeconds(start, 60_000, new Date('2026-12-23T10:02:00Z'))).toBe(1)

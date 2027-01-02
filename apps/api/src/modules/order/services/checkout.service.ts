@@ -7,7 +7,7 @@ import type { CheckoutQuoteInput } from '../http/order.schema.ts'
 import { fitsAmountColumns } from '../models/checkout.ts'
 import { discountedTotals } from '../models/promo-code.ts'
 import { toOrderLine } from './order-lines.service.ts'
-import { forgivePromoLookup, getPromoPercent, guardPromoLookup } from './promo-code.service.ts'
+import { getPromoPercent, withPromoLookup } from './promo-code.service.ts'
 
 interface Checkout {
   userId: string
@@ -37,12 +37,14 @@ export type CheckoutQuote = Awaited<ReturnType<typeof priceCheckout>>['totals'] 
 
 /** FR-ORD-12, FR-ORD-13: báo giá cho giỏ hiện tại. Không ghi gì, không giữ hàng hay lượt mã. */
 export async function quoteCheckout(checkout: Checkout): Promise<CheckoutQuote> {
-  await guardPromoLookup(checkout.userId, checkout.input.promoCode ?? undefined, checkout.now)
-  const { totals, promoCode } = await priceCheckout(checkout)
-  await forgivePromoLookup(checkout.userId, promoCode ?? undefined)
+  const { userId, input, now } = checkout
+  const { totals, promoCode } = await withPromoLookup(
+    { userId, code: input.promoCode ?? undefined, now },
+    () => priceCheckout(checkout),
+  )
   return {
     ...totals,
-    shippingMethod: checkout.input.shippingMethod,
+    shippingMethod: input.shippingMethod,
     promoCode,
     shippingOptions: shippingOptions(SHIPPING_FEES),
   }

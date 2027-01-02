@@ -11,7 +11,7 @@ import {
 import { priceCheckout } from './checkout.service.ts'
 import { assertExpectedTotal, shippingSnapshot, takeStock } from './order-lines.service.ts'
 import { placeOnce, saveOrder, type PlacedOrder } from './place-once.service.ts'
-import { claimPromoCode, forgivePromoLookup, guardPromoLookup } from './promo-code.service.ts'
+import { claimPromoCode, withPromoLookup } from './promo-code.service.ts'
 
 /** BR-29: đơn COD trừ kho ngay và không tự huỷ, nên số đơn chưa xác nhận phải có trần. */
 const MAX_PENDING_COD_ORDERS = 5
@@ -33,12 +33,9 @@ export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrde
   // Gửi lại đơn đã tạo không phải lần tra mã mới (FR-ORD-04)
   const replay = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey)
   const code = replay === null ? (request.input.promoCode ?? undefined) : undefined
-  await guardPromoLookup(request.userId, code, request.now)
-  const placed = await placeOnce(request, requestHash(request.input), (tx) =>
-    createOrder(tx, request),
+  return withPromoLookup({ userId: request.userId, code, now: request.now }, () =>
+    placeOnce(request, requestHash(request.input), (tx) => createOrder(tx, request)),
   )
-  await forgivePromoLookup(request.userId, code)
-  return placed
 }
 
 /** Khoá user làm các lần đặt chạy lần lượt, nên đếm không bị chen. */

@@ -10,7 +10,9 @@ export const getVnpayIpn: RequestHandler = async (req, res) => {
   const txnRef = params['vnp_TxnRef']
   let answer: Awaited<ReturnType<typeof answerVnpayIpn>>
   try {
-    answer = await answerVnpayIpn(params, paymentService.settlePayment)
+    answer = await answerVnpayIpn(params, (paymentId, result) =>
+      paymentService.settlePayment(paymentId, result, new Date()),
+    )
   } catch (error) {
     // Lỗi của mình (database, v.v.): trả 99 để VNPay gọi lại, thay vì 500 problem+json họ không đọc
     req.log.error({ err: error, txnRef }, 'vnpay ipn failed')
