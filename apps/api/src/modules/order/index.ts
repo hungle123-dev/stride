@@ -7,6 +7,7 @@ export {
   reconcileDaysJob,
   reconcilePaymentsJob,
 } from './jobs/payment.job.ts'
+export { purgeBankAccountsJob } from './jobs/return.job.ts'
 export { type OrderDetail, toOrderDetail } from './models/order-detail.ts'
 export type { OrderStatus } from './models/order-status.ts'
 export type { OrderEvent, StoredOrderEvent } from './models/outbox-event.ts'

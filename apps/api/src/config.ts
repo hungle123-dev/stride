@@ -35,6 +35,9 @@ const envSchema = z
         error: 'phải là 32 byte base64',
       }),
     ),
+    // FR-AUTH-17: nhân viên chưa bật hai lớp thì không vào được /admin. Production bật sẵn ở
+    // compose.prod.yaml; máy dev tắt để tài khoản seed vào được ngay
+    STAFF_TWO_FACTOR_REQUIRED: optional(z.stringbool()),
     // Khoá cũ trong lúc xoay vòng (INF-21): token ký bằng nó vẫn dùng được tới khi hết hạn.
     // Để trống sau khi xoay xong thì như không đặt
     JWT_SECRET_PREVIOUS: optional(secretSchema),
@@ -47,12 +50,12 @@ const envSchema = z
     // Số reverse proxy đứng trước API; sai số này thì req.ip là IP của proxy (06-security mục 3)
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
-    // NFR-13: /metrics ở cổng riêng của từng tiến trình, mặc định chỉ nghe trên máy
     // ADR-0025: nơi nhận trace (OTLP/HTTP, ví dụ http://tempo:4318); để trống thì không trace
     OTEL_EXPORTER_OTLP_ENDPOINT: optional(z.url()),
     OTEL_SERVICE_NAME: z.string().min(1).default('stride-api'),
     /** Phần request được ghi trace (ADR-0025). */
     OTEL_TRACES_SAMPLE_RATIO: z.coerce.number().min(0).max(1).default(1),
+    // NFR-13: /metrics ở cổng riêng của từng tiến trình, mặc định chỉ nghe trên máy
     METRICS_HOST: z.string().min(1).default('127.0.0.1'),
     METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9464),
     WORKER_METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9465),
@@ -106,6 +109,13 @@ const envSchema = z
         code: 'custom',
         path: ['JWT_SECRET_PREVIOUS'],
         message: 'trùng JWT_SECRET: đặt khoá cũ ở đây, khoá mới ở JWT_SECRET',
+      })
+    }
+    if (env.STAFF_TWO_FACTOR_REQUIRED && env.TOTP_ENCRYPTION_KEY === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TOTP_ENCRYPTION_KEY'],
+        message: 'bị thiếu: không có khoá thì không nhân viên nào bật được hai lớp để vào /admin',
       })
     }
     if (env.NODE_ENV !== 'production') return

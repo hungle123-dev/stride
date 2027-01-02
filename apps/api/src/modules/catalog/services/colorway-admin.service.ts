@@ -72,6 +72,9 @@ export async function updateColorway(
         price: input.price ?? current.price,
         salePrice: input.salePrice === undefined ? current.salePrice : input.salePrice,
       })
+      if (losesImagesOnSale(current, input)) {
+        throw fieldError('images', 'Phối màu đang bán cần ít nhất một ảnh. Hãy ẩn nó trước.')
+      }
       await updateColorwayById(id, patch, tx)
       const before = pickChanged(current, patch)
       const log = { actorId, targetId: id, targetLabel: current.styleCode, before, after: patch }
@@ -122,6 +125,17 @@ async function colorwayOrNotFound(id: string, tx: Db): Promise<ColorwayForUpdate
   const colorway = await lockColorwayById(id, tx)
   if (colorway === null) throw notFound('phối màu')
   return colorway
+}
+
+/**
+ * Khách đang thấy phối màu này mà ảnh bị xoá hết, hoặc phối màu không ảnh được hiện lại. Phối màu
+ * mới chưa có ảnh vẫn sửa được: nhân viên tạo trước, thêm ảnh sau.
+ */
+function losesImagesOnSale(current: ColorwayForUpdate, input: UpdateColorwayInput): boolean {
+  const images = input.images ?? current.images
+  const isActive = input.isActive ?? current.isActive
+  const wasFine = current.images.length > 0 || !current.isActive
+  return current.product.isActive && isActive && images.length === 0 && wasFine
 }
 
 function assertPrices(prices: { price: number; salePrice: number | null }): void {

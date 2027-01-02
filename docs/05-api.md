@@ -69,6 +69,7 @@ Client **dựa vào `code`**, không dựa vào `title` hay `detail` (hai trư�
 | `VALIDATION_ERROR`                                                | 400  | Zod; `errors[]` gồm `{ path, message }`. Cả body không phải JSON hợp lệ                        |
 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `TOKEN_REUSED`          | 401  | FR-AUTH-03, 04                                                                                 |
 | `TWO_FACTOR_REQUIRED`, `TWO_FACTOR_INVALID`                       | 401  | FR-AUTH-16                                                                                     |
+| `TWO_FACTOR_SETUP_REQUIRED`                                       | 403  | FR-AUTH-17                                                                                     |
 | `ACCOUNT_LOCKED`                                                  | 403  | FR-ADM-14                                                                                      |
 | `UPLOAD_UNAVAILABLE`                                              | 503  | FR-ADM-17                                                                                      |
 | `FORBIDDEN`                                                       | 403  | FR-ADM                                                                                         |
@@ -336,7 +337,7 @@ Mọi endpoint dưới `/api/v1` còn chịu giới hạn chung theo IP (`RATE_L
 
 `POST /me/password` nhận `{ currentPassword, newPassword }`. Thành công → 200 cùng định dạng đăng nhập và cookie mới; mọi refresh token cũ bị thu hồi (access token đã phát ở máy khác còn dùng được tới khi hết hạn, tối đa 15 phút). Sai mật khẩu hiện tại → 400 `VALIDATION_ERROR` ở ô `currentPassword`. Lần thử thứ 6 trong 15 phút → 429.
 
-`POST /auth/login` nhận thêm `code` (6 số hoặc mã dự phòng). Tài khoản đã bật xác thực hai lớp: thiếu mã → 401 `TWO_FACTOR_REQUIRED`, sai → 401 `TWO_FACTOR_INVALID`. Lần sai mã tính chung trần đăng nhập với sai mật khẩu.
+`POST /auth/login` nhận thêm `code` (6 số hoặc mã dự phòng). Tài khoản đã bật xác thực hai lớp: thiếu mã → 401 `TWO_FACTOR_REQUIRED`, sai → 401 `TWO_FACTOR_INVALID`. Lần sai mã tính chung trần đăng nhập với sai mật khẩu. `GET /me/two-factor` trả `{ enabled, required, recoveryCodesLeft }`. Khi `required` là `true`: mọi route 🛡️ trả 403 `TWO_FACTOR_SETUP_REQUIRED` tới khi bật xong, và `POST /me/two-factor/removal` trả 409 `INVALID_TRANSITION` (FR-AUTH-17).
 
 Đăng xuất một thiết bị thu hồi refresh token của nó; access token đã phát còn dùng được tới khi hết hạn, tối đa 15 phút. `id` không phải của mình thì không làm gì. Phiên đang dùng được nhận ra qua claim `sid` trong access token.
 

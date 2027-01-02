@@ -50,7 +50,8 @@ enum Role {
   @@map("role")
 }
 
-/// Cây danh mục, tối đa 3 tầng (Giày › Chạy bộ). Sản phẩm chỉ gắn vào nút lá.
+/// Cây danh mục, tối đa 3 tầng (Giày › Chạy bộ). Sản phẩm thường gắn vào nút lá,
+/// nhưng không bắt buộc: lọc theo danh mục cha lấy cả nhánh.
 model Category {
   id        String     @id @default(uuid(7)) @db.Uuid
   parentId  String?    @map("parent_id") @db.Uuid

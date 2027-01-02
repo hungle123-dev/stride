@@ -28,7 +28,8 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `DATABASE_POOL_SIZE` | | `10` | Số kết nối tối đa của một tiến trình API. Transaction chờ kết nối tối đa 10 giây, chạy tối đa 15 giây (`transaction.repository.ts`) |
 | `JWT_SECRET` | ✅ | (chuỗi ngẫu nhiên ≥ 32 byte) | Sinh bằng `openssl rand -base64 48` |
 | `JWT_SECRET_PREVIOUS` | | (trống) | Khoá cũ, chỉ đặt trong lúc đổi khoá ([runbook](#đổi-jwt_secret)); không được trùng `JWT_SECRET` |
-| `TOTP_ENCRYPTION_KEY` | production, nếu dùng 2FA | (trống) | 32 byte base64 (`openssl rand -base64 32`), mã hoá khoá TOTP. **Mất khoá thì nhân viên đã bật không đăng nhập được**: chép một bản ra ngoài VPS |
+| `TOTP_ENCRYPTION_KEY` | production | (trống) | 32 byte base64 (`openssl rand -base64 32`), mã hoá khoá TOTP. **Mất khoá thì nhân viên đã bật không đăng nhập được**: chép một bản ra ngoài VPS |
+| `STAFF_TWO_FACTOR_REQUIRED` | | tắt; `compose.prod.yaml` đặt `true` | Nhân viên phải bật xác thực hai lớp mới vào được `/admin` (FR-AUTH-17). Cần `TOTP_ENCRYPTION_KEY`. Sự cố thì đặt `false` trong `.env` trên VPS rồi chạy `docker compose up -d` |
 | `ACCESS_TOKEN_TTL` | | `15m` | |
 | `REFRESH_TOKEN_TTL` | | `7d` | |
 | `SHIPPING_FEE_STANDARD` | | `0` | BR-07 |
@@ -325,13 +326,16 @@ Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, x�
 | Grafana | Không thấy gì | Không | **Không còn ai gửi cảnh báo** | Không có |
 | Cả VPS | Trang không vào được | Không | Mọi thứ | Không có: chưa dùng kiểm tra từ ngoài |
 
-### Nhân viên mất điện thoại và mã dự phòng
+### Nhân viên đổi điện thoại, hoặc mất điện thoại và mã dự phòng
 
-Kiểm đúng người, rồi trên VPS tắt xác thực hai lớp cho tài khoản đó; họ đăng nhập bằng mật khẩu và cài lại:
+Còn mã dự phòng thì đăng nhập bằng mã đó trước. Nhân viên không tự tắt được (FR-AUTH-17), nên phải đặt lại trên VPS. Gọi điện hoặc gặp trực tiếp để kiểm đúng người, không tin email hay tin nhắn: đây là cách kẻ lấy được mật khẩu hay dùng. Lệnh dưới xoá khoá và mã dự phòng của tài khoản đó; họ đăng nhập bằng mật khẩu, trang quản trị đưa tới phần cài lại:
 
 ```sql
 UPDATE users SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE email = '<email>';
+DELETE FROM recovery_codes WHERE user_id = (SELECT id FROM users WHERE email = '<email>');
 ```
+
+Làm ngay khi người đó đang chờ: từ lúc chạy lệnh tới lúc cài lại, mật khẩu là lớp duy nhất.
 
 ### Khôi phục từ backup
 

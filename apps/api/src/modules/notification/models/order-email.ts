@@ -127,7 +127,9 @@ function trackingLines({ trackingCode, carrier }: OrderDetail): string[] {
 /** Câu nói thêm theo sự kiện và tình trạng tiền: nhắc trả, lý do huỷ, hoàn tiền. */
 function extraParagraphs(event: SummaryEvent, order: OrderDetail): string[] {
   const paid = order.paymentStatus === 'PAID'
-  if (event.type === 'ORDER_PLACED' && order.paymentMethod === 'ONLINE' && !paid)
+  // Thư gửi trễ (hàng đợi kẹt) thì đơn có thể đã huỷ: giục trả lúc đó là sai
+  const payable = order.paymentMethod === 'ONLINE' && order.status === 'PENDING' && !paid
+  if (event.type === 'ORDER_PLACED' && payable)
     return [
       'Đơn thanh toán online: hãy trả tiền qua VNPay ở trang đơn hàng. Đơn chưa trả trong thời hạn sẽ tự huỷ.',
     ]

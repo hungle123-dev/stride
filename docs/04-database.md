@@ -153,7 +153,7 @@ Ràng buộc `CHECK` có tên cố định để test và log nhận ra: `skus_s
 
 | Cột | Kiểu | Ràng buộc | Ghi chú |
 |---|---|---|---|
-| `category_id` | uuid | FK, NOT NULL | Phải là nút lá |
+| `category_id` | uuid | FK, NOT NULL | Thường là nút lá; lọc theo danh mục cha lấy cả nhánh |
 | `name` | text | NOT NULL | "Stride Pace Runner 2" |
 | `slug` | text | UNIQUE | |
 | `description` | text | | |
@@ -259,7 +259,7 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 
 **`order_status_history`**: `order_id`, `from_status` (NULL ở dòng đầu tiên), `to_status`, `changed_by_user_id` (NULL khi hệ thống đổi, ví dụ huỷ đơn quá hạn thanh toán, BR-14), `reason`, `created_at` (FR-ORD-11). Chỉ thêm, không sửa, không xoá: trigger `order_status_history_no_update_delete` từ chối mọi `UPDATE` và `DELETE`, kể cả câu SQL chạy tay.
 
-**`order_returns`** (FR-RET-01): `order_id` (FK, cascade), `status`, `reason`, `note` (lý do từ chối), `refund_amount` (chốt lúc gửi, BR-28), `bank_name`, `bank_account`, `bank_holder` (đơn COD; cả ba cùng có hoặc cùng NULL, CHECK `order_returns_bank_check`), `created_at`, `updated_at`. **`order_return_items`**: khoá chính (`return_id`, `sku_id`), `sku_id` (FK, `ON DELETE RESTRICT`), `quantity` (CHECK > 0). Tạo yêu cầu khoá đơn trước nên không trả quá số đã mua; đổi trạng thái là `UPDATE … WHERE status = <cũ>` nên hàng chỉ nhập kho một lần.
+**`order_returns`** (FR-RET-01): `order_id` (FK, cascade), `status`, `reason`, `note` (lý do từ chối), `refund_amount` (chốt lúc gửi, BR-28), `bank_name`, `bank_account`, `bank_holder` (đơn COD; cả ba cùng có hoặc cùng NULL, CHECK `order_returns_bank_check`; tự xoá 30 ngày sau khi yêu cầu đóng, FR-RET-03), `created_at`, `updated_at`. **`order_return_items`**: khoá chính (`return_id`, `sku_id`), `sku_id` (FK, `ON DELETE RESTRICT`), `quantity` (CHECK > 0). Tạo yêu cầu khoá đơn trước nên không trả quá số đã mua; đổi trạng thái là `UPDATE … WHERE status = <cũ>` nên hàng chỉ nhập kho một lần.
 
 **`stock_alerts`** (FR-NTF-05): khoá chính (`user_id`, `sku_id`), `sent_at` (NULL là còn chờ), `created_at`; cascade theo người dùng và SKU. Worker quét mỗi phút các dòng còn chờ mà `stock > 0`, đặt `sent_at` bằng `UPDATE … WHERE sent_at IS NULL` rồi mới gửi.
 

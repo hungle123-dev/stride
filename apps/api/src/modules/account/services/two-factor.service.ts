@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto'
+import { config } from '../../../config.ts'
 import { AppError, fieldError, notFound } from '../../../shared/infra/app-error.ts'
 import { hashToken } from '../../../shared/infra/tokens.ts'
+import { permissionsOf } from '../../../shared/models/role.ts'
 import type { Db } from '../../../shared/repositories/transaction.repository.ts'
 import { clearAttempts, guardAttempt } from '../../../shared/services/attempt-limit.service.ts'
 import { withUserLock } from '../../../shared/services/user-lock.service.ts'
@@ -18,6 +20,7 @@ import {
   updateTotp,
   type TwoFactorRow,
 } from '../repositories/two-factor.repository.ts'
+import { findCurrentRole } from './user.service.ts'
 
 const SECRET_BYTES = 20
 const RECOVERY_CODES = 8
@@ -63,10 +66,31 @@ export async function assertSecondFactor(
   if (!(await redeemCode(userId, totpSecret, code, now))) throw wrongCode()
 }
 
+/** FR-AUTH-17: nhân viên phải bật hai lớp trước khi vào trang quản trị. */
+export async function assertStaffTwoFactor(userId: string): Promise<void> {
+  if (!config.STAFF_TWO_FACTOR_REQUIRED) return
+  const { totpEnabledAt } = await twoFactorOf(userId)
+  if (totpEnabledAt !== null) return
+  throw new AppError('TWO_FACTOR_SETUP_REQUIRED', {
+    detail: 'Hãy bật xác thực hai lớp ở trang tài khoản trước khi vào trang quản trị.',
+  })
+}
+
+/** Khách không có quyền quản trị nên không bị bắt buộc, kể cả người vừa bị hạ vai trò. */
+async function isTwoFactorRequired(userId: string): Promise<boolean> {
+  if (!config.STAFF_TWO_FACTOR_REQUIRED) return false
+  const role = await findCurrentRole(userId)
+  return role !== undefined && permissionsOf(role).length > 0
+}
+
 export async function getTwoFactorStatus(userId: string) {
   const { totpEnabledAt } = await twoFactorOf(userId)
   const enabled = totpEnabledAt !== null
-  return { enabled, recoveryCodesLeft: enabled ? await countRecoveryCodes(userId) : 0 }
+  return {
+    enabled,
+    required: await isTwoFactorRequired(userId),
+    recoveryCodesLeft: enabled ? await countRecoveryCodes(userId) : 0,
+  }
 }
 
 async function assertPassword(user: TwoFactorRow, password: string): Promise<void> {
@@ -79,11 +103,16 @@ export async function setupTwoFactor(userId: string, password: string, now: Date
   await guardAttempt('twoFactor', userId, now)
   const user = await twoFactorOf(userId)
   await assertPassword(user, password)
-  if (user.totpEnabledAt !== null) {
-    throw new AppError('INVALID_TRANSITION', { detail: 'Xác thực hai lớp đang bật.' })
-  }
   const secret = randomBytes(SECRET_BYTES)
-  await updateTotp(userId, { totpSecret: sealSecret(secret) })
+  await withUserLock(userId, async (tx) => {
+    // Đọc lại trong khoá: máy khác vừa xác nhận xong mà vẫn ghi khoá mới thì điện thoại đã cài
+    // sinh mã sai, và người dùng mất đường đăng nhập
+    const { totpEnabledAt } = await twoFactorOf(userId, tx)
+    if (totpEnabledAt !== null) {
+      throw new AppError('INVALID_TRANSITION', { detail: 'Xác thực hai lớp đang bật.' })
+    }
+    await updateTotp(userId, { totpSecret: sealSecret(secret) }, tx)
+  })
   const text = base32(secret)
   return { secret: text, otpauthUrl: otpauthUrl(user.email, text) }
 }
@@ -115,6 +144,11 @@ export async function removeTwoFactor(
   { currentPassword, code }: { currentPassword: string; code: string },
   now: Date,
 ): Promise<void> {
+  if (await isTwoFactorRequired(userId)) {
+    throw new AppError('INVALID_TRANSITION', {
+      detail: 'Nhân viên phải giữ xác thực hai lớp. Đổi điện thoại thì nhờ quản trị viên đặt lại.',
+    })
+  }
   await guardAttempt('twoFactor', userId, now)
   const user = await twoFactorOf(userId)
   await assertPassword(user, currentPassword)

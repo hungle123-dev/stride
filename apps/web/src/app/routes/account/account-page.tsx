@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import { ButtonLink } from '@/components/actions/button-link.tsx'
 import { Button } from '@/components/actions/button.tsx'
 import { Card } from '@/components/display/card.tsx'
@@ -10,6 +11,7 @@ import {
   ChangePasswordForm,
   DeleteAccountForm,
   DeviceList,
+  TWO_FACTOR_SETUP_PATH,
   TwoFactorSettings,
   useSession,
   useUpdateName,
@@ -27,11 +29,28 @@ import { ORDER_STATUS_LABELS } from '@/utils/labels.ts'
 /** Tổng quan tài khoản: `/tai-khoan` — hồ sơ, đơn gần nhất, địa chỉ mặc định. */
 export function AccountPage() {
   const { user } = useSession()
+  const { pathname, hash } = useLocation()
   if (user === null) return null
+  // Trang quản trị đưa nhân viên chưa bật tới đây. Dựa vào địa chỉ chứ không vào trạng thái, để
+  // bật xong khung không đổi chỗ và mã dự phòng còn trên màn hình
+  const settingUp = user.role !== 'CUSTOMER' && pathname + hash === TWO_FACTOR_SETUP_PATH
   return (
     <section className="space-y-4">
       <title>Tài khoản | Stride</title>
       <h1 className="pb-4 text-4xl font-semibold wrap-anywhere">Chào {user.fullName}</h1>
+      {settingUp && (
+        <Block
+          title="Bật xác thực hai lớp"
+          action={
+            <Link to="/admin" className="shrink-0 text-sm underline underline-offset-4">
+              Vào trang quản trị
+            </Link>
+          }
+        >
+          <p className="mb-4">Nhân viên phải bật xác thực hai lớp mới vào được trang quản trị.</p>
+          <TwoFactorSettings />
+        </Block>
+      )}
       {!user.emailVerified && <VerifyEmailNotice email={user.email} />}
       <Profile fullName={user.fullName} email={user.email} />
       <LatestOrder />
@@ -46,7 +65,7 @@ export function AccountPage() {
             <DeviceList />
           </Disclosure>
         </div>
-        {user.role !== 'CUSTOMER' && (
+        {user.role !== 'CUSTOMER' && !settingUp && (
           <div className="pt-6">
             <Disclosure title="Xác thực hai lớp" open={false}>
               <TwoFactorSettings />

@@ -49,7 +49,8 @@ Chi tiết lý do: [ADR-0007](adr/0007-xac-thuc-jwt-refresh-token.md).
 | Giới hạn chung     | `RATE_LIMIT_PER_MINUTE` request mỗi phút cho mỗi IP trên `/api/v1`, đếm trên Redis nên nhiều bản API dùng chung; Redis hỏng thì đếm trong bộ nhớ. IPv6 gộp theo /64. `/healthz`, `/readyz` và IPN của VNPay không bị giới hạn                                                                                                                               |
 | IP client          | Lấy từ `req.ip`. Đứng sau reverse proxy thì đặt `TRUST_PROXY` bằng số proxy, để Express đọc `X-Forwarded-For`; đặt sai thì mọi người dùng chung một IP (bị chặn chung) hoặc client tự khai IP                                                                                                                                                               |
 
-- Nhân viên bật được xác thực hai lớp (FR-AUTH-16). Khoá TOTP mã hoá bằng `TOTP_ENCRYPTION_KEY`, khoá này không nằm trong database nên lộ bản sao lưu không đủ sinh mã. Chưa bắt buộc.
+- Nhân viên bật được xác thực hai lớp (FR-AUTH-16). Khoá TOTP mã hoá bằng `TOTP_ENCRYPTION_KEY`, khoá này không nằm trong database nên lộ bản sao lưu không đủ sinh mã.
+- Production bắt buộc hai lớp với mọi nhân viên (FR-AUTH-17, `STAFF_TWO_FACTOR_REQUIRED`): chưa bật thì không vào được route `/admin` nào, và không tự tắt được. Ai biết mật khẩu của một nhân viên chưa bật thì bật được thay họ, nên bật ngay khi được cấp quyền.
 
 ## 4. Phân quyền
 
@@ -106,5 +107,7 @@ Stride cho khách tự xoá ngay ở trang tài khoản (FR-AUTH-15).
 | Đơn (kèm người nhận, địa chỉ giao), thanh toán, hoàn tiền | Giữ để đối chiếu tiền                                  |
 | Đánh giá đã viết                                          | Giữ, tên tác giả thành vô danh                         |
 | Nhật ký quản trị từng ghi email (khoá, đổi vai trò)       | Giữ: tài khoản database của app không sửa được nhật ký |
+
+Không cần khách yêu cầu, số tài khoản ngân hàng ở yêu cầu trả tự xoá 30 ngày sau khi yêu cầu đóng (FR-RET-03).
 
 Bản sao lưu cũ còn dữ liệu cho tới khi bị xoay vòng. Đây là cách hiểu của dự án, chưa được người làm luật xem lại.

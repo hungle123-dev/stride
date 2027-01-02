@@ -43,6 +43,17 @@ describe('loadConfig', () => {
     )
   })
 
+  it('FR-AUTH-17: needs the TOTP key when staff must use a second step', () => {
+    const env = { ...VALID_ENV, STAFF_TWO_FACTOR_REQUIRED: 'true' }
+    expect(() => loadConfig(env)).toThrow(/TOTP_ENCRYPTION_KEY/)
+    expect(loadConfig({ ...VALID_ENV, STAFF_TWO_FACTOR_REQUIRED: '' })).not.toHaveProperty(
+      'STAFF_TWO_FACTOR_REQUIRED',
+      true,
+    )
+    const key = Buffer.alloc(32).toString('base64')
+    expect(loadConfig({ ...env, TOTP_ENCRYPTION_KEY: key }).STAFF_TWO_FACTOR_REQUIRED).toBe(true)
+  })
+
   it('NFR-10: rejects a JWT_SECRET shorter than 32 bytes', () => {
     expect(() => loadConfig({ ...VALID_ENV, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/)
   })

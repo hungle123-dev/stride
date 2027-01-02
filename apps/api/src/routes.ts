@@ -4,6 +4,7 @@ import {
   authRouter,
   meRouter,
   requireStaff,
+  requireStaffTwoFactor,
   userAdminRouter,
 } from './modules/account/index.ts'
 import { auditAdminRouter } from './modules/audit/index.ts'
@@ -21,7 +22,7 @@ export const apiRouter: Router = Router()
 // Chặn cả nhánh /admin trước mọi route của module: không route nào quên được kiểm tra quyền, và
 // path không tồn tại cũng 401/403 chứ không 404, nên người ngoài không dò được route nào có thật.
 // Quyền cụ thể của từng việc khai ở từng route (requirePermission).
-apiRouter.use('/admin', authenticate, requireStaff)
+apiRouter.use('/admin', authenticate, requireStaff, requireStaffTwoFactor)
 apiRouter.use(auditAdminRouter)
 apiRouter.use(catalogAdminRouter)
 apiRouter.use(dashboardAdminRouter)
