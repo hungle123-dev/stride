@@ -1,7 +1,10 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { seedAccounts, seedUsers } from '../../../prisma/seed/accounts.ts'
 import { PRODUCT_LINES } from '../../../prisma/seed/catalog-data.ts'
 import { buildCatalog, seedCatalog } from '../../../prisma/seed/catalog.ts'
+import { EXTRA_PRODUCT_LINES } from '../../../prisma/seed/extra-product-lines.ts'
 import { mayWriteCatalog } from '../../../prisma/seed/guard.ts'
 import { PRODUCT_COPY } from '../../../prisma/seed/product-copy.ts'
 import { verifyPassword } from '../../../src/modules/account/infra/password.ts'
@@ -77,8 +80,18 @@ describe('buildCatalog', () => {
     expect(buildCatalog('default')).toEqual(buildCatalog('default'))
   })
 
+  it('SRCH-09: gives every product its own slug, and every colorway its own code and a real photo', () => {
+    const { products, colorways, images } = buildCatalog('default')
+
+    expect(products).toHaveLength(118)
+    expect(new Set(products.map((p) => p['slug'])).size).toBe(products.length)
+    expect(new Set(colorways.map((c) => c['style_code'])).size).toBe(colorways.length)
+    const photos = new URL('../../../../web/public', import.meta.url)
+    expect(images.filter((i) => !existsSync(`${fileURLToPath(photos)}${i['url']}`))).toEqual([])
+  })
+
   it('SRCH-01: describes every product by its use and material, in words of its own', () => {
-    const names = new Set(PRODUCT_LINES.map((line) => line.name))
+    const names = new Set([...PRODUCT_LINES, ...EXTRA_PRODUCT_LINES].map((line) => line.name))
     // Lời thừa là tên gõ sai hay hàng đã bỏ
     expect(Object.keys(PRODUCT_COPY).toSorted()).toEqual([...names].toSorted())
 

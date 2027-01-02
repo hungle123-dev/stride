@@ -2,7 +2,7 @@
 
 | Trạng thái | Cập nhật |
 |---|---|
-| Đề xuất, chưa bắt đầu | 2027-01-01 |
+| Đang làm M11: xong SRCH-01, 02, 05, 09 | 2027-01-02 |
 
 Sáu mốc sau [M9](09-roadmap.md). Mỗi mốc dùng được một mình: dừng ở đâu cũng có thứ chạy được để demo.
 
@@ -237,7 +237,7 @@ So bằng bốn số: điểm trên 40 câu dùng để chỉnh, thời gian tr�
 
 **Bẫy khi thêm pgvector.** Image đang dùng là `postgres:17-alpine`, không có sẵn pgvector. Image pgvector chính thức dựng trên Debian; đổi sang đó thì thứ tự sắp chữ có thể đổi và làm hỏng index có sẵn. Đề xuất tự build image từ đúng bản alpine rồi thêm pgvector, và thử khôi phục bản sao lưu trước khi đưa lên.
 
-Với 50 sản phẩm thì quét hết là đủ nhanh. Chỉ thêm index vector khi đo thấy chậm.
+Với hơn 100 sản phẩm thì quét hết là đủ nhanh. Chỉ thêm index vector khi đo thấy chậm.
 
 ### Story
 
@@ -250,6 +250,7 @@ Với 50 sản phẩm thì quét hết là đủ nhanh. Chỉ thêm index vector
 | SRCH-05 (xong) | Thêm giá, giới tính vào `parseSearch` (size đã có) | 10 câu kèm điều kiện ra đúng bộ lọc. "pace runner 2" không bị hiểu thành size 2 |
 | SRCH-06 | Tìm trộn, cache vector câu tìm, trần chi phí, tự lùi về cách cũ sau 300 ms | Chặn đường tới nhà cung cấp thì tìm kiếm vẫn chạy như hôm nay. Tìm lại câu cũ không gọi ra ngoài |
 | SRCH-07 | Giao diện: báo "không có đúng món này, gần nhất là…" | Câu tìm món không bán không giả vờ là có |
+| SRCH-09 (xong) | Kho mẫu từ 51 lên 118 mẫu, chấm lại đáp án 100 câu; làm trước SRCH-03 | 51 mẫu cũ giữ nguyên dữ liệu. Có điểm nền mới để so mô hình |
 | SRCH-08 | Chấm trên 60 câu cất riêng, đo tải trên VPS | Xem điều kiện dưới |
 
 **Điều kiện đưa lên:** nDCG@10 tăng ít nhất 0,05; nhóm tên và mã không giảm; vẫn đạt NFR-01. Báo kèm khoảng tin cậy, vì 60 câu là ít. Không đạt thì giữ cách cũ, viết lại vì sao.

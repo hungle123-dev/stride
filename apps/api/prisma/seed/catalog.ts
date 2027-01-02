@@ -10,6 +10,7 @@ import {
   type ProductLine,
 } from './catalog-data.ts'
 import { createRng, randomInt, seedId } from './deterministic.ts'
+import { EXTRA_PRODUCT_LINES, type ExtraProductLine } from './extra-product-lines.ts'
 import { describeProduct } from './product-copy.ts'
 import { upsertRows, type Row, type TableSpec } from './upsert.ts'
 
@@ -143,9 +144,10 @@ function categoryRows(nodes: readonly CategoryNode[], parentId: string | null, o
 
 /** Bản sao thứ `variant` của một dòng sản phẩm; chỉ dùng khi SEED_SCALE=large. */
 function variantOf(
-  line: ProductLine,
+  line: ProductLine & Partial<ExtraProductLine>,
   variant: number,
-): ProductLine & { slug: string; stylePrefix: string; description: string } {
+): ProductLine &
+  Partial<ExtraProductLine> & { slug: string; stylePrefix: string; description: string } {
   const base = line.name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -190,10 +192,8 @@ export function buildCatalog(scale: SeedScale): CatalogRows {
   let colorwayIndex = 0
   for (const [productIndex, line] of productLines(scale).entries()) {
     addProduct(rows, line)
-    for (let position = 0; position < COLORWAYS_PER_PRODUCT; position++) {
+    for (const [position, palette] of palettesOf(line, productIndex).entries()) {
       if (colorwayIndex >= maxColorways) break
-      // 0, 4, 8 bước trên bảng 12 màu: ba phối màu của một sản phẩm luôn khác nhau
-      const palette = PALETTE[(productIndex * 5 + position * 4) % PALETTE.length]!
       addColorway(rows, { line, palette, position, index: colorwayIndex++ }, rng)
     }
   }
@@ -201,10 +201,30 @@ export function buildCatalog(scale: SeedScale): CatalogRows {
 }
 
 type SeedLine = ReturnType<typeof variantOf>
+type Palette = (typeof PALETTE)[number]
 
-/** Các dòng sản phẩm sẽ tạo; bản large lặp lại dòng gốc thành nhiều mẫu. */
+function palettesOf(line: SeedLine, productIndex: number): Palette[] {
+  if (line.palettes === undefined) {
+    // 0, 4, 8 bước trên bảng 12 màu: ba phối màu của một sản phẩm luôn khác nhau
+    return Array.from(
+      { length: COLORWAYS_PER_PRODUCT },
+      (_, position) => PALETTE[(productIndex * 5 + position * 4) % PALETTE.length]!,
+    )
+  }
+  return line.palettes.map((name) => {
+    const palette = PALETTE.find((candidate) => candidate.name === name)
+    if (palette === undefined) throw new Error(`${line.code}: không có phối màu "${name}"`)
+    return palette
+  })
+}
+
+/**
+ * Các dòng sản phẩm sẽ tạo. Bản large chỉ lặp `PRODUCT_LINES`, để số đo tải (NFR-01) vẫn so được
+ * với những lần đo trước.
+ */
 function productLines(scale: SeedScale): SeedLine[] {
-  if (scale !== 'large') return PRODUCT_LINES.map((line) => variantOf(line, 0))
+  if (scale !== 'large')
+    return [...PRODUCT_LINES, ...EXTRA_PRODUCT_LINES].map((line) => variantOf(line, 0))
   // Lặp giày (nhiều size) thêm bốn lần để vượt 25.000 SKU của NFR-01
   const shoes = PRODUCT_LINES.filter((line) => line.sizes === 'shoe')
   const templates = [...PRODUCT_LINES, ...shoes, ...shoes, ...shoes, ...shoes]
@@ -227,7 +247,10 @@ function addProduct(rows: CatalogRows, line: SeedLine): void {
     slug: line.slug,
     description: line.description,
     gender: line.gender,
-    attributes: line.sizes === 'shoe' || line.sizes === 'kids-shoe' ? { shoeHeight: 'LOW' } : {},
+    attributes:
+      line.sizes === 'shoe' || line.sizes === 'kids-shoe'
+        ? { shoeHeight: line.shoeHeight ?? 'LOW' }
+        : {},
     is_active: true,
     ...timestamps,
   })
@@ -238,7 +261,7 @@ function addProduct(rows: CatalogRows, line: SeedLine): void {
 
 interface SeedColorway {
   line: SeedLine
-  palette: (typeof PALETTE)[number]
+  palette: Palette
   /** Thứ tự trong sản phẩm. */
   position: number
   /** Thứ tự trong cả danh mục: quyết định hàng sale, hàng mới, hàng ngừng bán. */
