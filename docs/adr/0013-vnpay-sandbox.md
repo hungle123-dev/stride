@@ -28,7 +28,12 @@ Ràng buộc:
    - (−) Mỗi lần thử là một lần chuyển tiền thật.
    - (−) Hầu như chỉ báo "đã trả", khó thử các kịch bản lỗi.
    - (−) Link do server gọi API tạo, nên đặt hàng phải gọi ra ngoài.
-3. **Giữ cổng giả lập** (ADR-0012).
+3. **SePay** (chuyển khoản VietQR, báo có qua webhook; xét ngày 2027-01-03).
+   - (+) Đăng ký nhanh, không cần hợp đồng doanh nghiệp; API gọi được từ VPS.
+   - (−) Chỉ báo tiền vào tài khoản: khách chuyển thiếu, thừa, sai nội dung thì cửa hàng tự khớp với đơn.
+   - (−) Hoàn tiền là một lần chuyển khoản riêng, không gắn với giao dịch gốc.
+   - (−) Bỏ luồng ký URL, IPN và tra cứu, là phần dự án muốn làm.
+4. **Giữ cổng giả lập** (ADR-0012).
    - (−) Không phải tích hợp thật, trái mục tiêu của chủ dự án.
 
 ## Quyết định

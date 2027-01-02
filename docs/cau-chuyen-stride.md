@@ -4383,14 +4383,14 @@ ORDER BY total_exec_time DESC LIMIT 10;
 **Đọc code: bản hằng ngày**, trong `compose.prod.yaml`
 
 ```bash
-if pg_dump -Fc -f "$file.tmp" && mv "$file.tmp" "$file"; then    # ①
-  ls -1r stride-*.dump | tail -n +8 | xargs -r rm                # ②
-  sleep 86400
-else
+until pg_dump -Fc -f "$file.tmp" && mv "$file.tmp" "$file"; do   # ①
   rm -f "$file.tmp"
   sleep 3600                                                     # ③
-fi
+done
+ls -1r stride-*.dump | tail -n +8 | xargs -r rm                  # ②
 ```
+
+Chụp lúc 3 giờ sáng, khi ít khách nhất. Máy khởi động mà hôm nay chưa có bản nào thì chụp ngay.
 
 - ① Ghi ra file `.tmp`, xong hẳn mới đổi tên. Mất điện giữa chừng thì không có file "trông như bản sao lưu" mà hỏng.
 - ② Chỉ xoá bản cũ **sau khi** bản mới đã xong. Giữ 7 bản mới nhất.

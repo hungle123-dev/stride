@@ -4,6 +4,7 @@
 - **Ngày:** 2026-12-23
 - **Story:** INF-15
 - **Bổ sung (INF-39):** mọi email, kể cả link tài khoản và báo có hàng, đều đi qua outbox này. API dùng Redis để đếm giới hạn ([ADR-0021](0021-dem-gioi-han-tren-redis.md)).
+- **Bổ sung (INF-77):** việc lặp theo giờ chạy bằng vòng lặp tự viết (`repeatEvery`), không dùng job lặp của BullMQ. Huỷ đơn quá hạn, đối soát và cả relay outbox chỉ cần database, nên phải chạy được khi Redis hỏng. Đổi lại, chạy nhiều worker thì mỗi worker đều làm mọi việc: việc nào cũng viết để chạy trùng vẫn đúng, nhưng tốn gấp đôi. Xem lại khi cần nhiều worker.
 
 ## Bối cảnh
 

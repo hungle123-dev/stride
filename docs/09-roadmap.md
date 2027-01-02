@@ -54,8 +54,11 @@ Thứ tự làm: M11 → M13 → M15, rồi M10 → M12 → M14. Chi tiết: [k�
 
 | Việc | Vì sao chưa làm |
 |---|---|
-| Hỏi VNPay từ máy chủ thật | Code đã đủ (đối soát, hỏi trước khi huỷ, so sổ cuối ngày) và chạy được ở máy dev; VNPay chưa mở IP của VPS. Mở rồi thì bỏ `PAYMENT_LOOKUP_GRACE=0s` |
+| Hỏi VNPay từ máy chủ thật | Code đã đủ (đối soát, hỏi trước khi huỷ, so sổ cuối ngày) và chạy được ở máy dev; đo ngày 2027-01-02: VPS không kết nối được `sandbox.vnpayment.vn`, máy ở Việt Nam thì được, còn IPN từ VNPay về VPS vẫn tới. Cần xin VNPay mở IP của VPS; mở rồi thì xoá `PAYMENT_LOOKUP_GRACE=0s` khỏi `.env` ([cách làm](08-operations.md)) |
 | Hoàn tiền qua API | Đang hoàn tay ở cổng rồi ghi nhận (BR-27) |
 | Deploy không gián đoạn cả Nginx | Còn 1–2 giây khi tạo lại container |
-| Giám sát từ ngoài VPS | Chưa chọn dịch vụ |
+| Giám sát từ ngoài VPS | Đã chọn UptimeRobot và mở `/readyz`; chờ chủ dự án tạo tài khoản và monitor |
+| Ô màu tải ảnh cỡ lớn | LCP trang danh sách dao động quanh ngưỡng trên CI (PERF-15) |
+| Prisma 8 | Bỏ lệnh `prisma generate` mà build, migration đang dựa vào. Xem lại khi bản 7 hết được vá hoặc có hướng dẫn chuyển |
+| PostgreSQL 19 | Đổi bản lớn phải chuyển dữ liệu (`pg_dump` rồi khôi phục) và dừng trang. Xem lại khi cần tính năng mới, hoặc trước khi bản 17 hết hỗ trợ (11/2029) |
 | Chuyển khoản VietQR | Chưa làm (PAY-07) |

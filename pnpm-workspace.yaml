@@ -4,7 +4,7 @@ packages:
 
 # Gói dùng ở nhiều package khai phiên bản một lần ở đây; package.json ghi `catalog:`
 catalog:
-  '@testcontainers/postgresql': ^12.2.3
+  '@testcontainers/postgresql': ^12.2.4
   '@types/node': ^26.6.12
   tsx: ^4.23.16
   typescript: ~7.1.2

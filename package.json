@@ -39,7 +39,7 @@
     "@types/node": "catalog:",
     "dependency-cruiser": "^18.9.1",
     "lefthook": "^2.3.3",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
     "prettier": "^3.10.3",
     "tsx": "catalog:",
     "typescript": "catalog:",

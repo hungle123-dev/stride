@@ -240,11 +240,11 @@ Vai `stride` có `lock_timeout` 5 giây: migration không lấy được khoá t
 
 ### Email trên VPS
 
-Worker gửi email qua SMTP của Resend: `SMTP_URL=smtps://resend:<API_KEY>@smtp.resend.com:465`, `MAIL_FROM` thuộc tên miền đã xác minh trên Resend (`stride.huzgle.me`). Khoá chỉ có quyền gửi. VPS không chạy Mailpit.
+Worker gửi email qua SMTP của Resend: `SMTP_URL=smtps://resend:<API_KEY>@smtp.resend.com:465`, `MAIL_FROM` thuộc tên miền đã xác minh trên Resend (`stride.huzgle.me`). Khoá chỉ có quyền gửi ("Sending access") và chỉ cho tên miền này, nên lộ thì xoá, tạo khoá khác là xong. VPS không chạy Mailpit.
 
 DNS trên Cloudflare cho tên miền gửi: DKIM (`resend._domainkey.stride`) và SPF, MX (`send.stride`) lấy giá trị từ trang Domains của Resend; DMARC là bản ghi TXT `_dmarc.stride` với `v=DMARC1; p=none`.
 
-Thử gửi một email: ở trang thật, bấm "Quên mật khẩu?" với một tài khoản có hộp thư thật. Thư phải vào hộp thư đến, và `docker logs stride-worker-1` có dòng `email job done` với `type` là `EMAIL_LINK_REQUESTED`. Không có thì theo [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn).
+Thử gửi một email: ở trang thật, bấm "Quên mật khẩu?" với một tài khoản có hộp thư thật. Thư phải vào hộp thư đến, và `docker logs stride-worker-1` có dòng `email job done` với `type` là `EMAIL_LINK_REQUESTED`. Trong Gmail, "Hiện thư gốc" phải có `SPF: PASS`, `DKIM: PASS`, `DMARC: PASS`. Không có thì theo [Hàng đợi email bị nghẽn](#hàng-đợi-email-bị-nghẽn).
 
 ### Đo tải (NFR-01)
 
@@ -285,7 +285,11 @@ Test và CI không gọi VNPay: chữ ký được tính lại bằng khoá mẫ
 | Endpoint | Trả 200 khi | Dùng cho |
 |---|---|---|
 | `GET /healthz` | Tiến trình đang chạy | Liveness: nền tảng khởi động lại nếu lỗi |
-| `GET /readyz` | `SELECT 1` tới database thành công trong 1 giây; ngược lại trả 503 `SERVICE_UNAVAILABLE` | Readiness: chỉ đưa traffic vào khi sẵn sàng |
+| `GET /readyz` | `SELECT 1` tới database thành công trong 1 giây; ngược lại trả 503 `SERVICE_UNAVAILABLE` | Readiness: chỉ đưa traffic vào khi sẵn sàng; giám sát từ ngoài |
+
+Trong hai đường, chỉ `/readyz` mở ra ngoài, tại `https://stride.huzgle.me/readyz`. Nginx nhớ câu trả lời 10 giây (cả 200 lẫn 503), nên hỏi dồn không dội vào database; đổi lại sự cố hiện ra trễ tối đa 10 giây.
+
+**Giám sát từ ngoài VPS.** Grafana nằm cùng máy, nên máy chết thì không ai báo. UptimeRobot (gói miễn phí) hỏi từ ngoài; cài một lần trên trang của họ: tạo monitor loại HTTP(s), địa chỉ `https://stride.huzgle.me/readyz`, 5 phút một lần, báo qua email của người trực. Thử một lần: đổi tạm địa chỉ của monitor sang `https://stride.huzgle.me/api/v1/khong-co` (trả 404) thì phải nhận thư báo hỏng; đổi lại thì nhận thư báo đã chạy.
 
 ## 6. Tắt êm (graceful shutdown)
 
@@ -301,7 +305,7 @@ Gộp vào `main` → CI xanh → workflow `deploy` build và quét hai image (A
 
 ## 8. Sao lưu
 
-Ở `local` không cần. Ở `production`, service `backup` của `compose.prod.yaml` chạy `pg_dump` mỗi ngày (và mỗi khi container khởi động lại, ghi đè bản cùng ngày), giữ 7 bản trong volume `backups`. Quá 26 giờ không có bản mới thì Grafana gửi cảnh báo. 
+Ở `local` không cần. Ở `production`, service `backup` của `compose.prod.yaml` chạy `pg_dump` lúc 20:00 UTC (3 giờ sáng Việt Nam), giữ 7 bản trong volume `backups`. Container khởi động mà hôm nay chưa có bản nào thì chụp ngay; `pg_dump` lỗi thì một giờ sau thử lại. Ngày trong tên file tính theo UTC. Quá 26 giờ không có bản mới thì Grafana gửi cảnh báo. 
 **Bản sao ngoài máy** (production bắt buộc khai): mỗi giờ worker kiểm bản mới nhất đã có trên R2 chưa, thiếu hoặc khác cỡ thì đẩy lên. Quá 26 giờ không đẩy được thì Grafana cảnh báo. Xem lần gần nhất: `docker compose exec prometheus wget -qO- 'http://127.0.0.1:9090/api/v1/query?query=backup_offsite_age_seconds'` (số cuối là tuổi tính bằng giây).
 
 Thiết lập một lần trên Cloudflare: tạo bucket, **không** gắn tên miền công khai và không bật `r2.dev`; thêm luật vòng đời xoá object sau 30 ngày; tạo khoá "Object Read & Write" chỉ cho bucket đó.
@@ -324,7 +328,7 @@ Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, x�
 | R2 | Ảnh tải lên từ trang quản trị không hiện, không tải ảnh mới được | Không | Bản sao lưu chưa lên được R2 | Không có cho ảnh |
 | Tempo, Prometheus | Không thấy gì | Không | Mất trace, mất số đo lúc đó | Không có |
 | Grafana | Không thấy gì | Không | **Không còn ai gửi cảnh báo** | Không có |
-| Cả VPS | Trang không vào được | Không | Mọi thứ | Không có: chưa dùng kiểm tra từ ngoài |
+| Cả VPS | Trang không vào được | Không | Mọi thứ | UptimeRobot ([mục 5](#5-health-check)), khi đã cài |
 
 ### Nhân viên đổi điện thoại, hoặc mất điện thoại và mã dự phòng
 
