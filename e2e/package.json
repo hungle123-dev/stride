@@ -12,11 +12,11 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@testcontainers/postgresql": "catalog:",
-    "@testcontainers/redis": "^12.2.3",
+    "@testcontainers/redis": "^12.2.4",
     "@types/node": "catalog:",
     "chrome-launcher": "^1.2.3",
     "lighthouse": "13.9.1",
-    "testcontainers": "^12.2.3",
+    "testcontainers": "^12.2.4",
     "tsx": "catalog:",
     "typescript": "catalog:"
   }
