@@ -210,6 +210,125 @@
           display: none;
         }
       }
+      .tech {
+        margin-top: 20px;
+      }
+      h4,
+      h5 {
+        margin: 0;
+        font-size: 16px;
+      }
+      h5 {
+        margin-top: 20px;
+        font-size: 14px;
+      }
+      .tech > p {
+        margin: 4px 0 0;
+        max-width: 75ch;
+      }
+      .tech a {
+        color: #24579a;
+      }
+      .tech .file {
+        margin: 8px 0 4px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        margin: 0;
+        padding: 12px 0;
+        overflow-x: auto;
+        border: 1px solid #ccd0ca;
+        border-radius: 8px;
+        background: #fff;
+        font:
+          13px/1.65 ui-monospace,
+          'Cascadia Mono',
+          Consolas,
+          monospace;
+        tab-size: 2;
+      }
+      pre span {
+        display: block;
+        width: max-content;
+        min-width: 100%;
+        padding-right: 16px;
+      }
+      pre span::before {
+        content: attr(data-l);
+        display: inline-block;
+        width: 44px;
+        margin-right: 14px;
+        color: #60635e;
+        text-align: right;
+        user-select: none;
+      }
+      pre .on {
+        background: #fbeeea;
+      }
+      pre .on::after {
+        content: attr(data-n);
+        display: inline-block;
+        min-width: 18px;
+        margin-left: 14px;
+        border-radius: 9px;
+        background: #be3414;
+        color: #fff;
+        font-size: 11px;
+        line-height: 18px;
+        text-align: center;
+      }
+      pre i {
+        color: #60635e;
+        font-style: normal;
+      }
+      pre b {
+        color: #24579a;
+        font-weight: 400;
+      }
+      pre q {
+        color: #7a4a00;
+        quotes: none;
+      }
+      .naive {
+        margin-top: 16px;
+        padding: 12px 16px;
+        border: 1px dashed #50544d;
+        border-radius: 8px;
+      }
+      .naive h5 {
+        margin: 0 0 8px;
+      }
+      .naive pre {
+        border: 0;
+        padding: 0;
+        background: none;
+      }
+      .naive pre span::before {
+        content: none;
+      }
+      .naive p {
+        margin: 8px 0 0;
+        max-width: 75ch;
+      }
+      .tech ol {
+        margin: 12px 0 0;
+        padding-left: 28px;
+        max-width: 80ch;
+      }
+      .tech li {
+        padding: 2px 0;
+      }
+      .tech li::marker {
+        color: #be3414;
+        font-weight: 600;
+      }
+      .tech code {
+        font-size: 0.9em;
+      }
+      section {
+        padding-bottom: 32px;
+      }
     </style>
   </head>
   <body>
@@ -300,8 +419,10 @@
     <main>
       <h1>Stride bằng hình</h1>
       <p>
-        53 sơ đồ đi từ toàn cảnh tới từng luồng. Lời giải thích đầy đủ nằm trong
-        <code>docs/cau-chuyen-stride.md</code>, theo số mục ghi dưới mỗi hình.
+        53 sơ đồ đi từ toàn cảnh tới từng luồng. Dưới mỗi hình là kỹ thuật được dùng và đoạn code
+        thật trong dự án; số đỏ cuối dòng ứng với lời giải thích bên dưới. Code trích từ bản
+        <code>34df554</code>, bản mới hơn có thể khác. Lời giải thích đầy đủ nằm trong
+        <code>docs/cau-chuyen-stride.md</code>.
       </p>
       <p class="key">
         <span><i style="color: #be3414"></i>chỗ nên nhìn trước</span
@@ -476,6 +597,27 @@
           >
           · mở <code>compose.prod.yaml</code>
         </p>
+        <div class="tech">
+          <h4>Kỹ thuật</h4>
+          <p>
+            Mỗi ô trong khung xám là một container. Hai Redis tách riêng vì tính nết trái ngược:
+            hàng đợi không được mất việc nào, còn cache mất hết cũng không sao.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/compose.prod.yaml#L54-L57"
+              >compose.prod.yaml</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="54"><i># Không có `ports`: chỉ các container trong mạng của Compose nói chuyện được với database</i></span><span data-l="55">postgres:</span><span data-l="56">  &lt;&lt;: *service</span><span data-l="57">  image: postgres:17-alpine</span><span class="gap">…</span><span data-l="88"><i># Hàng đợi BullMQ (ADR-0011). noeviction: Redis đầy thì báo lỗi, không lặng lẽ xoá job.</i></span><span data-l="89">redis:</span><span data-l="90">  &lt;&lt;: *service</span><span data-l="91">  image: redis:8-alpine</span><span class="on" data-n="2" data-l="92">  command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy noeviction</span><span data-l="93">  volumes:</span><span data-l="94">    - redisdata:/data</span><span class="gap">…</span><span data-l="103"><i># Cache danh mục (ADR-0023): đầy thì bỏ khoá ít dùng, mất hết cũng không sao</i></span><span data-l="104">cache:</span><span data-l="105">  &lt;&lt;: *service</span><span data-l="106">  image: redis:8-alpine</span><span class="on" data-n="3" data-l="107">  command: redis-server --save <q>&#x27;&#x27;</q> --maxmemory 64mb --maxmemory-policy allkeys-lru</span><span data-l="108">  mem_limit: 96m</span></pre>
+          <ol>
+            <li>Không mở cổng ra ngoài: từ Internet không ai nối thẳng vào database được.</li>
+            <li>Đầy thì báo lỗi, không lặng lẽ xoá việc gửi email.</li>
+            <li>Đầy thì bỏ bản ít dùng nhất. Mất thì đọc lại từ database.</li>
+          </ol>
+        </div>
       </section>
       <section id="02-tang-code">
         <h3>2. Một request đi qua những tầng nào</h3>
@@ -529,6 +671,43 @@
           >
           · mở <code>.dependency-cruiser.cjs</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1120-kiểm-dữ-liệu-ở-biên"
+              >Kiểm dữ liệu ở biên</a
+            >
+          </h4>
+          <p>
+            Mỗi tầng chỉ làm một việc. Controller biết HTTP nhưng không biết luật bán hàng; service
+            biết luật nhưng không biết HTTP, nên test được mà không cần mở server.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/http/order.controller.ts#L21-L33"
+              >apps/api/src/modules/order/http/order.controller.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="21"><b>export</b> <b>const</b> postOrder: RequestHandler = <b>async</b> (req, res) =&gt; {</span><span data-l="22">  <b>const</b> headers = parseInput(orderHeadersSchema, req.headers)</span><span data-l="23">  <b>const</b> idempotencyKey = headers[<q>&#x27;idempotency-key&#x27;</q>]</span><span class="on" data-n="1" data-l="24">  <b>const</b> input = parseInput(placeOrderSchema, req.body)</span><span class="on" data-n="2" data-l="25">  <b>const</b> { order, paymentUrl, replayed } = <b>await</b> orderPlacementService.placeOrder({</span><span data-l="26">    userId: authOf(req).userId,</span><span data-l="27">    idempotencyKey,</span><span data-l="28">    input,</span><span class="on" data-n="3" data-l="29">    now: <b>new</b> Date(),</span><span data-l="30">    clientIp: req.ip ?? <b>null</b>,</span><span data-l="31">  })</span><span class="on" data-n="4" data-l="32">  res.status(replayed ? 200 : 201).json({ ...order, paymentUrl })</span><span data-l="33">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/order-placement.service.ts#L37-L39"
+              >apps/api/src/modules/order/services/order-placement.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="5" data-l="37"><b>const</b> placed = <b>await</b> placeOnce(request, requestHash(request.input), (tx) =&gt;</span><span data-l="38">  createOrder(tx, request),</span><span data-l="39">)</span></pre>
+          <ol>
+            <li>Kiểm dữ liệu bằng Zod ngay ở cửa. Qua dòng này thì dữ liệu chắc chắn đúng dạng.</li>
+            <li>Giao cho service. Không có luật nghiệp vụ nào ở đây.</li>
+            <li>Giờ truyền vào như một tham số, nên test giả lập được mọi thời điểm.</li>
+            <li>Chỉ controller mới biết mã 200 hay 201.</li>
+            <li>Service lo luật: một phiếu một đơn, mọi bước trong một transaction.</li>
+          </ol>
+        </div>
       </section>
       <section id="03-module">
         <h3>3. Module nào dùng module nào</h3>
@@ -591,6 +770,35 @@
           >
           · mở <code>apps/api/src/modules/</code>
         </p>
+        <div class="tech">
+          <h4>Kỹ thuật</h4>
+          <p>
+            Muốn dùng module khác thì phải đi qua đúng một cửa là <code>index.ts</code>. Luật này do
+            máy canh: import sai là CI đỏ.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/.dependency-cruiser.cjs#L25-L31"
+              >.dependency-cruiser.cjs</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="25">{</span><span data-l="26">  name: <q>&#x27;module-only-through-index&#x27;</q>,</span><span data-l="27">  severity: <q>&#x27;error&#x27;</q>,</span><span data-l="28">  comment: <q>&#x27;Module khác chỉ được dùng qua index.ts của nó, để phần bên trong đổi tự do.&#x27;</q>,</span><span class="on" data-n="1" data-l="29">  from: { path: `${MODULE}` },</span><span class="on" data-n="2" data-l="30">  to: { path: `${API}modules/`, pathNot: [`${API}modules/$1/`, INDEX] },</span><span data-l="31">},</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/index.ts#L1-L8"
+              >apps/api/src/modules/order/index.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="3" data-l="1"><i>// Cửa duy nhất để phần ngoài module dùng module này (ADR-0019)</i></span><span data-l="2"><b>export</b> { orderAdminRouter } from <q>&#x27;./http/order-admin.routes.ts&#x27;</q></span><span data-l="3"><b>export</b> { orderRouter } from <q>&#x27;./http/order.routes.ts&#x27;</q></span><span data-l="4"><b>export</b> { paymentRouter } from <q>&#x27;./http/payment.routes.ts&#x27;</q></span><span data-l="5"><b>export</b> { expireOverdueOrdersJob, reconcilePaymentsJob } from <q>&#x27;./jobs/payment.job.ts&#x27;</q></span><span data-l="6"><b>export</b> { type OrderDetail, toOrderDetail } from <q>&#x27;./models/order-detail.ts&#x27;</q></span><span data-l="7"><b>export</b> type { OrderStatus } from <q>&#x27;./models/order-status.ts&#x27;</q></span><span data-l="8"><b>export</b> type { OrderEvent, StoredOrderEvent } from <q>&#x27;./models/outbox-event.ts&#x27;</q></span></pre>
+          <ol>
+            <li>Code nằm trong một module bất kỳ…</li>
+            <li>…không được import vào ruột module khác, trừ file index.ts của nó.</li>
+            <li>Những gì không ghi ở đây thì bên ngoài không thấy.</li>
+          </ol>
+        </div>
       </section>
       <section id="04-database">
         <h3>4. Các bảng chính</h3>
@@ -647,6 +855,34 @@
           >
           · mở <code>apps/api/prisma/schema.prisma</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1114-index"
+              >Index</a
+            >
+          </h4>
+          <p>
+            Luật quan trọng nằm ngay trong database, không chỉ trong code. Code có lỗi thì database
+            vẫn chặn được.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/prisma/schema.prisma#L176-L190"
+              >apps/api/prisma/schema.prisma</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="176"><b>model</b> Sku {</span><span data-l="177">  id          String            @id @default(uuid(7)) @db.Uuid</span><span data-l="178">  colorwayId  String            @map(<q>&quot;colorway_id&quot;</q>) @db.Uuid</span><span data-l="179">  <i>/// &quot;42&quot;, &quot;42.5&quot;, &quot;M&quot;, &quot;ONE_SIZE&quot;</i></span><span data-l="180">  size        String</span><span data-l="181">  <i>/// Để sắp xếp: &quot;S&quot; &lt; &quot;M&quot; &lt; &quot;L&quot;; &quot;40&quot; &lt; &quot;40.5&quot;.</i></span><span data-l="182">  sizeOrder   Int               @map(<q>&quot;size_order&quot;</q>)</span><span class="on" data-n="1" data-l="183">  <i>/// CHECK stock &gt;= 0: BR-03 được database bảo vệ, không chỉ code.</i></span><span data-l="184">  stock       Int               @default(0)</span><span data-l="185">  <i>/// BR-31: đã đặt nhưng hàng chưa rời kho; trên kệ = stock + reserved. CHECK reserved &gt;= 0</i></span><span class="on" data-n="2" data-l="186">  reserved    Int               @default(0)</span><span data-l="187">  <i>/// Tăng mỗi lần stock đổi (ADR-0005).</i></span><span class="on" data-n="3" data-l="188">  version     Int               @default(0)</span><span data-l="189">  <i>/// false: size đã ẩn, khách không thấy và không mua được (BR-13)</i></span><span data-l="190">  isActive    Boolean           @default(<b>true</b>) @map(<q>&quot;is_active&quot;</q>)</span><span class="gap">…</span><span class="on" data-n="4" data-l="202">  @@unique([colorwayId, size])</span></pre>
+          <ol>
+            <li>Tồn không bao giờ âm, dù ai viết câu lệnh gì.</li>
+            <li>Đã có người đặt nhưng chưa rời kho.</li>
+            <li>Tăng mỗi lần tồn đổi, để phát hiện người đang nhìn số cũ.</li>
+            <li>Một phối màu không thể có hai dòng size 42.</li>
+          </ol>
+        </div>
       </section>
       <section id="05-phia-web">
         <h3>5. Phía trình duyệt: dữ liệu nằm ở đâu</h3>
@@ -708,6 +944,39 @@
           >
           · mở <code>apps/web/src/lib/api-client.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1110-cache-và-single-flight"
+              >Cache và single-flight</a
+            >
+          </h4>
+          <p>
+            Năm lời gọi cùng gặp 401 thì chỉ xin token mới <strong>một lần</strong>, cả năm chờ
+            chung kết quả đó. Kỹ thuật này tên là single-flight.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/web/src/lib/api-client.ts#L103-L103"
+              >apps/web/src/lib/api-client.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="103"><b>let</b> accessToken: string | <b>null</b> = <b>null</b></span><span class="gap">…</span><span data-l="120"><b>let</b> refreshing: Promise&lt;SessionUser | <b>null</b>&gt; | <b>null</b> = <b>null</b></span><span class="gap">…</span><span data-l="123"><b>export</b> <b>function</b> refreshSession(): Promise&lt;SessionUser | <b>null</b>&gt; {</span><span class="on" data-n="2" data-l="124">  refreshing ??= withRefreshLock(postRefresh).<b>finally</b>(() =&gt; {</span><span data-l="125">    refreshing = <b>null</b></span><span data-l="126">  })</span><span data-l="127">  <b>return</b> refreshing</span><span data-l="128">}</span><span class="gap">…</span><span data-l="154">  <b>let</b> response = <b>await</b> send(path, options)</span><span class="on" data-n="3" data-l="155">  <b>if</b> (response.status === 401 &amp;&amp; !path.startsWith(<q>&#x27;/auth/&#x27;</q>)) {</span><span data-l="156">    <b>const</b> user = <b>await</b> refreshSession()</span><span data-l="157">    <i>// Tab khác đã đổi tài khoản: gửi lại là làm việc đó dưới tên người khác</i></span><span data-l="158">    <b>if</b> (user !== <b>null</b> &amp;&amp; sentAs !== <b>null</b> &amp;&amp; user.id !== sentAs) {</span><span data-l="159">      <b>throw</b> <b>new</b> ApiError(401, <q>&#x27;SESSION_CHANGED&#x27;</q>, <q>&#x27;Tài khoản đã đổi ở tab khác&#x27;</q>, <b>undefined</b>)</span><span data-l="160">    }</span><span class="on" data-n="4" data-l="161">    <b>if</b> (user !== <b>null</b>) response = <b>await</b> send(path, options)</span><span data-l="162">  }</span></pre>
+          <ol>
+            <li>
+              Nằm trong biến JavaScript, tải lại trang là mất. Mã độc không tìm thấy token trong
+              localStorage.
+            </li>
+            <li>
+              <code>??=</code> nghĩa là: chưa ai xin thì xin, có người đang xin rồi thì dùng chung.
+            </li>
+            <li>Hết hạn thì làm mới…</li>
+            <li>…rồi gửi lại đúng một lần.</li>
+          </ol>
+        </div>
       </section>
       <h2>Chuẩn bị cửa hàng</h2>
       <section id="06-phan-quyen">
@@ -768,6 +1037,43 @@
           >
           · mở <code>apps/api/src/shared/models/role.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1120-kiểm-dữ-liệu-ở-biên"
+              >Kiểm dữ liệu ở biên</a
+            >
+          </h4>
+          <p>
+            Token có ghi vai trò nhưng token sống 15 phút. Trang quản trị không tin con số cũ đó mà
+            đọc lại vai trò từ database mỗi lần.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/http/require-staff.ts#L11-L19"
+              >apps/api/src/modules/account/http/require-staff.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="11"><b>export</b> <b>const</b> requireStaff: RequestHandler = <b>async</b> (req, _res, next) =&gt; {</span><span data-l="12">  <b>const</b> auth = authOf(req)</span><span class="on" data-n="1" data-l="13">  <b>const</b> role = <b>await</b> findCurrentRole(auth.userId)</span><span class="on" data-n="2" data-l="14">  <b>if</b> (role === <b>undefined</b> || permissionsOf(role).length === 0) {</span><span data-l="15">    <b>throw</b> <b>new</b> AppError(<q>&#x27;FORBIDDEN&#x27;</q>, { detail: <q>&#x27;Bạn không có quyền thực hiện thao tác này.&#x27;</q> })</span><span data-l="16">  }</span><span class="on" data-n="3" data-l="17">  req.auth = { ...auth, role }</span><span data-l="18">  next()</span><span data-l="19">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/models/role.ts#L13-L18"
+              >apps/api/src/shared/models/role.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="13"><b>const</b> PERMISSIONS = {</span><span data-l="14">  <q>&#x27;order:manage&#x27;</q>: [<q>&#x27;WAREHOUSE&#x27;</q>, <q>&#x27;ADMIN&#x27;</q>],</span><span data-l="15">  <q>&#x27;return:manage&#x27;</q>: [<q>&#x27;WAREHOUSE&#x27;</q>, <q>&#x27;ADMIN&#x27;</q>],</span><span data-l="16">  <q>&#x27;stock:view&#x27;</q>: [<q>&#x27;WAREHOUSE&#x27;</q>, <q>&#x27;SALES&#x27;</q>, <q>&#x27;ADMIN&#x27;</q>],</span><span class="on" data-n="4" data-l="17">  <q>&#x27;stock:edit&#x27;</q>: [<q>&#x27;WAREHOUSE&#x27;</q>, <q>&#x27;ADMIN&#x27;</q>],</span><span data-l="18">  <q>&#x27;catalog:manage&#x27;</q>: [<q>&#x27;SALES&#x27;</q>, <q>&#x27;ADMIN&#x27;</q>],</span><span class="gap">…</span><span class="on" data-n="5" data-l="29"><b>export</b> <b>function</b> can(role: Role, permission: Permission): boolean {</span><span data-l="30">  <b>return</b> (PERMISSIONS[permission] as readonly Role[]).includes(role)</span><span data-l="31">}</span></pre>
+          <ol>
+            <li>Vừa bị hạ quyền là request kế tiếp bị chặn ngay.</li>
+            <li>Khách không có quyền nào, nên không qua được cửa này.</li>
+            <li>Các bước sau dùng vai trò mới nhất.</li>
+            <li>Muốn biết ai sửa được tồn kho thì đọc đúng một dòng.</li>
+            <li>Mọi chỗ kiểm quyền đều hỏi hàm này.</li>
+          </ol>
+        </div>
       </section>
       <section id="07-danh-muc">
         <h3>7. Danh mục: tối đa hai cấp</h3>
@@ -823,6 +1129,43 @@
           >
           · mở <code>apps/api/src/modules/catalog/services/taxonomy-admin.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+          </h4>
+          <p>
+            Luật "chỉ hai cấp" nói về <strong>nhiều dòng</strong> cùng lúc. Khoá riêng dòng mình sửa
+            thì hai người vẫn có thể ghép thành ba cấp.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/repositories/taxonomy-admin.repository.ts#L52-L54"
+              >apps/api/src/modules/catalog/repositories/taxonomy-admin.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="52"><b>export</b> <b>async</b> <b>function</b> lockCategories(db: Db): Promise&lt;void&gt; {</span><span class="on" data-n="1" data-l="53">  <b>await</b> db.$queryRaw`<b>SELECT</b> id <b>FROM</b> categories <b>FOR</b> NO KEY <b>UPDATE</b>`</span><span data-l="54">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/services/taxonomy-admin.service.ts#L34-L42"
+              >apps/api/src/modules/catalog/services/taxonomy-admin.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="34">  <b>if</b> (parentId === <b>null</b>) <b>return</b></span><span data-l="35">  <b>const</b> parent = rows.find((row) =&gt; row.id === parentId)</span><span class="on" data-n="2" data-l="36">  <b>if</b> (parent === <b>undefined</b> || parent.id === id || parent.parentId !== <b>null</b>) {</span><span data-l="37">    <b>throw</b> fieldError(<q>&#x27;parentId&#x27;</q>, <q>&#x27;Chọn một danh mục cấp một khác&#x27;</q>)</span><span data-l="38">  }</span><span class="on" data-n="3" data-l="39">  <b>if</b> (rows.some((row) =&gt; row.parentId === id)) {</span><span data-l="40">    <b>throw</b> fieldError(<q>&#x27;parentId&#x27;</q>, <q>&#x27;Danh mục đang có mục con nên phải ở cấp một&#x27;</q>)</span><span data-l="41">  }</span><span data-l="42">}</span></pre>
+          <ol>
+            <li>
+              Không có WHERE: khoá mọi dòng. Bảng chỉ vài chục dòng nên không ai phải chờ lâu.
+            </li>
+            <li>Cha đã là con của mục khác thì thêm nữa là cấp ba.</li>
+            <li>Mục đang có con thì không được chui xuống dưới mục khác.</li>
+          </ol>
+        </div>
       </section>
       <section id="08-tao-san-pham">
         <h3>8. Tạo sản phẩm, phối màu, size</h3>
@@ -881,6 +1224,39 @@
           >
           · mở <code>apps/api/src/modules/catalog/services/product-admin.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#113-khoá-bi-quan-và-khoá-lạc-quan"
+              >Khoá bi quan và khoá lạc quan</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#111-transaction-và-tx"
+              >Transaction và tx</a
+            >
+          </h4>
+          <p>
+            Form mở từ 9:00, lưu lúc 9:10. Cột <code>version</code> cho biết trong 10 phút đó có ai
+            sửa không.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/services/product-admin.service.ts#L104-L109"
+              >apps/api/src/modules/catalog/services/product-admin.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="104">    runInTransaction(<b>async</b> (tx) =&gt; {</span><span class="on" data-n="1" data-l="105">      <b>if</b> (!(<b>await</b> lockProductById(id, tx))) <b>throw</b> notFound(<q>&#x27;sản phẩm&#x27;</q>)</span><span data-l="106">      <b>const</b> current = <b>await</b> getAdminProduct(id, tx)</span><span class="on" data-n="2" data-l="107">      assertVersion(current.version, version)</span><span class="on" data-n="3" data-l="108">      <b>if</b> (input.isActive &amp;&amp; !current.isActive) assertSellable(current)</span><span data-l="109">      <b>await</b> updateProductById(id, { ...changes, ...ids }, tx)</span><span class="gap">…</span><span data-l="127"><b>function</b> assertSellable({ colorways }: AdminProductDetail): void {</span><span data-l="128">  <b>if</b> (</span><span data-l="129">    colorways.some(</span><span class="on" data-n="4" data-l="130">      (color) =&gt; color.isActive &amp;&amp; color.images.length &amp;&amp; color.skus.some((sku) =&gt; sku.isActive),</span><span data-l="131">    )</span><span data-l="132">  )</span><span data-l="133">    <b>return</b></span><span data-l="134">  <b>throw</b> fieldError(<q>&#x27;isActive&#x27;</q>, <q>&#x27;Cần một phối màu đang bật có ảnh và size trước khi hiển thị.&#x27;</q>)</span><span data-l="135">}</span></pre>
+          <ol>
+            <li>Khoá trong vài mili giây, để không ai chen giữa lúc kiểm và lúc ghi.</li>
+            <li>Số version form đang giữ khác số hiện tại thì trả VERSION_CONFLICT.</li>
+            <li>Chỉ kiểm khi chuyển từ ẩn sang hiện.</li>
+            <li>Cần ít nhất một màu đang bật, có ảnh và có size.</li>
+          </ol>
+        </div>
       </section>
       <section id="09-tai-anh">
         <h3>9. Tải ảnh sản phẩm</h3>
@@ -926,6 +1302,33 @@
           >
           · mở <code>apps/api/src/modules/catalog/services/upload.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1117-băm-mã-hoá-ký"
+              >Băm, mã hoá, ký</a
+            >
+          </h4>
+          <p>
+            API không nhận file. Nó ký một tờ giấy phép, và R2 kiểm chữ ký đó. Ảnh nặng không đi qua
+            máy chủ của mình.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/infra/image-storage.ts#L8-L8"
+              >apps/api/src/modules/catalog/infra/image-storage.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="8"><b>const</b> EXPIRES_SECONDS = 300</span><span class="gap">…</span><span data-l="18">  <b>const</b> { client, baseUrl } = createBucket(settings)</span><span data-l="19">  <b>const</b> url = <b>new</b> URL(`${baseUrl}/${key}`)</span><span data-l="20">  url.searchParams.set(<q>&#x27;X-Amz-Expires&#x27;</q>, String(EXPIRES_SECONDS))</span><span data-l="21">  <b>const</b> signed = <b>await</b> client.sign(url, {</span><span data-l="22">    method: <q>&#x27;PUT&#x27;</q>,</span><span class="on" data-n="2" data-l="23">    headers: { <q>&#x27;Content-Type&#x27;</q>: contentType, <q>&#x27;Content-Length&#x27;</q>: String(size) },</span><span class="on" data-n="3" data-l="24">    aws: { signQuery: <b>true</b>, allHeaders: <b>true</b> },</span><span data-l="25">  })</span><span data-l="26">  <b>return</b> signed.url</span></pre>
+          <ol>
+            <li>Giấy phép sống 5 phút.</li>
+            <li>Loại và dung lượng nằm trong chữ ký: khai 200 KB thì không gửi được file 2 GB.</li>
+            <li>Chữ ký nằm trên URL, nên trình duyệt chỉ việc PUT thẳng.</li>
+          </ol>
+        </div>
       </section>
       <section id="10-nhap-ton">
         <h3>10. Nhập tồn khi có người vừa mua</h3>
@@ -977,6 +1380,43 @@
           >
           · mở <code>apps/api/src/modules/catalog/services/inventory.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#113-khoá-bi-quan-và-khoá-lạc-quan"
+              >Khoá bi quan và khoá lạc quan</a
+            >
+          </h4>
+          <p>
+            Dùng cả hai loại khoá. <code>version</code> lo đoạn dài (người đang nhìn màn hình), khoá
+            dòng lo đoạn ngắn (máy đang ghi).
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>await</b> db.sku.update({ where: { id }, data: { stock: 5 } })</span></pre>
+            <p>
+              Ghi đè thẳng. Trong lúc Tuấn gõ số 5, Minh đã mua một đôi, và đôi đó sống lại trong
+              sổ.
+            </p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/services/inventory.service.ts#L25-L35"
+              >apps/api/src/modules/catalog/services/inventory.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="25"><b>return</b> runInTransaction(<b>async</b> (tx) =&gt; {</span><span class="on" data-n="1" data-l="26">  <b>const</b> current = <b>await</b> lockSkuStockById(skuId, tx)</span><span data-l="27">  <b>if</b> (current === <b>null</b>) <b>throw</b> notFound(<q>&#x27;SKU&#x27;</q>)</span><span class="on" data-n="2" data-l="28">  <b>if</b> (current.version !== input.version) {</span><span data-l="29">    <b>throw</b> <b>new</b> AppError(<q>&#x27;VERSION_CONFLICT&#x27;</q>, {</span><span data-l="30">      detail: `Tồn kho vừa thay đổi, hiện còn ${current.stock}. Hãy kiểm tra rồi nhập lại.`,</span><span class="on" data-n="3" data-l="31">      errors: [{ stock: current.stock, version: current.version }],</span><span data-l="32">    })</span><span data-l="33">  }</span><span class="on" data-n="4" data-l="34">  <b>await</b> markStockChanges({ reason: <q>&#x27;STAFF_SET&#x27;</q>, actorId }, tx)</span><span data-l="35">  <b>const</b> written = <b>await</b> updateStock(skuId, input.stock, tx)</span></pre>
+          <ol>
+            <li>Khoá dòng size này, đọc số hiện tại.</li>
+            <li>Số Tuấn thấy còn đúng không?</li>
+            <li>Gửi kèm số mới để Tuấn sửa lại ngay, khỏi tải lại trang.</li>
+            <li>Ghi chú ai sửa, vì sao. Trigger của database chép vào sổ kho.</li>
+          </ol>
+        </div>
       </section>
       <section id="11-ma-giam-gia">
         <h3>11. Tạo và sửa mã giảm giá</h3>
@@ -1030,6 +1470,38 @@
           >
           · mở <code>apps/api/src/modules/order/services/promo-code-admin.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#113-khoá-bi-quan-và-khoá-lạc-quan"
+              >Khoá bi quan và khoá lạc quan</a
+            >
+          </h4>
+          <p>
+            Khoá dòng mã trước khi đọc số lượt đã dùng. Khách đang đặt hàng bằng mã này phải đợi,
+            nên con số đọc được là số thật.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/promo-code-admin.service.ts#L51-L58"
+              >apps/api/src/modules/order/services/promo-code-admin.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="51"><b>const</b> current = <b>await</b> lockPromoCodeById(id, tx)</span><span data-l="52"><b>if</b> (current === <b>null</b>) <b>throw</b> notFound(<q>&#x27;mã giảm giá&#x27;</q>)</span><span data-l="53"><b>const</b> { version, ...changes } = input</span><span class="on" data-n="2" data-l="54">assertVersion(current.version, version)</span><span class="on" data-n="3" data-l="55"><b>if</b> (input.maxUses !== <b>undefined</b> &amp;&amp; input.maxUses &lt; current.usedCount) {</span><span data-l="56">  <b>throw</b> fieldError(<q>&#x27;maxUses&#x27;</q>, `Đã có ${current.usedCount} lượt dùng`)</span><span data-l="57">}</span><span data-l="58"><b>const</b> promo = <b>await</b> updatePromoCodeById(id, changes, tx)</span></pre>
+          <ol>
+            <li>Khoá rồi đọc, trong cùng một bước.</li>
+            <li>Form có đang nhìn bản mới nhất không?</li>
+            <li>Đã có 40 người dùng thì không hạ xuống 30 được.</li>
+          </ol>
+        </div>
       </section>
       <h2>Khách vào cửa hàng</h2>
       <section id="12-loc-san-pham">
@@ -1082,6 +1554,48 @@
           >
           · mở <code>apps/api/src/modules/catalog/repositories/product.repository.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1115-phân-trang-offset-và-keyset"
+              >Phân trang: OFFSET và keyset</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1114-index"
+              >Index</a
+            >
+          </h4>
+          <p>
+            Lọc và xếp trên hàng nghìn dòng nhưng chỉ cầm theo <strong>mã</strong>. Ảnh, giá, danh
+            sách màu chỉ lấy cho 24 mã của trang đang xem.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>SELECT</b> c.*, (ảnh…), (các màu…), (còn hàng không…)</span><span><b>FROM</b> colorways c …</span><span><b>ORDER</b> <b>BY</b> … <b>LIMIT</b> 24</span></pre>
+            <p>
+              Khi phải xếp thứ tự, những cột tính toán này có thể bị tính cho mọi dòng rồi mới bỏ
+              đi, chỉ giữ 24.
+            </p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/repositories/product.repository.ts#L271-L286"
+              >apps/api/src/modules/catalog/repositories/product.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="271"><b>return</b> db.$queryRaw&lt;ProductCardRow[]&gt;`</span><span class="on" data-n="1" data-l="272">  <b>WITH</b> ranked <b>AS</b> (</span><span data-l="273">    <b>SELECT</b> c.id, row_number() OVER (<b>ORDER</b> <b>BY</b> ${order}) <b>AS</b> position ${rank}</span><span data-l="274">    <b>FROM</b> colorways c <b>JOIN</b> products p <b>ON</b> p.id = c.product_id</span><span data-l="275">    ${sales}</span><span data-l="276">    <b>WHERE</b> ${filterSql(filters)}</span><span data-l="277">  ), page <b>AS</b> (</span><span data-l="278">    <b>SELECT</b> id, position <b>FROM</b> ranked ${firstOnly}</span><span class="on" data-n="2" data-l="279">    <b>ORDER</b> <b>BY</b> position <b>LIMIT</b> ${take} <b>OFFSET</b> ${skip}</span><span data-l="280">  )</span><span class="on" data-n="3" data-l="281">  <b>SELECT</b> ${CARD_COLUMNS}</span><span data-l="282">  <b>FROM</b> page <b>JOIN</b> colorways c <b>ON</b> c.id = page.id</span><span data-l="283">  <b>JOIN</b> products p <b>ON</b> p.id = c.product_id</span><span data-l="284">  <b>JOIN</b> categories cat <b>ON</b> cat.id = p.category_id</span><span data-l="285">  ${FIRST_IMAGE}</span><span class="on" data-n="4" data-l="286">  <b>ORDER</b> <b>BY</b> page.position`</span></pre>
+          <ol>
+            <li>Bước 1: lọc và đánh số thứ tự. Mới chỉ có <code>c.id</code>.</li>
+            <li>Bước 2: cắt đúng 24 mã.</li>
+            <li>Bước 3: phần đắt tiền, chỉ chạy cho 24 mã.</li>
+            <li>JOIN không giữ thứ tự, nên phải xếp lại theo số đã đánh.</li>
+          </ol>
+        </div>
       </section>
       <section id="13-tim-kiem">
         <h3>13. Tìm kiếm trong ba bước</h3>
@@ -1136,6 +1650,45 @@
           >
           · mở <code>apps/api/src/modules/catalog/models/search-query.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1114-index"
+              >Index</a
+            >
+          </h4>
+          <p>
+            Ba bước tách rời: <strong>hiểu</strong> câu khách gõ, <strong>khớp</strong> với dữ liệu,
+            <strong>xếp</strong> kết quả. Bước hiểu là hàm thuần, không chạm database nên test rất
+            nhanh.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/models/search-query.ts#L86-L100"
+              >apps/api/src/modules/catalog/models/search-query.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="86"><b>const</b> entry = ENTRIES.find(({ parts }) =&gt;</span><span data-l="87">  parts.every((part, i) =&gt; isTyped(tokens[at + i], part)),</span><span data-l="88">)</span><span data-l="89"><b>if</b> (size &amp;&amp; SIZE_PATTERN.test(size) &amp;&amp; SIZE_MARKERS.some((word) =&gt; isTyped(token, word))) {</span><span class="on" data-n="2" data-l="90">  sizes.push(size)</span><span data-l="91">  at += 2</span><span data-l="92">} <b>else</b> <b>if</b> (entry) {</span><span data-l="93">  <b>if</b> (<q>&#x27;category&#x27;</q> in entry.meaning) categories.push(entry.meaning.category)</span><span class="on" data-n="3" data-l="94">  <b>else</b> <b>if</b> (<q>&#x27;gender&#x27;</q> in entry.meaning) genders.push(entry.meaning.gender)</span><span data-l="95">  <b>else</b> words.push(...entry.meaning.words.split(<q>&#x27; &#x27;</q>))</span><span data-l="96">  at += entry.parts.length</span><span data-l="97">} <b>else</b> {</span><span class="on" data-n="4" data-l="98">  <b>if</b> (!FILLERS.some((word) =&gt; isTyped(token, word))) words.push(token)</span><span data-l="99">  at += 1</span><span data-l="100">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/repositories/product.repository.ts#L53-L57"
+              >apps/api/src/modules/catalog/repositories/product.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="53"><b>const</b> { words, sizes, categories, genders, price } = parseSearch(q)</span><span data-l="54"><b>const</b> conditions = [</span><span class="on" data-n="5" data-l="55">  ...words.map(wordCondition),</span><span data-l="56">  ...sizes.map((size) =&gt; sizeCondition([size])),</span><span data-l="57">  ...categories.map((slug) =&gt; categoryCondition([slug])),</span><span class="gap">…</span><span class="on" data-n="6" data-l="84"><b>return</b> Prisma.sql`${nameScore(words)} DESC, ${rightGender} DESC, ${ORDER_BY.featured}`</span></pre>
+          <ol>
+            <li>Tìm cụm đồng nghĩa dài nhất bắt đầu ở từ này.</li>
+            <li>"size 42" thành điều kiện size, không phải chữ cần tìm.</li>
+            <li>"nữ" thành điều kiện giới tính.</li>
+            <li>Từ thừa như "màu" thì bỏ, còn lại là từ khoá.</li>
+            <li>Mọi từ đều phải khớp.</li>
+            <li>Khớp tên đứng trước, rồi đúng giới tính, rồi mới tới nổi bật.</li>
+          </ol>
+        </div>
       </section>
       <section id="14-chi-tiet-san-pham">
         <h3>14. Trang chi tiết sản phẩm</h3>
@@ -1193,6 +1746,42 @@
           >
           · mở <code>apps/api/src/modules/catalog/services/product.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1110-cache-và-single-flight"
+              >Cache và single-flight</a
+            >
+          </h4>
+          <p>
+            Số tồn được đổi thành ba mức ngay trong server. Trình duyệt không bao giờ nhận con số
+            thật.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/services/product.service.ts#L46-L53"
+              >apps/api/src/modules/catalog/services/product.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="46"><b>export</b> <b>async</b> <b>function</b> getProduct(slug: string, now: Date): Promise&lt;ProductDetail&gt; {</span><span class="on" data-n="1" data-l="47">  <b>const</b> product = <b>await</b> findActiveProductBySlug(slug, now)</span><span class="on" data-n="2" data-l="48">  <b>if</b> (product === <b>null</b> || product.colorways.length === 0) {</span><span data-l="49">    <b>throw</b> notFound(<q>&#x27;sản phẩm&#x27;</q>)</span><span data-l="50">  }</span><span class="on" data-n="3" data-l="51">  <b>const</b> path = categoryPath(<b>await</b> findAllCategories(), product.categoryId)</span><span data-l="52">  <b>return</b> toProductDetail(product, path, now)</span><span data-l="53">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/models/stock-status.ts#L4-L4"
+              >apps/api/src/modules/catalog/models/stock-status.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="4"><b>export</b> <b>const</b> LOW_STOCK_MAX = 3</span><span class="gap">…</span><span data-l="7"><b>export</b> <b>function</b> stockStatus(stock: number): StockStatus {</span><span data-l="8">  <b>if</b> (stock &lt;= 0) <b>return</b> <q>&#x27;OUT_OF_STOCK&#x27;</q></span><span class="on" data-n="4" data-l="9">  <b>if</b> (stock &lt;= LOW_STOCK_MAX) <b>return</b> <q>&#x27;LOW_STOCK&#x27;</q></span><span data-l="10">  <b>return</b> <q>&#x27;IN_STOCK&#x27;</q></span><span data-l="11">}</span></pre>
+          <ol>
+            <li>Chỉ tìm hàng đang bán.</li>
+            <li>Không còn màu nào bán thì trả 404, như không tồn tại.</li>
+            <li>Đi ngược từ danh mục con lên cha để ra "Giày / Giày chạy".</li>
+            <li>Còn từ 1 tới 3 là "sắp hết".</li>
+          </ol>
+        </div>
       </section>
       <section id="15-gio-tam">
         <h3>15. Giỏ khi chưa đăng nhập</h3>
@@ -1246,6 +1835,54 @@
           >
           · mở <code>apps/web/src/features/cart/stores/guest-cart.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1113-n1"
+              >N+1</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1116-map-tra-nhanh-trong-bộ-nhớ"
+              >Map: tra nhanh trong bộ nhớ</a
+            >
+          </h4>
+          <p>
+            Hỏi database <strong>một câu</strong> cho cả giỏ, rồi xếp vào <code>Map</code> để tra.
+            Hỏi từng món thì 20 món là 20 chuyến đi về.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>for</b> (<b>const</b> item <b>of</b> items) {</span><span>  <b>const</b> sku = <b>await</b> findSku(item.skuId)   <i>// mỗi vòng một lần hỏi database</i></span><span>}</span></pre>
+            <p>Lỗi N+1: chạy thử với 2 món thì nhanh, tới 20 món mới thấy chậm.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/cart/services/cart.service.ts#L93-L108"
+              >apps/api/src/modules/cart/services/cart.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="93"><b>const</b> skus = <b>new</b> Map(</span><span data-l="94">  (</span><span class="on" data-n="1" data-l="95">    <b>await</b> findLineSkus(</span><span data-l="96">      items.map((item) =&gt; item.skuId),</span><span data-l="97">      now,</span><span data-l="98">    )</span><span class="on" data-n="2" data-l="99">  ).map((sku) =&gt; [sku.id, sku]),</span><span data-l="100">)</span><span data-l="101"><b>const</b> rows: CartLineRow[] = []</span><span data-l="102"><b>const</b> missing: string[] = []</span><span data-l="103"><b>for</b> (<b>const</b> { skuId, quantity } <b>of</b> items) {</span><span data-l="104">  <b>const</b> sku = skus.get(skuId)</span><span class="on" data-n="3" data-l="105">  <b>if</b> (sku === <b>undefined</b>) missing.push(skuId)</span><span data-l="106">  <b>else</b> rows.push({ quantity, sku })</span><span data-l="107">}</span><span class="on" data-n="4" data-l="108"><b>return</b> { ...toCart(rows), missing }</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/web/src/features/cart/stores/guest-cart.ts#L23-L27"
+              >apps/web/src/features/cart/stores/guest-cart.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="23">  <b>const</b> parsed: unknown = raw === <b>null</b> ? [] : JSON.parse(raw)</span><span class="on" data-n="5" data-l="24">  <b>if</b> (Array.isArray(parsed)) lines = parsed.filter(isLine).slice(0, MAX_CART_LINES)</span><span data-l="25">} <b>catch</b> {</span><span data-l="26">  lines = []</span><span data-l="27">}</span></pre>
+          <ol>
+            <li>Một câu cho mọi món.</li>
+            <li>Thành bảng tra: đưa mã vào, lấy món ra ngay.</li>
+            <li>Mã không còn tồn tại thì báo lại, để trình duyệt tự bỏ khỏi giỏ.</li>
+            <li>Tiền tính ở server, cùng công thức với giỏ của khách đã đăng nhập.</li>
+            <li>Ai sửa tay localStorage thành rác thì dòng sai bị lọc bỏ.</li>
+          </ol>
+        </div>
       </section>
       <section id="16-dang-ky">
         <h3>16. Đăng ký và xác minh email</h3>
@@ -1304,6 +1941,41 @@
           >
           · mở <code>apps/api/src/modules/account/services/auth.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#111-transaction-và-tx"
+              >Transaction và tx</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#116-outbox"
+              >Outbox</a
+            >
+          </h4>
+          <p>
+            Tài khoản, phiếu gửi thư và phiên đăng nhập cùng có hoặc cùng không. Thư được gửi sau,
+            nên khách không phải chờ máy chủ thư.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/services/auth.service.ts#L41-L55"
+              >apps/api/src/modules/account/services/auth.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="41"><b>await</b> guardAttempt(`register:${clientKey(client.ip)}`, now, REGISTER_RATE_LIMIT)</span><span data-l="42"><i>// Kiểm tra trước để khỏi tốn một lần băm argon2 khi email đã có</i></span><span data-l="43"><b>if</b> ((<b>await</b> findUserByEmail(input.email)) !== <b>null</b>) {</span><span data-l="44">  <b>throw</b> fieldError(<q>&#x27;email&#x27;</q>, EMAIL_TAKEN.detail, EMAIL_TAKEN.code)</span><span data-l="45">}</span><span class="on" data-n="2" data-l="46"><b>const</b> passwordHash = <b>await</b> hashPassword(input.password)</span><span data-l="47"><b>const</b> create = () =&gt;</span><span data-l="48">  runInTransaction(<b>async</b> (db) =&gt; {</span><span data-l="49">    <b>const</b> data = { email: input.email, fullName: input.fullName, passwordHash }</span><span data-l="50">    <b>const</b> user = <b>await</b> insertUser(data, db)</span><span class="on" data-n="3" data-l="51">    <b>await</b> queueEmailVerification(user.id, now, db)</span><span data-l="52">    <b>return</b> startSession({ user, client, now, db })</span><span data-l="53">  })</span><span data-l="54"><i>// Hai request đăng ký cùng email lọt qua bước kiểm tra trên: UNIQUE chặn request sau</i></span><span class="on" data-n="4" data-l="55"><b>return</b> uniqueConflict(create, { email: EMAIL_TAKEN })</span></pre>
+          <ol>
+            <li>Giới hạn theo IP, chặn máy tạo tài khoản hàng loạt.</li>
+            <li>
+              Băm trước khi mở transaction: việc này cố ý chậm, không nên giữ kết nối trong lúc đó.
+            </li>
+            <li>Chỉ ghi một phiếu, chưa gửi gì.</li>
+            <li>Hai người cùng lọt qua bước kiểm trước thì UNIQUE của database chặn người sau.</li>
+          </ol>
+        </div>
       </section>
       <section id="17-dang-nhap">
         <h3>17. Đăng nhập</h3>
@@ -1363,6 +2035,46 @@
           >
           · mở <code>apps/api/src/modules/account/services/auth.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1111-giới-hạn-số-lần-gọi"
+              >Giới hạn số lần gọi</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1117-băm-mã-hoá-ký"
+              >Băm, mã hoá, ký</a
+            >
+          </h4>
+          <p>
+            Đếm trước, băm sau. Email lạ vẫn băm với một chuỗi giả, nên đo thời gian trả lời cũng
+            không biết email nào có tài khoản.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>const</b> user = <b>await</b> findUserByEmail(email)</span><span><b>if</b> (user === <b>null</b>) <b>throw</b> invalidCredentials()   <i>// trả lời sau 2 ms</i></span><span><b>await</b> verifyPassword(…)                         <i>// trả lời sau 100 ms</i></span></pre>
+            <p>Chỉ cần bấm giờ là dò ra email nào đã đăng ký. Các con số chỉ để minh hoạ.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/services/auth.service.ts#L88-L105"
+              >apps/api/src/modules/account/services/auth.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="88"><b>await</b> guardAttempt(`login-ip:${clientKey(client.ip)}`, now, LOGIN_IP_RATE_LIMIT)</span><span class="on" data-n="2" data-l="89"><b>await</b> guardAttempt(pairAttemptKey(input.email, client.ip), now)</span><span data-l="90"><b>await</b> guardAttempt(emailAttemptKey(input.email), now, LOGIN_EMAIL_RATE_LIMIT)</span><span data-l="91"><b>const</b> user = <b>await</b> findUserByEmail(input.email)</span><span data-l="92"><b>const</b> passwordOk = <b>await</b> verifyPassword(</span><span class="on" data-n="3" data-l="93">  user?.passwordHash ?? (<b>await</b> getDummyHash()),</span><span data-l="94">  input.password,</span><span data-l="95">)</span><span class="on" data-n="4" data-l="96"><b>if</b> (user === <b>null</b> || !passwordOk) <b>throw</b> invalidCredentials()</span><span data-l="97"><i>// Trước khi xoá bộ đếm: dò mã 6 số cũng phải chịu cùng trần với dò mật khẩu</i></span><span data-l="98"><b>await</b> assertSecondFactor(user.id, input.code, now)</span><span data-l="99"><b>await</b> clearLoginAttempts(input.email, client.ip)</span><span data-l="100"><i>// Đọc lại dưới khoá: mật khẩu vừa được đặt lại thì không mở phiên bằng mật khẩu cũ</i></span><span class="on" data-n="5" data-l="101"><b>return</b> withUserLock(user.id, <b>async</b> (db) =&gt; {</span><span data-l="102">  <b>const</b> current = <b>await</b> findUserById(user.id, db)</span><span data-l="103">  <b>if</b> (current?.passwordHash !== user.passwordHash) <b>throw</b> invalidCredentials()</span><span data-l="104">  <b>return</b> startSession({ user: current, client, now, db })</span><span data-l="105">})</span></pre>
+          <ol>
+            <li>Trần theo IP: một máy thử nhiều email.</li>
+            <li>Trần theo cặp email + IP: kẻ xấu ở máy khác không khoá được tài khoản của bạn.</li>
+            <li>Không có tài khoản thì băm với chuỗi giả, tốn thời gian y như thật.</li>
+            <li>Sai email hay sai mật khẩu đều cùng một câu.</li>
+            <li>Đọc lại dưới khoá, phòng khi mật khẩu vừa bị đổi ở nơi khác.</li>
+          </ol>
+        </div>
       </section>
       <section id="18-lam-moi-token">
         <h3>18. Giữ phiên và phát hiện trộm token</h3>
@@ -1415,6 +2127,42 @@
           >
           · mở <code>apps/api/src/modules/account/services/session.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+          </h4>
+          <p>
+            Mỗi refresh token chỉ dùng một lần. Token đã thay mà còn quay lại nghĩa là có hai người
+            cùng giữ nó, và không biết ai là thật nên huỷ cả chuỗi.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/services/session.service.ts#L160-L161"
+              >apps/api/src/modules/account/services/session.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="160"><b>if</b> (stored.revokedAt !== <b>null</b> &amp;&amp; !justReplaced(stored, now))</span><span data-l="161">  <b>return</b> rejectReuse(stored.familyId, now)</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/services/session.service.ts#L136-L143"
+              >apps/api/src/modules/account/services/session.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="136"><b>const</b> token = <b>await</b> findRefreshToken(tokenHash, tx)</span><span data-l="137"><b>if</b> (token === <b>null</b>) <b>return</b> <b>null</b></span><span class="on" data-n="2" data-l="138"><b>const</b> active = <b>await</b> revokeIfActive({ id: token.id }, now, tx)</span><span class="on" data-n="3" data-l="139"><b>if</b> (!active &amp;&amp; !(justReplaced(token, now) &amp;&amp; (<b>await</b> hasActiveToken(token.familyId, tx))))</span><span data-l="140">  <b>return</b> <b>null</b></span><span class="on" data-n="4" data-l="141"><b>const</b> next = <b>await</b> issueSession(token.user, token, client, now, tx)</span><span data-l="142"><b>if</b> (active) <b>await</b> updateReplacedBy(token.id, next.refreshTokenId, tx)</span><span data-l="143"><b>return</b> next</span></pre>
+          <ol>
+            <li>Token đã thay quá 20 giây mà còn gửi lên: coi như bị trộm.</li>
+            <li>Thu hồi token cũ, chỉ một request làm được việc này.</li>
+            <li>Hai tab cùng làm mới trong 20 giây thì vẫn cấp, miễn là chưa đăng xuất.</li>
+            <li>Cấp token mới trong cùng chuỗi.</li>
+          </ol>
+        </div>
       </section>
       <section id="19-quen-mat-khau">
         <h3>19. Quên mật khẩu</h3>
@@ -1472,6 +2220,40 @@
           >
           · mở <code>apps/api/src/modules/account/services/</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1117-băm-mã-hoá-ký"
+              >Băm, mã hoá, ký</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+          </h4>
+          <p>
+            Người ngoài luôn nhận cùng một câu trả lời. Chuyện có tài khoản hay không chỉ server
+            biết.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/services/password-reset.service.ts#L27-L33"
+              >apps/api/src/modules/account/services/password-reset.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="27"><b>export</b> <b>async</b> <b>function</b> requestPasswordReset(email: string, now: Date): Promise&lt;void&gt; {</span><span class="on" data-n="1" data-l="28">  <b>if</b> ((<b>await</b> countAttempt(`forgot:${email.toLowerCase()}`, now)) !== <b>null</b>) <b>return</b></span><span data-l="29">  <b>const</b> user = <b>await</b> findUserByEmail(email)</span><span class="on" data-n="2" data-l="30">  <b>if</b> (user === <b>null</b>) <b>return</b></span><span data-l="31">  <b>const</b> expiresAt = <b>new</b> Date(now.getTime() + RESET_TTL_MS)</span><span data-l="32">  <b>await</b> requestEmailLink({ userId: user.id, purpose, expiresAt })</span><span data-l="33">}</span><span class="gap">…</span><span class="on" data-n="3" data-l="42">  <b>if</b> ((<b>await</b> findUsableTokenUserId(usable, now)) === <b>null</b>) <b>throw</b> invalid()</span><span data-l="43">  <b>const</b> passwordHash = <b>await</b> hashPassword(newPassword)</span><span class="gap">…</span><span data-l="45">  <b>const</b> change = <b>async</b> (userId: string, tx: Db) =&gt; {</span><span data-l="46">    <b>await</b> updateUserPassword(userId, passwordHash, tx)</span><span data-l="47">    <i>// FR-AUTH-12: mở được link trong hộp thư thì email đúng là của họ</i></span><span data-l="48">    <b>await</b> markEmailVerified(userId, now, tx)</span><span class="on" data-n="4" data-l="49">    <b>await</b> revokeUserTokens({ userId }, now, tx)</span><span data-l="50">    <b>await</b> insertOutboxEvent(passwordChanged(userId), tx)</span><span data-l="51">    changedUserId = userId</span><span data-l="52">  }</span><span class="on" data-n="5" data-l="53">  <b>if</b> (!(<b>await</b> consumeEmailToken(usable, now, change))) <b>throw</b> invalid()</span></pre>
+          <ol>
+            <li>Quá số lần thì im lặng, không báo lỗi.</li>
+            <li>Email lạ cũng im lặng.</li>
+            <li>Kiểm link trước khi băm, để link rác không làm tốn CPU.</li>
+            <li>Đổi xong thì mọi thiết bị phải đăng nhập lại.</li>
+            <li>Link dùng một lần: người bấm sau bị từ chối.</li>
+          </ol>
+        </div>
       </section>
       <section id="20-tai-khoan">
         <h3>20. Trang tài khoản: việc nào cần gì</h3>
@@ -1528,6 +2310,49 @@
           >
           · mở <code>apps/api/src/modules/account/services/account-deletion.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#111-transaction-và-tx"
+              >Transaction và tx</a
+            >
+          </h4>
+          <p>
+            Không xoá được dòng khách vì đơn hàng còn trỏ tới. Thay vào đó xoá mọi dấu vết cá nhân.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/services/account-deletion.service.ts#L20-L31"
+              >apps/api/src/modules/account/services/account-deletion.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="20"><b>await</b> withUserLock(userId, <b>async</b> (tx) =&gt; {</span><span data-l="21">  <b>const</b> current = <b>await</b> findUserById(userId, tx)</span><span data-l="22">  <b>if</b> (current?.passwordHash !== user.passwordHash) <b>throw</b> wrongPassword()</span><span data-l="23">  <b>if</b> (current.role !== <q>&#x27;CUSTOMER&#x27;</q>) {</span><span data-l="24">    <b>throw</b> <b>new</b> AppError(<q>&#x27;FORBIDDEN&#x27;</q>, { detail: <q>&#x27;Tài khoản nhân viên không tự xoá được.&#x27;</q> })</span><span data-l="25">  }</span><span class="on" data-n="2" data-l="26">  <b>if</b> (<b>await</b> hasOpenBusiness(userId, tx)) {</span><span data-l="27">    <b>throw</b> <b>new</b> AppError(<q>&#x27;ACCOUNT_IN_USE&#x27;</q>, {</span><span data-l="28">      detail: <q>&#x27;Còn đơn đang xử lý, yêu cầu trả hàng đang mở hoặc khoản chờ hoàn tiền.&#x27;</q>,</span><span data-l="29">    })</span><span data-l="30">  }</span><span data-l="31">  <b>await</b> deleteAccountData({ userId, passwordHash, now }, tx)</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/repositories/account-deletion.repository.ts#L39-L46"
+              >apps/api/src/modules/account/repositories/account-deletion.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="39"><b>await</b> db.user.update({</span><span data-l="40">  where: { id: userId },</span><span data-l="41">  data: {</span><span class="on" data-n="3" data-l="42">    email: `deleted-${userId}@deleted.invalid`,</span><span data-l="43">    fullName: <q>&#x27;Tài khoản đã xoá&#x27;</q>,</span><span class="on" data-n="4" data-l="44">    passwordHash,</span><span data-l="45">    emailVerifiedAt: <b>null</b>,</span><span class="on" data-n="5" data-l="46">    lockedAt: now,</span></pre>
+          <ol>
+            <li>
+              Đặt hàng cũng xin khoá này, nên không có đơn mới chen vào giữa lúc kiểm và lúc xoá.
+            </li>
+            <li>Còn đơn đang đi, còn tiền chưa hoàn thì chưa cho xoá.</li>
+            <li>Email thành giá trị giả, người khác có thể đăng ký lại email cũ.</li>
+            <li>Mật khẩu ngẫu nhiên không ai biết.</li>
+            <li>Khoá luôn, không đường nào vào lại.</li>
+          </ol>
+        </div>
       </section>
       <section id="21-gio-hang">
         <h3>21. Giỏ tạm nhập vào tài khoản</h3>
@@ -1577,6 +2402,40 @@
           >
           · mở <code>apps/api/src/modules/cart/services/cart.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#115-idempotency"
+              >Idempotency</a
+            >
+          </h4>
+          <p>
+            Lấy <strong>số lớn hơn</strong> thay vì cộng. Mạng rớt, web gửi lại lần hai thì kết quả
+            không đổi. Tính chất này gọi là idempotent.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>SET</b> quantity = cart_items.quantity + EXCLUDED.quantity</span></pre>
+            <p>Gửi lại một lần là 1 + 1 = 2. Khách thấy giỏ tự tăng mà không hiểu vì sao.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/cart/repositories/cart.repository.ts#L163-L170"
+              >apps/api/src/modules/cart/repositories/cart.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="163"><b>INSERT</b> <b>INTO</b> cart_items (cart_id, sku_id, quantity, created_at, updated_at)</span><span data-l="164"><b>SELECT</b> ${cartId}::uuid, sku_id, quantity, clock_timestamp(), clock_timestamp()</span><span data-l="165"><b>FROM</b> numbered</span><span data-l="166"><b>WHERE</b> in_cart</span><span class="on" data-n="2" data-l="167">  <b>OR</b> nth &lt;= ${maxLines}::int - (<b>SELECT</b> count(*) <b>FROM</b> cart_items <b>WHERE</b> cart_id = ${cartId}::uuid)</span><span data-l="168"><b>ORDER</b> <b>BY</b> position</span><span class="on" data-n="3" data-l="169"><b>ON</b> <b>CONFLICT</b> (cart_id, sku_id) <b>DO</b> <b>UPDATE</b></span><span class="on" data-n="4" data-l="170">  <b>SET</b> quantity = GREATEST(cart_items.quantity, EXCLUDED.quantity), updated_at = now()`</span></pre>
+          <ol>
+            <li>Gộp cả giỏ trong một câu.</li>
+            <li>Chỉ thêm tới khi giỏ đủ 20 dòng.</li>
+            <li>Món đã có trong giỏ thì sang nhánh sửa.</li>
+            <li>max(1, 1) = 1, gộp mấy lần cũng vậy.</li>
+          </ol>
+        </div>
       </section>
       <section id="22-so-dia-chi">
         <h3>22. Sổ địa chỉ</h3>
@@ -1628,6 +2487,49 @@
           >
           · mở <code>apps/api/src/modules/account/services/address.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+          </h4>
+          <p>
+            Đây là kiểu "<strong>đếm rồi mới ghi</strong>". Transaction một mình không cứu được,
+            phải khoá để hai request xếp hàng.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>const</b> count = <b>await</b> countOwnedAddresses(userId)   <i>// hai tab cùng đọc được 9</i></span><span><b>if</b> (count &gt;= 10) <b>throw</b> …</span><span><b>await</b> insertAddress(…)                            <i>// cả hai cùng thêm: 11</i></span></pre>
+            <p>Chạy một mình thì luôn đúng, nên test thường không phát hiện.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/account/services/address.service.ts#L28-L39"
+              >apps/api/src/modules/account/services/address.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="28"><b>return</b> withUserLock(userId, <b>async</b> (tx) =&gt; {</span><span class="on" data-n="2" data-l="29">  <b>const</b> count = <b>await</b> countOwnedAddresses(userId, tx)</span><span data-l="30">  <b>if</b> (count &gt;= MAX_ADDRESSES) {</span><span data-l="31">    <b>throw</b> <b>new</b> AppError(<q>&#x27;ADDRESS_LIMIT_REACHED&#x27;</q>, {</span><span data-l="32">      detail: `Sổ địa chỉ đã đủ ${MAX_ADDRESSES} địa chỉ. Hãy xoá bớt trước khi thêm.`,</span><span data-l="33">    })</span><span data-l="34">  }</span><span data-l="35">  <b>const</b> { isDefault: wantsDefault, ...fields } = input</span><span class="on" data-n="3" data-l="36">  <b>const</b> isDefault = count === 0 || wantsDefault === <b>true</b></span><span class="on" data-n="4" data-l="37">  <b>if</b> (isDefault) <b>await</b> revokeDefaultAddress(userId, tx)</span><span data-l="38">  <b>return</b> insertAddress({ ...fields, userId, isDefault }, tx)</span><span data-l="39">})</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/repositories/user-lock.repository.ts#L8-L10"
+              >apps/api/src/shared/repositories/user-lock.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="8"><b>export</b> <b>async</b> <b>function</b> lockUser(userId: string, db: Db = prisma): Promise&lt;void&gt; {</span><span class="on" data-n="5" data-l="9">  <b>await</b> db.$queryRaw`<b>SELECT</b> id <b>FROM</b> users <b>WHERE</b> id = ${userId}::uuid <b>FOR</b> NO KEY <b>UPDATE</b>`</span><span data-l="10">}</span></pre>
+          <ol>
+            <li>Khoá dòng khách làm "đại diện" cho cả sổ địa chỉ.</li>
+            <li>Giờ mới đếm. Không ai chen được nữa.</li>
+            <li>Địa chỉ đầu tiên tự là mặc định.</li>
+            <li>Bỏ dấu ở cái cũ trước, vì chỉ được có một mặc định.</li>
+            <li>Chỉ khoá một khách. Khách khác không phải chờ.</li>
+          </ol>
+        </div>
       </section>
       <section id="23-sua-gio">
         <h3>23. Sửa giỏ hàng</h3>
@@ -1673,6 +2575,39 @@
           >
           · mở <code>apps/api/src/modules/cart/services/cart.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#115-idempotency"
+              >Idempotency</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+          </h4>
+          <p>
+            Web gửi <strong>số lượng muốn có</strong>, không gửi "cộng thêm 1". Gửi lại bao nhiêu
+            lần cũng ra cùng kết quả.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/cart/services/cart.service.ts#L146-L148"
+              >apps/api/src/modules/cart/services/cart.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="146"><b>return</b> withUserLock(userId, <b>async</b> (tx) =&gt; {</span><span data-l="147">  <b>const</b> sku = <b>await</b> findSkuForCart(skuId, now, tx)</span><span data-l="148">  <b>if</b> (sku === <b>null</b>) <b>throw</b> notFound(<q>&#x27;sản phẩm&#x27;</q>)</span><span class="gap">…</span><span class="on" data-n="1" data-l="152">  <b>if</b> (sku.dropOnly) <b>throw</b> <b>new</b> AppError(<q>&#x27;DROP_ONLY&#x27;</q>, { detail: DROP_ONLY_DETAIL })</span><span class="on" data-n="2" data-l="153">  <b>if</b> (quantity &gt; sku.stock) {</span><span data-l="154">    <b>const</b> maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, sku.stock))</span><span data-l="155">    <b>throw</b> <b>new</b> AppError(<q>&#x27;INSUFFICIENT_STOCK&#x27;</q>, {</span><span data-l="156">      detail: maxQuantity === 0 ? <q>&#x27;Size này đã hết hàng.&#x27;</q> : `Chỉ còn ${maxQuantity} sản phẩm.`,</span><span data-l="157">      errors: [{ skuId, maxQuantity }],</span><span data-l="158">    })</span><span class="gap">…</span><span data-l="161">  <b>const</b> { lines, hasLine } = <b>await</b> findCartLineState(cartId, skuId, tx)</span><span class="on" data-n="3" data-l="162">  <b>if</b> (!hasLine &amp;&amp; lines &gt;= MAX_CART_LINES) {</span><span data-l="163">    <b>throw</b> <b>new</b> AppError(<q>&#x27;CART_FULL&#x27;</q>, { detail: `Giỏ hàng có tối đa ${MAX_CART_LINES} sản phẩm.` })</span><span data-l="164">  }</span><span class="on" data-n="4" data-l="165">  <b>await</b> upsertCartLine(cartId, skuId, quantity, tx)</span><span data-l="166">  <b>return</b> getCart(userId, now, tx)</span></pre>
+          <ol>
+            <li>Hàng đang có đợt mở bán thì chỉ mua ngay.</li>
+            <li>Chỉ kiểm, không trừ. Bỏ giỏ không giữ hàng.</li>
+            <li>Đổi số lượng món đang có thì không tính là dòng mới.</li>
+            <li>Đặt bằng <code>quantity</code>, chưa có thì tạo.</li>
+          </ol>
+        </div>
       </section>
       <h2>Mua và trả tiền</h2>
       <section id="24-don-hang">
@@ -1731,6 +2666,44 @@
           >
           · mở <code>apps/api/src/modules/order/services/order-placement.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#111-transaction-và-tx"
+              >Transaction và tx</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#116-outbox"
+              >Outbox</a
+            >
+          </h4>
+          <p>
+            Ba thứ được ghi cùng nhau: đơn, phiếu gửi thư, giao dịch chờ trả. Không bao giờ có đơn
+            mà thiếu thư, hay có thư mà không có đơn.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>await</b> insertOrder(order)</span><span><b>await</b> sendMail(order)   <i>// máy chủ thư hỏng thì sao?</i></span></pre>
+            <p>Thư lỗi thì đơn có mà khách không biết. Đảo thứ tự thì có thư mà không có đơn.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/place-once.service.ts#L68-L76"
+              >apps/api/src/modules/order/services/place-once.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="68"><b>export</b> <b>async</b> <b>function</b> saveOrder(order: Omit&lt;NewOrder, <q>&#x27;code&#x27;</q>&gt;, now: Date, tx: Db): Promise&lt;string&gt; {</span><span class="on" data-n="1" data-l="69">  <b>const</b> { id } = <b>await</b> insertOrder({ ...order, code: orderCode(now, randomBytes(6)) }, tx)</span><span data-l="70">  <i>// BR-30: nơi gọi đã trừ kho trong cùng transaction</i></span><span data-l="71">  <b>await</b> markStockChanges({ reason: <q>&#x27;ORDER_PLACED&#x27;</q>, orderId: id }, tx)</span><span class="on" data-n="2" data-l="72">  <b>await</b> insertOutboxEvent({ type: <q>&#x27;ORDER_PLACED&#x27;</q>, orderId: id, payload: {} }, tx)</span><span class="on" data-n="3" data-l="73">  <b>if</b> (order.paymentMethod === <q>&#x27;ONLINE&#x27;</q>)</span><span data-l="74">    <b>await</b> insertPayment({ orderId: id, amount: order.total }, tx)</span><span data-l="75">  <b>return</b> id</span><span data-l="76">}</span></pre>
+          <ol>
+            <li>Ghi đơn.</li>
+            <li>Phiếu gửi thư là một dòng trong database, đi chung transaction.</li>
+            <li>Đơn online thì mở luôn một giao dịch để trả tiền.</li>
+          </ol>
+        </div>
       </section>
       <section id="25-bao-gia">
         <h3>25. Báo giá và mã giảm giá</h3>
@@ -1782,6 +2755,42 @@
           >
           · mở <code>apps/api/src/modules/order/services/checkout.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1119-thời-gian-là-tham-số"
+              >Thời gian là tham số</a
+            >
+          </h4>
+          <p>
+            Báo giá và đặt hàng gọi <strong>chung một hàm</strong>. Hai công thức giống nhau rồi sẽ
+            có ngày lệch nhau, một công thức thì không.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/checkout.service.ts#L19-L30"
+              >apps/api/src/modules/order/services/checkout.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="19"><b>export</b> <b>async</b> <b>function</b> priceCheckout({ userId, input, now }: Checkout, db?: Db) {</span><span class="on" data-n="1" data-l="20">  <b>const</b> rows = <b>await</b> findCartLines(userId, now, db)</span><span data-l="21">  assertOrderable(rows)</span><span data-l="22">  <b>const</b> lines = rows.map(toOrderLine)</span><span data-l="23">  <b>const</b> totals = orderTotals(lines, { fees: SHIPPING_FEES, method: input.shippingMethod })</span><span data-l="24">  <b>const</b> promoCode = input.promoCode ?? <b>null</b></span><span data-l="25">  <b>const</b> percent =</span><span data-l="26">    promoCode === <b>null</b> ? 0 : <b>await</b> getPromoPercent({ code: promoCode, userId, now }, db)</span><span class="on" data-n="2" data-l="27">  <b>const</b> payable = discountedTotals(totals, percent)</span><span class="on" data-n="3" data-l="28">  <b>if</b> (!fitsAmountColumns(payable)) <b>throw</b> <b>new</b> AppError(<q>&#x27;ORDER_TOTAL_LIMIT&#x27;</q>)</span><span data-l="29">  <b>return</b> { lines, promoCode, percent, totals: payable }</span><span data-l="30">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/order-lines.service.ts#L73-L79"
+              >apps/api/src/modules/order/services/order-lines.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="73"><b>export</b> <b>function</b> assertExpectedTotal(expectedTotal: number, total: number): void {</span><span class="on" data-n="4" data-l="74">  <b>if</b> (total === expectedTotal) <b>return</b></span><span data-l="75">  <b>throw</b> <b>new</b> AppError(<q>&#x27;PRICE_CHANGED&#x27;</q>, {</span><span data-l="76">    detail: <q>&#x27;Giá đã thay đổi. Hãy xem lại đơn hàng.&#x27;</q>,</span><span data-l="77">    errors: [{ expectedTotal, total }],</span><span data-l="78">  })</span><span data-l="79">}</span></pre>
+          <ol>
+            <li>Đọc giá hiện tại từ database, không tin giá web gửi lên.</li>
+            <li>Chỉ giảm trên tiền hàng, không giảm phí giao.</li>
+            <li>Tổng quá lớn so với cột số nguyên thì từ chối.</li>
+            <li>Lúc đặt: tổng khách nhìn thấy phải đúng bằng tổng server vừa tính.</li>
+          </ol>
+        </div>
       </section>
       <section id="26-dat-hang">
         <h3>26. Đặt hàng: mọi việc trong một transaction</h3>
@@ -1845,6 +2854,60 @@
           >
           · mở <code>apps/api/src/modules/order/services/order-placement.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#114-update-có-điều-kiện"
+              >UPDATE có điều kiện</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#115-idempotency"
+              >Idempotency</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+          </h4>
+          <p>
+            Ba kỹ thuật chồng lên nhau. Khoá tài khoản để hai tab xếp hàng, số phiếu để bấm hai lần
+            ra một đơn, và câu UPDATE có điều kiện để không bán quá số đôi đang có.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>const</b> sku = <b>await</b> findSku(id)          <i>// hai người cùng thấy còn 1</i></span><span><b>if</b> (sku.stock &lt; 1) <b>throw</b> …</span><span><b>await</b> setStock(id, sku.stock - 1)      <i>// cả hai cùng bán được</i></span></pre>
+            <p>Giữa lúc đọc và lúc ghi có một khe hở. Một đôi giày bán cho hai người.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/place-once.service.ts#L46-L54"
+              >apps/api/src/modules/order/services/place-once.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="46">withUserLock(request.userId, <b>async</b> (tx) =&gt; {</span><span class="on" data-n="2" data-l="47">  <b>const</b> existing = <b>await</b> findOrderByIdempotencyKey(request.userId, request.idempotencyKey, tx)</span><span data-l="48">  <b>if</b> (existing === <b>null</b>) <b>return</b> { id: <b>await</b> create(tx), replayed: <b>false</b> }</span><span class="on" data-n="3" data-l="49">  <b>if</b> (existing.requestHash !== requestHash) {</span><span data-l="50">    <b>throw</b> <b>new</b> AppError(<q>&#x27;IDEMPOTENCY_KEY_REUSED&#x27;</q>, {</span><span data-l="51">      detail: <q>&#x27;Idempotency-Key này đã dùng cho một yêu cầu đặt hàng khác.&#x27;</q>,</span><span data-l="52">    })</span><span data-l="53">  }</span><span class="on" data-n="4" data-l="54">  <b>return</b> { id: existing.id, replayed: <b>true</b> }</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/repositories/sku.repository.ts#L134-L140"
+              >apps/api/src/modules/catalog/repositories/sku.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="134"><b>const</b> updated = <b>await</b> db.$executeRaw`</span><span data-l="135">  <b>UPDATE</b> skus</span><span data-l="136">  <b>SET</b> stock = stock - ${quantity}, reserved = reserved + ${quantity},</span><span data-l="137">    version = version + 1, updated_at = now()</span><span class="on" data-n="5" data-l="138">  <b>WHERE</b> id = ${skuId}::uuid <b>AND</b> stock &gt;= ${quantity}</span><span data-l="139">`</span><span class="on" data-n="6" data-l="140"><b>return</b> updated === 1</span></pre>
+          <ol>
+            <li>Hai lần bấm của cùng một khách chạy lần lượt.</li>
+            <li>Phiếu này đã thành đơn chưa?</li>
+            <li>Cùng phiếu nhưng khác nội dung là dùng sai, phải báo.</li>
+            <li>Trả lại đơn cũ, không tạo đơn mới.</li>
+            <li>Kiểm và trừ trong cùng một câu. Người sau đợi, rồi thấy số đã giảm.</li>
+            <li>Sửa được 1 dòng là mua được, 0 dòng là hết hàng.</li>
+          </ol>
+        </div>
       </section>
       <section id="27-vnpay">
         <h3>27. Thanh toán VNPay, kể cả khi IPN mất</h3>
@@ -1909,6 +2972,48 @@
           >
           · mở <code>apps/api/src/modules/order/services/payment.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1117-băm-mã-hoá-ký"
+              >Băm, mã hoá, ký</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#119-hạn-chờ-ngắt-mạch-đối-soát"
+              >Hạn chờ, ngắt mạch, đối soát</a
+            >
+          </h4>
+          <p>
+            Tin từ bên ngoài có hai vấn đề: có thể <strong>giả</strong> (nên kiểm chữ ký) và có thể
+            <strong>mất</strong> (nên tự đi hỏi lại).
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/payment/models/vnpay.ts#L57-L59"
+              >apps/api/src/modules/payment/models/vnpay.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="57"><b>export</b> <b>function</b> vnpaySign(data: string, hashSecret: string): string {</span><span class="on" data-n="1" data-l="58">  <b>return</b> createHmac(<q>&#x27;sha512&#x27;</q>, hashSecret).update(data).digest(<q>&#x27;hex&#x27;</q>)</span><span data-l="59">}</span><span class="gap">…</span><span data-l="73"><b>export</b> <b>function</b> vnpaySignatureValid(params: Record&lt;string, string&gt;, hashSecret: string): boolean {</span><span data-l="74">  <b>const</b> { vnp_SecureHash: received = <q>&#x27;&#x27;</q>, vnp_SecureHashType: _type, ...signed } = params</span><span class="on" data-n="2" data-l="75">  <b>return</b> signatureMatches(vnpayQuery(signed), received, hashSecret)</span><span data-l="76">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/payment-reconciliation.service.ts#L51-L60"
+              >apps/api/src/modules/order/services/payment-reconciliation.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="51"><b>await</b> forEachIsolated(due, <b>async</b> (payment) =&gt; {</span><span data-l="52">  <i>// Xét trước khi ghi lượt: giao dịch chưa được hỏi thì không được tính là đã hỏi</i></span><span class="on" data-n="3" data-l="53">  <b>if</b> (circuit.isOpen(now)) <b>return</b></span><span data-l="54">  <i>// Ghi lượt trước khi hỏi: giao dịch lỗi cũng phải nhường chỗ cho giao dịch khác</i></span><span class="on" data-n="4" data-l="55">  <b>if</b> (!(<b>await</b> claimPaymentCheck({ id: payment.id, at: now, notSince }))) <b>return</b></span><span data-l="56">  report.checked++</span><span class="on" data-n="5" data-l="57">  <b>const</b> outcome = <b>await</b> reconcileOne(payment, now, gateway)</span><span data-l="58">  circuit.record(outcome !== <q>&#x27;unreachable&#x27;</q>, now)</span><span data-l="59">  <b>if</b> (outcome !== <q>&#x27;unchanged&#x27;</q>) report[outcome]++</span><span data-l="60">})</span></pre>
+          <ol>
+            <li>Chữ ký tính từ nội dung và một khoá bí mật chỉ hai bên biết.</li>
+            <li>Tự ký lại rồi so. Sửa số tiền thì chữ ký không khớp.</li>
+            <li>VNPay hỏng liên tục thì nghỉ một lúc, gọi là ngắt mạch.</li>
+            <li>Hai worker không cùng hỏi một giao dịch.</li>
+            <li>Hỏi, rồi ghi nhận bằng đúng hàm mà IPN dùng.</li>
+          </ol>
+        </div>
       </section>
       <section id="28-trang-thai-giao-dich">
         <h3>28. Trạng thái một lần trả tiền</h3>
@@ -1952,6 +3057,51 @@
           >
           · mở <code>apps/api/src/modules/order/services/payment.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#118-máy-trạng-thái"
+              >Máy trạng thái</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#114-update-có-điều-kiện"
+              >UPDATE có điều kiện</a
+            >
+          </h4>
+          <p>
+            Một dòng code thay cho cả hình: chuyển nào được phép, chuyển nào bỏ qua. VNPay gửi lại
+            hay gửi sai thứ tự đều vô hại.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/models/payment.ts#L43-L45"
+              >apps/api/src/modules/order/models/payment.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="43"><b>export</b> <b>function</b> canSettle(from: PaymentTransactionStatus, outcome: GatewayOutcome): boolean {</span><span class="on" data-n="1" data-l="44">  <b>return</b> from === <q>&#x27;PENDING&#x27;</q> || (from === <q>&#x27;EXPIRED&#x27;</q> &amp;&amp; outcome === <q>&#x27;SUCCEEDED&#x27;</q>)</span><span data-l="45">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/payment.service.ts#L23-L27"
+              >apps/api/src/modules/order/services/payment.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="2" data-l="23"><b>await</b> lockOrderById(lockedOrderId, tx)</span><span data-l="24"><b>const</b> payment = <b>await</b> lockPaymentForSettlement(paymentId, tx)</span><span data-l="25"><b>if</b> (payment === <b>null</b>) <b>return</b> <q>&#x27;unknown_payment&#x27;</q></span><span data-l="26"><i>// BR-16: thu khác số tiền của giao dịch thì không ghi nhận gì</i></span><span class="on" data-n="3" data-l="27"><b>if</b> (result.amount !== payment.amount) <b>return</b> <q>&#x27;amount_mismatch&#x27;</q></span><span class="gap">…</span><span class="on" data-n="4" data-l="35"><b>if</b> (!canSettle(payment.status, outcome)) <b>return</b> <q>&#x27;already_settled&#x27;</q></span><span data-l="36"><b>await</b> updatePaymentSettled({ id: paymentId, status: outcome, gatewayTransactionNo }, tx)</span><span class="gap">…</span><span data-l="41"><b>if</b> (outcome === <q>&#x27;SUCCEEDED&#x27;</q>) <b>await</b> expirePendingPayments(orderId, tx)</span><span class="on" data-n="5" data-l="42"><b>if</b> (outcome === <q>&#x27;SUCCEEDED&#x27;</q> &amp;&amp; (<b>await</b> updateOrderPaid(orderId, tx)))</span><span data-l="43">  <b>await</b> insertOutboxEvent({ type: <q>&#x27;PAYMENT_SUCCEEDED&#x27;</q>, orderId, payload: {} }, tx)</span></pre>
+          <ol>
+            <li>
+              Đang chờ thì nhận mọi kết quả. Đã hết hạn thì chỉ nhận "thành công", vì khách đã mất
+              tiền thật.
+            </li>
+            <li>Khoá đơn trước, giao dịch sau. Mọi nơi cùng thứ tự nên không khoá chéo nhau.</li>
+            <li>Số tiền không khớp thì không ghi gì.</li>
+            <li>Tin lặp lại thì bỏ qua.</li>
+            <li>Chỉ gửi email khi đơn vừa chuyển sang đã trả, nên không có hai thư.</li>
+          </ol>
+        </div>
       </section>
       <section id="29-thanh-toan-lai">
         <h3>29. Thanh toán lại</h3>
@@ -2001,6 +3151,40 @@
           >
           · mở <code>apps/api/src/modules/order/services/</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#114-update-có-điều-kiện"
+              >UPDATE có điều kiện</a
+            >
+          </h4>
+          <p>
+            Tiền của lần trả trước có thể vừa về trong lúc khách bấm trả lại. Phải khoá đơn
+            <strong>rồi mới xét</strong>.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/payment-retry.service.ts#L35-L37"
+              >apps/api/src/modules/order/services/payment-retry.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="35"><b>const</b> order = <b>await</b> lockOrderPaymentState(found.id, tx)</span><span class="on" data-n="2" data-l="36"><b>if</b> (!canRetryPayment(order, request.now, PAYMENT_TTL_MS)) {</span><span data-l="37">  <b>throw</b> <b>new</b> AppError(<q>&#x27;PAYMENT_NOT_ALLOWED&#x27;</q>, {</span><span class="gap">…</span><span class="on" data-n="3" data-l="42"><b>if</b> (<b>await</b> hasSuspectPayment(order.id, tx)) {</span><span data-l="43">  <b>throw</b> <b>new</b> AppError(<q>&#x27;PAYMENT_NOT_ALLOWED&#x27;</q>, {</span><span class="gap">…</span><span class="on" data-n="4" data-l="47"><b>await</b> expirePendingPayments(order.id, tx)</span><span class="on" data-n="5" data-l="48"><b>await</b> insertPayment({ orderId: order.id, amount: order.total }, tx)</span><span data-l="49"><b>return</b> withPaymentUrl(order.id, request, tx)</span></pre>
+          <ol>
+            <li>Đọc lại sau khi khoá. Nếu IPN đang ghi tiền thì đợi nó xong.</li>
+            <li>Đơn online, chưa trả, còn hạn.</li>
+            <li>Lần trước bị nghi ngờ thì có thể đã trừ tiền, không cho trả tiếp.</li>
+            <li>Đóng giao dịch cũ…</li>
+            <li>…rồi mở cái mới, nên lúc nào cũng chỉ có một giao dịch chờ.</li>
+          </ol>
+        </div>
       </section>
       <section id="30-outbox">
         <h3>30. Gửi email bằng outbox</h3>
@@ -2059,6 +3243,56 @@
           >
           · mở <code>apps/api/src/modules/notification/services/outbox.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#116-outbox"
+              >Outbox</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#117-hàng-đợi-bullmq-thử-lại-và-hàng-lỗi"
+              >Hàng đợi BullMQ, thử lại và hàng lỗi</a
+            >
+          </h4>
+          <p>
+            Ghi database và gửi thư không thể chung transaction. Outbox biến việc gửi thư thành
+            <strong>một dòng trong database</strong>, tiến trình khác làm sau.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/repositories/outbox.repository.ts#L38-L46"
+              >apps/api/src/shared/repositories/outbox.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="38"><b>return</b> db.$queryRaw&lt;StoredOutboxEvent[]&gt;`</span><span data-l="39">  <b>SELECT</b> id, type::text <b>AS</b> type, order_id <b>AS</b> <q>&quot;orderId&quot;</q>, payload,</span><span data-l="40">    trace_parent <b>AS</b> <q>&quot;traceParent&quot;</q></span><span data-l="41">  <b>FROM</b> outbox_events</span><span class="on" data-n="1" data-l="42">  <b>WHERE</b> dispatched_at <b>IS</b> <b>NULL</b></span><span data-l="43">  <b>ORDER</b> <b>BY</b> created_at, id</span><span data-l="44">  <b>LIMIT</b> ${limit}</span><span class="on" data-n="2" data-l="45">  <b>FOR</b> NO KEY <b>UPDATE</b> <b>SKIP</b> <b>LOCKED</b></span><span data-l="46">`</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/notification/services/outbox.service.ts#L34-L42"
+              >apps/api/src/modules/notification/services/outbox.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="34"><b>return</b> runInTransaction(<b>async</b> (tx) =&gt; {</span><span data-l="35">  <b>const</b> events = <b>await</b> lockPendingOutboxEvents(BATCH_SIZE, tx)</span><span data-l="36">  <b>if</b> (events.length === 0) <b>return</b> 0</span><span data-l="37">  <i>// Bảng chỉ có các loại của NotificationEvent; payload do chính code ghi, theo đúng kiểu đó</i></span><span class="on" data-n="3" data-l="38">  <b>await</b> publish(events as NotificationEvent[])</span><span data-l="39">  <b>const</b> ids = events.map((event) =&gt; event.id)</span><span class="on" data-n="4" data-l="40">  <b>await</b> updateOutboxDispatchedAt(ids, now, tx)</span><span data-l="41">  <b>return</b> events.length</span><span data-l="42">})</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/notification/queues/notification.queue.ts#L49-L55"
+              >apps/api/src/modules/notification/queues/notification.queue.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="49"><b>await</b> notificationQueue().addBulk(</span><span data-l="50">  events.map((event) =&gt; ({</span><span data-l="51">    name: event.type,</span><span data-l="52">    data: event,</span><span class="on" data-n="5" data-l="53">    opts: { jobId: event.id, ...(event.type === <q>&#x27;STOCK_ALERT_DUE&#x27;</q> &amp;&amp; { priority: 1 }) },</span><span data-l="54">  })),</span><span data-l="55">)</span></pre>
+          <ol>
+            <li>Lấy phiếu chưa chuyển.</li>
+            <li>Phiếu worker khác đang cầm thì bỏ qua, không đứng đợi.</li>
+            <li>Đẩy vào hàng đợi trước…</li>
+            <li>…rồi mới đánh dấu. Chết ở giữa thì lần sau đẩy lại, không mất.</li>
+            <li>Mã việc là mã phiếu: đẩy lại thì hàng đợi biết là trùng và bỏ qua.</li>
+          </ol>
+        </div>
       </section>
       <section id="31-xem-don">
         <h3>31. Đơn cũ đọc từ bản chụp</h3>
@@ -2110,6 +3344,37 @@
           >
           · mở <code>apps/api/src/modules/order/services/order.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>Kỹ thuật</h4>
+          <p>
+            Đơn <strong>chép lại</strong> tên, giá, ảnh lúc mua, không trỏ sang sản phẩm để đọc giá.
+            Trùng lặp dữ liệu ở đây là cố ý.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/order-lines.service.ts#L25-L39"
+              >apps/api/src/modules/order/services/order-lines.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="25"><b>export</b> <b>function</b> toOrderLine(row: CartLineRow): NewOrderLine &amp; { lineTotal: Money } {</span><span data-l="26">  <b>const</b> { sku, quantity } = row</span><span class="on" data-n="1" data-l="27">  <b>const</b> { unitPrice, lineTotal } = priceLine(toCartLineInput(row))</span><span data-l="28">  <b>return</b> {</span><span data-l="29">    skuId: sku.id,</span><span class="on" data-n="2" data-l="30">    productName: sku.colorway.product.name,</span><span data-l="31">    colorwayName: sku.colorway.name,</span><span data-l="32">    styleCode: sku.colorway.styleCode,</span><span data-l="33">    size: sku.size,</span><span data-l="34">    imageUrl: sku.colorway.images[0]?.url ?? <b>null</b>,</span><span class="on" data-n="3" data-l="35">    unitPrice,</span><span data-l="36">    quantity,</span><span data-l="37">    lineTotal,</span><span data-l="38">  }</span><span data-l="39">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/order.service.ts#L57-L61"
+              >apps/api/src/modules/order/services/order.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="57"><b>export</b> <b>async</b> <b>function</b> getMyOrder(userId: string, code: string): Promise&lt;OrderDetail&gt; {</span><span class="on" data-n="4" data-l="58">  <b>const</b> row = <b>await</b> findOwnedOrderDetail(userId, code)</span><span class="on" data-n="5" data-l="59">  <b>if</b> (row === <b>null</b>) <b>throw</b> notFound(<q>&#x27;đơn hàng&#x27;</q>)</span><span data-l="60">  <b>return</b> toOrderDetail(row, PAYMENT_TTL_MS)</span><span data-l="61">}</span></pre>
+          <ol>
+            <li>Giá tại đúng lúc đặt.</li>
+            <li>Chép tên. Sau này đổi tên sản phẩm, đơn cũ vẫn như lúc mua.</li>
+            <li>Chép giá.</li>
+            <li>Tìm theo mã đơn và chủ đơn.</li>
+            <li>Đơn của người khác cũng trả 404, không lộ là đơn có thật.</li>
+          </ol>
+        </div>
       </section>
       <h2>Giao hàng</h2>
       <section id="32-trang-thai-don">
@@ -2164,6 +3429,34 @@
           >
           · mở <code>apps/api/src/modules/order/models/order-status.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#118-máy-trạng-thái"
+              >Máy trạng thái</a
+            >
+          </h4>
+          <p>
+            Cả hình trên nằm gọn trong một bảng. Không có trong bảng là không được đi, khỏi phải
+            viết <code>if</code> rải rác.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/models/order-status.ts#L14-L20"
+              >apps/api/src/modules/order/models/order-status.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="14"><b>const</b> TRANSITIONS: Record&lt;OrderStatus, Partial&lt;Record&lt;OrderStatus, readonly Actor[]&gt;&gt;&gt; = {</span><span class="on" data-n="1" data-l="15">  PENDING: { CONFIRMED: [<q>&#x27;STAFF&#x27;</q>], CANCELLED: [<q>&#x27;CUSTOMER&#x27;</q>, <q>&#x27;STAFF&#x27;</q>, <q>&#x27;SYSTEM&#x27;</q>] },</span><span class="on" data-n="2" data-l="16">  CONFIRMED: { SHIPPING: [<q>&#x27;STAFF&#x27;</q>], CANCELLED: [<q>&#x27;STAFF&#x27;</q>] },</span><span data-l="17">  SHIPPING: { DELIVERED: [<q>&#x27;STAFF&#x27;</q>], CANCELLED: [<q>&#x27;STAFF&#x27;</q>] },</span><span class="on" data-n="3" data-l="18">  DELIVERED: {},</span><span data-l="19">  CANCELLED: {},</span><span data-l="20">}</span><span class="gap">…</span><span data-l="22"><b>export</b> <b>function</b> canTransition(from: OrderStatus, to: OrderStatus, actor: Actor): boolean {</span><span class="on" data-n="4" data-l="23">  <b>return</b> TRANSITIONS[from][to]?.includes(actor) ?? <b>false</b></span><span data-l="24">}</span></pre>
+          <ol>
+            <li>Đơn chờ: nhân viên xác nhận, còn huỷ thì cả ba bên đều được.</li>
+            <li>Đã xác nhận rồi thì khách không tự huỷ được nữa.</li>
+            <li>Rỗng nghĩa là điểm cuối.</li>
+            <li>Không tìm thấy trong bảng thì không được phép.</li>
+          </ol>
+        </div>
       </section>
       <section id="33-ton-kho">
         <h3>33. Một đôi giày qua hai con số</h3>
@@ -2208,6 +3501,43 @@
           >
           · mở <code>apps/api/src/modules/catalog/repositories/sku.repository.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#114-update-có-điều-kiện"
+              >UPDATE có điều kiện</a
+            >
+          </h4>
+          <p>
+            Mỗi sự kiện là một câu UPDATE đổi đúng con số cần đổi. Sổ kho do
+            <strong>trigger</strong> của database ghi, nên không đoạn code nào quên được.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/repositories/sku.repository.ts#L135-L138"
+              >apps/api/src/modules/catalog/repositories/sku.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="135"><b>UPDATE</b> skus</span><span class="on" data-n="1" data-l="136"><b>SET</b> stock = stock - ${quantity}, reserved = reserved + ${quantity},</span><span data-l="137">  version = version + 1, updated_at = now()</span><span data-l="138"><b>WHERE</b> id = ${skuId}::uuid <b>AND</b> stock &gt;= ${quantity}</span><span class="gap">…</span><span class="on" data-n="2" data-l="161"><b>UPDATE</b> skus <b>SET</b> reserved = reserved - ${quantity}, updated_at = now()</span><span data-l="162"><b>WHERE</b> id = ${skuId}::uuid</span><span class="gap">…</span><span data-l="173"><b>UPDATE</b> skus</span><span class="on" data-n="3" data-l="174"><b>SET</b> stock = stock + ${quantity}, version = version + 1, updated_at = now()</span><span data-l="175"><b>WHERE</b> id = ${skuId}::uuid</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/prisma/migrations/20270101000000_stock_movements/migration.sql#L24-L28"
+              >apps/api/prisma/migrations/20270101000000_stock_movements/migration.sql</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="4" data-l="24">  <b>IF</b> NEW.stock &lt;&gt; previous <b>THEN</b></span><span data-l="25">    <b>INSERT</b> <b>INTO</b> stock_movements (sku_id, delta, stock_after, reason, order_id, actor_id)</span><span data-l="26">    <b>VALUES</b> (</span><span data-l="27">      NEW.id, NEW.stock - previous, NEW.stock,</span><span data-l="28">      CASE WHEN TG_OP = <q>&#x27;INSERT&#x27;</q> <b>THEN</b> <q>&#x27;OPENING&#x27;</q>::stock_reason</span><span class="gap">…</span><span data-l="39"><b>CREATE</b> <b>CONSTRAINT</b> <b>TRIGGER</b> <q>&quot;skus_stock_movement&quot;</q></span><span data-l="40">  <b>AFTER</b> <b>INSERT</b> <b>OR</b> <b>UPDATE</b> OF <q>&quot;stock&quot;</q> <b>ON</b> <q>&quot;skus&quot;</q></span><span class="on" data-n="5" data-l="41">  <b>DEFERRABLE</b> <b>INITIALLY</b> <b>DEFERRED</b></span><span data-l="42">  <b>FOR</b> <b>EACH</b> <b>ROW</b> <b>EXECUTE</b> <b>FUNCTION</b> record_stock_movement();</span></pre>
+          <ol>
+            <li>Đặt hàng: chuyển từ "bán được" sang "đã có người đặt".</li>
+            <li>Giao đi hoặc huỷ: thôi giữ.</li>
+            <li>Huỷ hoặc trả hàng lành: bán lại được.</li>
+            <li>Tồn đổi là ghi một dòng, dù ai sửa bằng cách nào.</li>
+            <li>Chạy lúc commit, vì trừ kho xảy ra trước khi có mã đơn.</li>
+          </ol>
+        </div>
       </section>
       <section id="34-xu-ly-don">
         <h3>34. Mỗi bước xử lý đơn đổi những gì</h3>
@@ -2291,6 +3621,41 @@
           >
           · mở <code>apps/api/src/modules/order/services/order-transition.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#118-máy-trạng-thái"
+              >Máy trạng thái</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#111-transaction-và-tx"
+              >Transaction và tx</a
+            >
+          </h4>
+          <p>
+            Khách huỷ, nhân viên huỷ, máy tự huỷ đều đi qua <strong>một hàm</strong>. Viết ba nơi
+            thì sớm muộn có một nơi quên trả kho.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/order-transition.service.ts#L48-L59"
+              >apps/api/src/modules/order/services/order-transition.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="48"><b>await</b> updateOrderStatus(change, tx)</span><span class="on" data-n="2" data-l="49"><b>await</b> insertStatusHistory(change, tx)</span><span class="on" data-n="3" data-l="50"><b>await</b> releaseHeldStock(transition, tx)</span><span data-l="51"><b>if</b> (to === <q>&#x27;CANCELLED&#x27;</q>) {</span><span class="on" data-n="4" data-l="52">  <b>if</b> (transition.restock !== <b>false</b>) <b>await</b> returnStock(transition, tx)</span><span data-l="53">  <i>// BR-24: trả lượt mã, sau kho cho đúng thứ tự khoá đơn → SKU → mã</i></span><span class="on" data-n="5" data-l="54">  <b>if</b> (order.promoCode !== <b>null</b>) <b>await</b> releasePromoCodeUse(order.promoCode, tx)</span><span data-l="55">  <i>// SRS mục 3.2: đơn huỷ thì giao dịch đang chờ hết hạn theo</i></span><span data-l="56">  <b>await</b> expirePendingPayments(order.id, tx)</span><span data-l="57">}</span><span data-l="58"><b>const</b> payload = { from: order.status, to, reason: transition.reason }</span><span class="on" data-n="6" data-l="59"><b>await</b> insertOutboxEvent({ type: <q>&#x27;ORDER_STATUS_CHANGED&#x27;</q>, orderId: order.id, payload }, tx)</span></pre>
+          <ol>
+            <li>Đổi trạng thái, tăng version.</li>
+            <li>Ghi lịch sử.</li>
+            <li>Hàng rời kho hoặc huỷ thì giảm <code>reserved</code>.</li>
+            <li>Huỷ thì cộng lại <code>stock</code>, trừ khi hàng đã mất hay hỏng.</li>
+            <li>Trả lượt mã giảm giá.</li>
+            <li>Phiếu gửi email cho khách.</li>
+          </ol>
+        </div>
       </section>
       <section id="35-hoan-tien">
         <h3>35. Ghi nhận hoàn tiền</h3>
@@ -2346,6 +3711,37 @@
           >
           · mở <code>apps/api/src/modules/order/services/refund.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#111-transaction-và-tx"
+              >Transaction và tx</a
+            >
+          </h4>
+          <p>
+            Khoá đơn trước khi cộng các lần hoàn. Hai người cùng bấm thì người sau thấy đã hoàn rồi.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/refund.service.ts#L39-L45"
+              >apps/api/src/modules/order/services/refund.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="39">    <b>const</b> order = <b>await</b> lockOrder({ code }, tx)</span><span data-l="40">    <b>if</b> (order === <b>null</b>) <b>throw</b> notFound(<q>&#x27;đơn hàng&#x27;</q>)</span><span data-l="41">    <b>const</b> charges = <b>await</b> findCharges(order.id, tx)</span><span data-l="42">    <b>const</b> charge = charges.find(({ id }) =&gt; id === paymentId)</span><span data-l="43">    <b>if</b> (charge === <b>undefined</b>) <b>throw</b> notFound(<q>&#x27;giao dịch đã thu&#x27;</q>)</span><span class="on" data-n="2" data-l="44">    <b>if</b> (!refundableIds(order.status, charges).has(paymentId))</span><span data-l="45">      <b>throw</b> <b>new</b> AppError(<q>&#x27;REFUND_NOT_ALLOWED&#x27;</q>)</span><span class="gap">…</span><span data-l="26"><b>export</b> <b>async</b> <b>function</b> writeRefund(refund: NewRefund, tx: Db): Promise&lt;void&gt; {</span><span data-l="27">  <b>const</b> { total, charged, refunded } = <b>await</b> findRefundBalance(refund.orderId, tx)</span><span class="on" data-n="3" data-l="28">  <b>if</b> (refunded + refund.amount &gt; (charged || total)) <b>throw</b> <b>new</b> AppError(<q>&#x27;REFUND_NOT_ALLOWED&#x27;</q>)</span><span data-l="29">  <b>await</b> insertRefund(refund, tx)</span><span data-l="30">}</span></pre>
+          <ol>
+            <li>Người thứ hai đứng đợi ở đây.</li>
+            <li>Khoản này còn nợ khách không?</li>
+            <li>Tổng hoàn không vượt số đã thu. Đơn COD không có giao dịch thì lấy tổng đơn.</li>
+          </ol>
+        </div>
       </section>
       <h2>Sau khi mua</h2>
       <section id="36-yeu-thich">
@@ -2402,6 +3798,38 @@
           >
           · mở <code>apps/api/src/modules/favorite/services/favorite.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#115-idempotency"
+              >Idempotency</a
+            >
+          </h4>
+          <p>
+            Cùng mẫu với sổ địa chỉ: đếm rồi mới ghi thì phải khoá. Thêm một bước hỏi "có rồi thì
+            thôi" để bấm lại không báo lỗi.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/favorite/services/favorite.service.ts#L27-L38"
+              >apps/api/src/modules/favorite/services/favorite.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="27"><b>return</b> withUserLock(userId, <b>async</b> (tx) =&gt; {</span><span data-l="28">  <b>const</b> productId = <b>await</b> findVisibleProductId(slug, tx)</span><span data-l="29">  <i>// Sản phẩm đã ẩn cũng 404 như trang chi tiết: khách không thấy thì không thêm được</i></span><span data-l="30">  <b>if</b> (productId === <b>null</b>) <b>throw</b> notFound(<q>&#x27;sản phẩm&#x27;</q>)</span><span class="on" data-n="1" data-l="31">  <b>if</b> (<b>await</b> hasFavorite(userId, productId, tx)) <b>return</b></span><span class="on" data-n="2" data-l="32">  <b>if</b> ((<b>await</b> countFavorites(userId, tx)) &gt;= MAX_FAVORITES) {</span><span data-l="33">    <b>throw</b> <b>new</b> AppError(<q>&#x27;FAVORITES_FULL&#x27;</q>, {</span><span data-l="34">      detail: `Danh sách yêu thích đã đủ ${MAX_FAVORITES} sản phẩm. Hãy bỏ bớt trước khi thêm.`,</span><span data-l="35">    })</span><span data-l="36">  }</span><span class="on" data-n="3" data-l="37">  <b>await</b> insertFavorite(userId, productId, tx)</span><span data-l="38">})</span></pre>
+          <ol>
+            <li>Có rồi thì xong, kể cả khi danh sách đã đầy.</li>
+            <li>Đếm sau khi đã khoá.</li>
+            <li>Chỉ tới đây khi chắc chắn còn chỗ.</li>
+          </ol>
+        </div>
       </section>
       <section id="37-bao-co-hang">
         <h3>37. Báo khi có hàng lại</h3>
@@ -2451,6 +3879,47 @@
           >
           · mở <code>apps/api/src/modules/favorite/services/stock-alert.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#114-update-có-điều-kiện"
+              >UPDATE có điều kiện</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#116-outbox"
+              >Outbox</a
+            >
+          </h4>
+          <p>
+            "Giành" đăng ký bằng một câu UPDATE có điều kiện. Hai worker cùng chạy thì chỉ một bên
+            giành được, nên khách nhận đúng một thư.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/favorite/services/stock-alert.service.ts#L61-L68"
+              >apps/api/src/modules/favorite/services/stock-alert.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="61"><b>function</b> queueStockAlert(alert: { userId: string; skuId: string }, now: Date): Promise&lt;boolean&gt; {</span><span data-l="62">  <b>return</b> runInTransaction(<b>async</b> (tx) =&gt; {</span><span class="on" data-n="1" data-l="63">    <b>if</b> (!(<b>await</b> claimStockAlert(alert, now, tx))) <b>return</b> <b>false</b></span><span data-l="64">    <b>const</b> event: MailEvent = { type: <q>&#x27;STOCK_ALERT_DUE&#x27;</q>, payload: alert }</span><span class="on" data-n="2" data-l="65">    <b>await</b> insertOutboxEvent(event, tx)</span><span data-l="66">    <b>return</b> <b>true</b></span><span data-l="67">  })</span><span data-l="68">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/favorite/repositories/stock-alert.repository.ts#L83-L87"
+              >apps/api/src/modules/favorite/repositories/stock-alert.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="83"><b>const</b> { count } = <b>await</b> db.stockAlert.updateMany({</span><span class="on" data-n="3" data-l="84">  where: { userId, skuId, sentAt: <b>null</b> },</span><span data-l="85">  data: { sentAt: at },</span><span data-l="86">})</span><span class="on" data-n="4" data-l="87"><b>return</b> count === 1</span></pre>
+          <ol>
+            <li>Không giành được thì thôi.</li>
+            <li>Đánh dấu và ghi phiếu cùng transaction.</li>
+            <li>Chỉ sửa được khi chưa ai đánh dấu.</li>
+            <li>Sửa được 1 dòng là mình giành được.</li>
+          </ol>
+        </div>
       </section>
       <section id="38-viet-danh-gia">
         <h3>38. Viết đánh giá</h3>
@@ -2501,6 +3970,56 @@
           >
           · mở <code>apps/api/src/modules/review/services/review.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#115-idempotency"
+              >Idempotency</a
+            >
+          </h4>
+          <p>
+            Điểm sản phẩm được lưu sẵn và chỉ cộng trừ <strong>phần chênh lệch</strong>. Trang danh
+            sách đọc hai con số thay vì tính lại từ mọi bài.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>SELECT</b> avg(rating) <b>FROM</b> reviews <b>WHERE</b> product_id = …   <i>-- cho từng ô trên trang danh sách</i></span></pre>
+            <p>Đúng, nhưng mỗi lần mở trang phải đọc lại mọi đánh giá của 24 sản phẩm.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/review/services/review.service.ts#L57-L59"
+              >apps/api/src/modules/review/services/review.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="57"><b>return</b> withUserLock(userId, <b>async</b> (tx) =&gt; {</span><span data-l="58">  <b>const</b> productId = <b>await</b> visibleProductId(slug, tx)</span><span class="on" data-n="1" data-l="59">  <b>if</b> (!(<b>await</b> hasDeliveredPurchase(userId, productId, tx))) {</span><span class="gap">…</span><span class="on" data-n="2" data-l="64">  <b>const</b> before = <b>await</b> lockOwnReview(productId, userId, tx)</span><span data-l="65">  <b>const</b> after =</span><span data-l="66">    before === <b>null</b></span><span class="on" data-n="3" data-l="67">      ? <b>await</b> insertReview({ productId, userId, ...input }, tx)</span><span class="on" data-n="4" data-l="68">      : <b>await</b> updateReviewById(before.id, input, tx)</span><span class="on" data-n="5" data-l="69">  <b>await</b> updateProductRating(productId, ratingChange(before, after), tx)</span><span data-l="70">  <b>return</b> { review: toMyReview(after), created: before === <b>null</b> }</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/review/models/review.ts#L17-L24"
+              >apps/api/src/modules/review/models/review.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="17"><b>export</b> <b>function</b> ratingChange(before: RatedReview | <b>null</b>, after: RatedReview | <b>null</b>): RatingChange {</span><span class="on" data-n="6" data-l="18">  <b>const</b> was = before !== <b>null</b> &amp;&amp; !before.isHidden ? before.rating : <b>null</b></span><span data-l="19">  <b>const</b> is = after !== <b>null</b> &amp;&amp; !after.isHidden ? after.rating : <b>null</b></span><span data-l="20">  <b>return</b> {</span><span data-l="21">    count: (is === <b>null</b> ? 0 : 1) - (was === <b>null</b> ? 0 : 1),</span><span class="on" data-n="7" data-l="22">    sum: (is ?? 0) - (was ?? 0),</span><span data-l="23">  }</span><span data-l="24">}</span></pre>
+          <ol>
+            <li>Chưa nhận hàng thì không được viết.</li>
+            <li>Bài cũ của mình, nếu có.</li>
+            <li>Chưa có thì thêm.</li>
+            <li>Có rồi thì sửa.</li>
+            <li>Cộng phần chênh lệch, cùng transaction.</li>
+            <li>Trước khi sửa: mấy sao? Chưa có bài hoặc bài bị ẩn thì không tính.</li>
+            <li>Sửa 3 sao thành 5 sao: 5 − 3 = +2 sao, số bài không đổi.</li>
+          </ol>
+        </div>
       </section>
       <section id="39-an-danh-gia">
         <h3>39. Ẩn một đánh giá thì điểm đổi thế nào</h3>
@@ -2552,6 +4071,38 @@
           >
           · mở <code>apps/api/src/modules/review/services/review-admin.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#111-transaction-và-tx"
+              >Transaction và tx</a
+            >
+          </h4>
+          <p>
+            Dùng lại đúng hàm tính chênh lệch ở trên. Ẩn một bài 1 sao thì chênh lệch là −1 sao, −1
+            bài.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/review/services/review-admin.service.ts#L48-L56"
+              >apps/api/src/modules/review/services/review-admin.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="48"><b>const</b> before = <b>await</b> lockReviewById(id, tx)</span><span data-l="49"><b>if</b> (before === <b>null</b>) <b>throw</b> notFound(<q>&#x27;đánh giá&#x27;</q>)</span><span data-l="50"><b>const</b> after = <b>await</b> updateReviewHidden(id, isHidden, tx)</span><span class="on" data-n="2" data-l="51"><b>await</b> updateProductRating(before.productId, ratingChange(before, { ...before, isHidden }), tx)</span><span class="on" data-n="3" data-l="52"><b>if</b> (before.isHidden !== isHidden) {</span><span data-l="53">  <b>const</b> log = { actorId, targetId: id, targetLabel: after.product.name }</span><span data-l="54">  <b>const</b> change = { before: { isHidden: before.isHidden }, after: { isHidden } }</span><span data-l="55">  <b>await</b> recordAudit({ ...log, ...change, action: <q>&#x27;review.visibility&#x27;</q> }, tx)</span><span data-l="56">}</span></pre>
+          <ol>
+            <li>Khách đang sửa đúng bài này thì một bên đợi.</li>
+            <li>So trước với sau khi ẩn. Bấm lần hai thì chênh lệch bằng 0.</li>
+            <li>Thật sự đổi mới ghi nhật ký.</li>
+          </ol>
+        </div>
       </section>
       <section id="40-yeu-cau-tra">
         <h3>40. Khách xin trả hàng</h3>
@@ -2606,6 +4157,51 @@
           >
           · mở <code>apps/api/src/modules/order/services/return.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1116-map-tra-nhanh-trong-bộ-nhớ"
+              >Map: tra nhanh trong bộ nhớ</a
+            >
+          </h4>
+          <p>
+            Số còn trả được tính từ đầu mỗi lần: đã mua trừ đi những gì đang xin trả. Hàm thuần nên
+            test được mọi trường hợp.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/models/return.ts#L42-L52"
+              >apps/api/src/modules/order/models/return.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="42"><b>export</b> <b>function</b> returnableQuantities(</span><span data-l="43">  bought: readonly ReturnLine[],</span><span data-l="44">  requests: readonly { status: ReturnStatus; items: readonly ReturnLine[] }[],</span><span data-l="45">): Map&lt;string, number&gt; {</span><span class="on" data-n="1" data-l="46">  <b>const</b> left = <b>new</b> Map(bought.map((line) =&gt; [line.skuId, line.quantity]))</span><span class="on" data-n="2" data-l="47">  <b>const</b> counted = requests.filter((request) =&gt; request.status !== <q>&#x27;REJECTED&#x27;</q>)</span><span data-l="48">  <b>for</b> (<b>const</b> { skuId, quantity } <b>of</b> counted.flatMap((request) =&gt; request.items)) {</span><span class="on" data-n="3" data-l="49">    left.set(skuId, (left.get(skuId) ?? 0) - quantity)</span><span data-l="50">  }</span><span data-l="51">  <b>return</b> left</span><span data-l="52">}</span><span class="gap">…</span><span data-l="62">  <b>const</b> price = <b>new</b> Map(order.items.map((item) =&gt; [item.skuId, item.unitPrice]))</span><span data-l="63">  <b>const</b> value = lines.reduce((sum, line) =&gt; sum + (price.get(line.skuId) ?? 0) * line.quantity, 0)</span><span class="on" data-n="4" data-l="64">  <b>return</b> value - Math.ceil((order.discount * value) / order.subtotal)</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/return.service.ts#L90-L92"
+              >apps/api/src/modules/order/services/return.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="5" data-l="90"><b>await</b> lockOrderById(id, tx)</span><span class="on" data-n="6" data-l="91"><b>const</b> order = <b>await</b> ownOrder(userId, code, tx)</span><span data-l="92"><b>const</b> { returnable } = toOrderReturns(order, now)</span></pre>
+          <ol>
+            <li>Bắt đầu từ số đã mua.</li>
+            <li>Yêu cầu bị từ chối thì không tính.</li>
+            <li>Trừ dần.</li>
+            <li>
+              Làm tròn <strong>lên</strong> phần trừ, để trả lẻ nhiều lần không quá số khách đã trả.
+            </li>
+            <li>Khoá trước…</li>
+            <li>…rồi mới đọc. Đọc trước khi khoá thì con số có thể đã cũ.</li>
+          </ol>
+        </div>
       </section>
       <section id="41-doi-tra">
         <h3>41. Đổi trả và hoàn tiền</h3>
@@ -2655,6 +4251,40 @@
           >
           · mở <code>apps/api/src/modules/order/services/return-admin.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#118-máy-trạng-thái"
+              >Máy trạng thái</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#114-update-có-điều-kiện"
+              >UPDATE có điều kiện</a
+            >
+          </h4>
+          <p>
+            Kiểm bảng trạng thái, rồi UPDATE có điều kiện "vẫn còn ở trạng thái cũ". Bấm hai lần thì
+            hàng chỉ nhập kho một lần.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/return-admin.service.ts#L86-L91"
+              >apps/api/src/modules/order/services/return-admin.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="86"><b>await</b> lockOrderById(found.orderId, tx)</span><span data-l="87"><b>const</b> current = <b>await</b> returnOrNotFound(id, tx)</span><span data-l="88"><b>const</b> change = { id, from: current.status, to, note: note ?? <b>null</b> }</span><span class="on" data-n="1" data-l="89"><b>const</b> allowed = nextReturnStatuses(current.status).includes(to)</span><span class="on" data-n="2" data-l="90"><b>if</b> (!allowed || !(<b>await</b> updateReturnStatus(change, tx))) {</span><span data-l="91">  <b>throw</b> <b>new</b> AppError(<q>&#x27;INVALID_TRANSITION&#x27;</q>, {</span><span class="gap">…</span><span class="on" data-n="3" data-l="96"><b>if</b> (to === <q>&#x27;RECEIVED&#x27;</q> &amp;&amp; restock) {</span><span data-l="97">  <b>await</b> markStockChanges({ reason: <q>&#x27;RETURN_RECEIVED&#x27;</q>, orderId: current.orderId, actorId }, tx)</span><span data-l="98">  <i>// Theo `sku_id` tăng dần như lúc đặt và huỷ, để không deadlock</i></span><span class="on" data-n="4" data-l="99">  <b>for</b> (<b>const</b> line <b>of</b> current.items.toSorted(bySkuId)) {</span><span data-l="100">    <b>await</b> incrementStock(line.skuId, line.quantity, tx)</span><span data-l="101">  }</span><span data-l="102">}</span><span class="on" data-n="5" data-l="103"><b>if</b> (to === <q>&#x27;REFUNDED&#x27;</q>) <b>await</b> refundReturn(current, actorId, tx)</span></pre>
+          <ol>
+            <li>Bước này có trong bảng không?</li>
+            <li>Chỉ thành công khi trạng thái chưa bị ai đổi.</li>
+            <li>Hàng hỏng thì nhân viên chọn không nhập lại.</li>
+            <li>Luôn theo một thứ tự, để hai đơn không khoá chéo nhau.</li>
+            <li>Chỉ quản trị mới tới được bước này.</li>
+          </ol>
+        </div>
       </section>
       <h2>Quản trị</h2>
       <section id="42-doanh-thu">
@@ -2711,6 +4341,42 @@
           >
           · mở <code>apps/api/src/modules/dashboard/services/daily-sales.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1119-thời-gian-là-tham-số"
+              >Thời gian là tham số</a
+            >
+          </h4>
+          <p>
+            Ngày đã qua không đổi nữa nên tính <strong>một lần</strong> rồi cất. Mở trang chỉ phải
+            tính phần từ sau ngày chốt cuối.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/dashboard/services/daily-sales.service.ts#L20-L24"
+              >apps/api/src/modules/dashboard/services/daily-sales.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="20"><b>const</b> stored = <b>await</b> findStoredSales(since)</span><span data-l="21"><i>// Bảng liền ngày, nên không có dòng nào từ `since` nghĩa là chưa chốt ngày nào trong khoảng</i></span><span data-l="22"><b>const</b> last = stored.at(-1)?.date</span><span class="on" data-n="2" data-l="23"><b>const</b> live = <b>await</b> findDailySales(startOf(last === <b>undefined</b> ? since : addDays(last, 1)))</span><span class="on" data-n="3" data-l="24"><b>return</b> [...stored, ...live]</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/dashboard/services/daily-sales.service.ts#L14-L14"
+              >apps/api/src/modules/dashboard/services/daily-sales.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="14"><b>const</b> CLOSING_DELAY_MS = 10 * 60_000</span><span class="gap">…</span><span class="on" data-n="4" data-l="32">  <b>const</b> today = vietnamDay(<b>new</b> Date(now.getTime() - CLOSING_DELAY_MS))</span></pre>
+          <ol>
+            <li>Đọc các ngày đã chốt, mỗi ngày một dòng.</li>
+            <li>Phần còn lại tính trực tiếp, thường chỉ là hôm nay.</li>
+            <li>Ghép hai phần.</li>
+            <li>Lùi 10 phút: đơn giao lúc 23:59 kịp ghi xong rồi mới chốt ngày.</li>
+          </ol>
+        </div>
       </section>
       <section id="43-xuat-csv">
         <h3>43. Xuất CSV từng lô</h3>
@@ -2760,6 +4426,52 @@
           >
           · mở <code>apps/api/src/modules/dashboard/services/export.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1115-phân-trang-offset-và-keyset"
+              >Phân trang: OFFSET và keyset</a
+            >
+          </h4>
+          <p>
+            <code>function*</code> trả lời từng mẩu. Lô sau bắt đầu
+            <strong>ngay sau đơn cuối</strong> của lô trước, nên lô thứ 200 vẫn nhanh như lô đầu.
+            Cách này gọi là keyset.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>const</b> orders = <b>await</b> findAllOrders(range)   <i>// 100.000 đơn nằm trong bộ nhớ</i></span><span>res.send(orders.map(orderLine).join(<q>&#x27;&#x27;</q>))</span></pre>
+            <p>Ít đơn thì chạy tốt. Nhiều đơn thì API hết bộ nhớ, kéo theo cả khách đang mua.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/dashboard/services/export.service.ts#L79-L93"
+              >apps/api/src/modules/dashboard/services/export.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="79"><b>export</b> <b>async</b> <b>function</b>* exportOrders({ from, to }: ExportRangeQuery): AsyncGenerator&lt;string&gt; {</span><span class="on" data-n="1" data-l="80">  yield CSV_BOM + csvLine(ORDER_HEADER)</span><span data-l="81">  <b>const</b> range = vietnamDayRange(from, to)</span><span data-l="82">  <b>let</b> after: string | <b>undefined</b></span><span data-l="83">  <b>for</b> (;;) {</span><span data-l="84">    <b>const</b> rows = <b>await</b> findOrdersToExport({</span><span data-l="85">      range,</span><span class="on" data-n="2" data-l="86">      take: BATCH,</span><span data-l="87">      ...(after !== <b>undefined</b> &amp;&amp; { after }),</span><span data-l="88">    })</span><span class="on" data-n="3" data-l="89">    <b>if</b> (rows.length &gt; 0) yield rows.map(orderLine).join(<q>&#x27;&#x27;</q>)</span><span class="on" data-n="4" data-l="90">    <b>if</b> (rows.length &lt; BATCH) <b>return</b></span><span class="on" data-n="5" data-l="91">    after = rows.at(-1)!.id</span><span data-l="92">  }</span><span data-l="93">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/dashboard/http/export.controller.ts#L18-L20"
+              >apps/api/src/modules/dashboard/http/export.controller.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="6" data-l="18"><b>await</b> exportService.recordExport(report, range, authOf(req).userId)</span><span data-l="19">res.attachment(`${name}-${range.from}-${range.to}.csv`)</span><span class="on" data-n="7" data-l="20"><b>await</b> pipeline(Readable.from(rows(range)), res)</span></pre>
+          <ol>
+            <li>Mẩu đầu: tên cột.</li>
+            <li>Mỗi lô 500 đơn.</li>
+            <li>Đưa ra một mẩu rồi tạm dừng, tới khi bên nhận lấy tiếp.</li>
+            <li>Lô không đầy nghĩa là đã hết.</li>
+            <li>Nhớ chỗ đã đọc tới.</li>
+            <li>Ghi nhật ký trước khi gửi byte nào.</li>
+            <li>Chỉ đọc lô tiếp khi mạng đã nhận xong lô trước.</li>
+          </ol>
+        </div>
       </section>
       <section id="44-nhat-ky">
         <h3>44. Nhật ký: chỉ thêm, không sửa</h3>
@@ -2811,6 +4523,42 @@
           >
           · mở <code>apps/api/src/modules/audit/services/audit.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#111-transaction-và-tx"
+              >Transaction và tx</a
+            >
+          </h4>
+          <p>
+            Tham số <code>tx</code> là <strong>bắt buộc</strong>. Không thể ghi nhật ký ngoài
+            transaction, nên không có chuyện sửa thành công mà thiếu dấu vết.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/audit/services/audit.service.ts#L13-L16"
+              >apps/api/src/modules/audit/services/audit.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="13"><b>export</b> <b>async</b> <b>function</b> recordAudit(entry: AuditEntry, tx: Db): Promise&lt;void&gt; {</span><span class="on" data-n="2" data-l="14">  <b>if</b> (changesNothing(entry)) <b>return</b></span><span data-l="15">  <b>await</b> insertAuditLog(entry, tx)</span><span data-l="16">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/prisma/migrations/20261225080121_audit_logs/migration.sql#L25-L33"
+              >apps/api/prisma/migrations/20261225080121_audit_logs/migration.sql</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="25"><b>CREATE</b> <b>FUNCTION</b> <q>&quot;audit_logs_append_only&quot;</q>() <b>RETURNS</b> trigger <b>AS</b> $$</span><span data-l="26"><b>BEGIN</b></span><span class="on" data-n="3" data-l="27">  <b>RAISE</b> <b>EXCEPTION</b> <q>&#x27;audit_logs chỉ được thêm dòng, không sửa hay xoá&#x27;</q>;</span><span data-l="28"><b>END</b>;</span><span data-l="29">$$ <b>LANGUAGE</b> plpgsql;</span><span data-l="30"> </span><span data-l="31"><b>CREATE</b> <b>TRIGGER</b> <q>&quot;audit_logs_no_update_delete&quot;</q></span><span class="on" data-n="4" data-l="32">  <b>BEFORE</b> <b>UPDATE</b> <b>OR</b> <b>DELETE</b> <b>ON</b> <q>&quot;audit_logs&quot;</q></span><span data-l="33">  <b>FOR</b> <b>EACH</b> <b>ROW</b> <b>EXECUTE</b> <b>FUNCTION</b> <q>&quot;audit_logs_append_only&quot;</q>();</span></pre>
+          <ol>
+            <li>Không có dấu <code>?</code>: quên truyền là không biên dịch được.</li>
+            <li>Bấm lưu mà không đổi gì thì không ghi.</li>
+            <li>Cố sửa hay xoá thì database báo lỗi.</li>
+            <li>Áp dụng cho mọi người, kể cả chủ database chạy nhầm lệnh.</li>
+          </ol>
+        </div>
       </section>
       <h2>Mở bán giới hạn</h2>
       <section id="45-lich-mo-ban">
@@ -2863,6 +4611,43 @@
           >
           · mở <code>apps/api/src/modules/catalog/repositories/drop.repository.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#112-khoá-dòng-khoá-theo-tên-và-deadlock"
+              >Khoá dòng, khoá theo tên và deadlock</a
+            >
+          </h4>
+          <p>
+            Hai khoảng giờ chồng nhau khi
+            <strong>cái này mở trước lúc cái kia đóng, và ngược lại</strong>. Hai phép so sánh đủ
+            cho mọi trường hợp.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span>opensAt: { gte: cũ.opensAt, lt: cũ.endsAt }   <i>// chỉ hỏi: giờ mở mới có rơi vào đợt cũ?</i></span></pre>
+            <p>Bỏ sót đợt 18:00 → 23:00 bao trùm đợt cũ 20:00 → 22:00.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/catalog/repositories/drop.repository.ts#L80-L87"
+              >apps/api/src/modules/catalog/repositories/drop.repository.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="80"><b>return</b> db.drop.count({</span><span data-l="81">  where: {</span><span data-l="82">    colorwayId,</span><span class="on" data-n="1" data-l="83">    opensAt: { lt: endsAt },</span><span class="on" data-n="2" data-l="84">    endsAt: { gt: opensAt },</span><span class="on" data-n="3" data-l="85">    ...(exceptId !== <b>undefined</b> &amp;&amp; { id: { not: exceptId } }),</span><span data-l="86">  },</span><span data-l="87">})</span></pre>
+          <ol>
+            <li>Đợt cũ mở trước lúc đợt mới đóng.</li>
+            <li>
+              Đợt cũ đóng sau lúc đợt mới mở. Dùng <code>gt</code>, không phải <code>gte</code>, nên
+              nối đuôi nhau thì được.
+            </li>
+            <li>Đang sửa thì không so với chính mình.</li>
+          </ol>
+        </div>
       </section>
       <section id="46-dem-nguoc">
         <h3>46. Đếm ngược theo giờ của server</h3>
@@ -2916,6 +4701,48 @@
           >
           · mở <code>apps/api/src/modules/catalog/services/drop.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1110-cache-và-single-flight"
+              >Cache và single-flight</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1119-thời-gian-là-tham-số"
+              >Thời gian là tham số</a
+            >
+          </h4>
+          <p>
+            1.000 người hỏi trong một giây dùng chung <strong>một lời hứa</strong> (Promise). Người
+            đầu tiên đi hỏi database, số còn lại chờ kết quả đó.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/models/share-for.ts#L5-L17"
+              >apps/api/src/shared/models/share-for.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="5"><b>export</b> <b>function</b> shareFor&lt;T&gt;(ttlMs: number, load: (now: Date) =&gt; Promise&lt;T&gt;) {</span><span data-l="6">  <b>let</b> last: { at: number; value: Promise&lt;T&gt; } | <b>undefined</b></span><span data-l="7">  <b>return</b> (now: Date): Promise&lt;T&gt; =&gt; {</span><span class="on" data-n="1" data-l="8">    <b>if</b> (last === <b>undefined</b> || now.getTime() - last.at &gt;= ttlMs) {</span><span class="on" data-n="2" data-l="9">      <b>const</b> entry = { at: now.getTime(), value: load(now) }</span><span data-l="10">      last = entry</span><span data-l="11">      void entry.value.<b>catch</b>(() =&gt; {</span><span class="on" data-n="3" data-l="12">        <b>if</b> (last === entry) last = <b>undefined</b></span><span data-l="13">      })</span><span data-l="14">    }</span><span class="on" data-n="4" data-l="15">    <b>return</b> last.value</span><span data-l="16">  }</span><span data-l="17">}</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/web/src/features/drops/hooks/use-server-now.ts#L10-L10"
+              >apps/web/src/features/drops/hooks/use-server-now.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="5" data-l="10"><b>return</b> Math.max(clock, receivedAt) + (Date.parse(serverNow) - receivedAt)</span></pre>
+          <ol>
+            <li>Chưa có hoặc đã quá 1 giây thì hỏi lại.</li>
+            <li>Cất lời hứa, chưa cần đợi nó xong.</li>
+            <li>Đọc hỏng thì không giữ, để người sau thử lại.</li>
+            <li>Ai tới cũng nhận cùng một lời hứa.</li>
+            <li>Độ lệch giữa giờ server và giờ máy khách, cộng vào giờ máy.</li>
+          </ol>
+        </div>
       </section>
       <section id="47-mo-ban">
         <h3>47. 1.000 người, 100 đôi</h3>
@@ -2981,6 +4808,50 @@
           >
           · mở <code>apps/api/src/modules/order/services/drop-purchase.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1112-xếp-hàng-có-trần"
+              >Xếp hàng có trần</a
+            >
+            ·
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#114-update-có-điều-kiện"
+              >UPDATE có điều kiện</a
+            >
+          </h4>
+          <p>
+            Cho tối đa nửa số kết nối làm việc mua, còn lại
+            <strong>đứng chờ mà không giữ kết nối nào</strong>. Hàng chờ quá dài thì từ chối sớm.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/modules/order/services/drop-purchase.service.ts#L23-L27"
+              >apps/api/src/modules/order/services/drop-purchase.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="23"><b>const</b> inTurn = createSharedLimiter(</span><span class="on" data-n="1" data-l="24">  <q>&#x27;drop&#x27;</q>,</span><span class="on" data-n="2" data-l="25">  Math.max(1, Math.floor(config.DATABASE_POOL_SIZE / 2)),</span><span class="on" data-n="3" data-l="26">  1000,</span><span data-l="27">)</span><span class="gap">…</span><span data-l="45">  <b>return</b> inTurn(<b>async</b> () =&gt; {</span><span data-l="46">    <i>// Gửi lại đơn đã tạo không tính là lần bấm mới (FR-ORD-04)</i></span><span data-l="47">    <b>if</b> ((<b>await</b> findOrderByIdempotencyKey(userId, idempotencyKey)) === <b>null</b>)</span><span data-l="48">      <b>await</b> guardAttempt(`drop:${userId}`, now, DROP_RATE_LIMIT)</span><span class="on" data-n="4" data-l="49">    <b>await</b> assertNotSoldOut(purchase)</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/infra/shared-limiter.ts#L53-L61"
+              >apps/api/src/shared/infra/shared-limiter.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="53"><b>local</b>(<b>async</b> () =&gt; {</span><span class="on" data-n="5" data-l="54">  <b>const</b> release = <b>await</b> acquire(`limit:${name}`, max)</span><span class="on" data-n="6" data-l="55">  <b>if</b> (release === <b>null</b>) <b>return</b> alone(work)</span><span data-l="56">  <b>try</b> {</span><span data-l="57">    <b>return</b> <b>await</b> work()</span><span class="on" data-n="7" data-l="58">  } <b>finally</b> {</span><span data-l="59">    <b>await</b> release()</span><span data-l="60">  }</span><span data-l="61">})</span></pre>
+          <ol>
+            <li>Một hàng chờ chung cho mọi bản API.</li>
+            <li>Nửa còn lại dành cho người đang xem hàng.</li>
+            <li>Đã có 1.000 người chờ thì trả 503 ngay.</li>
+            <li>Đọc một câu. Hết rồi thì trả lời luôn, không mở transaction.</li>
+            <li>Xin một chỗ, đếm chung qua Redis.</li>
+            <li>Redis hỏng thì mỗi bản API tự giữ phần của mình.</li>
+            <li>Xong việc hay lỗi đều phải trả chỗ.</li>
+          </ol>
+        </div>
       </section>
       <h2>Hậu trường</h2>
       <section id="48-viec-nen">
@@ -3047,6 +4918,33 @@
           >
           · mở <code>apps/api/src/worker.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#117-hàng-đợi-bullmq-thử-lại-và-hàng-lỗi"
+              >Hàng đợi BullMQ, thử lại và hàng lỗi</a
+            >
+          </h4>
+          <p>
+            Việc định kỳ chỉ là vòng lặp đọc database, không cần hàng đợi. Mỗi việc có chỗ bắt lỗi
+            riêng nên một việc hỏng không kéo việc khác.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/worker.ts#L33-L36"
+              >apps/api/src/worker.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span class="on" data-n="1" data-l="33"><b>const</b> RELAY_INTERVAL_MS = 1_000</span><span data-l="34"><b>const</b> PURGE_INTERVAL_MS = 60 * 60 * 1_000</span><span data-l="35"><i>// FR-PAY-07: đơn quá hạn bị huỷ trễ nhất một phút sau hạn</i></span><span data-l="36"><b>const</b> EXPIRY_INTERVAL_MS = 60 * 1_000</span><span class="gap">…</span><span class="on" data-n="2" data-l="66">  repeatEvery(<q>&#x27;outbox-relay&#x27;</q>, RELAY_INTERVAL_MS, relayOutboxJob, (error) =&gt; {</span><span data-l="67">    <i>// Redis hỏng: sự kiện vẫn nằm trong outbox, lần sau chuyển tiếp (FR-NTF-04)</i></span><span class="on" data-n="3" data-l="68">    logger.warn({ err: error }, <q>&#x27;outbox relay failed&#x27;</q>)</span><span data-l="69">  }),</span><span class="gap">…</span><span data-l="86">  repeatEvery(<q>&#x27;order-expiry&#x27;</q>, EXPIRY_INTERVAL_MS, expireOverdueOrdersJob, (error) =&gt; {</span><span data-l="87">    logger.error({ err: error }, <q>&#x27;overdue order expiry failed&#x27;</q>)</span><span data-l="88">  }),</span><span data-l="89">  <i>// FR-PAY-06: cùng nhịp một phút; mỗi giao dịch chờ được hỏi tối đa vài lần trước khi đơn hết hạn</i></span><span data-l="90">  repeatEvery(<q>&#x27;payment-reconciliation&#x27;</q>, EXPIRY_INTERVAL_MS, reconcilePaymentsJob, (error) =&gt; {</span><span data-l="91">    logger.error({ err: error }, <q>&#x27;payment reconciliation failed&#x27;</q>)</span><span data-l="92">  }),</span></pre>
+          <ol>
+            <li>Chuyển phiếu mỗi giây, huỷ đơn quá hạn mỗi phút.</li>
+            <li>Tên việc, nhịp chạy, hàm phải gọi, và cách xử lý khi lỗi.</li>
+            <li>Redis hỏng thì chỉ ghi log. Phiếu còn nguyên, giây sau chuyển tiếp.</li>
+          </ol>
+        </div>
       </section>
       <section id="49-gioi-han">
         <h3>49. Giới hạn số lần gọi</h3>
@@ -3101,6 +4999,49 @@
           >
           · mở <code>apps/api/src/shared/services/attempt-limit.service.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1111-giới-hạn-số-lần-gọi"
+              >Giới hạn số lần gọi</a
+            >
+          </h4>
+          <p>
+            Đọc, mở cửa sổ mới và tăng nằm trong <strong>một đoạn script</strong> chạy ngay trong
+            Redis. Hai request tới cùng lúc không thể đè lên nhau.
+          </p>
+          <div class="naive">
+            <h5>Cách dễ nghĩ nhưng sai (mã minh hoạ)</h5>
+            <!-- prettier-ignore -->
+            <pre><span><b>const</b> hits = <b>await</b> redis.get(key)      <i>// hai request cùng đọc được 4</i></span><span><b>if</b> (hits &gt;= 5) <b>throw</b> …</span><span><b>await</b> redis.set(key, hits + 1)         <i>// cả hai cùng ghi 5</i></span></pre>
+            <p>500 request tới cùng lúc thì lọt gần hết.</p>
+          </div>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/infra/rate-counter.ts#L23-L32"
+              >apps/api/src/shared/infra/rate-counter.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="23"><b>const</b> HIT = `</span><span data-l="24"><b>local</b> now, window = tonumber(ARGV[1]), tonumber(ARGV[2])</span><span data-l="25"><b>local</b> start = tonumber(redis.call(<q>&#x27;HGET&#x27;</q>, KEYS[1], <q>&#x27;start&#x27;</q>))</span><span class="on" data-n="1" data-l="26"><b>if</b> not start or now - start &gt;= window <b>then</b></span><span data-l="27">  start = now</span><span data-l="28">  redis.call(<q>&#x27;HSET&#x27;</q>, KEYS[1], <q>&#x27;start&#x27;</q>, now, <q>&#x27;hits&#x27;</q>, 0)</span><span class="on" data-n="2" data-l="29">  redis.call(<q>&#x27;PEXPIRE&#x27;</q>, KEYS[1], window)</span><span data-l="30"><b>end</b></span><span class="on" data-n="3" data-l="31"><b>return</b> { redis.call(<q>&#x27;HINCRBY&#x27;</q>, KEYS[1], <q>&#x27;hits&#x27;</q>, 1), start }</span><span data-l="32">`</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/services/attempt-limit.service.ts#L20-L26"
+              >apps/api/src/shared/services/attempt-limit.service.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="20"><b>export</b> <b>async</b> <b>function</b> guardAttempt(key: string, now: Date, rule?: RateLimitRule): Promise&lt;void&gt; {</span><span class="on" data-n="4" data-l="21">  <b>const</b> retryAfter = <b>await</b> countAttempt(key, now, rule)</span><span data-l="22">  <b>if</b> (retryAfter === <b>null</b>) <b>return</b></span><span data-l="23">  <b>throw</b> <b>new</b> AppError(<q>&#x27;TOO_MANY_REQUESTS&#x27;</q>, {</span><span data-l="24">    detail: <q>&#x27;Bạn đã thử quá nhiều lần. Hãy thử lại sau ít phút.&#x27;</q>,</span><span class="on" data-n="5" data-l="25">    headers: { <q>&#x27;Retry-After&#x27;</q>: String(retryAfter) },</span><span data-l="26">  })</span></pre>
+          <ol>
+            <li>Hết khoảng thời gian thì đếm lại từ 0.</li>
+            <li>Redis tự dọn khi hết hạn.</li>
+            <li>Cộng 1 và trả số mới trong cùng một bước.</li>
+            <li>Đếm trước khi làm việc nặng.</li>
+            <li>Cho biết phải chờ bao nhiêu giây.</li>
+          </ol>
+        </div>
       </section>
       <section id="50-cache">
         <h3>50. Các lớp cache của danh mục</h3>
@@ -3151,6 +5092,45 @@
           >
           · mở <code>apps/api/src/shared/infra/catalog-cache.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#1110-cache-và-single-flight"
+              >Cache và single-flight</a
+            >
+          </h4>
+          <p>
+            Số phiên bản nằm <strong>trong tên khoá</strong>. Sửa giá chỉ cần tăng số đó lên 1, hàng
+            trăm bản cũ lập tức không còn ai đọc.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/infra/catalog-cache.ts#L50-L55"
+              >apps/api/src/shared/infra/catalog-cache.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="50">    <b>const</b> redis = <b>await</b> connection.get()</span><span class="on" data-n="1" data-l="51">    <b>const</b> version = (<b>await</b> redis.get(VERSION_KEY)) ?? <q>&#x27;0&#x27;</q></span><span class="on" data-n="2" data-l="52">    <b>const</b> key = `catalog:${version}:${path}`</span><span data-l="53">    <b>return</b> {</span><span data-l="54">      key,</span><span data-l="55">      body: <b>await</b> redis.get(key),</span><span class="gap">…</span><span data-l="60">invalidate: () =&gt;</span><span class="on" data-n="3" data-l="61">  attempt(<b>async</b> () =&gt; void (<b>await</b> (<b>await</b> connection.get()).incr(VERSION_KEY)), <b>undefined</b>),</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/http/catalog-cache.ts#L40-L43"
+              >apps/api/src/shared/http/catalog-cache.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="40"><b>let</b> shared = entry.body ?? <b>undefined</b></span><span class="on" data-n="4" data-l="41"><b>const</b> other = entry.key === <b>null</b> ? <b>undefined</b> : reading.get(entry.key)</span><span data-l="42"><i>// Chỉ `await` khi có người đang đọc: từ lúc thấy chưa ai đọc tới lúc nhận việc không được hở</i></span><span class="on" data-n="5" data-l="43"><b>if</b> (shared === <b>undefined</b> &amp;&amp; other !== <b>undefined</b>) shared = <b>await</b> other</span></pre>
+          <ol>
+            <li>
+              Đang ở đợt mấy? Đọc trước khi đọc database, để dữ liệu cũ không lọt vào đợt mới.
+            </li>
+            <li>Ví dụ <code>catalog:5:/api/v1/products?…</code></li>
+            <li>Đợt 5 thành đợt 6. Không phải đi tìm những trang nào bị ảnh hưởng.</li>
+            <li>Có ai đang đọc database cho đúng câu hỏi này không?</li>
+            <li>Có thì chờ chung kết quả, không đọc thêm lần nữa.</li>
+          </ol>
+        </div>
       </section>
       <section id="51-theo-doi">
         <h3>51. Theo dõi và cảnh báo</h3>
@@ -3205,6 +5185,38 @@
           >
           · mở <code>infra/observability/</code>
         </p>
+        <div class="tech">
+          <h4>Kỹ thuật</h4>
+          <p>
+            Cảnh báo là một câu hỏi gửi cho Prometheus mỗi phút. Trace thì đi kèm phiếu việc, nên
+            lần theo được từ lúc bấm đặt hàng tới lúc thư gửi đi.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/infra/observability/grafana/provisioning/alerting/stride.yml#L33-L34"
+              >infra/observability/grafana/provisioning/alerting/stride.yml</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="33">- uid: slo-products-1h</span><span data-l="34">  title: SLO GET /products dưới 99% trong 1 giờ</span><span class="gap">…</span><span data-l="43">        expr: &gt;-</span><span class="on" data-n="1" data-l="44">          (sum(increase(http_request_duration_seconds_bucket{method=<q>&quot;GET&quot;</q>, route=<q>&quot;/api/v1/products&quot;</q>, status!~<q>&quot;5..&quot;</q>, le=<q>&quot;0.5&quot;</q>}[1h])) or vector(0))</span><span class="on" data-n="2" data-l="45">          / sum(increase(http_request_duration_seconds_count{method=<q>&quot;GET&quot;</q>, route=<q>&quot;/api/v1/products&quot;</q>}[1h]))</span><span class="on" data-n="3" data-l="46">          and sum(increase(http_request_duration_seconds_count{method=<q>&quot;GET&quot;</q>, route=<q>&quot;/api/v1/products&quot;</q>}[1h])) &gt;= 50</span><span class="gap">…</span><span class="on" data-n="4" data-l="54">          - evaluator: { type: lt, params: [0.99] }</span><span data-l="55">  noDataState: OK</span><span data-l="56">  execErrState: Error</span><span class="on" data-n="5" data-l="57">  for: 5m</span></pre>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/infra/trace.ts#L14-L18"
+              >apps/api/src/shared/infra/trace.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="14"><b>export</b> <b>function</b> currentTraceParent(): string | <b>null</b> {</span><span data-l="15">  <b>const</b> carrier: Record&lt;string, string&gt; = {}</span><span class="on" data-n="6" data-l="16">  propagation.inject(context.active(), carrier)</span><span data-l="17">  <b>return</b> carrier[<q>&#x27;traceparent&#x27;</q>] ?? <b>null</b></span><span data-l="18">}</span></pre>
+          <ol>
+            <li>Số request trả lời trong nửa giây và không lỗi…</li>
+            <li>…chia cho tổng số request.</li>
+            <li>Dưới 50 request thì không xét: một request chậm đã đủ kéo tụt tỉ lệ.</li>
+            <li>Dưới 99%…</li>
+            <li>…kéo dài 5 phút mới gửi email.</li>
+            <li>Lấy mã trace đang chạy để ghi kèm phiếu outbox. Worker đọc ra và nối tiếp.</li>
+          </ol>
+        </div>
       </section>
       <section id="52-sao-luu">
         <h3>52. Ba bản sao lưu, ba loại sự cố</h3>
@@ -3248,6 +5260,34 @@
           >
           · mở <code>apps/api/src/shared/infra/backup-offsite.ts</code>
         </p>
+        <div class="tech">
+          <h4>
+            Kỹ thuật:
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/main/docs/cau-chuyen-stride.md#119-hạn-chờ-ngắt-mạch-đối-soát"
+              >Hạn chờ, ngắt mạch, đối soát</a
+            >
+          </h4>
+          <p>
+            Hỏi R2 đã có bản này chưa rồi mới gửi. "Có" nghĩa là đúng tên
+            <strong>và đúng dung lượng</strong>, vì bản trong ngày có thể được ghi đè.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/apps/api/src/shared/infra/backup-offsite.ts#L24-L29"
+              >apps/api/src/shared/infra/backup-offsite.ts</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="24"><b>async</b> <b>function</b> isStored(url: string, file: BackupFile): Promise&lt;boolean&gt; {</span><span class="on" data-n="1" data-l="25">  <b>const</b> found = <b>await</b> send(url, { method: <q>&#x27;HEAD&#x27;</q> })</span><span data-l="26">  <b>if</b> (found.status === 404) <b>return</b> <b>false</b></span><span data-l="27">  <b>if</b> (!found.ok) <b>throw</b> <b>new</b> Error(`R2 HEAD ${file.name}: ${found.status}`)</span><span class="on" data-n="2" data-l="28">  <b>return</b> Number(found.headers.get(<q>&#x27;content-length&#x27;</q>)) === file.size</span><span data-l="29">}</span><span class="gap">…</span><span data-l="33">    <b>const</b> file = <b>await</b> newestBackup(dir)</span><span data-l="34">    <b>if</b> (file === <b>undefined</b>) <b>return</b></span><span data-l="35">    <b>const</b> url = `${baseUrl}/${file.name}`</span><span data-l="36">    <b>if</b> (!(<b>await</b> isStored(url, file))) {</span><span class="on" data-n="3" data-l="37">      <b>const</b> stored = <b>await</b> send(url, { method: <q>&#x27;PUT&#x27;</q>, body: <b>await</b> openAsBlob(file.path) })</span><span data-l="38">      <b>if</b> (!stored.ok) <b>throw</b> <b>new</b> Error(`R2 PUT ${file.name}: ${stored.status}`)</span><span data-l="39">      logger.info({ file: file.name, bytes: file.size }, <q>&#x27;backup copied offsite&#x27;</q>)</span><span data-l="40">    }</span><span class="on" data-n="4" data-l="41">    confirmedAt = file.modifiedAt</span></pre>
+          <ol>
+            <li>Chỉ hỏi thông tin, không tải file về.</li>
+            <li>Khác dung lượng thì coi như chưa có.</li>
+            <li>Đọc dần từ đĩa, không nạp cả file vào bộ nhớ.</li>
+            <li>Chỉ cập nhật khi chắc chắn đã ở R2. Con số này quá cũ thì có cảnh báo.</li>
+          </ol>
+        </div>
       </section>
       <section id="53-deploy">
         <h3>53. Đưa bản mới lên mà khách không biết</h3>
@@ -3309,6 +5349,30 @@
           >
           · mở <code>infra/deploy/deploy.sh</code>
         </p>
+        <div class="tech">
+          <h4>Kỹ thuật</h4>
+          <p>
+            Bật bản mới <strong>cạnh</strong> bản cũ, đợi khoẻ rồi mới tắt bản cũ. Bản mới hỏng thì
+            bản cũ vẫn đang phục vụ, khách không thấy gì.
+          </p>
+          <h5>Code hiện tại</h5>
+          <p class="file">
+            <a
+              href="https://github.com/hungle123-dev/stride/blob/34df5546bd5b6830d67a1ddf14432a26531917b8/infra/deploy/deploy.sh#L67-L79"
+              >infra/deploy/deploy.sh</a
+            >
+          </p>
+          <!-- prettier-ignore -->
+          <pre><span data-l="67"><i># `run app-role` chạy migrate trước theo depends_on: schema mới có rồi mới bật API mới</i></span><span class="on" data-n="1" data-l="68">docker compose run --rm -T app-role &lt;/dev/null || <b>return</b> 1</span><span class="on" data-n="2" data-l="69">docker compose up -d --no-deps --no-recreate --scale api=$(($(wc -l &lt;&lt;&lt;<q>&quot;$old&quot;</q>) * 2)) api || <b>return</b> 1</span><span data-l="70">new=$(docker compose ps -q api | grep -vxF <q>&quot;$old&quot;</q>)</span><span data-l="71">[ -n <q>&quot;$new&quot;</q> ] || <b>return</b> 1 <i># không có container mới thì không được tắt bản cũ</i></span><span data-l="72"><b>for</b> id <b>in</b> $new; <b>do</b></span><span class="on" data-n="3" data-l="73">  healthy <q>&quot;$id&quot;</q> &amp;&amp; <b>continue</b></span><span data-l="74">  docker logs --tail 30 <q>&quot;$id&quot;</q></span><span class="on" data-n="4" data-l="75">  docker rm -f $new &gt;/dev/null</span><span data-l="76">  <b>return</b> 1</span><span data-l="77"><b>done</b></span><span class="on" data-n="5" data-l="78">sleep 15</span><span class="on" data-n="6" data-l="79">docker stop $old &gt;/dev/null &amp;&amp; docker rm $old &gt;/dev/null</span></pre>
+          <ol>
+            <li>Lệnh này kéo theo migration chạy trước, để database sẵn sàng cho code mới.</li>
+            <li>Gấp đôi số API: cũ và mới cùng chạy.</li>
+            <li>Hỏi từng container đã khoẻ chưa.</li>
+            <li>Không khoẻ thì xoá bản mới và dừng lại.</li>
+            <li>Đợi Nginx biết có địa chỉ mới.</li>
+            <li>Giờ mới tắt bản cũ.</li>
+          </ol>
+        </div>
       </section>
     </main>
     <dialog aria-label="Sơ đồ phóng to"></dialog>
