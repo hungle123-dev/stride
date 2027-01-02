@@ -42,7 +42,7 @@ export function AccountPage() {
         <Block
           title="Bật xác thực hai lớp"
           action={
-            <Link to="/admin" className="text-sm underline underline-offset-4">
+            <Link to="/admin" className="shrink-0 text-sm underline underline-offset-4">
               Vào trang quản trị
             </Link>
           }

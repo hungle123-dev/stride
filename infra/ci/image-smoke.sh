@@ -46,6 +46,7 @@ STRIDE_TAG=$STRIDE_TAG
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 APP_DB_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -hex 32)
+TOTP_ENCRYPTION_KEY=$(openssl rand -base64 32)
 WEB_ORIGIN=$BASE
 VNPAY_TMN_CODE=SMOKETS1
 VNPAY_HASH_SECRET=$(openssl rand -hex 16)

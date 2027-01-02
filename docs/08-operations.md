@@ -28,7 +28,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `DATABASE_POOL_SIZE` | | `10` | Số kết nối tối đa của một tiến trình API. Transaction chờ kết nối tối đa 10 giây, chạy tối đa 15 giây (`transaction.repository.ts`) |
 | `JWT_SECRET` | ✅ | (chuỗi ngẫu nhiên ≥ 32 byte) | Sinh bằng `openssl rand -base64 48` |
 | `JWT_SECRET_PREVIOUS` | | (trống) | Khoá cũ, chỉ đặt trong lúc đổi khoá ([runbook](#đổi-jwt_secret)); không được trùng `JWT_SECRET` |
-| `TOTP_ENCRYPTION_KEY` | production, nếu dùng 2FA | (trống) | 32 byte base64 (`openssl rand -base64 32`), mã hoá khoá TOTP. **Mất khoá thì nhân viên đã bật không đăng nhập được**: chép một bản ra ngoài VPS |
+| `TOTP_ENCRYPTION_KEY` | production | (trống) | 32 byte base64 (`openssl rand -base64 32`), mã hoá khoá TOTP. **Mất khoá thì nhân viên đã bật không đăng nhập được**: chép một bản ra ngoài VPS |
 | `STAFF_TWO_FACTOR_REQUIRED` | | tắt; `compose.prod.yaml` đặt `true` | Nhân viên phải bật xác thực hai lớp mới vào được `/admin` (FR-AUTH-17). Cần `TOTP_ENCRYPTION_KEY`. Sự cố thì đặt `false` trong `.env` trên VPS rồi chạy `docker compose up -d` |
 | `ACCESS_TOKEN_TTL` | | `15m` | |
 | `REFRESH_TOKEN_TTL` | | `7d` | |
