@@ -29,7 +29,8 @@ export function OrderDetailPage() {
   const returning = useReturnFromVnpay()
   const order = useOrder(code, (data) =>
     returning === 'waiting' &&
-    data?.status === 'PENDING' &&
+    // Đơn vừa bị huỷ thì tiền vẫn có thể về trễ, lúc đó trang báo đang chờ hoàn
+    (data?.status === 'PENDING' || data?.status === 'CANCELLED') &&
     !data.lastPaymentFailed &&
     awaitsOnlinePayment(data)
       ? POLL_INTERVAL_MS

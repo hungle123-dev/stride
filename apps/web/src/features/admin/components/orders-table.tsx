@@ -5,6 +5,7 @@ import type { AdminOrderSummary } from '@/features/admin/api/admin-orders-api.ts
 import {
   adminPaymentLabel,
   canConfirmOrder,
+  needsMoneyWork,
   PAYMENT_METHOD_SHORT,
 } from '@/features/admin/utils/admin-payment.ts'
 import { OrderStatusBadge } from '@/features/orders/index.ts'
@@ -29,12 +30,12 @@ interface OrdersTableProps {
   onSelect: (code: string, checked: boolean) => void
 }
 
-/** Đơn của mọi khách (WEB-16); đơn cần hoàn tiền có nền cam nhạt, đơn chờ xác nhận chọn được. */
+/** Đơn của mọi khách (WEB-16); đơn cần xử lý tiền có nền cam nhạt, đơn chờ xác nhận chọn được. */
 export function OrdersTable({ orders, selected, onSelect, busy }: OrdersTableProps) {
   return (
     <DataTable mobileRows columns={ORDER_COLUMNS}>
       {orders.map((order) => (
-        <tr key={order.code} className={order.needsRefund ? 'bg-accent/5' : ''}>
+        <tr key={order.code} className={needsMoneyWork(order) ? 'bg-accent/5' : ''}>
           <td data-layout="actions">
             {canConfirmOrder(order) && (
               <Checkbox
@@ -71,7 +72,7 @@ export function OrdersTable({ orders, selected, onSelect, busy }: OrdersTablePro
           <td
             data-layout="full"
             data-title="Thanh toán"
-            className={order.needsRefund ? 'text-accent' : ''}
+            className={needsMoneyWork(order) ? 'text-accent' : ''}
           >
             {PAYMENT_METHOD_SHORT[order.paymentMethod]} · <span>{adminPaymentLabel(order)}</span>
           </td>

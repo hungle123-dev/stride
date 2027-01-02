@@ -8,6 +8,11 @@ export function WorkQueue({ queue }: { queue: Dashboard['queue'] }) {
   const rows = [
     { label: 'Xác nhận đơn', count: queue.pendingOrders, to: '/admin/don-hang?status=PENDING' },
     { label: 'Hoàn tiền', count: queue.needsRefund, to: '/admin/don-hang?needsRefund=true' },
+    {
+      label: 'Kiểm giao dịch VNPay nghi ngờ',
+      count: queue.underReview,
+      to: '/admin/don-hang?underReview=true',
+    },
     { label: 'Trả hàng chờ xử lý', count: queue.openReturns, to: '/admin/doi-tra' },
     { label: 'Size hết hàng', count: queue.outOfStock, to: '/admin/ton-kho?stock=out' },
     {

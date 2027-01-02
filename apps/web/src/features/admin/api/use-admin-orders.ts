@@ -4,10 +4,12 @@ import {
   fetchAdminOrder,
   fetchAdminOrders,
   recordRefund,
+  reviewPayment,
   transitionOrder,
   updateTrackingCode,
   type AdminOrderDetail,
   type AdminOrderFilters,
+  type PaymentReview,
   type TransitionInput,
 } from './admin-orders-api.ts'
 import { refreshInventory } from './inventory-cache.ts'
@@ -34,6 +36,7 @@ const NO_FILTERS: AdminOrderFilters = {
   to: '',
   q: '',
   needsRefund: '',
+  underReview: '',
   sort: '',
   page: 1,
 }
@@ -54,6 +57,7 @@ export function useOrderCounts(enabled = true) {
   return {
     pending: useOrderCount({ status: 'PENDING' }, enabled),
     refund: useOrderCount({ needsRefund: 'true' }, enabled),
+    review: useOrderCount({ underReview: 'true' }, enabled),
   }
 }
 
@@ -134,12 +138,12 @@ export function useConfirmOrders() {
   })
 }
 
-/** BR-27: ghi nhận đã hoàn; bị từ chối thì tải lại đơn để nhân viên thấy ai đó đã ghi rồi. */
-export function useRecordRefund(code: string) {
+/** Ghi một việc về tiền của đơn; bị từ chối thì tải lại đơn để nhân viên thấy ai đó đã ghi rồi. */
+function useMoneyAction<T>(code: string, action: (input: T) => Promise<AdminOrderDetail>) {
   const queryClient = useQueryClient()
   const refreshList = () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() })
   return useMutation({
-    mutationFn: (paymentId: string) => recordRefund(code, paymentId),
+    mutationFn: action,
     onSuccess: (next) => {
       queryClient.setQueryData(adminOrderKeys.detail(code), next)
       void refreshList()
@@ -150,3 +154,13 @@ export function useRecordRefund(code: string) {
     },
   })
 }
+
+/** BR-27: ghi nhận đã hoàn. */
+export const useRecordRefund = (code: string) =>
+  useMoneyAction(code, (paymentId: string) => recordRefund(code, paymentId))
+
+/** FR-PAY-09: ghi kết quả của khoản bị nghi. */
+export const useReviewPayment = (code: string) =>
+  useMoneyAction(code, ({ paymentId, review }: { paymentId: string; review: PaymentReview }) =>
+    reviewPayment(code, paymentId, review),
+  )

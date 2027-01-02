@@ -186,6 +186,13 @@ const pages: RouteObject[] = [
             ),
           },
           {
+            path: 'doi-soat',
+            lazy: lazyRoute(
+              () => import('./routes/admin/admin-reconciliation-page.tsx'),
+              'AdminReconciliationPage',
+            ),
+          },
+          {
             path: 'danh-gia',
             lazy: lazyRoute(
               () => import('./routes/admin/admin-reviews-page.tsx'),

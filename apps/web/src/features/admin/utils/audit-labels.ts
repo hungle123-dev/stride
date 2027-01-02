@@ -10,7 +10,7 @@ export const AUDIT_TARGETS = [
   { value: 'sku', label: 'Size và tồn kho' },
   { value: 'promo', label: 'Mã giảm giá' },
   { value: 'drop', label: 'Đợt mở bán' },
-  { value: 'order', label: 'Hoàn tiền đơn' },
+  { value: 'order', label: 'Tiền của đơn' },
   { value: 'return', label: 'Trả hàng' },
   { value: 'review', label: 'Đánh giá' },
   { value: 'user', label: 'Tài khoản' },
@@ -33,6 +33,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'promo.create': 'Tạo mã giảm giá',
   'promo.update': 'Sửa mã giảm giá',
   'order.refund': 'Ghi nhận hoàn tiền',
+  'order.payment_review': 'Kiểm giao dịch bị nghi',
   'order.tracking': 'Sửa mã vận đơn',
   'return.transition': 'Xử lý trả hàng',
   'order.write_off': 'Huỷ đơn, không nhập lại kho',
@@ -81,6 +82,8 @@ const FIELD_LABELS: Record<string, string> = {
   opensAt: 'Mở bán lúc',
   endsAt: 'Đóng lúc',
   trackingCode: 'Mã vận đơn',
+  outcome: 'Kết quả',
+  transactionNo: 'Mã giao dịch VNPay',
 }
 
 /** Trường lưu mã trong database: hiện cho người đọc bằng chữ. */
@@ -88,6 +91,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
   role: ROLE_LABELS,
   gender: GENDER_LABELS,
   colors: COLOR_LABELS,
+  outcome: { SUCCEEDED: 'VNPay đã thu', FAILED: 'Không thu' },
   status: {
     REQUESTED: 'Chờ duyệt',
     APPROVED: 'Đã chấp nhận',

@@ -18,6 +18,8 @@ export interface AdminOrderSummary {
   createdAt: string
   /** BR-27: còn tiền phải hoàn cho khách */
   needsRefund: boolean
+  /** FR-PAY-09: có khoản VNPay nghi ngờ, chưa có kết quả cuối */
+  suspectedCharge: boolean
 }
 
 export interface AdminPayment {
@@ -39,6 +41,7 @@ export interface AdminOrderDetail extends OrderDetail {
   needsRefund: boolean
   /** VNPay đã trừ tiền nhưng nghi ngờ, chưa có kết quả cuối */
   suspectedCharge: boolean
+  suspectPayments: Pick<AdminPayment, 'id' | 'amount' | 'createdAt'>[]
   /** Tiền đã hoàn qua yêu cầu đổi trả */
   returnRefunded: number
   /** Các khoản đã thu */
@@ -53,6 +56,8 @@ export interface AdminOrderFilters {
   q: string
   /** `true`: chỉ đơn đã huỷ mà đã thu tiền (BR-17) */
   needsRefund: string
+  /** `true`: chỉ đơn có khoản đang bị VNPay nghi ngờ (FR-PAY-09) */
+  underReview: string
   /** `newest` (mặc định, để trống), `oldest`, `total_desc`, `total_asc` */
   sort: string
   page: number
@@ -106,4 +111,16 @@ export function updateTrackingCode(
 export function recordRefund(code: string, paymentId: string): Promise<AdminOrderDetail> {
   const path = `/admin/orders/${encodeURIComponent(code)}/payments/${paymentId}/refund`
   return apiRequest(path, { method: 'POST' })
+}
+
+/** Kết quả nhân viên đọc được ở trang của VNPay. */
+export type PaymentReview = { charged: true; transactionNo: string } | { charged: false }
+
+export function reviewPayment(
+  code: string,
+  paymentId: string,
+  review: PaymentReview,
+): Promise<AdminOrderDetail> {
+  const path = `/admin/orders/${encodeURIComponent(code)}/payments/${paymentId}/review`
+  return apiRequest(path, { method: 'POST', body: review })
 }

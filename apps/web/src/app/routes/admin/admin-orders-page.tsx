@@ -14,7 +14,7 @@ import {
 } from '@/features/admin/index.ts'
 import { readPage } from '@/utils/url-params.ts'
 
-const FILTER_KEYS = ['status', 'from', 'to', 'q', 'needsRefund'] as const
+const FILTER_KEYS = ['status', 'from', 'to', 'q', 'needsRefund', 'underReview'] as const
 /** `/admin/don-hang?status&from&to&q&page` (WEB-16, FR-ADM-05): đơn của mọi khách, mới nhất trước. */
 export function AdminOrdersPage() {
   const [params, setParams] = useSearchParams()
@@ -63,6 +63,7 @@ function readFilters(params: URLSearchParams): AdminOrderFilters {
     to: value('to'),
     q: value('q'),
     needsRefund: value('needsRefund') === 'true' ? 'true' : '',
+    underReview: value('underReview') === 'true' ? 'true' : '',
     sort: value('sort'),
     page: readPage(params),
   }

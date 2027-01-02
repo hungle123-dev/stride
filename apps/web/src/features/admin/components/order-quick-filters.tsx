@@ -11,9 +11,11 @@ export function OrderQuickFilters({
   filters: AdminOrderFilters
   counts: ReturnType<typeof useOrderCounts>
 }) {
-  const current = filters.needsRefund
-    ? 'needsRefund=true'
-    : filters.status && `status=${filters.status}`
+  const current = filters.underReview
+    ? 'underReview=true'
+    : filters.needsRefund
+      ? 'needsRefund=true'
+      : filters.status && `status=${filters.status}`
   const tabs = [
     { label: 'Tất cả', query: '', count: undefined },
     ...Object.entries(ORDER_STATUS_LABELS).map(([status, label]) => ({
@@ -22,6 +24,7 @@ export function OrderQuickFilters({
       count: status === 'PENDING' ? counts.pending : undefined,
     })),
     { label: 'Cần hoàn tiền', query: 'needsRefund=true', count: counts.refund },
+    { label: 'Chờ kiểm giao dịch', query: 'underReview=true', count: counts.review },
   ]
   // Đổi tab vẫn giữ từ khoá, khoảng ngày và cách sắp xếp
   const href = (query: string) => {

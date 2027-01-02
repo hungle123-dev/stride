@@ -10,8 +10,10 @@ import { LoadingMessage } from '@/components/feedback/loading-message.tsx'
 import { BackLink } from '@/components/navigation/back-link.tsx'
 import {
   adminPaymentLabel,
+  needsMoneyWork,
   OrderActions,
   RefundList,
+  SuspectPayments,
   TrackingCode,
   useAdminOrder,
   type AdminOrderDetail,
@@ -101,16 +103,11 @@ function Payment({ order }: { order: AdminOrderDetail }) {
       <TrackingCode order={order} />
       <p>
         <span className="text-neutral-500">Trạng thái: </span>
-        <span className={`font-medium ${order.needsRefund ? 'text-accent' : ''}`}>
+        <span className={`font-medium ${needsMoneyWork(order) ? 'text-accent' : ''}`}>
           {adminPaymentLabel(order)}
         </span>
       </p>
-      {order.suspectedCharge && (
-        <p role="status" className="font-medium text-danger">
-          VNPay đã trừ tiền nhưng đang nghi ngờ giao dịch. Kiểm tra trên cổng VNPay trước khi huỷ
-          đơn.
-        </p>
-      )}
+      <SuspectPayments order={order} />
       {order.returnRefunded > 0 && (
         <p>
           <span className="text-neutral-500">Đã hoàn do trả hàng: </span>

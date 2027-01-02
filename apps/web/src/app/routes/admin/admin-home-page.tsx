@@ -10,6 +10,7 @@ import {
   adminPaymentLabel,
   BestSellers,
   ExportButton,
+  needsMoneyWork,
   PAYMENT_METHOD_SHORT,
   SalesPanel,
   useDashboard,
@@ -125,7 +126,7 @@ function LatestOrders() {
                 <td data-title="Trạng thái">
                   <OrderStatusBadge status={order.status} />
                   <span
-                    className={`block pt-1 text-xs ${order.needsRefund ? 'text-accent' : 'text-neutral-500'}`}
+                    className={`block pt-1 text-xs ${needsMoneyWork(order) ? 'text-accent' : 'text-neutral-500'}`}
                   >
                     {PAYMENT_METHOD_SHORT[order.paymentMethod]} · {adminPaymentLabel(order)}
                   </span>

@@ -33,7 +33,8 @@ export function sampleAdminOrder(
   return {
     ...order,
     needsRefund: owed,
-    suspectedCharge: false,
+    suspectedCharge: (overrides.suspectPayments ?? []).length > 0,
+    suspectPayments: [],
     returnRefunded: 0,
     payments: owed ? [payment] : [],
     version: 0,
@@ -96,11 +97,13 @@ function changeTracking(orders: Orders, code: string, body: unknown): Response {
 function listOrders(orders: Orders, url: URL): Response {
   const status = url.searchParams.get('status')
   const refund = url.searchParams.get('needsRefund') === 'true'
+  const review = url.searchParams.get('underReview') === 'true'
   const q = (url.searchParams.get('q') ?? '').toLowerCase()
   const page = Number(url.searchParams.get('page') ?? '1')
   const limit = Number(url.searchParams.get('limit') ?? '20')
   const matches = [...orders.values()]
     .filter((o) => !refund || o.needsRefund)
+    .filter((o) => !review || o.suspectedCharge)
     .filter((o) => refund || status === null || o.status === status)
     .filter((o) => `${o.code} ${o.customer.email}`.toLowerCase().includes(q))
     .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -115,6 +118,7 @@ function listOrders(orders: Orders, url: URL): Response {
       customer: o.customer,
       createdAt: o.createdAt,
       needsRefund: o.needsRefund,
+      suspectedCharge: o.suspectedCharge,
     })),
     meta: { page, limit, total: matches.length, totalPages: Math.ceil(matches.length / limit) },
   })
@@ -134,10 +138,30 @@ function recordRefund(orders: Orders, code: string, paymentId: string): Response
   return json(next)
 }
 
+function reviewPayment(orders: Orders, code: string, paymentId: string, body: unknown): Response {
+  const order = orders.get(code)
+  if (!order) return problem(404, 'NOT_FOUND')
+  if (!order.suspectPayments.some((p) => p.id === paymentId)) {
+    return problem(409, 'INVALID_TRANSITION')
+  }
+  const { charged } = body as { charged: boolean }
+  const next: AdminOrderDetail = {
+    ...order,
+    suspectPayments: order.suspectPayments.filter((p) => p.id !== paymentId),
+    suspectedCharge: order.suspectPayments.length > 1,
+    ...(charged && { paymentStatus: 'PAID' as const }),
+  }
+  orders.set(code, next)
+  return json(next)
+}
+
 export function adminOrderRoute(orders: Orders, { method, path, body }: Request, url: URL) {
   if (path === '/admin/orders' || path.startsWith('/admin/orders?')) return listOrders(orders, url)
   const refund = /^\/admin\/orders\/([^/]+)\/payments\/([^/]+)\/refund$/.exec(path)
   if (refund && method === 'POST') return recordRefund(orders, refund[1] ?? '', refund[2] ?? '')
+  const review = /^\/admin\/orders\/([^/]+)\/payments\/([^/]+)\/review$/.exec(path)
+  if (review && method === 'POST')
+    return reviewPayment(orders, review[1] ?? '', review[2] ?? '', body)
   const tracking = /^\/admin\/orders\/([^/]+)\/tracking$/.exec(path)
   if (tracking && method === 'PATCH') return changeTracking(orders, tracking[1] ?? '', body)
   const [, code, sub] = /^\/admin\/orders\/([^/?]+)(\/transitions)?$/.exec(path) ?? []

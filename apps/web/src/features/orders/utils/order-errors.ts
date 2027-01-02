@@ -19,6 +19,7 @@ export function retryPaymentErrorMessage(error: unknown): string {
     {
       PAYMENT_NOT_ALLOWED:
         'Đơn đã được thanh toán, đã huỷ hoặc đã quá hạn nên không thanh toán lại được.',
+      TOO_MANY_REQUESTS: 'Bạn đã mở trang thanh toán quá nhiều lần. Đợi ít phút rồi thử lại.',
     },
     'Không mở được trang thanh toán. Hãy thử lại.',
   )

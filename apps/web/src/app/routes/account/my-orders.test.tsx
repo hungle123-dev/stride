@@ -340,6 +340,20 @@ describe('OrderDetailPage, cancelled orders and coming back', () => {
     expect(container.querySelector('main div.border:empty')).toBeNull()
   })
 
+  it('WEB-22: tells a buyer whose order was cancelled while at VNPay that money comes back', async () => {
+    const order = cancelled()
+    setup(`/tai-khoan/don-hang/${order.code}?vnp_TxnRef=abc`, { orders: [order] })
+
+    expect(await main().findByText(/Nếu bạn đã trả, Stride sẽ hoàn tiền/)).toBeInTheDocument()
+  })
+
+  it('WEB-22: a cancelled order with a suspected charge says it is being checked', async () => {
+    const order = { ...cancelled(), paymentUnderReview: true }
+    setup(`/tai-khoan/don-hang/${order.code}`, { orders: [order] })
+
+    expect(await main().findByText(/VNPay đang kiểm tra lần trả này/)).toBeInTheDocument()
+  })
+
   it('FR-PAY-05: the pay button works again after going back from VNPay', async () => {
     const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined)
     const order = sampleOrder(7, {
