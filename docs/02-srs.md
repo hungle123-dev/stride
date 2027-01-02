@@ -17,7 +17,7 @@
 ```
 Product (mẫu: "Stride Pace Runner 2")
  ├─ gender: MEN | WOMEN | KIDS | UNISEX
- ├─ category: một nút lá trong cây danh mục (Giày › Chạy bộ)
+ ├─ category: một nút trong cây danh mục, thường là nút lá (Giày › Chạy bộ)
  ├─ sports: nhiều môn (Chạy bộ, Gym)
  └─ Colorway (phối màu, mã style "SR2-001")   ← có giá, giá sale, ảnh
      └─ Sku (size "42")                        ← có tồn kho
@@ -145,6 +145,7 @@ Thông báo đòi một chuyển ✗ (ví dụ "thất bại" tới sau "thành 
 | FR-AUTH-14 | Mật khẩu vừa được đổi hay đặt lại thì hệ thống phải gửi email báo cho chủ tài khoản. | US-05 |
 | FR-AUTH-15 | Khách phải tự xoá được tài khoản sau khi nhập đúng mật khẩu: tài khoản bị ẩn danh, địa chỉ, giỏ, yêu thích, báo hàng, phiên và link email bị xoá; đơn được giữ. Từ chối khi còn đơn đang xử lý, yêu cầu trả hàng mở, khoản chờ hoàn, giao dịch bị nghi, hoặc giao dịch hết hạn chưa quá 24 giờ (`ACCOUNT_IN_USE`). Tài khoản nhân viên không tự xoá được. | US-05 |
 | FR-AUTH-16 | Nhân viên tự bật được xác thực hai lớp bằng ứng dụng xác thực (TOTP, RFC 6238), nhận 8 mã dự phòng. Đã bật thì đăng nhập cần thêm mã; mỗi mã dùng một lần; tắt cần mật khẩu và mã. | US-05 |
+| FR-AUTH-17 | Khi `STAFF_TWO_FACTOR_REQUIRED` bật (production), nhân viên chưa bật xác thực hai lớp chỉ dùng được trang khách và phần cài đặt của mình; mọi route `/admin` trả `TWO_FACTOR_SETUP_REQUIRED`. Trang quản trị đưa họ tới phần cài đặt. Nhân viên không tự tắt được; khách không bị ảnh hưởng. | US-05 |
 
 ### 4.3. Giỏ hàng (CART)
 
@@ -266,6 +267,7 @@ Cổng là **VNPay**, môi trường sandbox, API 2.1.0 ([ADR-0013](adr/0013-vnp
 |---|---|---|
 | FR-RET-01 | Khách phải gửi được yêu cầu đổi trả cho đơn đã giao của mình theo BR-28 và xem trạng thái của nó; không đủ điều kiện → `RETURN_NOT_ALLOWED`. | US-18 |
 | FR-RET-02 | Nhân viên phải duyệt, từ chối, nhận hàng (cộng trả kho đúng một lần, trừ khi hàng không còn bán được) và ghi nhận hoàn tiền theo mục 3.3; khách được báo qua email ở mỗi bước. | US-18 |
+| FR-RET-03 | Hệ thống phải xoá ngân hàng, số tài khoản và tên chủ tài khoản 30 ngày sau khi yêu cầu trả hàng đóng (`REFUNDED` hoặc `REJECTED`). | US-18 |
 
 ### 4.11. Mở bán giới hạn (DROP)
 

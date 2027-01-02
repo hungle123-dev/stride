@@ -696,7 +696,7 @@ await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admin-accounts'))`
 - Không ai được tự đổi vai trò hay khoá chính mình, để không lỡ tay tự nhốt mình ngoài cửa.
 - Mỗi request `/admin` đọc lại vai trò từ database, không tin vai trò ghi trong token. Hạ quyền có hiệu lực ngay.
 
-**Xác thực hai lớp.** Lan bật thêm mã 6 số từ ứng dụng xác thực (`modules/account/services/two-factor.service.ts`). Đăng nhập cần mật khẩu **và** mã này.
+**Xác thực hai lớp.** Lan bật thêm mã 6 số từ ứng dụng xác thực (`modules/account/services/two-factor.service.ts`). Đăng nhập cần mật khẩu **và** mã này. Ở production, nhân viên nào chưa bật thì trang quản trị đưa thẳng tới phần cài đặt (`requireStaffTwoFactor`).
 
 ```ts
 where: { id: userId, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] },   // ①
