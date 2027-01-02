@@ -7,7 +7,13 @@ import { Logo } from '@/components/display/logo.tsx'
 import { SkipLink } from '@/components/navigation/skip-link.tsx'
 import { UnsavedGuard } from '@/components/overlays/unsaved-guard.tsx'
 import { useLowStockCount, useOrderCounts } from '@/features/admin/index.ts'
-import { useCan, useLogout, useSession } from '@/features/auth/index.ts'
+import {
+  TWO_FACTOR_SETUP_PATH,
+  useCan,
+  useLogout,
+  useSession,
+  useTwoFactor,
+} from '@/features/auth/index.ts'
 import { ADMIN_SECTIONS, type AdminSection } from './admin-sections.ts'
 
 const NAV_ITEM =
@@ -22,9 +28,13 @@ export function AdminLayout() {
   // RequireLogin ở router đã chờ xong phiên và chặn khách chưa đăng nhập
   const { user } = useSession()
   const { pathname } = useLocation()
+  const twoFactor = useTwoFactor().data
   const allowed = ADMIN_SECTIONS.filter((section) => user?.permissions.includes(section.permission))
   const first = allowed[0]
   if (user === null || first === undefined) return <Forbidden />
+  // FR-AUTH-17: không chờ câu trả lời mới vẽ trang; API vẫn chặn người chưa bật
+  if (twoFactor?.required && !twoFactor.enabled)
+    return <Navigate to={TWO_FACTOR_SETUP_PATH} replace />
   // Gõ địa chỉ của mục không được dùng (kể cả /admin với nhân viên kho) thì về mục đầu tiên
   const current = ADMIN_SECTIONS.toReversed().find(
     ({ to }) => pathname === to || pathname.startsWith(`${to}/`),

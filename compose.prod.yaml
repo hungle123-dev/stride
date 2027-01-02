@@ -35,6 +35,8 @@ x-app-env: &app-env
   JWT_SECRET:
   JWT_SECRET_PREVIOUS:
   TOTP_ENCRYPTION_KEY:
+  # FR-AUTH-17: bật sẵn; sự cố thì đặt false trong .env rồi chạy lại api
+  STAFF_TWO_FACTOR_REQUIRED: ${STAFF_TWO_FACTOR_REQUIRED:-true}
   ACCESS_TOKEN_TTL:
   REFRESH_TOKEN_TTL:
   SHIPPING_FEE_STANDARD:

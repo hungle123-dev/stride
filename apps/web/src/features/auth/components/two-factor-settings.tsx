@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/actions/button.tsx'
 import { FormAlert } from '@/components/feedback/form-alert.tsx'
@@ -7,23 +7,18 @@ import { useFormSubmit } from '@/hooks/use-form-submit.ts'
 import { readText } from '@/utils/form-data.ts'
 import {
   confirmTwoFactor,
-  fetchTwoFactor,
   removeTwoFactor,
   setupTwoFactor,
+  twoFactorKey,
+  useTwoFactor,
   type TwoFactorSetup,
 } from '../api/two-factor-api.ts'
 
-// Dưới ['me', …] nên bị xoá khi đăng xuất
-const statusKey = ['me', 'two-factor'] as const
-
 /** FR-AUTH-16: bật, tắt xác thực hai lớp của nhân viên. */
 export function TwoFactorSettings() {
-  const status = useQuery({
-    queryKey: statusKey,
-    queryFn: ({ signal }) => fetchTwoFactor(signal),
-  })
+  const status = useTwoFactor()
   const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: statusKey })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: twoFactorKey })
   // Mã dự phòng chỉ trả về một lần: giữ trên màn hình tới khi rời trang
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>()
 
@@ -31,6 +26,13 @@ export function TwoFactorSettings() {
   if (status.isLoadingError)
     return <p role="alert">Không tải được trạng thái. Hãy tải lại trang.</p>
   if (!status.data) return <p role="status">Đang tải…</p>
+  if (status.data.enabled && status.data.required)
+    return (
+      <p className="text-sm">
+        Đang bật. Còn {status.data.recoveryCodesLeft} mã dự phòng. Nhân viên không tắt được; đổi
+        điện thoại hoặc hết mã dự phòng thì nhờ quản trị viên đặt lại.
+      </p>
+    )
   if (status.data.enabled)
     return <TurnOff codesLeft={status.data.recoveryCodesLeft} onDone={refresh} />
   return (

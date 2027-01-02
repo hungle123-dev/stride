@@ -19,5 +19,6 @@ export {
   type RegisterInput,
 } from './api/auth-api.ts'
 export { useCan, useLogout, useLogoutFailed, useSession, useUpdateName } from './api/use-session.ts'
+export { useTwoFactor } from './api/two-factor-api.ts'
 export { useAuthForm } from './hooks/use-auth-form.ts'
-export { loginPath, registerPath } from './utils/auth-links.ts'
+export { loginPath, registerPath, TWO_FACTOR_SETUP_PATH } from './utils/auth-links.ts'

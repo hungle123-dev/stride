@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '@/lib/api-client.ts'
 import { ADMIN_USER } from '@/testing/mocks/fake-admin.ts'
 import { CATEGORY_TREE, fakeApi, SPORTS } from '@/testing/mocks/fake-api.ts'
+import { json } from '@/testing/mocks/fake-http.ts'
 import { renderApp } from '@/testing/render.tsx'
 
 const customer = {
@@ -66,6 +67,33 @@ describe('admin shell', () => {
     expect(within(nav).getByRole('link', { name: 'Tồn kho' })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Tổng quan' })).not.toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Sản phẩm' })).not.toBeInTheDocument()
+  })
+
+  it('FR-AUTH-17: takes staff without a second step to the setup, then lets them in', async () => {
+    let enabled = false
+    fakeApi({
+      ...catalog,
+      '/auth/refresh': { accessToken: 'token', user: { ...admin, emailVerified: true } },
+      // Cùng đường dẫn cho GET (trạng thái) và POST (khoá mới), nên trả chung một thân
+      '/me/two-factor': () =>
+        json({ enabled, required: true, recoveryCodesLeft: 8, secret: 'JBSWY3DP', otpauthUrl: '' }),
+      '/me/two-factor/confirmation': () => {
+        enabled = true
+        return json({ recoveryCodes: ['AAAAA-BBBBB'] })
+      },
+    })
+    const { router } = renderApp('/admin')
+    const ui = userEvent.setup()
+
+    await ui.type(await screen.findByLabelText('Mật khẩu'), 'mat-khau')
+    expect(router.state.location.pathname).toBe('/tai-khoan')
+    await ui.click(screen.getByRole('button', { name: 'Bật xác thực hai lớp' }))
+    await ui.type(await screen.findByLabelText('Mã 6 số trong ứng dụng'), '123456')
+    await ui.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText('AAAAA-BBBBB')).toBeInTheDocument()
+
+    await ui.click(screen.getByRole('link', { name: 'Vào trang quản trị' }))
+    expect(await screen.findByRole('navigation', { name: 'Quản trị' })).toBeInTheDocument()
   })
 
   it('FR-AUTH-07: sends a signed-out visitor to sign in, then back', async () => {

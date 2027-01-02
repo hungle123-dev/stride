@@ -1,7 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { apiRequest } from '@/lib/api-client.ts'
 
 export interface TwoFactorStatus {
   enabled: boolean
+  /** FR-AUTH-17: nhân viên phải bật trước khi vào trang quản trị */
+  required: boolean
   recoveryCodesLeft: number
 }
 
@@ -10,8 +13,14 @@ export interface TwoFactorSetup {
   otpauthUrl: string
 }
 
-export function fetchTwoFactor(signal?: AbortSignal): Promise<TwoFactorStatus> {
-  return apiRequest<TwoFactorStatus>('/me/two-factor', { signal })
+// Dưới ['me', …] nên bị xoá khi đăng xuất
+export const twoFactorKey = ['me', 'two-factor'] as const
+
+export function useTwoFactor() {
+  return useQuery({
+    queryKey: twoFactorKey,
+    queryFn: ({ signal }) => apiRequest<TwoFactorStatus>('/me/two-factor', { signal }),
+  })
 }
 
 export function setupTwoFactor(currentPassword: string): Promise<TwoFactorSetup> {

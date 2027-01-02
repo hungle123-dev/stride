@@ -14,3 +14,6 @@ function backParam(back: Back): string {
   const path = typeof back === 'string' ? back : `${back.pathname}${back.search}`
   return `?tiep=${encodeURIComponent(path)}`
 }
+
+/** FR-AUTH-17: trang tài khoản, mở sẵn phần bật xác thực hai lớp. */
+export const TWO_FACTOR_SETUP_PATH = '/tai-khoan#hai-lop'
