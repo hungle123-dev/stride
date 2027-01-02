@@ -128,16 +128,21 @@ services:
       - -c
       - |
         cd /backups
-        while true; do
+        dump() {
           file=stride-$$(date -u +%F).dump
-          if pg_dump -Fc -f "$$file.tmp" && mv "$$file.tmp" "$$file"; then
-            ls -1r stride-*.dump | tail -n +8 | xargs -r rm
-            sleep 86400
-          else
+          until pg_dump -Fc -f "$$file.tmp" && mv "$$file.tmp" "$$file"; do
             rm -f "$$file.tmp"
             echo 'sao lưu lỗi, thử lại sau 1 giờ' >&2
             sleep 3600
-          fi
+          done
+          ls -1r stride-*.dump | tail -n +8 | xargs -r rm
+        }
+        # Máy tắt qua giờ chụp, hoặc mới dựng: không đợi tới tối mới có bản hôm nay
+        [ -f "stride-$$(date -u +%F).dump" ] || dump
+        while true; do
+          # Số giây tới 20:00 UTC kế tiếp (3 giờ sáng Việt Nam), từ 1 tới 86400
+          sleep $$((86400 - ($$(date -u +%s) - 72000) % 86400))
+          dump
         done
     depends_on:
       postgres: { condition: service_healthy }

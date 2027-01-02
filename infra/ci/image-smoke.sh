@@ -104,6 +104,18 @@ for _ in $(seq 15); do [ "$(targets_up)" = 2 ] && break; sleep 2; done
 expect "Prometheus thấy API và worker" "$(targets_up)" 2
 expect "Grafana chạy" "$(compose exec -T grafana wget -qO- http://127.0.0.1:3000/api/health | grep -c '"database": *"ok"')" 1
 
+# INF-77: dịch vụ giám sát bên ngoài hỏi /readyz qua Nginx. Mất database thì phải báo hỏng, và hỏi
+# dồn không được dội vào database
+ready() { c -o /dev/null -w '%{http_code}' -H "Origin: https://x$1.test" "$BASE/readyz?x=$1"; }
+expect "/readyz qua Nginx" "$(ready 0)" 200
+for i in 1 2 3; do ready "$i" >/dev/null; done
+expect "/readyz nhớ 10 giây, đổi query hay Origin không lách được" "$(compose logs web | grep -c 'GET /readyz .* HIT' | grep -c '^[3-9]')" 1
+compose stop postgres >/dev/null 2>&1
+sleep 11
+expect "/readyz báo hỏng khi mất database" "$(ready 4)" 503
+compose start postgres >/dev/null 2>&1
+wait_healthy "$(compose ps -q postgres)"
+
 # Cấu hình production (không đặt NGINX_ALLOW_NON_CLOUDFLARE): kết nối không đến từ Cloudflare bị cắt
 docker run -d --name smoke-web-cf --network stride-smoke_default -p 127.0.0.1:18444:443 -e SERVER_NAME=localhost \
   -v "$WORK/certs:/etc/nginx/certs:ro" "ghcr.io/hungle123-dev/stride-web:$STRIDE_TAG" >/dev/null
