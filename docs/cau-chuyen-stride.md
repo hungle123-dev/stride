@@ -51,7 +51,7 @@ Chỉ có một buổi thì học bài 6: gần hết kỹ thuật khó nằm �
 
 ### Xem nhanh bằng hình
 
-53 sơ đồ đi từ toàn cảnh tới từng luồng, use case nào cũng có hình. Muốn lướt một mạch và phóng to, tải [`so-do/index.html`](so-do/index.html) về rồi mở bằng trình duyệt: mọi hình nằm sẵn trong một file đó.
+53 sơ đồ đi từ toàn cảnh tới từng luồng, use case nào cũng có hình. Muốn lướt một mạch và phóng to, tải [`so-do/index.html`](so-do/index.html) về rồi mở bằng trình duyệt: mọi hình nằm sẵn trong một file đó, kèm kỹ thuật và đoạn code thật của từng luồng.
 
 Màu đỏ là chỗ nên nhìn trước, màu xanh là thứ nằm ngoài máy chủ hoặc đi qua Internet, nét đứt là việc chạy nền, câu trả lời hoặc nhánh hỏng.
 
