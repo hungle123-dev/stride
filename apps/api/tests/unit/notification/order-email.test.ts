@@ -92,6 +92,14 @@ describe('renderOrderEmail', () => {
     expect(email.text).toContain(`Giảm giá (SALE10): -${formatVnd(toMoney(658_000))}`)
   })
 
+  it('FR-NTF-02: asks for payment only while the online order is still waiting for it', () => {
+    const order = { ...ORDER, paymentMethod: 'ONLINE' as const, paymentStatus: 'UNPAID' as const }
+
+    expect(render({ event: PLACED, order }).text).toContain('hãy trả tiền qua VNPay')
+    const cancelled = { ...order, status: 'CANCELLED' as const }
+    expect(render({ event: PLACED, order: cancelled }).text).not.toContain('hãy trả tiền')
+  })
+
   it('FR-ORD-12: names the shipping method and its delivery time', () => {
     const order = { ...ORDER, shippingMethod: 'EXPRESS' as const, shippingFee: toMoney(40_000) }
 

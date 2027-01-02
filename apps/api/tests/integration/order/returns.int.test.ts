@@ -1,6 +1,7 @@
 import request from 'supertest'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../../src/app.ts'
+import { purgeBankAccounts } from '../../../src/modules/order/services/bank-account-purge.service.ts'
 import { prisma } from '../../../src/shared/infra/prisma.ts'
 import { signAccessToken } from '../../../src/shared/infra/tokens.ts'
 import { resetDatabase } from '../../support/database.ts'
@@ -196,5 +197,28 @@ describe('returns of a COD order', () => {
     expect(admin.body.data[0].bankAccount).toEqual(BANK)
     expect(warehouse.body.data[0].bankAccount).toBeNull()
     expect(JSON.stringify(warehouse.body)).not.toContain(BANK.number)
+  })
+})
+
+describe('bank accounts of closed returns', () => {
+  it('FR-RET-03: clears them 30 days after the return closed, never on an open one', async () => {
+    const now = new Date('2027-03-01T00:00:00Z')
+    const daysAgo = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
+    const make = async (status: 'REFUNDED' | 'REJECTED' | 'RECEIVED', days: number) => {
+      const order = await makeDeliveredOrder({})
+      const bank = { bankName: BANK.bank, bankAccount: BANK.number, bankHolder: BANK.holder }
+      const data = { orderId: order.id, status, reason: 'Chật', refundAmount: 1, ...bank }
+      const row = await prisma.orderReturn.create({ data: { ...data, updatedAt: daysAgo(days) } })
+      return row.id
+    }
+    const old = [await make('REFUNDED', 31), await make('REJECTED', 31)]
+    const kept = [await make('REFUNDED', 29), await make('RECEIVED', 90)]
+
+    expect(await purgeBankAccounts(now)).toBe(2)
+
+    const left = await prisma.orderReturn.findMany({ where: { bankAccount: { not: null } } })
+    expect(left.map(({ id }) => id).toSorted()).toEqual(kept.toSorted())
+    const cleared = await prisma.orderReturn.findMany({ where: { id: { in: old } } })
+    expect(cleared.every((row) => row.bankName === null && row.bankHolder === null)).toBe(true)
   })
 })

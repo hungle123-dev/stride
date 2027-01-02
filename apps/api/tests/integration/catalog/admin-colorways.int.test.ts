@@ -155,6 +155,20 @@ describe('PATCH /api/v1/admin/colorways/:id', () => {
     expect(await prisma.productImage.count()).toBe(1)
   })
 
+  it('FR-ADM-01: keeps at least one image on a colorway shoppers can see', async () => {
+    const staff = await admin()
+    const product = await makeProduct({ isActive: true })
+    const created = await staff.post(`/admin/products/${product.id}/colorways`, colorwayBody)
+    const path = `/admin/colorways/${created.body.colorways[0].id}`
+
+    const cleared = await staff.patch(path, { version: 0, images: [] })
+    expect(cleared.status).toBe(400)
+    expect(cleared.body.errors[0].path).toBe('images')
+
+    expect((await staff.patch(path, { version: 0, isActive: false, images: [] })).status).toBe(200)
+    expect((await staff.patch(path, { version: 1, isActive: true })).status).toBe(400)
+  })
+
   it('FR-ADM-02: checks BR-02 against the stored price when only one price is sent', async () => {
     const staff = await admin()
     const colorway = await makeColorway({ price: 3_290_000, salePrice: 2_632_000 })

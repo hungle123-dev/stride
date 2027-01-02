@@ -16,6 +16,7 @@ import {
 } from './modules/notification/index.ts'
 import {
   expireOverdueOrdersJob,
+  purgeBankAccountsJob,
   reconcileDaysJob,
   reconcilePaymentsJob,
 } from './modules/order/index.ts'
@@ -87,10 +88,11 @@ const tasks: Task[] = [
   { name: 'stock-alerts', everyMs: MINUTE, run: queueStockAlertsJob },
   // Trang tổng quan vẫn đúng khi trễ: ngày chưa chốt được tính trực tiếp
   { name: 'sales-days', everyMs: HOUR, run: closeSalesDaysJob },
-  // Ba việc dọn dữ liệu cũ: trễ vài giờ không ai thấy
+  // Bốn việc dọn dữ liệu cũ: trễ vài giờ không ai thấy
   { name: 'outbox-purge', everyMs: HOUR, run: purgeOutboxJob },
   { name: 'stock-alert-purge', everyMs: HOUR, run: purgeStockAlertsJob },
   { name: 'auth-purge', everyMs: HOUR, run: purgeAuthDataJob },
+  { name: 'bank-account-purge', everyMs: HOUR, run: purgeBankAccountsJob },
   // pg_dump chạy mỗi ngày; bản mới lên R2 trễ nhất một giờ
   ...(offsite ? [{ name: 'offsite-backup', everyMs: HOUR, run: () => offsite.sync() }] : []),
 ]

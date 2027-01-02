@@ -103,3 +103,19 @@ export async function updateReturnStatus(
   })
   return count === 1
 }
+
+/** Yêu cầu đã đóng không đổi gì nữa, nên `updated_at` là lúc nó đóng. */
+export async function deleteBankAccountsClosedBefore(
+  before: Date,
+  db: Db = prisma,
+): Promise<number> {
+  const { count } = await db.orderReturn.updateMany({
+    where: {
+      status: { in: ['REFUNDED', 'REJECTED'] },
+      updatedAt: { lt: before },
+      bankAccount: { not: null },
+    },
+    data: { bankName: null, bankAccount: null, bankHolder: null },
+  })
+  return count
+}

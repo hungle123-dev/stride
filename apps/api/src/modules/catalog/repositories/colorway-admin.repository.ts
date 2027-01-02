@@ -27,6 +27,7 @@ export interface ColorwayWrite {
 export interface ColorwayForUpdate extends ColorwayWrite {
   productId: string
   version: number
+  product: { isActive: boolean }
 }
 
 /** Khoá sản phẩm tới hết transaction, để hai phối màu thêm cùng lúc không trùng vị trí. */
@@ -56,6 +57,7 @@ async function findColorwayForUpdate(id: string, db: Db): Promise<ColorwayForUpd
       releasedAt: true,
       isActive: true,
       images: { orderBy: { position: 'asc' }, select: { url: true, alt: true } },
+      product: { select: { isActive: true } },
     },
   })
 }
