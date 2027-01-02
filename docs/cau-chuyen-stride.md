@@ -696,7 +696,21 @@ await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admin-accounts'))`
 - Không ai được tự đổi vai trò hay khoá chính mình, để không lỡ tay tự nhốt mình ngoài cửa.
 - Mỗi request `/admin` đọc lại vai trò từ database, không tin vai trò ghi trong token. Hạ quyền có hiệu lực ngay.
 
-**Xác thực hai lớp.** Lan bật thêm mã 6 số từ ứng dụng xác thực (`modules/account/services/two-factor.service.ts`). Đăng nhập cần mật khẩu **và** mã này. Ở production, nhân viên nào chưa bật thì trang quản trị đưa thẳng tới phần cài đặt (`requireStaffTwoFactor`).
+**Xác thực hai lớp.** Lan bật thêm mã 6 số từ ứng dụng xác thực (`modules/account/services/two-factor.service.ts`). Đăng nhập cần mật khẩu **và** mã này.
+
+Ở trang thật, hai lớp là **bắt buộc** với nhân viên. Cả nhánh `/admin` đi qua một hàng cửa, khai đúng một dòng ở `routes.ts`:
+
+```ts
+apiRouter.use('/admin', authenticate, requireStaff, requireStaffTwoFactor)
+//                      ① đăng nhập?  ② nhân viên?  ③ đã bật hai lớp?
+```
+
+- ③ Chưa bật thì trả `403 TWO_FACTOR_SETUP_REQUIRED`. Trang quản trị đưa Lan tới phần cài đặt ở trang tài khoản, bật xong là vào được.
+- Cửa ③ tách khỏi ② vì Lan phải gọi được `/me/two-factor` để bật. Gộp làm một thì người chưa bật không có đường nào để bật.
+- Nhân viên không tự tắt được. Đổi điện thoại thì người vận hành đặt lại trên máy chủ.
+- Máy dev tắt luật này bằng biến `STAFF_TWO_FACTOR_REQUIRED`. Bật mà quên khoá mã hoá thì API không khởi động, thay vì chạy mà không ai vào được.
+
+**Một mã chỉ dùng một lần**
 
 ```ts
 where: { id: userId, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] },   // ①
@@ -709,9 +723,19 @@ data: { totpLastStep: step },                                                   
 
 Khoá bí mật được **mã hoá** (không băm, vì server cần đọc lại để tính mã), chìa mã hoá nằm trong `.env`. Kèm 8 mã dự phòng cho lúc mất điện thoại.
 
+**Bẫy: hai tab cùng cài.** Tab A vừa xác nhận xong, tab B mới bấm "bắt đầu cài" và ghi một khoá mới đè lên. Điện thoại đang giữ khoá cũ nên mọi mã đều sai: Lan bị nhốt ngoài. Vì vậy câu hỏi "đã bật chưa" được hỏi lại **bên trong** khoá:
+
+```ts
+await withUserLock(userId, async (tx) => {
+  const { totpEnabledAt } = await twoFactorOf(userId, tx)                     // ① đọc lại dưới khoá
+  if (totpEnabledAt !== null) throw new AppError('INVALID_TRANSITION', { … }) // ② đã bật thì thôi
+  await updateTotp(userId, { totpSecret: sealSecret(secret) }, tx)
+})
+```
+
 **Database**
 
-`PATCH /admin/users/{id}` · bảng `users`, `audit_logs`, `refresh_tokens` · lỗi `FORBIDDEN`, `NOT_FOUND`
+`PATCH /admin/users/{id}` · bảng `users`, `audit_logs`, `refresh_tokens` · lỗi `FORBIDDEN`, `NOT_FOUND`; nhân viên chưa bật hai lớp thì `TWO_FACTOR_SETUP_REQUIRED` ở mọi route `/admin`
 
 ```sql
 BEGIN;
@@ -818,7 +842,7 @@ Giá đặt ở phối màu vì hai màu có thể giảm giá khác nhau. Tồn
 if (product.isActive) throw fieldError('isActive', 'Thêm phối màu rồi mới hiển thị được.')
 ```
 
-Sản phẩm mới không được bật ngay. Muốn bật, phải có ít nhất một phối màu đang bật, **có ảnh và có size** (`assertSellable`), nên khách không bao giờ mở ra một trang trống.
+Sản phẩm mới không được bật ngay. Muốn bật, phải có ít nhất một phối màu đang bật, **có ảnh và có size** (`assertSellable`), nên khách không bao giờ mở ra một trang trống. Luật này giữ cả **về sau**: đang bán thì không xoá hết ảnh được (`losesImagesOnSale`).
 
 Khi sửa sản phẩm:
 
@@ -841,6 +865,7 @@ Ví dụ: Phúc mở form lúc 9:00, người khác lưu lúc 9:05, Phúc bấm 
 | Trùng slug | Thêm đuôi ngẫu nhiên rồi thử lại |
 | Trùng mã style | Database chặn, trả `STYLE_CODE_TAKEN` |
 | Trùng size trong một phối màu | Database chặn, trả `SIZE_TAKEN` |
+| Xoá hết ảnh của phối màu khách đang thấy | Từ chối, báo ở ô ảnh: muốn xoá thì ẩn phối màu trước |
 
 **Vì sao không tra trước rồi mới ghi.** Giữa lúc "tra thấy chưa có" và lúc "ghi", người khác vẫn chen vào được. Để ràng buộc `UNIQUE` của database chặn thì không có khe nào.
 
@@ -1798,7 +1823,7 @@ Thu hồi mọi token của Minh, **trừ** chuỗi đang dùng (`not: currentId
 
 **Xoá tài khoản**
 
-- Bị từ chối (`ACCOUNT_IN_USE`) nếu còn đơn đang chạy, yêu cầu trả hàng đang mở, hay tiền đang chờ hoàn.
+- Bị từ chối (`ACCOUNT_IN_USE`) nếu còn đơn đang chạy, yêu cầu trả hàng đang mở, hay chuyện tiền chưa xong: chờ hoàn, bị thu hai lần, giao dịch đang bị nghi, hoặc giao dịch chưa quá 24 giờ mà VNPay còn có thể báo tiền về.
 - Nhân viên không tự xoá được.
 - Dòng tài khoản **không bị xoá** mà được **ẩn danh**: đổi email và tên thành giá trị giả, xoá địa chỉ, giỏ, yêu thích, phiên. Đơn hàng được giữ vì là chứng từ mua bán, và đơn cần trỏ tới một tài khoản.
 
@@ -1810,7 +1835,7 @@ await withUserLock(userId, async (tx) => {                                      
   const current = await findUserById(userId, tx)
   if (current?.passwordHash !== user.passwordHash) throw wrongPassword()          // ③
   …
-  if (await hasOpenBusiness(userId, tx)) {                                        // ④
+  if (await hasOpenBusiness(userId, now, tx)) {                                     // ④
     throw new AppError('ACCOUNT_IN_USE', { … })
   }
   await deleteAccountData({ userId, passwordHash, now }, tx)                      // ⑤
@@ -1820,7 +1845,7 @@ await withUserLock(userId, async (tx) => {                                      
 - ① Tạo một mật khẩu ngẫu nhiên không ai biết, để tài khoản đã ẩn danh không đăng nhập lại được.
 - ② Khoá tài khoản. Đặt hàng cũng xin đúng khoá này, nên không có đơn mới chen vào giữa lúc kiểm và lúc xoá.
 - ③ Mật khẩu vừa bị đổi ở máy khác thì dừng.
-- ④ Còn đơn dang dở, còn tiền chưa hoàn thì chưa cho đi.
+- ④ Còn đơn dang dở, còn chuyện tiền chưa rõ thì chưa cho đi. Xoá lúc này là mất email để báo hoàn tiền.
 - ⑤ Xoá phiên, địa chỉ, giỏ, yêu thích, đăng ký báo hàng, và cả số tài khoản ngân hàng trong yêu cầu trả hàng cũ.
 
 **Database**
@@ -1837,7 +1862,11 @@ SELECT count(*) FROM orders o WHERE o.user_id = $1 AND (
   o.status IN ('PENDING','CONFIRMED','SHIPPING')
   OR EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id AND r.status IN ('REQUESTED','APPROVED','RECEIVED'))
   OR (o.status = 'CANCELLED' AND EXISTS (SELECT 1 FROM payments p
-        WHERE p.order_id = o.id AND p.status = 'SUCCEEDED' AND p.refunded_at IS NULL)));
+        WHERE p.order_id = o.id AND p.status = 'SUCCEEDED' AND p.refunded_at IS NULL))
+  OR EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.id           -- tiền còn có thể về
+        AND p.status IN ('PENDING','EXPIRED')
+        AND (p.suspect_at IS NOT NULL OR p.created_at > now() - interval '24 hours')));
+-- thêm một câu đếm đơn có từ hai khoản thu chưa hoàn: bị thu hai lần
 
 -- xoá: ẩn danh chứ không DELETE dòng user
 UPDATE users SET email = 'deleted-…@deleted.invalid', full_name = 'Tài khoản đã xoá',
@@ -2818,6 +2847,12 @@ const worker = new Worker<NotificationEvent>(NOTIFICATION_QUEUE, sendInOrder, {
 | ~2 giây | worker gửi qua SMTP | BullMQ giao lại việc cho lần chạy sau |
 | sau đó | BullMQ ghi "xong" | Có thể gửi lần hai, cùng `Message-ID` |
 
+**Thư tới trễ thì phải nói chuyện của bây giờ.** Máy chủ thư hỏng qua đêm, thư "Đã nhận đơn" của Minh tới lúc đơn đã bị huỷ. Nếu thư vẫn giục "hãy trả tiền qua VNPay" là sai. Vì vậy worker đọc lại đơn lúc gửi, và chỉ giục khi đơn online còn chờ trả:
+
+```ts
+const payable = order.paymentMethod === 'ONLINE' && order.status === 'PENDING' && !paid
+```
+
 **Cách hàng đợi gửi thư**
 
 | Cài đặt | Giá trị | Vì sao |
@@ -3312,7 +3347,7 @@ ORDER BY f.created_at DESC, f.product_id LIMIT $2 OFFSET $3;
 |---|---|
 | **Gọi** | `POST /me/stock-alerts` |
 | **Code API** | Module `favorite`: `http/stock-alert.controller.ts` → `services/stock-alert.service.ts` → `repositories/stock-alert.repository.ts`; việc nền ở `jobs/stock-alert.job.ts` |
-| **Code web** | `features/favorites/components/stock-alert.tsx` |
+| **Code web** | `features/favorites/components/stock-alert.tsx`, tải riêng qua `lazy-stock-alert.tsx` |
 | **Kỹ thuật** | [UPDATE có điều kiện](#114-update-có-điều-kiện) · [Outbox](#116-outbox) |
 
 **Tình huống.** Size 42 đã hết. Hà bấm "Báo khi có hàng".
@@ -3630,6 +3665,19 @@ Trước đoạn này, đơn đã được khoá rồi yêu cầu mới được
 
 - Từ chối phải ghi lý do.
 - Tuấn không thấy nút **Hoàn tiền** và cũng không thấy số tài khoản ngân hàng của khách. Chỉ người có quyền `refund:record` mới thấy, vì chỉ người đó cần chuyển tiền.
+
+**Dùng xong thì bỏ.** Số tài khoản chỉ cần để chuyển tiền hoàn. Yêu cầu đóng được 30 ngày thì worker xoá nó, không đợi khách yêu cầu. Để 30 ngày là để tra khi khách báo chưa nhận được tiền. Dữ liệu không còn giữ thì không lộ được.
+
+```ts
+where: {
+  status: { in: ['REFUNDED', 'REJECTED'] },     // ① đã đóng: không đổi gì nữa
+  updatedAt: { lt: before },                    // ② nên lần sửa cuối chính là lúc đóng
+  bankAccount: { not: null },
+},
+data: { bankName: null, bankAccount: null, bankHolder: null },
+```
+
+Việc này tên `bank-account-purge`, chạy mỗi giờ. Chạy trùng hay chạy lại cũng ra cùng kết quả.
 
 **Database**
 
@@ -4303,7 +4351,27 @@ Cache nằm ở Redis và Nginx. Database chỉ bị hỏi khi cả hai đều c
 | Grafana | Nhìn biểu đồ, nhận cảnh báo |
 | Tempo (OpenTelemetry) | Thời gian của một request nằm ở bước nào? |
 
-Có cảnh báo cho: lỗi 5xx tăng, outbox kẹt, email hỏng, việc nền không chạy, chưa sao lưu, đĩa sắp đầy.
+Có cảnh báo cho: lỗi 5xx tăng, trang danh sách chậm hoặc lỗi nhiều, outbox kẹt, email hỏng, API hay worker không trả số đo, việc nền không chạy, chưa sao lưu, đĩa sắp đầy, không hỏi được VNPay, VNPay từ chối khoá, và so sổ cuối ngày có lệch.
+
+**Ai canh người canh?** Grafana nằm cùng máy với trang. Cả máy chết thì nó chết theo, không ai báo. Nên cần một người đứng **ngoài** nhìn vào: dịch vụ bên ngoài gọi `https://stride.huzgle.me/readyz` vài phút một lần.
+
+Mỗi lần gọi `/readyz` là một câu hỏi tới database, mà đường này ai cũng gọi được và không bị đếm lượt. Nginx chặn bằng cách nhớ câu trả lời 10 giây:
+
+```nginx
+location = /readyz {
+    proxy_cache_key readyz;                                        # ①
+    proxy_cache_valid 200 503 10s;                                 # ②
+    proxy_cache_lock on;
+    proxy_ignore_headers Cache-Control Expires Vary X-Accel-Expires;   # ③
+    …
+}
+```
+
+- ① Khoá cố định: gõ `?x=1`, `?x=2` vẫn trúng một bản.
+- ② Nhớ cả lúc **hỏng**. Database đang yếu mà càng bị hỏi dồn thì càng khó dậy.
+- ③ `Vary` bảo Nginx giữ mỗi `Origin` một bản. Nghe theo thì kẻ gian đổi `Origin` liên tục là lách được.
+
+Đánh đổi: sự cố hiện ra trễ tối đa 10 giây.
 
 **Đọc code: vòng lặp của việc nền**
 
@@ -4366,7 +4434,7 @@ ORDER BY total_exec_time DESC LIMIT 10;
 
 | Bản đồ | |
 |---|---|
-| **Gọi** | Mỗi ngày chụp, mỗi giờ chép lên R2 |
+| **Gọi** | 3 giờ sáng chụp, mỗi giờ chép lên R2 |
 | **Code API** | Thư mục `shared/`: `infra/backup-offsite.ts`, `infra/backup-age.ts`; lịch chụp ở service `backup` của `compose.prod.yaml` |
 | **Kỹ thuật** | [Idempotency](#115-idempotency) |
 
@@ -4390,11 +4458,24 @@ done
 ls -1r stride-*.dump | tail -n +8 | xargs -r rm                  # ②
 ```
 
-Chụp lúc 3 giờ sáng, khi ít khách nhất. Máy khởi động mà hôm nay chưa có bản nào thì chụp ngay.
-
 - ① Ghi ra file `.tmp`, xong hẳn mới đổi tên. Mất điện giữa chừng thì không có file "trông như bản sao lưu" mà hỏng.
 - ② Chỉ xoá bản cũ **sau khi** bản mới đã xong. Giữ 7 bản mới nhất.
 - ③ Hỏng thì một giờ sau thử lại.
+
+**Đọc code: đúng 3 giờ sáng**
+
+```bash
+[ -f "stride-$(date -u +%F).dump" ] || dump               # ①
+while true; do
+  sleep $((86400 - ($(date -u +%s) - 72000) % 86400))     # ②
+  dump
+done
+```
+
+- ① Vừa khởi động mà hôm nay chưa có bản nào thì chụp ngay, không đợi tới đêm.
+- ② Tính số giây tới 20:00 UTC kế tiếp, tức 3 giờ sáng Việt Nam (72.000 giây là 20 giờ).
+
+**Vì sao không `sleep 86400` cho gọn.** Ngủ đúng 24 giờ thì giờ chụp là giờ container khởi động. Container khởi động lại lúc 8 giờ tối thì từ đó ngày nào cũng chụp vào 8 giờ tối, đúng lúc đông khách.
 
 **Đọc code: chép lên R2**, `shared/infra/backup-offsite.ts`
 
@@ -4711,7 +4792,7 @@ if (role === 'producer') return new Redis(url, { enableOfflineQueue: false })
 return new Redis(url, { maxRetriesPerRequest: null })
 ```
 
-**Không phải việc nền nào cũng cần hàng đợi.** Huỷ đơn quá hạn, đối soát, dọn dẹp chỉ là vòng lặp `repeatEvery` đọc thẳng database, khai trong một bảng ở `worker.ts` (tên, nhịp, việc). Danh sách việc cần làm đã nằm sẵn trong bảng, thêm hàng đợi là thêm một bản sao phải giữ cho khớp.
+**Không phải việc nền nào cũng cần hàng đợi.** Huỷ đơn quá hạn, đối soát, dọn dẹp chỉ là vòng lặp `repeatEvery` đọc thẳng database, khai trong một bảng ở `worker.ts` (tên, nhịp, việc). Danh sách việc cần làm đã nằm sẵn trong bảng, thêm hàng đợi là thêm một bản sao phải giữ cho khớp. Và huỷ đơn quá hạn phải chạy được cả khi Redis hỏng ([ADR-0011](adr/0011-outbox-va-hang-doi-bullmq.md)).
 
 **Gặp ở:** UC-25.
 
@@ -5095,13 +5176,14 @@ Một đợt rà soát tìm ra 104 lỗi (3 nặng), đã sửa hết.
 
 - VPS chưa gọi được VNPay: hỏi cổng trước khi huỷ, đối soát và so sổ cuối ngày đã có nhưng mới chạy được ở máy dev. Hoàn tiền vẫn làm tay ở cổng.
 - Deploy còn gián đoạn 1–2 giây khi Nginx được tạo lại.
-- Tìm kiếm chưa chịu lỗi gõ sai.
-- Chưa có giám sát từ ngoài VPS: cả máy chết thì không ai báo.
+- Tìm kiếm chưa nhận ra hai chữ cái bị đảo ("striekr") và chưa hiểu nghĩa: từ đồng nghĩa phải tự thêm.
+- Giám sát từ ngoài VPS: đường `/readyz` đã mở, còn chờ cài dịch vụ gọi vào.
+- Trang danh sách có lúc hiện ảnh chính chậm hơn 2,5 giây: ô màu nhỏ đang tải ảnh cỡ lớn.
 - Một VPS là một điểm hỏng duy nhất.
 
 ### 12.5. Tự kiểm tra
 
-Trả lời được mười câu này là nắm được phần khó.
+Trả lời được mười hai câu này là nắm được phần khó.
 
 1. Bỏ `AND stock >= qty` khỏi câu UPDATE, thay bằng `if` trong code, hỏng thế nào?
 2. Vì sao tra Idempotency-Key phải đứng trước kiểm giỏ rỗng?
@@ -5113,6 +5195,8 @@ Trả lời được mười câu này là nắm được phần khó.
 8. Thấy refresh token cũ, vì sao huỷ cả family thay vì chỉ từ chối?
 9. Vì sao giỏ không giữ hàng mà đơn chưa trả lại giữ?
 10. Vì sao giới hạn số lượt mua cùng lúc lại làm mọi người nhanh hơn?
+11. Vì sao `/readyz` phải nhớ cả câu trả lời hỏng?
+12. Hỏi "đã bật hai lớp chưa" ngoài khoá thì ai bị hại?
 
 <details>
 <summary>Đáp án ngắn</summary>
@@ -5127,5 +5211,7 @@ Trả lời được mười câu này là nắm được phần khó.
 8. Không biết bên nào là chủ thật; bên kia có thể đang giữ token mới nhất.
 9. Bỏ giỏ không tốn gì nên bị lạm dụng được; đơn là cam kết, có hạn 15 phút và trần số đơn.
 10. Ít việc chạy cùng lúc thì không giành nhau kết nối; người chờ nằm trong bộ nhớ, rẻ.
+11. Lúc database yếu là lúc không được hỏi dồn; không nhớ thì mỗi lần gọi là một câu hỏi nữa.
+12. Chính chủ: tab khác vừa bật xong thì khoá bị ghi đè, điện thoại sinh mã sai và không đăng nhập được.
 
 </details>
