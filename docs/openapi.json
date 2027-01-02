@@ -771,6 +771,17 @@
             }
           },
           {
+            "name": "underReview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -880,6 +891,94 @@
             }
           }
         ],
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/orders/{code}/payments/{paymentId}/review": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "post": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^STR-\\d{6}-[2-9A-HJ-NP-Z]{6}$"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "charged": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "transactionNo": {
+                        "type": "string",
+                        "pattern": "^\\d{1,15}$"
+                      }
+                    },
+                    "required": [
+                      "charged",
+                      "transactionNo"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "charged": {
+                        "type": "boolean",
+                        "enum": [
+                          false
+                        ]
+                      }
+                    },
+                    "required": [
+                      "charged"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "2XX": {
             "description": "Thành công"
@@ -1034,6 +1133,28 @@
             }
           }
         },
+        "responses": {
+          "2XX": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi `application/problem+json` (docs/05-api.md mục 3)"
+          }
+        }
+      }
+    },
+    "/admin/payment-reconciliations": {
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "get": {
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
         "responses": {
           "2XX": {
             "description": "Thành công"

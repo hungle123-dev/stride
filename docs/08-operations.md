@@ -49,6 +49,7 @@ Cùng một image Docker chạy ở mọi môi trường; khác nhau **chỉ ở
 | `VNPAY_PAYMENT_URL` | | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` | Trang thanh toán; `paymentUrl` trỏ tới đây |
 | `VNPAY_API_URL` | | `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction` | API tra cứu giao dịch (`querydr`) cho đối soát (FR-PAY-06) |
 | `PAYMENT_TTL` | | `15m` | Hạn thanh toán đơn online, tính từ lúc đặt (BR-14) |
+| `PAYMENT_LOOKUP_GRACE` | | `15m` | Đơn quá hạn mà không hỏi được VNPay thì giữ thêm chừng này rồi mới huỷ (FR-PAY-07). VPS đặt `0s` tới khi VNPay mở IP: chưa gọi được thì giữ thêm chỉ phí hàng |
 | `R2_ACCOUNT_ID`, `R2_BUCKET_IMAGES`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | | (trống: tắt) | Bucket ảnh sản phẩm trên Cloudflare R2 và khoá đọc, ghi riêng cho bucket đó. Bucket cần CORS cho phép `PUT` từ địa chỉ của cửa hàng (ADR-0020) |
 | `R2_BUCKET_BACKUPS`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | | (trống: tắt) | Bucket **riêng tư** chứa bản sao lưu và khoá đọc, ghi riêng cho bucket đó; dùng chung `R2_ACCOUNT_ID` (INF-30) |
 | `IMAGE_PUBLIC_URL` | | (trống: tắt) | Tên miền công khai (`https://…`) của bucket ảnh |
@@ -79,7 +80,7 @@ API và worker chạy bằng `node --watch --import tsx`, không dùng `tsx watc
 | Redis | `56379` | Hàng đợi của worker (ADR-0011), bộ đếm giới hạn của API (ADR-0021) |
 | Mailpit | `1025` (SMTP), `8025` (giao diện web) | Hộp thư giả: mọi email worker gửi đều nằm ở http://localhost:8025, không ra ngoài |
 
-Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút xếp email báo có hàng (FR-NTF-05), mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút hay mới hết hạn (FR-PAY-06), mỗi giờ dọn outbox, refresh token hết hạn (INF-34). Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
+Worker là tiến trình riêng (`apps/api/src/worker.ts`): chạy job nền, chỉ mở cổng metrics. Mỗi giây chuyển outbox sang hàng đợi, mỗi phút xếp email báo có hàng (FR-NTF-05), mỗi phút huỷ đơn online quá hạn thanh toán (BR-14) và tra cứu ở VNPay (`querydr`) các giao dịch chờ quá 5 phút hay mới hết hạn (FR-PAY-06), mỗi giờ dọn outbox, refresh token hết hạn (INF-34) và đối soát ngày hôm trước nếu chưa xong (FR-PAY-08). Danh sách đầy đủ là bảng `tasks` trong file đó. Log `warn` "payment reconciliation" có `rejected` hay `unreachable` khác 0 nghĩa là khoá VNPay sai hoặc VNPay không trả lời. Không chạy worker thì API vẫn chạy bình thường, chỉ là email chưa được gửi và đơn quá hạn chưa bị huỷ.
 
 Email thông báo (FR-NTF-02, 03):
 
@@ -117,7 +118,8 @@ Grafana mở sẵn dashboard "Stride", lấy từ `infra/observability/grafana/d
 | `queue_jobs` | Worker | Số job của hàng đợi `notifications` theo `state` (`waiting`, `prioritized`, `active`, `delayed`, `failed`). Không đọc được Redis thì chỉ số này trống, các chỉ số khác vẫn có |
 | `emails_dead_lettered_total` | Worker | Số email hết lượt gửi (FR-NTF-03), dùng cho cảnh báo |
 | `catalog_cache_requests_total` | API | Request danh mục công khai theo `result` (`hit`, `miss`) |
-| `payment_gateway_calls_total` | Worker | Lần tra cứu VNPay theo `result`; `skipped` là bỏ qua vì đang ngắt mạch (5 lần hỏng liên tiếp thì nghỉ 5 phút) |
+| `payment_gateway_calls_total` | Worker | Lần tra cứu VNPay theo `result`: `ok` là trả lời được, `error` là không tới được, `misconfigured` là VNPay từ chối mã website hay chữ ký, `skipped` là bỏ qua vì đang ngắt mạch (5 lần hỏng liên tiếp thì nghỉ 5 phút) |
+| `payment_mismatches` | Worker | Số dòng lệch của ngày đối soát gần nhất (FR-PAY-08) |
 | `outbox_lag_seconds` | Worker | Sự kiện outbox chưa chuyển cũ nhất đã chờ bao lâu; bình thường dưới vài giây |
 | `backup_age_seconds` | Worker | Tuổi của bản sao lưu mới nhất; chỉ có khi đặt `BACKUP_DIR`, chưa có bản nào thì không có số |
 | `backup_offsite_age_seconds` | Worker | Tuổi của bản mới nhất chắc chắn đã ở R2, `+Inf` khi chưa đẩy được bản nào; chỉ có khi đã khai bucket sao lưu |
@@ -184,12 +186,35 @@ Grafana trên VPS (INF-32) gửi email qua SMTP của Resend tới `GRAFANA_ALER
 | Database quá một ngày chưa được sao lưu | `backup_age_seconds` trên 26 giờ, hoặc không có số, kéo dài 30 phút | [Khôi phục từ backup](#khôi-phục-từ-backup) |
 | Việc nền không chạy xong | Quá 3 nhịp cộng 5 phút từ lần chạy xong cuối, kéo dài 5 phút | [Việc nền không chạy](#việc-nền-không-chạy) |
 | Ổ đĩa còn dưới 15% | `disk_free_ratio` dưới 0,15, kéo dài 30 phút | [Ổ đĩa sắp đầy](#ổ-đĩa-sắp-đầy) |
+| Không hỏi được VNPay | Trong 2 giờ có từ 3 lần lỗi và không lần nào được, kéo dài 5 phút | [Không hỏi được VNPay](#không-hỏi-được-vnpay) |
+| VNPay từ chối mã website hay chữ ký | Có một lần trong 1 giờ | [Không hỏi được VNPay](#không-hỏi-được-vnpay) |
+| Đối soát ngày có lệch | `payment_mismatches` trên 0, kéo dài 5 phút | [Đối soát ngày có lệch](#đối-soát-ngày-có-lệch) |
 
 Job `deploy` đỏ thì GitHub đã gửi email cho người kích hoạt workflow (cài đặt Notifications của tài khoản GitHub), không cần quy tắc riêng. Thử cảnh báo: `docker compose stop worker`, chờ khoảng 6 phút tới khi có email, rồi `docker compose start worker`; email "đã hết" tới sau vài phút. Trong lúc dừng, email đơn hàng chờ trong outbox và gửi bù khi worker chạy lại.
 
 ### Việc nền không chạy
 
 Email cảnh báo ghi tên việc (`outbox-relay`, `order-expiry`, `payment-reconciliation`…). Xem lỗi: `docker logs stride-worker-1 --since 1h | grep failed`. Worker sống mà việc cứ lỗi thì thường do database hay Redis; kiểm `docker compose -f compose.prod.yaml ps`. Sửa xong không cần khởi động lại: việc tự chạy ở nhịp sau.
+
+### Không hỏi được VNPay
+
+Khách vẫn trả được và IPN vẫn ghi nhận; chỉ phần tự hỏi lại bị mất. Xem `docker logs stride-worker-1 --since 2h | grep "payment gateway"`:
+
+- `payment gateway unreachable`: thử `curl -m 10 -sI https://sandbox.vnpayment.vn` trên VPS. Không tới được là VNPay chưa mở IP của VPS, hoặc họ đang hỏng. Tới khi VNPay mở IP, cảnh báo này sẽ kêu mỗi khi có đơn online; đó là tình trạng đã biết, tạm tắt bằng Silence trong Grafana.
+- `payment gateway misconfigured` kèm `code`: `02` sai `VNPAY_TMN_CODE`, `97` sai `VNPAY_HASH_SECRET`, `03` sai định dạng. Đối chiếu với email VNPay cấp khoá, sửa `.env`, chạy lại `docker compose -f compose.prod.yaml up -d`.
+
+Gọi được rồi thì xoá `PAYMENT_LOOKUP_GRACE=0s` khỏi `.env` trên VPS.
+
+### Đối soát ngày có lệch
+
+Mở `/admin/doi-soat`, mỗi dòng có link tới đơn. Hệ thống không tự sửa tiền. So đơn với trang quản trị merchant của VNPay:
+
+- **Kết quả khác nhau:** VNPay đã thu mà Stride chưa ghi thì hoàn ở VNPay rồi báo khách; ngược lại thì giữ đơn, chưa giao.
+- **Số tiền khác:** giữ đơn, tìm trong log theo `paymentId`.
+- **VNPay đã hoàn mà Stride chưa ghi:** bấm "Ghi nhận đã hoàn" ở trang đơn.
+- **Không có khoản thu, hoàn nhiều hơn thu:** lỗi của Stride, mở issue.
+
+Cảnh báo tự hết khi ngày kế tiếp khớp.
 
 ### Ổ đĩa sắp đầy
 
@@ -293,7 +318,7 @@ Runbook sự cố đi theo cùng một thứ tự: dấu hiệu, kiểm tra, x�
 | Redis cache | Trang danh mục chậm hơn | Đọc thẳng database | Không | Không có |
 | Worker | Email tới trễ | Chạy lại là làm tiếp | Đơn quá hạn chưa huỷ (hàng vẫn bị giữ), chưa đối soát, chưa báo hàng về | Không trả `/metrics`, việc nền không chạy |
 | API | Trang mở được nhưng báo lỗi khi tải dữ liệu (Nginx trả 502, 504) | Docker khởi động lại | IPN của VNPay không nhận được: VNPay gọi lại, đối soát hỏi bù | Không trả `/metrics` |
-| VNPay | Không trả online được, COD vẫn đặt được | Ngắt mạch nghỉ 60 giây rồi thử lại; đơn quá hạn mà không hỏi được thì huỷ sau 30 phút | Tiền về muộn vào hàng chờ hoàn | Không có |
+| VNPay | Không trả online được, COD vẫn đặt được | Ngắt mạch nghỉ 5 phút rồi thử lại; đơn quá hạn mà không hỏi được thì giữ thêm `PAYMENT_LOOKUP_GRACE` rồi huỷ | Tiền về muộn vào hàng chờ hoàn; đối soát ngày làm bù trong 3 ngày | Không hỏi được VNPay |
 | SMTP (Resend) | Không nhận được email xác minh, đặt lại mật khẩu, đơn hàng | Thử 11 lần trong khoảng 8,5 giờ | Job thất bại nằm ở hàng lỗi | Job email thất bại |
 | R2 | Ảnh tải lên từ trang quản trị không hiện, không tải ảnh mới được | Không | Bản sao lưu chưa lên được R2 | Không có cho ảnh |
 | Tempo, Prometheus | Không thấy gì | Không | Mất trace, mất số đo lúc đó | Không có |

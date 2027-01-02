@@ -1461,7 +1461,7 @@ Muốn mua phải có tài khoản. Chương này trả lời ba câu: **bạn l
 **Đọc code**
 
 ```ts
-await guardAttempt(`register:${clientKey(client.ip)}`, now, REGISTER_RATE_LIMIT)   // ①
+await guardAttempt('register', clientKey(client.ip), now)                          // ①
 if ((await findUserByEmail(input.email)) !== null) {                               // ②
   throw fieldError('email', EMAIL_TAKEN.detail, EMAIL_TAKEN.code)
 }
@@ -1528,9 +1528,9 @@ UPDATE password_resets SET token_hash = $1, sent_at = now() WHERE id = $2;
 **Đọc code**
 
 ```ts
-await guardAttempt(`login-ip:${clientKey(client.ip)}`, now, LOGIN_IP_RATE_LIMIT)   // ①
-await guardAttempt(pairAttemptKey(input.email, client.ip), now)
-await guardAttempt(emailAttemptKey(input.email), now, LOGIN_EMAIL_RATE_LIMIT)
+await guardAttempt('loginIp', clientKey(client.ip), now)                           // ①
+await guardAttempt('login', emailAndClient(input.email, client.ip), now)
+await guardAttempt('loginEmail', input.email.toLowerCase(), now)
 const user = await findUserByEmail(input.email)
 const passwordOk = await verifyPassword(
   user?.passwordHash ?? (await getDummyHash()),                                    // ②
@@ -1694,7 +1694,9 @@ UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = $4 AND revoked_at
 **Đọc code**
 
 ```ts
-if ((await countAttempt(`forgot:${email.toLowerCase()}`, now)) !== null) return   // ①
+const inbox = email.toLowerCase()
+if ((await countAttempt('forgotPassword', inbox, now)) !== null) return           // ①
+if ((await countAttempt('forgotPasswordDaily', inbox, now)) !== null) return
 const user = await findUserByEmail(email)
 if (user === null) return                                                          // ②
 ```
@@ -2100,12 +2102,13 @@ export async function priceCheckout({ userId, input, now }: Checkout, db?: Db) {
 **Chống dò mã.** Ai đó có thể thử hàng nghìn mã để tìm mã giảm giá. Mỗi khách chỉ được 30 lần tra trong 15 phút:
 
 ```ts
-await guardPromoLookup(checkout.userId, checkout.input.promoCode ?? undefined, checkout.now)  // đếm trước khi tra
-const { totals, promoCode } = await priceCheckout(checkout)
-await forgivePromoLookup(checkout.userId, promoCode ?? undefined)                             // mã đúng thì trả lại lượt
+const { totals, promoCode } = await withPromoLookup(
+  { userId, code: input.promoCode ?? undefined, now },
+  () => priceCheckout(checkout),
+)
 ```
 
-Đếm trước khi tra để người dò gửi song song không lọt. Mã đúng thì trả lại lượt để khách thật không bị phạt.
+`withPromoLookup` đếm một lượt **trước** khi tra, để người dò gửi song song không lọt, rồi trả lại lượt đó. Chỉ khi chính mã bị từ chối (`PROMO_CODE_INVALID`) lượt mới bị giữ: giỏ hết hàng hay đổi giá không phải là dò mã.
 
 **Database**
 
@@ -2297,14 +2300,13 @@ if (order.paymentMethod === 'ONLINE')
 ```ts
 const replay = await findOrderByIdempotencyKey(request.userId, request.idempotencyKey)   // ①
 const code = replay === null ? (request.input.promoCode ?? undefined) : undefined
-await guardPromoLookup(request.userId, code, request.now)                                // ②
-const placed = await placeOnce(request, requestHash(request.input), (tx) => createOrder(tx, request))
-await forgivePromoLookup(request.userId, code)                                           // ③
+return withPromoLookup({ userId: request.userId, code, now: request.now }, () =>         // ②
+  placeOnce(request, requestHash(request.input), (tx) => createOrder(tx, request)),
+)
 ```
 
 - ① Gửi lại một đơn đã tạo thì không tính là lần tra mã mới. Đây chỉ là câu đọc sơ bộ; lần tra quyết định vẫn nằm dưới khoá ở Bước 3.
-- ② Đếm lượt tra mã **trước** transaction, để người dò mã bị chặn mà chưa tốn kết nối nào lâu.
-- ③ Đặt được đơn thì trả lại lượt.
+- ② Đếm lượt tra mã **trước** transaction, để người dò mã bị chặn mà chưa tốn kết nối nào lâu. Xong thì trả lại lượt, trừ khi chính mã bị từ chối.
 
 Chi tiết đơn để trả cho khách được đọc **sau** `COMMIT`, nên khoá không bị giữ thêm trong lúc đọc.
 
@@ -2463,27 +2465,26 @@ await lockOrderById(lockedOrderId, tx)                                   // ① 
 const payment = await lockPaymentForSettlement(paymentId, tx)            // ② khoá giao dịch
 if (payment === null) return 'unknown_payment'
 if (result.amount !== payment.amount) return 'amount_mismatch'           // ③
-const { outcome, transactionNo: gatewayTransactionNo } = result
-if (outcome === 'SUSPECT') { … await markPaymentSuspect(paymentId, new Date(), tx) … }  // ④
-if (!canSettle(payment.status, outcome)) return 'already_settled'        // ⑤
-await updatePaymentSettled({ id: paymentId, status: outcome, gatewayTransactionNo }, tx)
-const orderId = payment.orderId
-if (outcome === 'SUCCEEDED') await expirePendingPayments(orderId, tx)
-if (outcome === 'SUCCEEDED' && (await updateOrderPaid(orderId, tx)))     // ⑥
-  await insertOutboxEvent({ type: 'PAYMENT_SUCCEEDED', orderId, payload: {} }, tx)
+const recorded = await recordOutcome(tx, payment, { outcome, transactionNo, now })  // ④
+return recorded ? 'recorded' : 'already_settled'
 ```
 
 - ①② Hai tin tới cùng lúc thì tin sau phải đợi.
 - ③ Số tiền không khớp thì không ghi gì.
-- ④ VNPay báo "đã trừ tiền nhưng nghi gian lận": không coi là thất bại, đánh dấu để người kiểm tra.
-- ⑤ Trạng thái này có được chuyển sang kết quả kia không?
-- ⑥ Chỉ lần đầu tiên chuyển đơn sang "đã trả" mới gửi email.
+- ④ `recordOutcome` là **nơi duy nhất** ghi kết quả. Nó hỏi bảng trạng thái xem có được chuyển không; lần đầu tiên đơn sang "đã trả" mới gửi email. VNPay báo "đã trừ tiền nhưng nghi gian lận" thì không coi là thất bại, chỉ đánh dấu để người kiểm tra.
 
 **Vì sao trạng thái chỉ đi một chiều.** Giấy báo có thể tới hai lần, tới trễ, hoặc tới sai thứ tự.
 
 ```ts
-return from === 'PENDING' || (from === 'EXPIRED' && outcome === 'SUCCEEDED')   // canSettle
+const TRANSITIONS = {
+  PENDING: { SUCCEEDED: 'SUCCEEDED', FAILED: 'FAILED', SUSPECT: 'PENDING', EXPIRE: 'EXPIRED' },
+  EXPIRED: { SUCCEEDED: 'SUCCEEDED', SUSPECT: 'EXPIRED' },   // tiền về trễ vẫn nhận
+  SUCCEEDED: {},
+  FAILED: {},
+}
 ```
+
+Việc gì không có trong bảng thì bị bỏ qua.
 
 ![Trạng thái một lần trả tiền](so-do/hinh/28-trang-thai-giao-dich.svg)
 
@@ -2495,6 +2496,7 @@ return from === 'PENDING' || (from === 'EXPIRED' && outcome === 'SUCCEEDED')   /
 | Tin "thất bại" tới sau tin "thành công" | Bị bỏ qua, đơn vẫn là đã trả |
 | Tiền về sau khi đơn đã huỷ | Vẫn ghi đã trả, để nhân viên thấy mà hoàn |
 | Số tiền lệch | Không ghi gì |
+| VNPay nghi gian lận | Đơn được giữ, hiện ở tab **Chờ kiểm giao dịch**. Nhân viên kiểm ở trang VNPay rồi ghi "đã thu" hay "không thu" |
 
 **Đổi cổng thanh toán.** Phần nghiệp vụ chỉ biết một giao diện chung `PaymentGateway` (lấy link, tra cứu). Mọi chữ `vnp_` nằm trong module `payment`. Đổi cổng là viết thêm một bản cài đặt, test thì truyền cổng giả vào.
 
@@ -2538,14 +2540,14 @@ COMMIT;
 **Đọc code**
 
 ```ts
-await guardAttempt(`pay:${request.userId}`, request.now, PAY_RATE_LIMIT)        // ①
+await guardAttempt('retryPayment', request.userId, request.now)                 // ①
 return runInTransaction(async (tx) => {
   const found = await findOwnedOrderPaymentState(request.userId, request.code, tx)  // ②
   if (found === null) throw notFound('đơn hàng')
   const order = await lockOrderPaymentState(found.id, tx)                       // ③
   if (!canRetryPayment(order, request.now, PAYMENT_TTL_MS)) { … 'PAYMENT_NOT_ALLOWED' }  // ④
   if (await hasSuspectPayment(order.id, tx)) { … 'PAYMENT_NOT_ALLOWED' }        // ⑤
-  await expirePendingPayments(order.id, tx)                                     // ⑥
+  await closePendingPayments(order.id, tx)                                      // ⑥
   await insertPayment({ orderId: order.id, amount: order.total }, tx)
   return withPaymentUrl(order.id, request, tx)
 })
@@ -2586,22 +2588,26 @@ COMMIT;
 **Luồng**
 
 1. Mỗi phút, worker tìm các đơn online chưa trả đã quá 15 phút.
-2. Với từng đơn: khoá, xét lại, huỷ.
-3. Huỷ đi qua đúng con đường của khách tự huỷ: trả kho, ghi lịch sử, gửi email.
+2. Hỏi VNPay lần cuối: khách có thể vừa trả mà IPN chưa tới. Đã trả thì ghi nhận và giữ đơn.
+3. Chưa trả thì khoá đơn, xét lại, huỷ.
+4. Huỷ đi qua đúng con đường của khách tự huỷ: trả kho, ghi lịch sử, gửi email.
 
 **Đọc code**
 
 ```ts
-const ids = await findOverdueOnlineOrderIds(new Date(now.getTime() - PAYMENT_TTL_MS), BATCH_SIZE)  // ①
-let expired = 0
-await forEachIsolated(ids, async (id) => {                                   // ②
-  if (await runInTransaction((tx) => expireOrder(tx, id, now))) expired++    // ③
+const overdue = await findOverdueOnlineOrders(ago(PAYMENT_TTL_MS), BATCH_SIZE)    // ①
+await forEachIsolated(overdue, async (order) => {                               // ②
+  if (!(await readyToCancel(order, now, gateway))) return                       // ③
+  if (await runInTransaction((tx) => expireOrder(tx, order.id, now))) expired++ // ④
 })
 ```
 
-- ① Lấy mã các đơn quá hạn, tối đa 500 mỗi lượt.
+- ① Lấy các đơn quá hạn, tối đa 500 mỗi lượt.
 - ② Một đơn lỗi không làm dừng các đơn còn lại.
-- ③ Mỗi đơn một transaction. Bên trong khoá đơn rồi **xét lại**: nếu IPN vừa ghi tiền thì việc này đợi, thấy đã trả và bỏ qua.
+- ③ Hỏi VNPay, **ngoài** transaction. Không gọi được thì giữ đơn thêm `PAYMENT_LOOKUP_GRACE` rồi mới huỷ.
+- ④ Mỗi đơn một transaction. Bên trong khoá đơn rồi **xét lại**: nếu tiền vừa được ghi thì thấy đã trả và bỏ qua; bị nghi thì giữ lại.
+
+VNPay không cho hỏi lại một giao dịch trong 5 phút. Vì vậy đối soát ([UC-24](#uc-24-đối-soát-khi-ipn-không-tới)) không hỏi trong 5 phút cuối trước hạn, để dành lượt cho việc này.
 
 **Database**
 
@@ -2640,18 +2646,26 @@ Là khung dưới của sơ đồ ở [UC-21](#uc-21-thanh-toán-qua-vnpay).
 
 ```ts
 await forEachIsolated(due, async (payment) => {
-  if (circuit.isOpen(now)) return                                                  // ①
-  if (!(await claimPaymentCheck({ id: payment.id, at: now, notSince }))) return    // ②
-  report.checked++
-  const outcome = await reconcileOne(payment, now, gateway)                        // ③
-  circuit.record(outcome !== 'unreachable', now)                                   // ④
-  …
+  const check = await checkPayment(payment, now, gateway)
+  …đếm vào báo cáo
+})
+```
+
+`checkPayment` dùng chung với việc huỷ đơn quá hạn, `services/payment-check.service.ts`:
+
+```ts
+if (!gateway.isAvailable(now)) return 'circuit_open'                               // ①
+if (!(await claimPaymentCheck({ id: payment.id, at: now, notSince }))) return 'busy'  // ②
+const answer = await gateway.lookup({ … })                                         // ③
+if (answer.kind !== 'result') return WITHOUT_RESULT[answer.kind]                   // ④
+const outcome = await settlePayment(payment.id, answer.result, now)                // ⑤
 ```
 
 - ① Cầu dao đang sập thì thôi không gọi.
 - ② Giành việc, để hai worker không hỏi trùng một giao dịch.
 - ③ Hỏi VNPay.
-- ④ Ghi nhớ lần này gọi được hay không.
+- ④ Chưa trả, hỏi quá sớm, không gọi được, sai cấu hình: mỗi loại một tên, không đoán.
+- ⑤ Có kết quả: đi vào **đúng hàm** mà IPN dùng. Một luật, một chỗ.
 
 **Ngắt mạch, giống cầu dao điện.** VNPay đang chết, mỗi lần hỏi phải đợi 10 giây mới biết là hỏng.
 
@@ -2690,27 +2704,13 @@ export function afterCall({ failures }: Circuit, succeeded: boolean, now: Date):
 
 Trạng thái "Thử" trong hình không có dòng code riêng: hết 5 phút, `isCircuitOpen` trả `false`, lần gọi kế tiếp chính là lần thử. Hỏng nữa thì `failures` đã là 6, mở lại ngay.
 
-**Đọc code: hỏi một giao dịch**
-
-```ts
-try {
-  answer = await gateway.lookup({ … })
-} catch {
-  return 'unreachable'                                              // ①
-}
-if (answer.kind === 'rejected') return 'rejected'                   // ②
-if (answer.kind === 'unsettled') return 'unchanged'                 // ③
-const outcome = await settlePayment(payment.id, answer.result)      // ④
-```
-
-- ① Không gọi được (kể cả quá hạn 10 giây). Chỉ trường hợp này tính là hỏng cho cầu dao.
-- ② Câu trả lời sai chữ ký, hoặc của giao dịch khác: không tin.
-- ③ Khách chưa trả xong: để lần sau hỏi.
-- ④ Có kết quả: đi vào **đúng hàm** mà IPN dùng. Một luật, một chỗ.
+Cầu dao nằm trong adapter VNPay (`infra/vnpay-gateway.ts`), nên nơi gọi không phải tự nhớ ghi lại hỏng hay được. Chỉ lỗi mạng mới tính là hỏng.
 
 Lời gọi VNPay nằm **ngoài** transaction. Giữ transaction trong lúc chờ mạng 10 giây là giữ một kết nối database suốt 10 giây.
 
 **Giao dịch hết hạn được hỏi thưa dần:** trong 30 phút đầu hỏi mỗi 5 phút, tới 2 giờ thì mỗi 15 phút, tới 24 giờ thì mỗi giờ, rồi thôi.
+
+**So sổ cuối ngày.** Mỗi ngày worker so trọn ngày hôm trước với VNPay: trạng thái, số tiền, khoản đã hoàn. Lệch thì báo động và hiện ở `/admin/doi-soat`, **không tự sửa tiền**: tới bước này mà còn lệch nghĩa là IPN và đối soát mỗi phút đều đã sót, phải có người xem. Code: `services/daily-reconciliation.service.ts`, luật so sánh ở `models/daily-reconciliation.ts`.
 
 > **Giới hạn hiện tại:** máy chủ thật chưa kết nối được tới sandbox của VNPay, nên trên trang thật chỉ có IPN. Mất IPN thì đơn bị huỷ dù khách đã trả, phải xử lý tay.
 
@@ -4029,7 +4029,7 @@ ORDER BY d.opens_at, d.id;
 ```ts
 return inTurn(async () => {                                                    // ① xếp hàng
   if ((await findOrderByIdempotencyKey(userId, idempotencyKey)) === null)
-    await guardAttempt(`drop:${userId}`, now, DROP_RATE_LIMIT)                 // ② chống bấm liên tục
+    await guardAttempt('buyDrop', userId, now)                                 // ② chống bấm liên tục
   await assertNotSoldOut(purchase)                                             // ③ hết thì trả lời luôn
   const requestHash = dropRequestHash({ dropId, ...input })
   return placeOnce(purchase, requestHash, (tx) => createDropOrder(tx, purchase, requestHash))  // ④
@@ -4711,7 +4711,7 @@ if (role === 'producer') return new Redis(url, { enableOfflineQueue: false })
 return new Redis(url, { maxRetriesPerRequest: null })
 ```
 
-**Không phải việc nền nào cũng cần hàng đợi.** Huỷ đơn quá hạn, đối soát, dọn dẹp chỉ là vòng lặp `repeatEvery` đọc thẳng database. Danh sách việc cần làm đã nằm sẵn trong bảng, thêm hàng đợi là thêm một bản sao phải giữ cho khớp.
+**Không phải việc nền nào cũng cần hàng đợi.** Huỷ đơn quá hạn, đối soát, dọn dẹp chỉ là vòng lặp `repeatEvery` đọc thẳng database, khai trong một bảng ở `worker.ts` (tên, nhịp, việc). Danh sách việc cần làm đã nằm sẵn trong bảng, thêm hàng đợi là thêm một bản sao phải giữ cho khớp.
 
 **Gặp ở:** UC-25.
 
@@ -4733,7 +4733,7 @@ const TRANSITIONS: Record<OrderStatus, Partial<Record<OrderStatus, readonly Acto
 
 Một bảng trả lời được bốn câu: từ đâu, tới đâu, **ai** được làm, và nút nào hiện trên màn hình. Web không chép lại bảng này: API gửi kèm `allowedTransitions` cho từng đơn.
 
-Ba máy trạng thái trong Stride: đơn hàng (ở trên), giao dịch (`canSettle`, UC-21), yêu cầu trả hàng (`NEXT`, UC-38).
+Ba máy trạng thái trong Stride: đơn hàng (ở trên), giao dịch (`nextPaymentStatus`, UC-21), yêu cầu trả hàng (`NEXT`, UC-38).
 
 **Kiểm bảng vẫn chưa đủ.** Phải kiểm **sau khi** khoá dòng, nếu không hai người cùng thấy "đang chờ" rồi mỗi người đi một hướng.
 
@@ -4801,6 +4801,8 @@ Chọn **khoá đếm** mới là phần khó:
 - Theo IP: cả văn phòng dùng chung một IP thì chịu chung.
 - Theo tài khoản: kẻ xấu cố tình gõ sai để khoá người khác.
 - IPv6: một thuê bao có cả một dải địa chỉ, nên Stride gộp theo dải `/64`.
+
+Mọi luật nằm trong một bảng `RATE_LIMITS` (`shared/models/rate-limit.ts`): mỗi hành động một tiền tố khoá, một trần, một khoảng thời gian.
 
 Vì vậy đăng nhập kết hợp ba khoá ([UC-46](#uc-46-giới-hạn-số-lần-gọi)).
 
@@ -4962,6 +4964,7 @@ Ba từ hay bị dùng lẫn, mỗi từ một việc:
 ```ts
 export interface PaymentGateway {
   checkoutUrl(request: CheckoutRequest): string
+  isAvailable(now: Date): boolean
   lookup(request: LookupRequest): Promise<LookupAnswer>
 }
 ```
@@ -4979,7 +4982,6 @@ Cách truyền vào cũng đơn giản: tham số có giá trị mặc định. 
 
 ```ts
 gateway: PaymentGateway = paymentGateway,
-circuit: GatewayCircuit = gatewayCircuit,
 ```
 
 Cùng mẫu đó: `sendEventEmail(event, send = sendMail)`, `relayOutbox(now, publish = enqueueEvents)`.
@@ -5091,7 +5093,7 @@ Một đợt rà soát tìm ra 104 lỗi (3 nặng), đã sửa hết.
 
 ### 12.4. Chỗ còn yếu
 
-- VPS chưa gọi được VNPay: không đối soát được trên trang thật. Các phần dựa vào đó (hỏi cổng trước khi huỷ đơn, hoàn tiền qua API, so sổ cuối ngày) đã hoãn.
+- VPS chưa gọi được VNPay: hỏi cổng trước khi huỷ, đối soát và so sổ cuối ngày đã có nhưng mới chạy được ở máy dev. Hoàn tiền vẫn làm tay ở cổng.
 - Deploy còn gián đoạn 1–2 giây khi Nginx được tạo lại.
 - Tìm kiếm chưa chịu lỗi gõ sai.
 - Chưa có giám sát từ ngoài VPS: cả máy chết thì không ai báo.
@@ -5119,7 +5121,7 @@ Trả lời được mười câu này là nắm được phần khó.
 2. Sau lần đặt đầu giỏ đã rỗng, lần gửi lại sẽ báo `CART_EMPTY` thay vì trả đơn.
 3. Khoá lo hai transaction chạy cùng lúc; `version` lo người quyết định dựa trên màn hình cũ.
 4. URL đó đi qua trình duyệt, khách sửa được.
-5. Khoá đơn và giao dịch, rồi `canSettle`: lần sau thấy đã ghi nên dừng.
+5. Khoá đơn và giao dịch, rồi `nextPaymentStatus`: lần sau thấy đã ghi nên dừng.
 6. Không chung transaction: hoặc mất thư, hoặc gửi thư cho đơn không tồn tại; và khách phải chờ máy chủ thư.
 7. Đọc dữ liệu cũ → nhân viên sửa, tăng phiên bản → đọc phiên bản mới → cất dữ liệu cũ dưới phiên bản mới.
 8. Không biết bên nào là chủ thật; bên kia có thể đang giữ token mới nhất.

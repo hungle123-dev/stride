@@ -73,7 +73,7 @@ Stride là thương hiệu đồ thể thao (giày, quần áo, phụ kiện) b�
 | US-10 | Là nhân viên, tôi muốn xem đơn theo trạng thái và chuyển trạng thái, để xử lý đơn hằng ngày | P0 | FR-ADM-05 → 07 |
 | US-11 | Là khách, tôi muốn lưu nhiều địa chỉ và chọn địa chỉ mặc định, để đặt hàng nhanh hơn | P1 | FR-AUTH-06 |
 | US-12 | Là khách chưa đăng nhập, tôi muốn thêm hàng vào giỏ, và giỏ được giữ lại khi tôi đăng nhập | P1 | FR-CART-06 |
-| US-13 | Là khách, tôi muốn thanh toán online khi đặt hàng, để không phải trả tiền mặt lúc nhận | P0 | FR-PAY-01 → 07 |
+| US-13 | Là khách, tôi muốn thanh toán online khi đặt hàng, để không phải trả tiền mặt lúc nhận | P0 | FR-PAY-01 → 09 |
 | US-14 | Là khách, tôi muốn nhận email khi đặt hàng và mỗi khi đơn đổi trạng thái, để biết đơn đang ở đâu mà không phải mở web | P0 | FR-NTF-01 → 04 |
 | US-15 | Là khách, tôi muốn lưu sản phẩm vào danh sách yêu thích, để quay lại mua sau | P0 | FR-FAV-01 → 03 |
 | US-16 | Là khách đã nhận hàng, tôi muốn chấm sao và viết nhận xét cho sản phẩm; là khách đang xem, tôi muốn đọc nhận xét của người đã mua | P0 | FR-REV-01 → 05 |

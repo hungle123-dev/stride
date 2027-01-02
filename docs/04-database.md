@@ -289,6 +289,8 @@ Ràng buộc trên `orders`: `orders_total_sum` (`total = subtotal - discount + 
 - Hạn thanh toán không lưu: tính từ `orders.created_at` cộng `PAYMENT_TTL` (BR-14).
 - Mọi luồng đụng cả đơn lẫn giao dịch khoá **đơn trước, giao dịch sau** (`FOR NO KEY UPDATE`), để không deadlock: IPN và đối soát (SRS mục 3.2), job huỷ đơn quá hạn (FR-PAY-07), thanh toán lại (FR-PAY-05). Thanh toán lại vừa tạo giao dịch mới nên không thể khoá giao dịch trước: yêu cầu đến sau khoá được giao dịch mới rồi chờ đơn, trong khi yêu cầu kia giữ đơn và chờ giao dịch đó. Ghi nhận đã trả tăng `orders.version`, nên một lần huỷ đã đọc đơn lúc chưa trả không còn khớp và bỏ qua.
 
+**`payment_reconciliations`** (FR-PAY-08): mỗi dòng là kết quả đối soát một ngày, worker ghi. `day` (DATE, khoá chính, ngày Việt Nam), `checked` (số giao dịch đã so với cổng), `gateway_checked` (`false`: chưa hỏi hết, làm lại ở lần chạy sau), `mismatches` (JSONB, mảng `{ kind, orderCode, paymentId }`), `updated_at`. Lệch để trong JSONB vì chỉ đọc nguyên cả ngày, không lọc theo từng dòng.
+
 ## 4. Index
 
 Mỗi index gắn với một truy vấn cụ thể. Không thêm index "phòng khi cần" (bài G4.05).

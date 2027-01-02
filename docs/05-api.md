@@ -619,7 +619,7 @@ VNPay gọi từ máy chủ của họ với các tham số `vnp_*` trên query 
 | `02`      | Giao dịch đã xử lý, hoặc kết quả đòi một chuyển ✗ ở SRS mục 3.2 (IPN trùng, tới trễ, sai thứ tự; FR-PAY-03)                                 | Không                                                         |
 | `00`      | Đã ghi nhận                                                                                                                                 | Giao dịch `SUCCEEDED` (lưu `vnp_TransactionNo`) hoặc `FAILED` |
 
-- `vnp_ResponseCode = 07` (đã trừ tiền, nghi gian lận) trả `00` nhưng giao dịch giữ nguyên trạng thái, chỉ đánh dấu `suspectAt`: đơn không thanh toán lại được, không tự huỷ, và trang quản trị báo nhân viên kiểm ở cổng.
+- `vnp_ResponseCode = 07` hoặc `vnp_TransactionStatus` là `04`, `07` (đã trừ tiền nhưng chưa thành công) trả `00` nhưng giao dịch giữ nguyên trạng thái, chỉ đánh dấu `suspectAt`: đơn không thanh toán lại được, không tự huỷ, và trang quản trị báo nhân viên kiểm ở cổng.
 - Thành công khi `vnp_ResponseCode` và `vnp_TransactionStatus` đều là `00`; mọi kết quả khác (khách huỷ là `24`) là thất bại, đơn vẫn `UNPAID` để khách thanh toán lại.
 - Thành công thì đơn sang `paymentStatus = PAID` trong cùng transaction (FR-PAY-04), kể cả khi đơn đã huỷ: giao dịch `EXPIRED` vẫn nhận tiền về trễ, đơn giữ `CANCELLED` và cần hoàn tiền (BR-17). Đơn vừa chuyển sang `PAID` thì ghi sự kiện `PAYMENT_SUCCEEDED` vào outbox, để worker gửi email "thanh toán thành công" (FR-NTF-02); đơn huỷ rồi thì email báo sẽ hoàn tiền.
 - Dòng giao dịch bị khoá trong lúc xử lý, nên cùng một IPN tới nhiều lần cùng lúc chỉ được ghi một lần; các lần sau nhận `02`.
@@ -722,7 +722,7 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 - `days`, `from`, `to`: kỳ đang xem, `to` là hôm nay theo giờ Việt Nam;
 - `revenue` và `deliveredOrders`: `{ total, previous, changePercent }`; `previous` là kỳ liền trước cùng độ dài, `changePercent` làm tròn số nguyên, `null` khi `previous` bằng 0 hay âm (BR-25);
 - `series`: mỗi ngày của kỳ, cũ trước, `{ date, revenue, orders, previousRevenue, previousOrders }`;
-- `queue`: `{ pendingOrders, needsRefund, openReturns, outOfStock, lowStock, newReviews }`; `openReturns` là yêu cầu trả hàng chờ duyệt hay chờ hoàn tiền; `lowStock` là tồn ≤ 3, gồm cả size đã hết; `newReviews` là đánh giá viết hôm nay;
+- `queue`: `{ pendingOrders, needsRefund, underReview, openReturns, outOfStock, lowStock, newReviews }`; `underReview` là đơn có giao dịch bị nghi (FR-PAY-09); `openReturns` là yêu cầu trả hàng chờ duyệt hay chờ hoàn tiền; `lowStock` là tồn ≤ 3, gồm cả size đã hết; `newReviews` là đánh giá viết hôm nay;
 - `bestSellers`: tối đa 4 sản phẩm bán nhiều nhất trong kỳ, `{ productId, name, slug, category, image: { url, alt } | null, quantity }`.
 
 **Mã giảm giá** (FR-ADM-11). Mỗi mã là `{ id, code, percent, maxUses, usedCount, expiresAt, isActive, createdAt }`.
@@ -733,21 +733,24 @@ Mọi path bắt đầu bằng `/admin` đi qua `authenticate` rồi `requireSta
 
 **Đơn hàng.**
 
-- `GET /admin/orders?status&from&to&q&needsRefund&sort&page&limit`:
+- `GET /admin/orders?status&from&to&q&needsRefund&underReview&sort&page&limit`:
   - có đơn của mọi khách; `sort`: `newest` (mặc định), `oldest`, `total_desc`, `total_asc`;
   - `from`, `to` là ngày `YYYY-MM-DD` theo giờ Việt Nam, có cả ngày `to`; `to` trước `from` → 400;
   - `q` khớp một phần mã đơn, email hoặc tên khách, không phân biệt hoa thường; tên không phân biệt dấu;
   - `needsRefund=true`: chỉ đơn cần hoàn tay ở cổng: `CANCELLED` còn giữ tiền, hoặc bị thu hai lần (BR-17, BR-27); đè lên `status`; giá trị khác `true` → 400;
-  - mỗi dòng `{ code, status, paymentMethod, paymentStatus, total, itemCount, customer: { email, fullName }, createdAt, needsRefund }`.
+  - `underReview=true`: chỉ đơn có giao dịch bị nghi chưa có kết quả, kể cả đơn đã huỷ (FR-PAY-09);
+  - mỗi dòng `{ code, status, paymentMethod, paymentStatus, total, itemCount, customer: { email, fullName }, createdAt, needsRefund, suspectedCharge }`.
 - `GET /admin/orders/{code}` trả chi tiết như `GET /orders/{code}`, thêm:
   - `version` (gửi lại khi chuyển trạng thái);
   - `customer`;
   - `returnRefunded`: tổng tiền đã hoàn qua yêu cầu đổi trả;
   - mỗi dòng `history` thêm `actor`: tên người thao tác, `null` nếu hệ thống tự đổi;
-  - `suspectedCharge`: VNPay đã trừ tiền nhưng nghi ngờ, chưa có kết quả (FR-PAY-04);
+  - `suspectedCharge`: VNPay đã trừ tiền nhưng nghi ngờ, chưa có kết quả (FR-PAY-04); `suspectPayments` là các khoản đó, `[{ id, amount, createdAt }]`;
   - `needsRefund` và `payments`: các khoản đã thu, mỗi khoản `{ id, amount, gatewayTransactionNo, createdAt, refundedAt, needsRefund }`;
   - `allowedTransitions`: các trạng thái nhân viên chuyển tới được theo SRS mục 3.1, để web hiện nút mà không phải chép bảng. Đơn `ONLINE` chưa trả không có `CONFIRMED` (BR-18).
 - `POST /admin/orders/{code}/payments/{paymentId}/refund` ghi nhận nhân viên đã hoàn khoản đó ở cổng (không gọi VNPay), trả chi tiết đơn. Khoản không thuộc đơn → 404; không chờ hoàn → 409 `REFUND_NOT_ALLOWED` (BR-27).
+- `POST /admin/orders/{code}/payments/{paymentId}/review` (quyền `refund:record`, FR-PAY-09) ghi kết quả của giao dịch bị nghi, trả chi tiết đơn. Nhận `{ charged: true, transactionNo }` (mã giao dịch VNPay, 1–15 chữ số) hoặc `{ charged: false }`. Giao dịch không còn bị nghi → 409 `INVALID_TRANSITION`; không thuộc đơn → 404. Ghi nhật ký `order.payment_review`.
+- `GET /admin/payment-reconciliations` (quyền `refund:record`, FR-PAY-08) → `{ data: [{ day, checked, gatewayChecked, mismatches: [{ kind, orderCode, paymentId }] }] }`, 30 ngày, mới nhất trước. `kind`: `PAID_WITHOUT_CHARGE`, `OVER_REFUNDED`, `STATUS`, `AMOUNT`, `REFUND_NOT_RECORDED`, `UNREADABLE`.
 - `POST /admin/orders/{code}/transitions` nhận `{ to, reason?, trackingCode?, carrier?, restock?, version }`, trả chi tiết đơn như `GET /admin/orders/{code}`. Kiểm tra theo thứ tự:
   1. `version` khác số đang lưu → 409 `VERSION_CONFLICT`, `errors: [{ status, version }]` là số hiện tại. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi này và chỉ có một dòng lịch sử (FR-ADM-07).
   2. Chuyển không có trong bảng SRS mục 3.1 → 409 `INVALID_TRANSITION`, `errors: [{ from, to }]`.

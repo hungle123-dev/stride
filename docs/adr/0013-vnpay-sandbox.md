@@ -64,6 +64,8 @@ Chọn 1, VNPay sandbox, API 2.1.0. Chủ dự án chọn ngày 2026-12-23.
 
 **Đối soát (PAY-04).** Gọi `querydr` (`POST VNPAY_API_URL`), ký HMAC-SHA512 trên các trường nối bằng `|` theo tài liệu VNPay. Kết quả áp dụng như một IPN. VNPay hỏng 5 lần liên tiếp thì worker ngừng hỏi 5 phút (ngắt mạch), rồi thử lại một lần.
 
+Mã trả lời của `querydr` (thử trên sandbox và đối chiếu tài liệu, 2027-01): `00` tra được; `91` không có giao dịch; `94` hỏi lại trong vòng 5 phút; `02`, `03`, `97` sai mã website, dữ liệu, chữ ký; `99` lỗi khác. Trạng thái giao dịch: `00` thành công, `01` chưa xong, `02` lỗi, `04` giao dịch đảo và `07` nghi gian lận (khách đã bị trừ tiền), `05`, `06`, `09` đang hoàn. VNPay **không ký** các phản hồi lỗi, nên chỉ phản hồi `00` bị đòi chữ ký; mã lạ thì để người xem, không đoán.
+
 **Test.**
 
 - CI không bao giờ gọi VNPay. Integration test và E2E tự dựng IPN ký bằng khoá test theo đúng định dạng trên: đúng, sai chữ ký, trùng 10 lần song song, đảo thứ tự (NFR-12). Một test kiểm `paymentUrl` có đủ tham số và chữ ký tính lại được.
