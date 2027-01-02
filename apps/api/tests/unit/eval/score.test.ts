@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { HELD_OUT, TUNING, type Group, type Question } from '../../../eval/questions.ts'
 import { ndcg, recall, sellable, summarize } from '../../../eval/score.ts'
 import { PRODUCT_LINES } from '../../../prisma/seed/catalog-data.ts'
+import { EXTRA_PRODUCT_LINES } from '../../../prisma/seed/extra-product-lines.ts'
 
 const count = (items: readonly Question[], group: Group) =>
   items.filter((question) => question.group === group).length
@@ -16,7 +17,7 @@ describe('search questions', () => {
   })
 
   it('SRCH-02: grades only products that exist, from 1 to 3', () => {
-    const codes = new Set(PRODUCT_LINES.map((line) => line.code))
+    const codes = new Set([...PRODUCT_LINES, ...EXTRA_PRODUCT_LINES].map((line) => line.code))
     for (const { q, group, grades } of [...TUNING, ...HELD_OUT]) {
       expect([q, Object.keys(grades).filter((code) => !codes.has(code))]).toEqual([q, []])
       expect([q, Object.values(grades).every((g) => g >= 1 && g <= 3)]).toEqual([q, true])

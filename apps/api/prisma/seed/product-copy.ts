@@ -251,6 +251,346 @@ export const PRODUCT_COPY: Readonly<Record<string, ProductCopy>> = {
     goodFor: 'Chạy bộ dưới nắng, chạy giải, tập ngoài trời.',
     material: '100% polyester khô nhanh.',
   },
+  'Stride Marathon Elite': {
+    about:
+      'Giày thi đấu có tấm carbon trong đế, đệm rất dày mà nhẹ, mũi cong mạnh đẩy người về trước. Mau mòn hơn giày tập, đi bộ thấy chông chênh.',
+    goodFor: 'Chạy giải 21 km và 42 km, buổi chạy theo tốc độ thi đấu, người đã chạy đều.',
+    material: 'Thân lưới mỏng xuyên sáng, đế giữa bọt PEBA kẹp tấm carbon, đế ngoài cao su mỏng.',
+  },
+  'Stride Tempo Fly': {
+    about:
+      'Giày tập tốc độ, đế thấp và chắc nên bật nhanh, thân ôm sát. Ít đệm, không êm khi chạy chậm đường dài.',
+    goodFor: 'Chạy biến tốc, chạy 5 km và 10 km, tập trên đường chạy sân vận động.',
+    material: 'Thân lưới kỹ thuật một lớp, đế giữa bọt EVA cứng, đế ngoài cao su.',
+  },
+  'Stride Cloud Max': {
+    about:
+      'Đệm dày và mềm nhất trong dòng chạy bộ, cổ giày lót bông. Nặng hơn giày tập tốc độ, bù lại đỡ dồn lực lên gối.',
+    goodFor: 'Chạy chậm hồi phục, người nặng cân, người hay mỏi chân vì đứng lâu.',
+    material: 'Thân vải dệt kim mềm, đế giữa bọt EVA siêu mềm, đế ngoài cao su.',
+  },
+  'Stride Stable Guide': {
+    about:
+      'Giày chạy có thành đỡ hai bên đế và gót cứng, giữ bàn chân không đổ vào trong. Đế rộng, bước chắc.',
+    goodFor: 'Người có bàn chân bẹt, cổ chân yếu, chạy đường nhựa hằng ngày.',
+    material: 'Thân lưới gia cố, đế giữa bọt EVA hai độ cứng, khung gót TPU.',
+  },
+  'Stride Trail Summit': {
+    about:
+      'Giày địa hình cổ lửng ôm mắt cá, gai đế sâu, mũi bọc cứng. Vải dày lâu rách, không có màng chống nước nên lội suối sẽ ướt.',
+    goodFor: 'Leo núi nhiều ngày, đường đá dốc, mang balo nặng cần giữ cổ chân.',
+    material: 'Thân vải ripstop, mũi bọc cao su, đế giữa bọt EVA, đế ngoài cao su gai.',
+  },
+  'Stride Kids Trail': {
+    about: 'Giày địa hình cho bé, quai dán, đế gai bám đất. Mũi giày bọc dày chịu được va quệt.',
+    goodFor: 'Cắm trại, dã ngoại, chơi công viên và sân đất.',
+    material: 'Thân lưới phối da tổng hợp, quai dán, đế cao su gai.',
+  },
+  'Stride Canvas Low': {
+    about: 'Giày vải cổ thấp đế bằng, kiểu cổ điển không lỗi mốt. Giặt được, đế phẳng ít đệm.',
+    goodFor: 'Đi học, đi chơi, mặc với quần jean hay chân váy.',
+    material: 'Thân vải canvas cotton, đế cao su lưu hoá.',
+  },
+  'Stride Canvas High': {
+    about:
+      'Giày vải cổ cao qua mắt cá, khoen kim loại, dây cotton. Xỏ chân hơi lâu vì nhiều hàng dây.',
+    goodFor: 'Dạo phố, chụp ảnh, phối quần ống đứng hoặc quần cargo.',
+    material: 'Thân vải canvas cotton, khoen thép, đế cao su lưu hoá.',
+  },
+  'Stride Walk Daily': {
+    about:
+      'Giày đi bộ bằng da mềm, đế rộng có đệm, form tròn không bó ngón. Nhìn kín đáo, hợp cả người lớn tuổi.',
+    goodFor: 'Đi bộ buổi sáng, đi làm phải đứng nhiều, mua cho bố mẹ.',
+    material: 'Thân da bò mềm, lót êm tháo rời được, đế giữa bọt EVA, đế ngoài cao su.',
+  },
+  'Stride Chunky 90': {
+    about:
+      'Giày đế to lượn sóng kiểu thập niên 90, nhiều mảng phối, tôn chiều cao khoảng 5 cm. Hơi nặng.',
+    goodFor: 'Dạo phố, đi chơi, mặc với quần ống rộng hay váy ngắn.',
+    material: 'Thân lưới phối da lộn, đế giữa bọt EVA dày, đế ngoài cao su.',
+  },
+  'Stride Knit Sock': {
+    about:
+      'Giày dệt liền như chiếc tất, không dây, cổ chun ôm mắt cá. Mềm, gấp được; ít nâng đỡ nên không hợp chạy xa.',
+    goodFor: 'Đi lại hằng ngày, đi du lịch, người thích xỏ chân là đi.',
+    material: 'Thân sợi dệt kim co giãn, đế bọt EVA liền khối.',
+  },
+  'Stride Striker SG': {
+    about:
+      'Giày đá bóng đinh dài đầu kim loại, cắm sâu vào nền mềm. Không được mang vào sân cỏ nhân tạo hay nền cứng.',
+    goodFor: 'Sân cỏ tự nhiên ướt, lầy, trận đấu mùa mưa.',
+    material: 'Thân da tổng hợp trơn chống bám bùn, đế TPU, đinh vặn đầu nhôm.',
+  },
+  'Stride Striker Futsal': {
+    about:
+      'Giày đá bóng trong nhà, đế bằng không đinh, bám sàn mà không để lại vệt. Mũi da lộn cho cảm giác bóng tốt.',
+    goodFor: 'Futsal, sân gỗ hay sân xi măng trong nhà.',
+    material: 'Thân da tổng hợp, mũi da lộn, đế cao su gum.',
+  },
+  'Stride Striker Elite': {
+    about:
+      'Giày đá bóng cao cấp không dây, cổ dệt ôm mắt cá, thân mỏng sát chân. Phải chọn đúng size vì không siết thêm được.',
+    goodFor: 'Thi đấu sân 11 người cỏ tự nhiên, tiền đạo và cầu thủ chạy cánh.',
+    material: 'Thân sợi dệt phủ lớp bám bóng, đế nhựa TPU đúc đinh.',
+  },
+  'Stride Striker TF Kids': {
+    about:
+      'Giày đá bóng cho bé có dây buộc, rất nhiều đinh cao su nhỏ dưới đế, mũi khâu chắc để sút không bung.',
+    goodFor: 'Tập ở trung tâm bóng đá, sân cỏ nhân tạo, bé từ 5 tuổi.',
+    material: 'Thân da tổng hợp, đế giữa bọt EVA, đế ngoài cao su đinh dăm.',
+  },
+  'Stride Hoop High': {
+    about:
+      'Giày bóng rổ cổ cao có quai siết mắt cá, đệm dày cả gót lẫn mũi. Chắc chân nhưng nặng hơn giày cổ thấp.',
+    goodFor: 'Trung phong, người hay lật cổ chân, người bật nhảy tranh bóng.',
+    material: 'Thân da tổng hợp phối lưới, quai dán, đế giữa bọt đàn hồi, đế ngoài cao su.',
+  },
+  'Stride Hoop Kids': {
+    about: 'Giày bóng rổ cho bé, cổ lửng, dây chun kèm quai dán nên bé tự mang được.',
+    goodFor: 'Lớp bóng rổ thiếu nhi, đi học, chơi ở sân trường.',
+    material: 'Thân da tổng hợp, lót vải, đế cao su.',
+  },
+  'Stride Hoop Street': {
+    about:
+      'Giày bóng rổ cho sân ngoài trời, cao su đế dày lâu mòn, mũi bọc chống mài. Cứng hơn giày sân gỗ lúc mới đi.',
+    goodFor: 'Bóng rổ đường phố, sân xi măng và sân nhựa.',
+    material: 'Thân da lộn tổng hợp, đế giữa bọt EVA, đế ngoài cao su dày 6 mm.',
+  },
+  'Stride Hoop Speed': {
+    about:
+      'Giày bóng rổ rất nhẹ, cổ thấp, đế ôm lên mép mũi để đổi hướng nhanh. Đệm mỏng, người nặng cân nên chọn Hoop High.',
+    goodFor: 'Hậu vệ dẫn bóng, người chơi dựa vào tốc độ, sân trong nhà.',
+    material: 'Thân vải dệt mỏng, đế giữa bọt EVA phản hồi, đế ngoài cao su vân xương cá.',
+  },
+  'Stride Lift Pro': {
+    about:
+      'Giày cử tạ gót cứng nâng cao 2 cm, đế phẳng không lún, quai siết giữa bàn chân. Chỉ dùng để nâng, không chạy nhảy được.',
+    goodFor: 'Squat sâu, cử giật, cử đẩy, người khó hạ gót khi ngồi xổm.',
+    material: 'Thân da tổng hợp, quai dán bản rộng, gót TPU đặc, đế ngoài cao su.',
+  },
+  'Stride HIIT Flex': {
+    about:
+      'Giày tập đế chia khúc, gập theo bàn chân, hông giày bọc nhám để leo dây. Không đủ chắc cho tạ nặng.',
+    goodFor: 'Nhảy dây, burpee, lớp cardio, tập theo mạch.',
+    material: 'Thân lưới bọc TPU, đế giữa bọt EVA chia khúc, đế ngoài cao su.',
+  },
+  'Stride Court Clay': {
+    about:
+      'Giày tennis cho sân đất nện, đế vân xương cá dày để trượt có kiểm soát và không giữ đất. Thân kín ngăn bụi lọt vào.',
+    goodFor: 'Đánh tennis sân đất nện; sân cứng cũng dùng được nhưng mau mòn.',
+    material: 'Thân lưới dệt kín, mũi bọc TPU, đế ngoài cao su vân xương cá.',
+  },
+  'Stride Yoga Barefoot': {
+    about:
+      'Giày tập siêu mỏng, cảm giác như chân trần, một quai chun ngang mu. Không có đệm nên không mang ra đường.',
+    goodFor: 'Yoga, pilates, barre, người ngại đi chân đất trên sàn phòng tập.',
+    material: 'Thân vải co giãn, đế cao su mỏng 2 mm.',
+  },
+  'Áo bó cơ Stride Compress': {
+    about:
+      'Áo ngắn tay bó sát, ép nhẹ cơ vai và lưng, đường may phẳng không cọ da. Muốn mặc thoải mái thì tăng một size.',
+    goodFor: 'Tập tạ, mặc lót trong áo đấu, tập cường độ cao.',
+    material: '80% polyester, 20% spandex.',
+  },
+  'Áo bra thể thao Stride Ease': {
+    about:
+      'Áo ngực mỏng nhẹ, dây chéo sau lưng, không gọng, không đường may. Nâng đỡ nhẹ nên không hợp chạy nhảy.',
+    goodFor: 'Yoga, giãn cơ, thiền, mặc trong ngày.',
+    material: '88% nylon, 12% spandex dệt liền.',
+  },
+  'Áo ba lỗ chạy Stride Singlet': {
+    about:
+      'Áo chạy giải mỏng như không mặc, lỗ thoáng khắp thân, nách khoét sâu không cọ. Hơi xuyên thấu.',
+    goodFor: 'Chạy marathon, chạy giải ngày nóng, tập tốc độ.',
+    material: '100% polyester dệt lưới siêu nhẹ.',
+  },
+  'Áo thun Stride Oversize': {
+    about: 'Áo thun dáng rộng, vai trễ, vải dày đứng form, cổ bo to. Ra mồ hôi nhiều thì lâu khô.',
+    goodFor: 'Mặc đi chơi, đi học, phối phong cách đường phố.',
+    material: '100% cotton 260 gsm.',
+  },
+  'Áo thủ môn Stride Keeper': {
+    about: 'Áo dài tay cho thủ môn, khuỷu tay có đệm để đổ người, màu nổi dễ nhận ra.',
+    goodFor: 'Bắt gôn, tập đổ người, thi đấu sân 5 tới sân 11.',
+    material: '100% polyester, đệm khuỷu bọt EVA.',
+  },
+  'Áo bóng rổ Stride Hoop': {
+    about: 'Áo bóng rổ sát nách, thân rộng dài, vải lưới thoát mồ hôi. Có thể in tên và số.',
+    goodFor: 'Chơi bóng rổ, đặt áo đội, mặc ngoài áo thun.',
+    material: '100% polyester dệt lưới.',
+  },
+  'Áo chống nắng Stride Shade': {
+    about:
+      'Áo khoác mỏng có mũ che gáy, tay dài xỏ ngón, mát tay khi chạm. Vải mỏng nên không giữ ấm.',
+    goodFor: 'Đi xe máy trưa nắng, đi biển, chạy và chơi tennis ngoài trời.',
+    material: '86% nylon, 14% spandex, chống tia UV mức UPF 50+.',
+  },
+  'Áo đấu Stride Club Kids': {
+    about: 'Áo đá bóng cho bé, cổ chữ V, vải nhẹ mau khô. In được tên và số.',
+    goodFor: 'Đội bóng nhí, lớp học bóng đá, mặc đi xem bóng với bố.',
+    material: '100% polyester tái chế.',
+  },
+  'Quần short Stride Court 7"': {
+    about: 'Quần tennis ống 7 inch, form gọn lịch sự, túi sâu chứa được hai quả bóng.',
+    goodFor: 'Chơi tennis, cầu lông, mặc đi cà phê ngày hè.',
+    material: '88% polyester, 12% spandex.',
+  },
+  'Quần short Stride Court 4"': {
+    about: 'Quần tennis ống 4 inch gấu xoè, cạp chun êm, có lót trong để yên tâm khi chạy lưới.',
+    goodFor: 'Chơi tennis, cầu lông, tập nhẹ ngày nóng.',
+    material: '90% polyester, 10% spandex.',
+  },
+  'Quần đùi bó Stride Sculpt': {
+    about: 'Quần bó cạp cao dài ngang đùi, vải dày kín đáo, không đường may ở đùi trong nên đỡ cọ.',
+    goodFor: 'Yoga, tập gym, đạp xe trong nhà, mặc lót dưới váy.',
+    material: '75% nylon, 25% spandex.',
+  },
+  'Quần short Stride Kids': {
+    about: 'Quần đùi cho bé, cạp chun có dây rút, hai túi hông. Nhẹ, giặt xong phơi nhanh khô.',
+    goodFor: 'Giờ thể dục, mặc nhà, chơi ngoài trời mùa hè.',
+    material: '100% polyester.',
+  },
+  'Quần short 2 lớp Stride Run': {
+    about:
+      'Quần chạy có lớp bó bên trong dài hơn lớp ngoài, chống cọ đùi. Lớp trong có túi giữ điện thoại sát chân.',
+    goodFor: 'Chạy dài, chạy ngày ẩm, người hay bị rát đùi.',
+    material: 'Ngoài 100% polyester, trong 80% polyester, 20% spandex.',
+  },
+  'Quần ống loe Stride Studio': {
+    about: 'Quần cạp cao ôm đùi, loe từ gối xuống, tôn dáng. Ống dài dễ vướng khi chạy.',
+    goodFor: 'Yoga, lớp nhảy, mặc ra phố cùng áo ngắn.',
+    material: '76% nylon, 24% spandex.',
+  },
+  'Quần tập Stride Club': {
+    about: 'Quần dài tập bóng, ống bó dần, khoá kéo ở cổ chân để thay giày không phải cởi quần.',
+    goodFor: 'Tập bóng đá, khởi động, trời se lạnh.',
+    material: '90% polyester, 10% spandex.',
+  },
+  'Quần jogger Stride Kids': {
+    about: 'Quần nỉ cho bé, bo gấu không quệt đất, cạp chun mềm. Gối may hai lớp.',
+    goodFor: 'Đi học mùa lạnh, mặc nhà, vận động nhẹ.',
+    material: '75% cotton, 25% polyester, nỉ chải lông.',
+  },
+  'Quần cargo Stride Utility': {
+    about: 'Quần túi hộp dáng rộng, túi lớn hai bên đùi có nắp, gấu rút dây bó lại được.',
+    goodFor: 'Đi chơi, đi phượt, cần mang nhiều đồ lặt vặt.',
+    material: '98% cotton, 2% spandex dệt chéo.',
+  },
+  'Quần ống rộng Stride Lounge': {
+    about: 'Quần nỉ mỏng ống suông rộng, cạp chun, rũ mềm che dáng chân.',
+    goodFor: 'Mặc nhà, đi máy bay, ra ngoài ngày mát trời.',
+    material: '60% cotton, 40% modal.',
+  },
+  'Áo khoác chạy Stride Softshell': {
+    about:
+      'Áo khoác chạy ôm gọn, mặt ngoài cản gió, mặt trong nỉ mỏng, viền phản quang. Không có mũ.',
+    goodFor: 'Chạy bộ và đạp xe mùa đông, chạy buổi tối.',
+    material: '94% polyester, 6% spandex, ba lớp ép.',
+  },
+  'Áo gile Stride Warm Vest': {
+    about: 'Áo gile chần bông nhẹ, giữ ấm thân mà tay vẫn thoải mái. Gấp nhỏ bỏ balo.',
+    goodFor: 'Chạy sáng lạnh, chơi golf, mặc ngoài sơ mi hoặc hoodie.',
+    material: 'Vỏ nylon trượt nước, ruột bông polyester.',
+  },
+  'Áo khoác gió Stride Kids': {
+    about:
+      'Áo gió cho bé có mũ, bo tay chun, kéo khoá cả thân. Chịu mưa bay, không thay được áo đi mưa.',
+    goodFor: 'Đi học ngày gió, đi chơi xa, ngồi sau xe máy.',
+    material: '100% polyester phủ lớp trượt nước.',
+  },
+  'Áo khoác nỉ lông Stride Sherpa': {
+    about:
+      'Áo khoác lông cừu nhân tạo xù mềm, cổ cao, túi ngực khoá kéo. Ấm, nhưng gió to vẫn lùa qua.',
+    goodFor: 'Ngày lạnh khô, đi Đà Lạt, mặc ở văn phòng máy lạnh.',
+    material: '100% polyester lông cừu nhân tạo.',
+  },
+  'Hoodie Stride Oversize': {
+    about: 'Hoodie dáng rộng, vai trễ, nỉ dày nặng tay, mũ hai lớp đứng form.',
+    goodFor: 'Dạo phố mùa lạnh, mặc đôi, phong cách đường phố.',
+    material: '85% cotton, 15% polyester, 400 gsm.',
+  },
+  'Hoodie sát nách Stride Gym': {
+    about: 'Hoodie cắt tay, nách rộng khoe vai, mép vải để thô. Đội mũ lên vẫn mát.',
+    goodFor: 'Tập tạ, tập vai và lưng, đấm bốc.',
+    material: '70% cotton, 30% polyester.',
+  },
+  'Áo nỉ khoá cổ Stride Quarter Zip': {
+    about:
+      'Áo chui đầu có khoá kéo một phần tư, kéo cao kín cổ hoặc mở ra cho thoáng. Mặt trong chải mềm.',
+    goodFor: 'Chạy trời lạnh, đi làm ngày mát, mặc trong áo khoác.',
+    material: '88% polyester, 12% spandex, chải lông mặt trong.',
+  },
+  'Hoodie Stride Tech Thermal': {
+    about: 'Hoodie kỹ thuật ôm gọn, mũ sát đầu không tuột khi chạy, túi khoá kéo. Ấm mà không dày.',
+    goodFor: 'Chạy bộ trời lạnh, leo núi mùa đông, mặc giữa hai lớp áo.',
+    material: 'Polyester hai mặt ép, mặt trong lưới giữ nhiệt.',
+  },
+  'Balo Stride Gym 30L': {
+    about:
+      'Balo 30 lít, đáy có ngăn giày thoáng khí tách riêng, miệng mở rộng như vali. Không có ngăn laptop.',
+    goodFor: 'Đi tập sau giờ làm, đi đá bóng, đi chơi hai ba ngày.',
+    material: 'Polyester 900D, đáy phủ TPU.',
+  },
+  'Túi đựng giày Stride Shoe Bag': {
+    about: 'Túi chữ nhật vừa một đôi giày tới size 46, mặt lưới thoát mùi, có quai xách.',
+    goodFor: 'Mang giày đá bóng ra sân, xếp giày vào vali.',
+    material: 'Polyester 420D, mặt lưới.',
+  },
+  'Túi đựng thảm Stride Yoga': {
+    about: 'Túi trụ dài đựng thảm dày tới 8 mm, khoá kéo suốt thân, dây đeo chỉnh được.',
+    goodFor: 'Mang thảm tới lớp yoga, đi xe máy không vướng.',
+    material: 'Vải canvas polyester.',
+  },
+  'Túi vợt Stride Court': {
+    about:
+      'Túi dài đựng ba cây vợt tennis, ngăn cách nhiệt giữ dây, túi hông cho bóng. Để vừa vợt cầu lông và pickleball.',
+    goodFor: 'Người chơi tennis, mang đồ ra sân cả buổi.',
+    material: 'Polyester 600D phối PU, lót cách nhiệt.',
+  },
+  'Ba lô nước Stride Trail Vest': {
+    about:
+      'Áo balo ôm sát ngực, hai bình mềm 500 ml phía trước, nhiều túi nhỏ cho gel và áo mỏng. Chạy không xóc.',
+    goodFor: 'Chạy địa hình, chạy từ 20 km, nơi không có điểm tiếp nước.',
+    material: 'Lưới nylon co giãn, bình TPU không BPA.',
+  },
+  'Túi tote Stride Daily': {
+    about:
+      'Túi tote chần bông nhẹ, khoá kéo miệng, quai dài đeo vai. Vừa máy tính 14 inch nhưng không có ngăn riêng.',
+    goodFor: 'Đi làm, đi chợ, đi tập nhẹ.',
+    material: 'Vỏ nylon chần bông polyester.',
+  },
+  'Tất bóng đá Stride Club': {
+    about: 'Tất dài tới gối, giữ tấm bảo vệ ống chân, lót dày ở bàn chân.',
+    goodFor: 'Đá bóng, đồng phục đội, mặc cùng quần đùi thi đấu.',
+    material: '80% polyester, 15% cotton, 5% spandex.',
+  },
+  'Tất nén Stride Compress': {
+    about:
+      'Tất dài tới gối, ép chặt ở cổ chân và nhẹ dần lên bắp, giúp chân đỡ căng. Mặc vào hơi khó.',
+    goodFor: 'Chạy dài, đi máy bay lâu, hồi phục sau buổi tập nặng.',
+    material: '75% nylon, 25% spandex.',
+  },
+  'Tất chống trượt Stride Grip': {
+    about: 'Tất cổ thấp, lòng bàn chân phủ hạt silicon bám sàn, hở mu cho thoáng.',
+    goodFor: 'Yoga, pilates, đi trên sàn gạch trơn.',
+    material: '75% cotton, 20% polyester, 5% spandex, hạt silicon.',
+  },
+  'Mũ bucket Stride Shade': {
+    about:
+      'Mũ vành tròn cụp xuống, che cả mặt lẫn gáy, gấp bỏ túi được. Gió to dễ bay vì không có dây.',
+    goodFor: 'Đi biển, đi dã ngoại, dạo phố ngày nắng.',
+    material: '100% cotton.',
+  },
+  'Mũ len Stride Beanie': {
+    about: 'Mũ len gân gập mép, co giãn vừa mọi cỡ đầu, che kín tai.',
+    goodFor: 'Chạy sáng mùa đông, đi chơi nơi lạnh.',
+    material: '50% acrylic, 50% len.',
+  },
+  'Mũ nửa đầu Stride Visor': {
+    about: 'Mũ hở đỉnh, lưỡi cong che mắt, băng trán thấm mồ hôi. Đỉnh đầu không được che nắng.',
+    goodFor: 'Chơi tennis, chạy bộ, người buộc tóc cao.',
+    material: 'Polyester nhẹ, băng trán cotton.',
+  },
 }
 
 /** Ba đoạn của cột `description`. Thiếu lời giới thiệu thì dừng seed, không để trống âm thầm. */

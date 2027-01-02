@@ -139,6 +139,19 @@ Tài khoản smoke là khách thường `smoke@stride.huzgle.me`, không có đ�
 
 Sau SRCH-05 (hiểu giá, giới tính): nhóm "Kèm điều kiện" lên 1,000, điểm chung lên 0,619, các nhóm khác không đổi.
 
+**Điểm nền hiện tại**, sau khi kho từ 51 lên 118 mẫu và chấm lại đáp án (SRCH-09), 2027-01-02. Mô hình ở SRCH-03 so với bảng này, không so với bảng trên:
+
+| Nhóm | Số câu | nDCG@10 | recall@10 | Không ra gì |
+|---|---|---|---|---|
+| Tên, mã | 10 | 0,921 | 0,950 | 0% |
+| Nhu cầu | 14 | 0,052 | 0,048 | 93% |
+| Không dấu, gõ sai | 8 | 0,896 | 0,940 | 0% |
+| Kèm điều kiện | 4 | 0,930 | 0,836 | 0% |
+| Không bán | 4 | – | – | 100% (cao là tốt) |
+| **Chung**, trừ "Không bán" | 36 | 0,579 | 0,584 | 36% |
+
+Điểm thấp hơn vì nhiều món gần giống nhau hơn, không phải vì tìm kiếm kém đi: code tìm kiếm không đổi.
+
 Giới hạn: một người viết cả câu hỏi lẫn đáp án, và câu hỏi là tưởng tượng chứ chưa lấy từ khách thật.
 
 ## 5. Ngưỡng chất lượng (chạy trên CI, chặn gộp PR)
